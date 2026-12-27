@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.p.PanglacialWurm;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.r.RampantGrowth;
 import com.github.laxika.magicalvibes.cards.s.SylvanScrying;
+import com.github.laxika.magicalvibes.cards.c.Cultivate;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -70,6 +71,32 @@ class OppositionAgentTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.decidingPlayerId()).isEqualTo(player1.getId());
         assertThat(search.params().cards()).containsExactly(forest);
+    }
+
+    @Test
+    @CardUsed(Cultivate.class)
+    @DisplayName("Both cards of a search that splits what it finds are exiled, neither going to its place")
+    void exilesBothCardsOfASplitSearch() {
+        harness.addToBattlefield(player1, new OppositionAgent());
+        Card plains = new Plains();
+        Card forest = new Forest();
+        harness.setLibrary(player2, List.of(plains, forest));
+        harness.setHand(player2, List.of(new Cultivate()));
+        harness.addMana(player2, ManaColor.GREEN, 3);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castAndResolveSorcery(player2, 0, 0);
+
+        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).decidingPlayerId())
+                .isEqualTo(player1.getId());
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactlyInAnyOrder(plains, forest);
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test

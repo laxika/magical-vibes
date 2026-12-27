@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.t.TempleOfPlenty;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -40,7 +39,7 @@ class PeregrinationTest extends BaseCardTest {
                 .hasSize(3)
                 .allMatch(card -> card.hasType(CardType.LAND)
                         && card.getSupertypes().contains(CardSupertype.BASIC));
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
+        assertThat(search.params().prompt()).contains("onto the battlefield tapped");
         assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);

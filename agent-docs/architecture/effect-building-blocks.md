@@ -243,9 +243,11 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   parts); it then ends with `endSearch` or presents with the `BegunSearch` send. Finding nothing is still a search (CR 701.23a).
   What a search can find, and which cards together, is its `SearchLimits`; the first offer, each later one and an Opposition
   Agent's player all ask `LibrarySearchSupport.stillFindable`.
-- A search that puts cards onto the battlefield only selects (`LibrarySearchParams.onlySelects`, `LibrarySelectionService`): the found
+- A search only selects (`LibrarySearchParams.onlySelects`, `LibrarySelectionService`): the found
   cards stay in the library until the last pick, are recorded once as the SEARCH step, and the steps
-  `SearchLibraryEffect.followingSteps()` adds as the search begins (a put step, then the shuffle) move them together.
+  `SearchLibraryEffect.followingSteps()` adds as the search begins (a put step, then the shuffle) move them together. One
+  search for several cards goes through its `SearchPart`s (`LibrarySearchParams.laterParts`, `LibrarySearchSupport.atNextPart`):
+  a part skips what the parts before it found, and one SEARCH step names what all of them found.
 - A choice one ability makes for its linked ability to read ("the chosen creature", "the creature put onto the battlefield with
   this") is `Permanent.setLinkedChoice` / `getLinkedChoice`, kept per `LinkedChoice` pair and `LinkedScope` (copy effect, gain
   link), so a pair never reads another pair's choice, a copy only its own (CR 607.1, 707.7) and a gained ability only its gain's
@@ -765,10 +767,10 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   deck's cards as REVEAL, still in it (command zone, CR 901.4; `SubjectResolutionService` locates them there); then
   `ChooseCardEffect`, `PutCardsIntoLibraryEffect` (back into the planar deck), `PlaneswalkEffect.to` / `.toWithoutDeparting` and
   `ChaosEnsuesEffect.on` (CR 311.7) over `revealedThisWay([filter])`. `agent-docs/PLANECHASE.md` has the rest.
-- Library: `SearchLibraryEffect` (`KEEP_IN_LIBRARY`, `EXILE_IMPRINT`, `REVEAL_ONLY`, `.withTotalManaValueAtMost`, `.sharingLandType`), `SearchTargetLibraryEffect`,
+- Library: `SearchLibraryEffect` (`KEEP_IN_LIBRARY`, `EXILE_IMPRINT`, `REVEAL_ONLY`, `.withTotalManaValueAtMost`, `.sharingLandType`; one search in several parts: `.withOthersTo`,
+  `.withFirstTo`, `.andFor`, `sameNameAsEach`, `.inLibraryAndGraveyard()`), `SearchTargetLibraryEffect` (`sameNameAsEach`),
   `EachPlayerSearchesLibraryEffect` (`cardToTop`, `oneSearchForEach()`, `leavingLibrariesUnshuffled()`), `SearchLibraryAndOrGraveyardForCardToHandEffect.inZones`,
-  `SearchLibraryForSameNameAsEachPermanentEffect`, `SearchLibraryForOneCardOfEachSubtypeEffect`,
-  `LibrarySearchFollowUp.ToHandPick`, `PlayerCanSearchTheirLibraryPredicate` / `LibrarySearchRestrictions.find`; `SeekLibraryEffect`
+  `PlayerCanSearchTheirLibraryPredicate` / `LibrarySearchRestrictions.find`; `SeekLibraryEffect`
   (`.fromAmongTop(n)`, `.by(seeker)`), `SeekCardsToHandEffect.alsoSought`; `LookAtTopCardsAndMayCastEffect` (`lookAt`, `reveal`, records
   REVEAL; split cards by half, CR 709.3a; CR 603.2h), `SurveilEffect` (records the cards kept on top as PUT_INTO_LIBRARY as its choice
   is answered: "for each card you put on top of your library" is `AmountThisWay(PUT_INTO_LIBRARY)`), `ScryEffect` (the library's owner

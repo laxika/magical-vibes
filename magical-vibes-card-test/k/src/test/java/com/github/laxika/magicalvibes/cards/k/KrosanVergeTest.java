@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Savannah;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -59,7 +58,7 @@ class KrosanVergeTest extends BaseCardTest {
         PendingInteraction.LibrarySearch forestSearch =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(forestSearch.params().cards()).containsExactly(forest);
-        assertThat(forestSearch.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
+        assertThat(forestSearch.params().prompt()).contains("onto the battlefield tapped");
 
         harness.handleCardChosen(player1, 0);
 

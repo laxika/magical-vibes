@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SearchLimits;
+import com.github.laxika.magicalvibes.model.SearchPart;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaValueBound;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchParts;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -24,34 +26,27 @@ import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * Unified handler for {@link SearchLibraryEffect}: searches the library of the player its {@code searchPlayer} names
- * (the controller by default) for up to
- * {@code count} cards matching the effect's filter (plus an optional X-relative mana-value bound)
- * and routes them to the effect's {@link LibrarySearchDestination} through the shared
- * {@link LibrarySearchSupport}/{@code LibraryChoiceHandlerService} interaction pipeline.
+ * Resolves a {@link SearchLibraryEffect}: the player its {@code searchPlayer} names (the controller by default) searches
+ * their library, and their graveyard for a "library and graveyard" search.
  *
- * <p>Collapses the former {@code SearchLibraryFor*} family (to-hand tutors, by-name searches,
- * to-top, creature-to-battlefield with MV/colour/subtype constraints, card-types-to-battlefield).
- * Reveal / fail-to-find behaviour is derived uniformly: a restricted search (non-null filter or a
- * mana-value bound) can fail to find, and reveals its pick for {@code HAND} or
- * {@code TOP_OF_LIBRARY} destinations; an unrestricted search does neither.
+ * <p>The search goes through its {@link SearchPart}s, one for most, each with its limits, bound to what they read as the
+ * search begins, and the cards it can find: those of {@link LibrarySearchSupport.BegunSearch#searchableCards}, so a
+ * search an opponent's Aven Mindcensor limits to cards none of which match ends like any other search finding nothing.
+ * The first effect of a search begins it, a later one ({@code continuesPreviousSearch}, CR 701.23h) continues it without
+ * recording a second search. A search for a card with a stated quality can fail to find, and reveals its pick for some
+ * destinations ({@link SearchLibraryEffect#reveals}); one for any card does neither.
  *
- * <p>Every exit goes through one {@link LibrarySearchSupport.BegunSearch}: the first part of a search begins it, a
- * later part ({@code continuesPreviousSearch}, CR 701.23h) continues it without recording a second search, and the
- * handler then either ends it without a choice (empty library, X = 0, nothing among the cards the search can find
- * matches) or presents it. Only {@link LibrarySearchSupport.BegunSearch#searchableCards} are filtered, so a search an
- * opponent's Aven Mindcensor limits to cards none of which match ends like any other search finding nothing, with
- * its no-card follow-up.
- *
- * <p>A search with {@link SearchLibraryEffect#followingSteps} adds them behind itself once, as it begins, and only
- * selects ({@code LibrarySelectionService}): its cards stay in the library until those steps move them.
+ * <p>The {@link SearchLibraryEffect#followingSteps} are added behind the search once, as it begins, and it only selects
+ * ({@code LibrarySelectionService}): its cards stay where they are until those steps move them.
  */
 @Component
 @RequiredArgsConstructor
@@ -73,20 +68,23 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var search = (SearchLibraryEffect) effect;
         entry.recordStep(StepKind.SEARCH, StepOutcome.NONE);
-        UUID controllerId = subjectResolutionService.player(gameData, entry, search, search.searchPlayer());
-        if (controllerId == null) return;
+        UUID searcherId = subjectResolutionService.player(gameData, entry, search, search.searchPlayer());
+        if (searcherId == null) return;
         // Who searches is part of the step even when nothing is found: that player shuffles.
-        entry.recordStep(StepKind.SEARCH, StepOutcome.ofAmount(0, List.of(controllerId)));
+        entry.recordStep(StepKind.SEARCH, StepOutcome.ofAmount(0, List.of(searcherId)));
+        LibrarySearchSupport.BegunSearch begun = search.continuesPreviousSearch()
+                ? librarySearchSupport.continueSearch(gameData, searcherId, false)
+                : librarySearchSupport.beginSearch(gameData, searcherId, false);
+        if (begun == null && search.parts() instanceof SearchParts.SameNameAsEach each && each.optional()) {
+            return;
+        }
         // The steps behind the search move the cards, and "then shuffle" is one of them, which happens whatever the
         // search finds and when it is prevented (Leonin Arbiter's ruling).
         List<CardEffect> followingSteps = search.followingSteps();
         if (!followingSteps.isEmpty()) {
             entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), followingSteps, false);
         }
-        LibrarySearchSupport.BegunSearch begun = search.continuesPreviousSearch()
-                ? librarySearchSupport.continueSearch(gameData, controllerId, false)
-                : librarySearchSupport.beginSearch(gameData, controllerId, false);
-        if (begun == null) {
+        if (begun == null && !search.alsoInGraveyard()) {
             if (search.reveals()) {
                 entry.recordStep(StepKind.REVEAL, StepOutcome.NONE);
             }
@@ -94,106 +92,134 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         }
 
         AmountContext amountContext = AmountContext.forStackEntry(entry, resolveSource(gameData, entry));
-
         int count = (entry.isCastWithFlashback() || entry.getSourceZone() == Zone.GRAVEYARD)
                 && search.castFromGraveyardCount() != 1
                 ? search.castFromGraveyardCount()
                 : Math.max(0, amountEvaluationService.evaluate(gameData, search.count(), amountContext));
+        ManaValueBound bound = search.manaValueBound();
+        Integer boundValue = bound == null ? null
+                : amountEvaluationService.evaluate(gameData, bound.amount(), amountContext) + bound.offset();
+        String playerName = gameData.playerIdToName.get(searcherId);
+        List<Card> library = begun == null ? List.of() : begun.searchableCards(gameData);
+        List<Card> graveyard = search.alsoInGraveyard()
+                ? List.copyOf(gameData.playerGraveyards.getOrDefault(searcherId, List.of())) : List.of();
 
         // "A card with the same name" as the triggering permanent, read as the ability resolves (Verdant Succession).
-        CardPredicate describedFilter = AmountEvaluationService.bindTriggeringPermanentName(gameData, search.filter(),
-                entry, gameQueryService);
-        // "A different name than each Aura you control", "an Aura card that could enchant that creature": bound to what
-        // the subjects name now (CR 608.2h), "exactly that many colors plus one" to its amount.
-        CardPredicate filter = subjectResolutionService.bindCouldEnchant(gameData, entry, search, controllerId,
-                gameData.playerDecks.getOrDefault(controllerId, List.of()),
-                amountEvaluationService.bindAmounts(gameData, subjectResolutionService.bindCardSubjects(
-                        gameData, entry, search, describedFilter), amountContext), true);
-        ManaValueBound bound = search.manaValueBound();
-        // Only once the filter is bound: "a card with the same name as the revealed card" reads an earlier reveal.
+        List<CardPredicate> wanted = switch (search.parts()) {
+            case SearchParts.AndFor(List<CardPredicate> others) ->
+                    Stream.concat(Stream.of(search.filter()), others.stream()).toList();
+            case SearchParts.SameNameAsEach each ->
+                    subjectResolutionService.sameNameAsEach(gameData, entry, search, each, search.filter());
+            case SearchParts.FirstTo ignored -> Collections.nCopies(2, search.filter());
+            case null -> Collections.singletonList(search.filter());
+        };
+        List<Card> deck = gameData.playerDecks.getOrDefault(searcherId, List.of());
+        int topLibraryCardLimit = topLibraryCardLimit(deck.size(), search.topLibraryFractionDenominator());
+        List<Card> searched = new ArrayList<>(library);
+        if (topLibraryCardLimit > 0) {
+            searched.retainAll(deck.subList(0, topLibraryCardLimit));
+        }
+        searched.addAll(graveyard);
+        List<SearchPart> parts = new ArrayList<>();
+        for (int i = 0; i < wanted.size(); i++) {
+            parts.add(part(gameData, entry, search, searcherId, amountContext, boundValue, searched, wanted.get(i), count, i));
+        }
+        // Only once the filters are bound: "a card with the same name as the revealed card" reads an earlier reveal.
         if (search.reveals()) {
             entry.recordStep(StepKind.REVEAL, StepOutcome.NONE);
         }
-        boolean restricted = filter != null || bound != null || search.totalManaValueBound() != null;
-        Integer boundValue = bound == null ? null
-                : amountEvaluationService.evaluate(gameData, bound.amount(), amountContext) + bound.offset();
-        SearchLimits limits = new SearchLimits(
-                filter == null ? null : new CardAnyOfPredicate(List.of(filter, new CardHasAllCardNamesPredicate())),
-                boundValue, bound != null && bound.exact(), search.totalManaValueBound(), search.together());
+        parts.removeIf(part -> part.count() <= 0);
 
-        List<Card> deck = gameData.playerDecks.get(controllerId);
-        String playerName = gameData.playerIdToName.get(controllerId);
-
-        if (deck == null || deck.isEmpty()) {
-            librarySearchSupport.endSearch(gameData, begun, false, null);
+        if (deck.isEmpty() && graveyard.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(
                     playerName + " searches their library but it is empty."));
             return;
         }
-
         // "Up to X" with X=0 still searches and shuffles (Uncage the Menagerie ruling).
-        if (count <= 0) {
-            librarySearchSupport.endSearch(gameData, begun, false, null);
+        if (parts.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(playerName + " searches their library."));
             return;
         }
 
-        int topLibraryCardLimit = topLibraryCardLimit(deck.size(), search.topLibraryFractionDenominator());
-        List<Card> searchableCards = begun.searchableCards(gameData);
-        if (topLibraryCardLimit > 0) {
-            java.util.Set<UUID> topCardIds = deck.subList(0, topLibraryCardLimit).stream().map(Card::getId)
-                    .collect(java.util.stream.Collectors.toSet());
-            searchableCards = searchableCards.stream().filter(card -> topCardIds.contains(card.getId())).toList();
-        }
-        List<Card> matchingCards = librarySearchSupport.stillFindable(
-                gameData, limits, searchableCards, List.of(), controllerId);
-        if (search.destination() == LibrarySearchDestination.BATTLEFIELD
-                || search.destination() == LibrarySearchDestination.BATTLEFIELD_TAPPED) {
-            matchingCards = matchingCards.stream()
-                    .filter(card -> card.hasAllCardNames()
-                            || !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY))
-                    .toList();
-        }
-
-        String baseDesc = describe(describedFilter, boundValue, bound);
-        if (search.totalManaValueBound() != null) {
-            baseDesc += " with total mana value " + search.totalManaValueBound() + " or less";
-            count = Math.min(count, matchingCards.size());
-        }
-
-        boolean nothingMatches = matchingCards.isEmpty();
-        // A card that may be cast during the search is still offered when the search can find nothing.
-        if (nothingMatches && librarySearchSupport.librarySearchCastableCards(gameData, controllerId).stream()
-                .noneMatch(searchableCards::contains)) {
-            librarySearchSupport.endSearch(gameData, begun, false, null);
-            // Pluralize the target description ("artifact card" -> "artifact cards", "card named X"
-            // -> "cards named X") by promoting the first whole-word "card"; a mana-value-bound
-            // description stays singular ("creature card with mana value N").
-            String noMatchDesc = bound != null ? baseDesc : baseDesc.replaceFirst("\\bcard\\b", "cards");
-            gameLogService.append(gameData, GameLog.text(
-                    playerName + " searches their library but finds no " + noMatchDesc + "."));
-            log.info("Game {} - {} searches library, no {} found", gameData.id, playerName, noMatchDesc);
-            return;
-        }
-
-        LibrarySearchDestination destination = search.destination();
-        String offered = search.together() == SearchLimits.Together.SHARED_LAND_TYPE
-                ? baseDesc + " that shares a land type with the others" : baseDesc;
-        String prompt = prompt(offered, search, count);
-        LibrarySearchParams params = LibrarySearchParams.builder(controllerId, new ArrayList<>(matchingCards))
-                .remainingCount(count)
+        String searches = playerName + " searches their " + zones(begun != null, search.alsoInGraveyard());
+        LibrarySearchParams params = librarySearchSupport.atNextPart(gameData, LibrarySearchParams
+                .builder(searcherId, List.of())
+                // With no library to search nobody else controls the searcher while they look through their graveyard.
+                .decisionPlayerId(begun == null ? searcherId : null)
                 .reveals(search.reveals())
-                .canFailToFind(nothingMatches || restricted || search.optionalCount())
                 .destination(LibrarySearchDestination.KEEP_IN_LIBRARY)
                 .topLibraryCardLimit(topLibraryCardLimit)
-                .limits(limits)
-                .prompt(prompt)
-                .build();
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, params,
-                count > 1 ? prompt + " (" + count + " remaining)." : prompt + ".", nothingMatches || restricted);
+                .laterParts(parts)
+                .build());
+        if (!params.cards().isEmpty()) {
+            librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, params, params.partPrompt(),
+                    params.canFailToFind(), searches + ".");
+            log.info("Game {} - {} searches library for {} card(s) to {} ({} matches)", gameData.id, playerName,
+                    params.remainingCount(), search.destination(), params.cards().size());
+            return;
+        }
+        if (!params.found().isEmpty()) {
+            gameLogService.append(gameData, GameLog.text(searches + "."));
+            librarySearchSupport.recordFound(gameData, entry, params);
+            return;
+        }
+        // A card that may be cast during the search is still offered when the search can find nothing.
+        if (librarySearchSupport.librarySearchCastableCards(gameData, searcherId).stream().anyMatch(library::contains)) {
+            SearchPart first = parts.getFirst();
+            librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, params.toBuilder().canFailToFind(true)
+                            .limits(first.limits()).remainingCount(first.count()).prompt(first.prompt()).build(),
+                    first.prompt() + ".", true, searches + ".");
+            return;
+        }
+        String noMatch = parts.size() > 1 && !(search.parts() instanceof SearchParts.FirstTo) ? "matching cards"
+                // Pluralize the target description ("artifact card" -> "artifact cards", "card named X" -> "cards named
+                // X"); a mana-value-bound description stays singular ("creature card with mana value N").
+                : bound != null ? describe(search, wanted.getFirst(), boundValue)
+                : describe(search, wanted.getFirst(), null).replaceFirst("\\bcard\\b", "cards");
+        gameLogService.append(gameData, GameLog.text(searches + " but finds no " + noMatch + "."));
+        log.info("Game {} - {} searches library, no {} found", gameData.id, playerName, noMatch);
+    }
 
-        log.info("Game {} - {} searches library for {} card(s) to {} ({} matches)",
-                gameData.id, playerName, count, destination, matchingCards.size());
+    /**
+     * The {@code index}th part of the search: what it looks for, bound to what its subjects name now (CR 608.2h: "a
+     * different name than each Aura you control", "an Aura card that could enchant that creature"), among which cards.
+     */
+    private SearchPart part(GameData gameData, StackEntry entry, SearchLibraryEffect search, UUID searcherId,
+                            AmountContext amountContext, Integer boundValue, List<Card> searched, CardPredicate wanted,
+                            int count, int index) {
+        CardPredicate described = AmountEvaluationService.bindTriggeringPermanentName(gameData, wanted,
+                entry, gameQueryService);
+        CardPredicate filter = subjectResolutionService.bindCouldEnchant(gameData, entry, search, searcherId,
+                gameData.playerDecks.getOrDefault(searcherId, List.of()),
+                amountEvaluationService.bindAmounts(gameData, subjectResolutionService.bindCardSubjects(
+                        gameData, entry, search, described), amountContext), true);
+        boolean restricted = filter != null || boundValue != null || search.totalManaValueBound() != null;
+        LibrarySearchDestination place = search.destination();
+        boolean laterOfSplit = false;
+        if (search.parts() instanceof SearchParts.FirstTo(int first, LibrarySearchDestination others)) {
+            laterOfSplit = index > 0;
+            place = laterOfSplit ? others : place;
+            count = laterOfSplit ? count - first : Math.min(first, count);
+        }
+        // A split search may find a card that can't enter: it stays in the library, and the other goes to its place.
+        boolean entering = search.parts() instanceof SearchParts.FirstTo ? false
+                : place == LibrarySearchDestination.BATTLEFIELD || place == LibrarySearchDestination.BATTLEFIELD_TAPPED;
+        SearchLimits limits = new SearchLimits(
+                filter == null ? null : new CardAnyOfPredicate(List.of(filter, new CardHasAllCardNamesPredicate())),
+                boundValue, boundValue != null && search.manaValueBound().exact(), search.totalManaValueBound(),
+                search.together(), entering);
+        List<Card> cards = librarySearchSupport.stillFindable(gameData, limits, searched, List.of(), searcherId);
+        if (search.totalManaValueBound() != null) {
+            count = Math.min(count, cards.size());
+        }
+        String offered = describe(search, described, boundValue)
+                + (search.together() == SearchLimits.Together.SHARED_LAND_TYPE ? " that shares a land type with the others" : "");
+        return new SearchPart(limits, cards, count, prompt(offered, search, place, count),
+                restricted || search.optionalCount(), laterOfSplit);
+    }
+
+    private static String zones(boolean library, boolean graveyard) {
+        return library ? graveyard ? "library and graveyard" : "library" : "graveyard";
     }
 
     private Permanent resolveSource(GameData gameData, StackEntry entry) {
@@ -210,24 +236,29 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         return Math.min(librarySize, (librarySize + denominator - 1) / denominator);
     }
 
-    /** Human description of the search target, e.g. "creature card with mana value 3 or less". */
-    private String describe(CardPredicate filter, Integer boundValue, ManaValueBound bound) {
+    /** Human description of what a part of the search looks for, e.g. "creature card with mana value 3 or less". */
+    private static String describe(SearchLibraryEffect search, CardPredicate filter, Integer boundValue) {
         String desc = CardPredicateUtils.describeFilter(filter);
+        if (!desc.contains("card")) {
+            desc += " card";
+        }
         if (boundValue != null) {
-            desc += bound.exact()
-                    ? " with mana value " + boundValue
-                    : " with mana value " + boundValue + " or less";
+            desc += " with mana value " + boundValue + (search.manaValueBound().exact() ? "" : " or less");
+        }
+        if (search.totalManaValueBound() != null) {
+            desc += " with total mana value " + search.totalManaValueBound() + " or less";
         }
         return desc;
     }
 
     /** What the searcher is asked, without the number of cards still to find and the full stop. */
-    private static String prompt(String desc, SearchLibraryEffect search, int count) {
+    private static String prompt(String desc, SearchLibraryEffect search, LibrarySearchDestination place, int count) {
         String distinct = search.together() == SearchLimits.Together.DIFFERENT_NAMES ? " with a different name" : "";
         String reveal = search.reveals() ? "reveal and " : "";
         String and = count > 1 ? " to " : " and ";
         String it = count > 1 ? "put " : "put it ";
-        return "Search your library for a " + desc + distinct + switch (search.destination()) {
+        return "Search your " + zones(true, search.alsoInGraveyard()) + " for " + ("AEIOUaeiou".indexOf(desc.charAt(0)) < 0
+                ? "a " : "an ") + desc + distinct + switch (place) {
             case HAND -> " to " + reveal + "put into your hand";
             case TOP_OF_LIBRARY -> (search.reveals() ? ", reveal it" : "") + ", then shuffle and put that card on top";
             case EXILE, EXILE_IMPRINT, EXILE_WITH_SOURCE -> " to exile";

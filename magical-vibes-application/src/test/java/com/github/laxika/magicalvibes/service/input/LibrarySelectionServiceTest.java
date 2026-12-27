@@ -9,11 +9,13 @@ import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SearchLimits;
+import com.github.laxika.magicalvibes.model.SearchPart;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -33,18 +35,15 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class LibrarySelectionServiceTest {
 
-    @Mock private LibrarySearchSupport librarySearchSupport;
+    @Mock private GameQueryService gameQueryService;
     @Mock private InteractionHandlerRegistry interactionHandlerRegistry;
     @Mock private InputCompletionService inputCompletionService;
     @Mock private GameLogService gameLogService;
@@ -63,7 +62,8 @@ class LibrarySelectionServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new LibrarySelectionService(librarySearchSupport, interactionHandlerRegistry,
+        service = new LibrarySelectionService(
+                new LibrarySearchSupport(gameLogService, interactionHandlerRegistry, gameQueryService), interactionHandlerRegistry,
                 inputCompletionService, gameLogService, graveyardService, exileService);
         gd = new GameData(UUID.randomUUID(), "test", searcherId, "Searcher");
         gd.playerIdToName.put(searcherId, "Searcher");
@@ -72,8 +72,6 @@ class LibrarySelectionServiceTest {
         gd.playerDecks.put(opponentId, new ArrayList<>());
         searching = new StackEntry(StackEntryType.SORCERY_SPELL, card("Source"), searcherId, "Source", List.of());
         gd.pendingEffectResolutionEntry = searching;
-        lenient().when(librarySearchSupport.applyOppositionAgentControl(eq(gd), any()))
-                .thenAnswer(invocation -> invocation.getArgument(1));
     }
 
     @Test
@@ -93,9 +91,6 @@ class LibrarySelectionServiceTest {
     @Test
     @DisplayName("With picks left the next prompt offers what can still be found and nothing is recorded yet")
     void nextPickOffersWhatCanStillBeFound() {
-        when(librarySearchSupport.stillFindable(gd, SearchLimits.NONE, List.of(first, second), List.of(first),
-                searcherId)).thenReturn(List.of(second));
-
         service.answer(gd, searcher, search(2, List.of()), 0);
 
         ArgumentCaptor<PendingInteraction> next = ArgumentCaptor.forClass(PendingInteraction.class);
@@ -111,10 +106,9 @@ class LibrarySelectionServiceTest {
     @Test
     @DisplayName("The search ends with what it found when nothing more can be found")
     void endsWhenNothingMoreCanBeFound() {
-        when(librarySearchSupport.stillFindable(eq(gd), any(), anyList(), anyList(), eq(searcherId)))
-                .thenReturn(List.of());
+        LibrarySearchParams params = search(2, List.of()).params().withCards(List.of(second));
 
-        service.answer(gd, searcher, search(2, List.of()), 1);
+        service.answer(gd, searcher, new PendingInteraction.LibrarySearch(params, "Search", true), 0);
 
         assertThat(searching.getResolutionResults().outcome(StepKind.SEARCH).objectIds())
                 .containsExactly(second.getId());
@@ -209,6 +203,57 @@ class LibrarySelectionServiceTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not found in library");
         verify(inputCompletionService, never()).finish(any());
+    }
+
+    @Test
+    @DisplayName("Once a part of the search has its cards the next part is offered, without the cards already found")
+    void nextPartIsOfferedAfterAFullPart() {
+        service.answer(gd, searcher, search(new SearchPart(SearchLimits.NONE, List.of(first, other), 1,
+                "Search your library for another card", true, true)), 0);
+
+        LibrarySearchParams next = offered();
+        assertThat(next.cards()).containsExactly(other);
+        assertThat(next.found()).containsExactly(first);
+        assertThat(next.laterParts()).isEmpty();
+        assertThat(searching.getResolutionResults().outcome(StepKind.SEARCH).happened()).isFalse();
+
+        service.answer(gd, searcher, new PendingInteraction.LibrarySearch(next, "Search", true), 0);
+
+        assertThat(searching.getResolutionResults().outcome(StepKind.SEARCH).objectIds())
+                .containsExactly(first.getId(), other.getId());
+        verify(inputCompletionService).finish(gd);
+    }
+
+    @Test
+    @DisplayName("Declining the first part of a split search ends it: the cards for the second place come after it")
+    void decliningTheFirstPlaceEndsASplitSearch() {
+        service.answer(gd, searcher, search(new SearchPart(SearchLimits.NONE, List.of(first, other), 1,
+                "Search your library for another card", true, true)), -1);
+
+        verifyNoInteractions(interactionHandlerRegistry);
+        assertThat(searching.getResolutionResults().outcome(StepKind.SEARCH).happened()).isFalse();
+        verify(inputCompletionService).finish(gd);
+    }
+
+    @Test
+    @DisplayName("Declining one card of a list still offers the next one of the list")
+    void decliningAListedCardOffersTheNext() {
+        service.answer(gd, searcher, search(new SearchPart(SearchLimits.NONE, List.of(other), 1,
+                "Search your library for another card", true, false)), -1);
+
+        assertThat(offered().cards()).containsExactly(other);
+        verify(inputCompletionService, never()).finish(any());
+    }
+
+    private LibrarySearchParams offered() {
+        ArgumentCaptor<PendingInteraction> next = ArgumentCaptor.forClass(PendingInteraction.class);
+        verify(interactionHandlerRegistry).begin(eq(gd), next.capture());
+        return ((PendingInteraction.LibrarySearch) next.getValue()).params();
+    }
+
+    private PendingInteraction.LibrarySearch search(SearchPart next) {
+        return new PendingInteraction.LibrarySearch(search(1, List.of()).params().toBuilder()
+                .laterParts(List.of(next)).build(), "Search", true);
     }
 
     private List<String> loggedLines() {

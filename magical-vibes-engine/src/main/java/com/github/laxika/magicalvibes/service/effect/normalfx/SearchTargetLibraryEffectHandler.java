@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.SearchLimits;
+import com.github.laxika.magicalvibes.model.SearchPart;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -21,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -85,41 +86,37 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
             return;
         }
 
-        SearchLimits limits = SearchLimits.matching(filter);
-        List<Card> candidates = new ArrayList<>(librarySearchSupport.stillFindable(
-                gameData, limits, begun.searchableCards(gameData), List.of(), targetPlayerId));
-        if (candidates.isEmpty()) {
+        int count = amountEvaluationService.evaluate(gameData, e.count(),
+                AmountContext.forStackEntry(entry, null));
+        List<CardPredicate> wanted = e.sameNameAsEach() == null ? Collections.singletonList(filter)
+                : subjectResolutionService.sameNameAsEach(gameData, entry, e, e.sameNameAsEach(), filter);
+        List<Card> searched = begun.searchableCards(gameData);
+        boolean ownLibrary = searcherId.equals(targetPlayerId);
+        List<SearchPart> parts = wanted.stream().map(each -> {
+            SearchLimits limits = SearchLimits.matching(each)
+                    .entering(e.destination() == LibrarySearchDestination.BATTLEFIELD_UNDER_SEARCHER);
+            List<Card> cards = librarySearchSupport.stillFindable(gameData, limits, searched, List.of(), targetPlayerId);
+            return new SearchPart(limits, cards, Math.min(cards.size(), count),
+                    prompt(e.destination(), each, targetName, ownLibrary), e.canFailToFind(), false);
+        }).toList();
+        LibrarySearchParams params = librarySearchSupport.atNextPart(gameData,
+                LibrarySearchParams.builder(searcherId, List.of())
+                        .reveals(e.reveals())
+                        .targetPlayerId(targetPlayerId)
+                        .destination(LibrarySearchDestination.KEEP_IN_LIBRARY)
+                        .laterParts(count <= 0 ? List.of() : parts)
+                        .build());
+        if (params.cards().isEmpty()) {
+            // "Up to X" with X == 0 (Nightmare Incursion with no Swamps) finds nothing either: that player still shuffles.
             librarySearchSupport.endSearch(gameData, begun, false, searcherName + " searches " + targetName
-                    + "'s library but finds no matching cards.");
+                    + "'s library " + (count <= 0 ? "for no cards." : "but finds no matching cards."));
             return;
         }
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, params, params.partPrompt(),
+                params.canFailToFind(), searcherName + " searches " + targetName + "'s library.");
 
-        int count = Math.min(candidates.size(), amountEvaluationService.evaluate(gameData, e.count(),
-                AmountContext.forStackEntry(entry, null)));
-        if (count <= 0) {
-            // "up to X" with X == 0 (e.g. Nightmare Incursion with no Swamps): nothing is found,
-            // but the targeted player still shuffles.
-            librarySearchSupport.endSearch(gameData, begun, false, searcherName + " searches " + targetName
-                    + "'s library for no cards.");
-            return;
-        }
-
-        String prompt = prompt(e.destination(), filter, targetName, searcherId.equals(targetPlayerId));
-        LibrarySearchParams params = LibrarySearchParams.builder(searcherId, candidates)
-                .reveals(e.reveals())
-                .targetPlayerId(targetPlayerId)
-                .remainingCount(count)
-                .canFailToFind(e.canFailToFind())
-                .destination(LibrarySearchDestination.KEEP_IN_LIBRARY)
-                .limits(limits)
-                .prompt(prompt)
-                .build();
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, params,
-                count > 1 ? prompt + " (" + count + " remaining)." : prompt + ".", e.canFailToFind(),
-                searcherName + " searches " + targetName + "'s library.");
-
-        log.info("Game {} - {} searching {}'s library for {} card(s) to {} ({} candidates)",
-                gameData.id, searcherName, targetName, count, e.destination(), candidates.size());
+        log.info("Game {} - {} searching {}'s library for {} card(s) to {} ({} candidates)", gameData.id, searcherName,
+                targetName, params.remainingCount(), e.destination(), params.cards().size());
     }
 
     /** What the searcher is asked, without the number of cards still to find and the full stop. */

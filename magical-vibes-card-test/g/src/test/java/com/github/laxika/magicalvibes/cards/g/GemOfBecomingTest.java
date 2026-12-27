@@ -43,10 +43,8 @@ class GemOfBecomingTest extends BaseCardTest {
         harness.assertInHand(player1, "Mountain");
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Island", "Plains");
-        assertThat(gameLogContains("reveals Island")).isTrue();
-        assertThat(gameLogContains("reveals Swamp")).isTrue();
-        assertThat(gameLogContains("reveals Mountain")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("reveals Island, Swamp, Mountain.")).isTrue();
+        assertThat(gameLogContains("shuffles their library")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -78,7 +76,7 @@ class GemOfBecomingTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -102,7 +100,7 @@ class GemOfBecomingTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName).containsExactly("Plains");
-        assertThat(gameLogContains("library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

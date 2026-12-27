@@ -131,18 +131,15 @@ class PlayerTextArchTest {
             entry("MaySearchLibraryChoice#searchPrompt", FIXED),
             entry("RevealedHandChoice#prompt", FIXED),
             entry("SearchLibraryAndOrGraveyardChoice#cardLabel", FIXED),
-            entry("BasicLandToHandPick#description", FIXED),
             entry("PredicatePick#prompt", FIXED),
             entry("SecondBoundedPick#prompt", FIXED),
-            entry("ToHandPick#label", FIXED),
+            entry("SearchPart#prompt", FIXED + "; else " + SEARCHED_NAME),
             entry("LibrarySearchParams#prompt", FIXED + ", or a GameText rendered with renderPublic() "
                     + "(LibrarySearchSupport)"),
             entry("Choice#option", "the key of an option a choice step offered, never an object's name"),
             entry("ColorChoice#disabledOptions", "option keys an answer is matched by, never shown as text"),
             entry("ExileFoundCards#cardNames", UNHIDDEN_CARD),
             entry("RippleFreeCastGroup#cardName", UNHIDDEN_CARD),
-            entry("ToHandPick#cardName", SEARCHED_NAME),
-            entry("SameNamePickQueue#names", SEARCHED_NAME),
             entry("LegendRule#cardName", "a name from GameQueryService.getEffectiveName, which a face-down permanent "
                     + "doesn't have (CR 708.2)"),
             entry("PendingBendOrBreak#sourceName", INSTANT_OR_SORCERY),
@@ -156,8 +153,6 @@ class PlayerTextArchTest {
             entry("ManaAbilityAddToChosenPlayer#sourceCardName", PUBLIC),
             entry("GraveyardChoice#prompt", PUBLIC + " where another player chooses; otherwise " + TO_CONTROLLER),
             entry("LibraryRevealChoice#prompt", PUBLIC + " or fixed text"),
-            entry("SearchForLandDifference#sourceCardName", "the source of a leaves-the-battlefield "
-                    + "trigger, which its owner revealed as it left if it was face down (CR 708.9)"),
             entry("BalduvianWarlordChoosesAttacker#sourceCardName", NEVER_SHOWN),
             entry("GainControlOfPermanents#sourceCardName", NEVER_SHOWN),
             entry("DestroyChosenCreature#sourceCardName", NEVER_SHOWN),

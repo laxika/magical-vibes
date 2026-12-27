@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -569,6 +570,16 @@ class ReturnCardFromGraveyardEffectHandlerTest {
             void cardTypePredicateArtifact() {
                 CardPredicate predicate = new CardTypePredicate(CardType.ARTIFACT);
                 assertThat(CardPredicateUtils.describeFilter(predicate)).isEqualTo("artifact card");
+            }
+
+            @Test
+            @DisplayName("A basic land card of one type is a \"basic Forest card\", a card type with a name a \"creature card named X\"")
+            void basicLandTypeAndNamedType() {
+                assertThat(CardPredicateUtils.describeFilter(CardPredicateUtils.basicLand(CardSubtype.FOREST)))
+                        .isEqualTo("basic Forest card");
+                assertThat(CardPredicateUtils.describeFilter(new CardAllOfPredicate(List.of(
+                        new CardTypePredicate(CardType.CREATURE), new CardNamedPredicate("Squadron Hawk")))))
+                        .isEqualTo("creature card named Squadron Hawk");
             }
 
             @Test

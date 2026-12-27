@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.m.MantleOfWebs;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -37,7 +36,7 @@ class NissasPilgrimageTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
+        assertThat(search.params().prompt()).contains("onto the battlefield tapped");
         assertThat(search.params().cards()).hasSize(3);
         assertThat(search.params().cards()).allMatch(c -> c.getSubtypes().contains(CardSubtype.FOREST));
     }
@@ -80,8 +79,8 @@ class NissasPilgrimageTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().destination())
-                .isEqualTo(LibrarySearchDestination.HAND);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().prompt())
+                .contains("into your hand");
 
         harness.handleCardChosen(player1, 0);
 

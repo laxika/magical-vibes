@@ -9,7 +9,8 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryForOneCardOfEachSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 
 import java.util.List;
 
@@ -39,10 +40,9 @@ public class KrosanVerge extends Card {
                 "{2}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new SearchLibraryForOneCardOfEachSubtypeEffect(
-                                List.of(CardSubtype.FOREST, CardSubtype.PLAINS),
-                                null,
+                        new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.FOREST),
                                 LibrarySearchDestination.BATTLEFIELD_TAPPED)
+                                .andFor(new CardSubtypePredicate(CardSubtype.PLAINS))
                 ),
                 "{2}, {T}, Sacrifice this land: Search your library for a Forest card and a Plains card, "
                         + "put them onto the battlefield tapped, then shuffle."

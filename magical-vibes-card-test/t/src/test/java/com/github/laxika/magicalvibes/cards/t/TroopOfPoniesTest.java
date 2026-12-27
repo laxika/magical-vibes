@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -49,8 +48,8 @@ class TroopOfPoniesTest extends BaseCardTest {
                 .hasSize(3)
                 .allMatch(card -> card.hasType(CardType.LAND)
                         && card.getSupertypes().contains(CardSupertype.BASIC));
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
-        assertThat(search.params().followUp().basicLandToHand()).isNotNull();
+        assertThat(search.params().prompt()).contains("onto the battlefield tapped");
+        assertThat(search.params().laterParts()).hasSize(1);
     }
 
     @Test
@@ -101,9 +100,8 @@ class TroopOfPoniesTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Forest");
         assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
         harness.assertInHand(player1, "Plains");
-        assertThat(gameLogContains("reveals Forest")).isTrue();
-        assertThat(gameLogContains("reveals Plains")).isTrue();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("reveals Forest, Plains.")).isTrue();
+        assertThat(gameLogContains("shuffles their library")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -134,7 +132,7 @@ class TroopOfPoniesTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(4);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library")).isTrue();
     }
 
     @Test
@@ -151,7 +149,7 @@ class TroopOfPoniesTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library")).isTrue();
     }
 
     @Test
@@ -169,7 +167,7 @@ class TroopOfPoniesTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library")).isTrue();
     }
 
     @Test

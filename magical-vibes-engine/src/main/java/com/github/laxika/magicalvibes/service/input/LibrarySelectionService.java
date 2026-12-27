@@ -5,16 +5,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
-import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SearchLimits;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -26,13 +21,15 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * The picks of a library search that only selects ({@link LibrarySearchParams#onlySelects()}): one card is found at a
- * time within the search's {@link SearchLimits}, and every card found stays in the library, offered no more. When the
- * search is over, the cards it found are recorded as the parked entry's {@link StepKind#SEARCH} step and the resolution
- * goes on with the steps behind the search, which move the cards together and shuffle. The search itself never shuffles.
+ * time within the search's {@link SearchLimits}, and every card found stays where it is, offered no more. One part of
+ * the search follows another ({@link LibrarySearchParams#laterParts()}). When the search is over, the cards it found are
+ * recorded as the parked entry's {@link StepKind#SEARCH} step and the resolution goes on with the steps behind the
+ * search, which move the cards together and shuffle. The search itself never shuffles.
  *
  * <p>Under an Opposition Agent each card found is exiled as it is found, so the following steps don't see it.
  */
@@ -47,76 +44,62 @@ public class LibrarySelectionService {
     private final GraveyardService graveyardService;
     private final ExileService exileService;
 
-    /** Finds the offered card at {@code cardIndex}, or stops searching for -1; the answer has been validated. */
+    /** Finds the offered card at {@code cardIndex}, or none more for -1; the answer has been validated. */
     void answer(GameData gameData, Player player, PendingInteraction.LibrarySearch search, int cardIndex) {
         LibrarySearchParams params = search.params();
         if (cardIndex < 0) {
             gameLogService.append(gameData, GameLog.text(player.getUsername() + " chooses not to take a card."));
-            finish(gameData, params);
+            goOn(gameData, params);
             return;
         }
-        UUID ownerId = libraryOwnerId(params);
+        UUID ownerId = params.libraryOwnerId();
         List<Card> library = gameData.playerDecks.get(ownerId);
         Card chosen = params.cards().get(cardIndex);
-        if (!contains(library, chosen)) {
+        List<Card> zone = contains(library, chosen) ? library : gameData.playerGraveyards.get(ownerId);
+        if (!contains(zone, chosen)) {
             throw new IllegalStateException("Chosen card not found in library");
         }
-        boolean agentDecides = params.decisionPlayerId() != null && !params.decisionPlayerId().equals(params.playerId());
-        if (agentDecides) {
-            exileUnderOppositionAgent(gameData, player, search, chosen, library, ownerId);
+        if (params.decisionPlayerId() != null && !params.decisionPlayerId().equals(params.playerId())) {
+            exileUnderOppositionAgent(gameData, player, search, chosen, zone, ownerId);
         }
 
         List<Card> found = new ArrayList<>(params.found());
         found.add(chosen);
         LibrarySearchParams advanced = params.toBuilder().found(found)
                 .remainingCount(params.remainingCount() - 1)
-                .allowCastFromLibraryWhileSearching(false)
+                .castOnlyCardIds(Set.of())
                 .build();
         if (advanced.remainingCount() > 0) {
             // A later pick is of the same search, so it keeps to the cards the search could find as it began.
             List<Card> offered = librarySearchSupport.stillFindable(gameData, params.limits(),
                     params.cards().stream()
-                            .filter(card -> contains(library, card) && !params.castOnlyCardIds().contains(card.getId()))
+                            .filter(card -> (contains(library, card) || contains(gameData.playerGraveyards.get(ownerId), card))
+                                    && !params.castOnlyCardIds().contains(card.getId()))
                             .toList(),
                     found, ownerId);
             if (!offered.isEmpty()) {
-                begin(gameData, new PendingInteraction.LibrarySearch(advanced.withCards(offered),
-                        agentDecides ? search.messagePrompt() : GameText.plain(params.prompt() + " (" + advanced.remainingCount() + " remaining)."),
-                        search.messageCanFailToFind()));
+                librarySearchSupport.offerPick(gameData, advanced.withCards(offered),
+                        params.prompt() + " (" + advanced.remainingCount() + " remaining).");
                 return;
             }
             gameLogService.append(gameData, GameLog.text(
                     player.getUsername() + " finds no more matching cards."));
         }
-        finish(gameData, advanced);
+        goOn(gameData, advanced);
     }
 
     /**
-     * Ends the search: the found cards that are still in the library are its {@link StepKind#SEARCH} step, with who
-     * searched, and for a search that reveals what it finds its {@link StepKind#REVEAL} step too; the resolution goes on.
-     * A search that doesn't reveal them names none to the other players (CR 701.23e).
+     * The part of the search {@code params} are at is over: the next one that can find something is offered, or the
+     * search ends, what it found is recorded and the resolution goes on.
      */
-    void finish(GameData gameData, LibrarySearchParams params) {
-        UUID ownerId = libraryOwnerId(params);
-        List<Card> library = gameData.playerDecks.getOrDefault(ownerId, List.of());
-        List<Card> found = params.found().stream().filter(card -> contains(library, card)).toList();
-        StackEntry entry = Objects.requireNonNull(gameData.pendingEffectResolutionEntry,
-                "A search belongs to a parked resolution");
-        StepOutcome outcome = StepOutcome.ofAmount(0, List.of(params.playerId()));
-        if (!found.isEmpty()) {
-            outcome = StepOutcome.ofObjects(found.stream().map(Card::getId).toList(), List.of(params.playerId()),
-                    found.stream().map(card -> new MovedCard(card.getId(), card.getId(), Zone.LIBRARY, ownerId)).toList());
+    void goOn(GameData gameData, LibrarySearchParams params) {
+        LibrarySearchParams next = librarySearchSupport.atNextPart(gameData, params);
+        if (!next.cards().isEmpty()) {
+            librarySearchSupport.offerPick(gameData, next, next.partPrompt());
+            return;
         }
-        entry.recordStep(StepKind.SEARCH, outcome);
-        if (params.reveals() && !found.isEmpty()) {
-            entry.recordStep(StepKind.REVEAL, outcome);
-            GameLog.Builder revealed = GameLog.builder()
-                    .text(gameData.playerIdToName.get(params.playerId()) + " reveals ");
-            for (int i = 0; i < found.size(); i++) {
-                revealed.text(i == 0 ? "" : ", ").card(found.get(i));
-            }
-            gameLogService.append(gameData, revealed.text(".").build());
-        }
+        librarySearchSupport.recordFound(gameData, Objects.requireNonNull(gameData.pendingEffectResolutionEntry,
+                "A search belongs to a parked resolution"), next);
         inputCompletionService.finish(gameData);
     }
 
@@ -148,11 +131,7 @@ public class LibrarySelectionService {
                 player.getUsername() + " exiles ", chosenCard, " and may play it for as long as it remains exiled."));
     }
 
-    private static boolean contains(List<Card> library, Card card) {
-        return library.stream().anyMatch(inLibrary -> inLibrary.getId().equals(card.getId()));
-    }
-
-    private static UUID libraryOwnerId(LibrarySearchParams params) {
-        return params.targetPlayerId() != null ? params.targetPlayerId() : params.playerId();
+    private static boolean contains(List<Card> zone, Card card) {
+        return zone != null && zone.stream().anyMatch(inZone -> inZone.getId().equals(card.getId()));
     }
 }

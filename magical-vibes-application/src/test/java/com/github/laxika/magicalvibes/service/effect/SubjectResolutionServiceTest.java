@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.effect.SearchParts;
+import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
@@ -443,6 +445,25 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("A search for each permanent's name looks for one card per permanent, none for a face-down one")
+        void sameNameAsEachPermanent() {
+            harness.addToBattlefield(player1, new GrizzlyBears());
+            harness.addToBattlefield(player1, new GrizzlyBears());
+            harness.addToBattlefieldAndReturn(player1, new HillGiant()).setFaceDown(2, 2, Set.of(CardType.CREATURE));
+            harness.addToBattlefield(player2, new RuneclawBear());
+            CardPredicate creature = new CardTypePredicate(CardType.CREATURE);
+            CardPredicate bears = new CardNamedPredicate("Grizzly Bears");
+            var each = new SearchParts.SameNameAsEach(
+                    Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate()), true);
+
+            assertThat(subjects.sameNameAsEach(gd, entry(player1, null, null), EFFECT, each, null))
+                    .containsExactly(bears, bears);
+            assertThat(subjects.sameNameAsEach(gd, entry(player1, null, null), EFFECT, each, creature))
+                    .containsExactly(new CardAllOfPredicate(List.of(creature, bears)),
+                            new CardAllOfPredicate(List.of(creature, bears)));
+        }
+
+        @Test
         @DisplayName("Binds a shared-creature-type filter to the named permanent's creature types, for cards and permanents")
         void bindsSharedCreatureTypeFilter() {
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
@@ -539,6 +560,27 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             harness.setHand(player1, List.of(new Forest()));
 
             assertThat(subjects.cards(gd, entry(player1, null, null), EFFECT, greatestCreatureCards())).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("topOf(cards, count)")
+    class TopOfCards {
+
+        @Test
+        @DisplayName("Names the first cards, all of them when there are fewer")
+        void namesTheFirstCards() {
+            Card first = new GrizzlyBears();
+            Card second = new HillGiant();
+            Card third = new Forest();
+            harness.setHand(player1, List.of(first, second, third));
+            StackEntry entry = entry(player1, null, null);
+            CardSubject hand = Subjects.cardsInYourHand(null);
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.topOf(hand, 2))).containsExactly(first, second);
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.topOf(hand, 5))).containsExactly(first, second, third);
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.except(hand, Subjects.topOf(hand, 1))))
+                    .containsExactly(second, third);
         }
     }
 

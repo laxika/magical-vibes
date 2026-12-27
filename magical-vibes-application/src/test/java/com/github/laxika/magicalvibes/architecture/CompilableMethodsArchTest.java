@@ -48,9 +48,7 @@ class CompilableMethodsArchTest {
             "ConditionEvaluationService.isMetByType",
             "its bare cases alone come to the limit: it needs a switch for each kind of condition",
             "PredicateEvaluationService.matchesPermanentPredicate",
-            "its bare cases alone come near the limit: it needs a switch for each kind of predicate",
-            "LibraryChoiceHandlerService.handleLibraryCardChosen",
-            "runs once for a card a player chose from a library, never in a loop");
+            "its bare cases alone come near the limit: it needs a switch for each kind of predicate");
 
     /** A class of every module read. A module that isn't built can't be named here, so none is skipped unnoticed. */
     private static final Map<String, Class<?>> MODULES = Map.of(

@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -51,14 +50,14 @@ class FinalPartingTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().playerId()).isEqualTo(player1.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()).hasSize(4);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().destination())
-                .isEqualTo(LibrarySearchDestination.HAND);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().prompt())
+                .contains("into your hand");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
-                .params().followUp().cardToGraveyard()).isNotNull();
+                .params().laterParts()).hasSize(1);
     }
 
     @Test
-    @DisplayName("First pick puts card into hand, then presents library for second pick (graveyard)")
+    @DisplayName("Both cards are found before the first goes to the hand; the second pick doesn't offer the first card")
     void firstPickToHandThenGraveyardSearch() {
         setupAndCast();
         setupLibrary();
@@ -72,19 +71,20 @@ class FinalPartingTest extends BaseCardTest {
         String chosenName = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards().getFirst().getName();
         harness.handleCardChosen(player1, 0);
 
-        // Card is in hand
+        // The same search goes on for the card to put into the graveyard
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().prompt())
+                .contains("into your graveyard");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
+                .params().laterParts()).isEmpty();
+        // The card already found isn't offered again
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()).hasSize(3);
+
+        harness.handleCardChosen(player1, 0);
+
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
         assertThat(gd.playerHands.get(player1.getId()))
                 .anyMatch(c -> c.getName().equals(chosenName));
-
-        // Second search begins for graveyard
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().destination())
-                .isEqualTo(LibrarySearchDestination.GRAVEYARD);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
-                .params().followUp().cardToGraveyard()).isNull();
-        // Library lost one card, so second search shows 3
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()).hasSize(3);
     }
 
     @Test
@@ -207,6 +207,22 @@ class FinalPartingTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         harness.assertInGraveyard(player1, "Final Parting");
+    }
+
+    @Test
+    @DisplayName("The card put into the hand is named to nobody, neither as it is found nor as it moves")
+    void handCardIsNotNamed() {
+        setupAndCast();
+        setupLibrary();
+
+        harness.passBothPriorities();
+        String handCard = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
+                .params().cards().getFirst().getName();
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gameLogContains(handCard)).isFalse();
+        harness.assertInHand(player1, handCard);
     }
 
     @Test

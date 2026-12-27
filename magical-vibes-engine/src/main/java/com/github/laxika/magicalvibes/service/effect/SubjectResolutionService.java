@@ -49,6 +49,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.SearchParts;
 import com.github.laxika.magicalvibes.model.effect.RememberTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.VoteEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -364,7 +365,8 @@ public class SubjectResolutionService {
             case CardSubject.ExiledAsCost ignored -> exiledAsCost(gameData, entry);
             case CardSubject.SacrificedAsCost ignored -> sacrificedAsCost(gameData, entry);
             case CardSubject.ExiledWithSource with -> exiledWithSource(gameData, entry, effect, with);
-            case CardSubject.TopOf top -> locatedCards(gameData, entry, effect, top.cards()).stream().limit(1).toList();
+            case CardSubject.TopOf top -> locatedCards(gameData, entry, effect, top.cards()).stream()
+                    .limit(top.count()).toList();
             case CardSubject.LastOf last -> {
                 List<LocatedCard> named = locatedCards(gameData, entry, effect, last.cards());
                 yield named.isEmpty() ? List.of() : List.of(named.getLast());
@@ -512,6 +514,22 @@ public class SubjectResolutionService {
             case CardNotPredicate not -> new CardNotPredicate(bindCardSubjects(gameData, entry, effect, not.predicate()));
             default -> filter;
         };
+    }
+
+    /**
+     * What a search "for a card with the same name as that permanent" for each of {@code each}'s permanents looks for: a
+     * card {@code filter} matches with that name, once for each of them. A permanent without a name (face down, CR 708.2a)
+     * has no card to find; one of a permanent's names is enough, a card with two names has both.
+     */
+    public List<CardPredicate> sameNameAsEach(GameData gameData, StackEntry entry, CardEffect effect,
+                                              SearchParts.SameNameAsEach each, CardPredicate filter) {
+        List<CardPredicate> wanted = new ArrayList<>();
+        for (Permanent permanent : permanents(gameData, entry, effect, each.permanents())) {
+            gameQueryService.namesOf(gameData, permanent).stream().findFirst()
+                    .<CardPredicate>map(CardNamedPredicate::new)
+                    .ifPresent(named -> wanted.add(filter == null ? named : new CardAllOfPredicate(List.of(filter, named))));
+        }
+        return wanted;
     }
 
     /**

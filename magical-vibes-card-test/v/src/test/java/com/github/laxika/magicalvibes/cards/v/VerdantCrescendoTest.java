@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.v;
 
-import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -9,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.n.NissaNaturesArtisan;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -45,9 +43,8 @@ class VerdantCrescendoTest extends BaseCardTest {
         PendingInteraction.LibrarySearch nissaSearch =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(nissaSearch).isNotNull();
-        assertThat(nissaSearch.params().limits().filter())
-                .isEqualTo(new CardNamedPredicate("Nissa, Nature's Artisan"));
-        assertThat(nissaSearch.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
+        assertThat(nissaSearch.params().prompt()).contains("card named Nissa, Nature's Artisan");
+        assertThat(nissaSearch.params().prompt()).contains("into your hand");
 
         harness.handleCardChosen(player1, 0);
 
@@ -169,8 +166,7 @@ class VerdantCrescendoTest extends BaseCardTest {
         PendingInteraction.LibrarySearch nissaSearch =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(nissaSearch).isNotNull();
-        assertThat(nissaSearch.params().limits().filter())
-                .isEqualTo(new CardNamedPredicate("Nissa, Nature's Artisan"));
+        assertThat(nissaSearch.params().prompt()).contains("card named Nissa, Nature's Artisan");
         harness.handleCardChosen(player1, 0);
         resolveAllTriggers();
 

@@ -30,13 +30,6 @@ public sealed interface ChosenOpponentFollowUp {
     record RememberedBySource(UUID sourcePermanentId, UUID chooserId, boolean secret, String gainLink)
             implements ChosenOpponentFollowUp {}
 
-    /**
-     * {@code controllerId} searches their library for as many cards of {@code subtype} as the opponent controls more
-     * lands than they do.
-     */
-    record SearchForLandDifference(UUID controllerId, CardSubtype subtype, String sourceCardName)
-            implements ChosenOpponentFollowUp {}
-
     /** The resolving ability's source is exiled and returns under the opponent's control. */
     record ReturnSourceUnderTheirControl() implements ChosenOpponentFollowUp {}
 

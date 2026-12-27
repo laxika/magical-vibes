@@ -16,9 +16,11 @@ import java.util.Objects;
  * @param manaValueExact    whether {@code manaValue} is the mana value rather than the greatest one
  * @param totalManaValue    the greatest total mana value of all cards found; {@code null} for no bound
  * @param together          what the cards found must have in common or apart
+ * @param entering          whether the cards are to be put onto the battlefield, so that one that can't enter it from
+ *                          the zone it is in isn't found (Grafdigger's Cage)
  */
 public record SearchLimits(CardPredicate filter, Integer manaValue, boolean manaValueExact, Integer totalManaValue,
-                           Together together) {
+                           Together together, boolean entering) {
 
     /** What the cards one search finds must have in common or apart. */
     public enum Together {
@@ -41,11 +43,16 @@ public record SearchLimits(CardPredicate filter, Integer manaValue, boolean mana
 
     /** Each card {@code filter} matches. */
     public static SearchLimits matching(CardPredicate filter) {
-        return new SearchLimits(filter, null, false, null, Together.ANYTHING);
+        return new SearchLimits(filter, null, false, null, Together.ANYTHING, false);
     }
 
     /** These limits on cards found {@code together}. */
     public SearchLimits together(Together together) {
-        return new SearchLimits(filter, manaValue, manaValueExact, totalManaValue, together);
+        return new SearchLimits(filter, manaValue, manaValueExact, totalManaValue, together, entering);
+    }
+
+    /** These limits on cards that are to be put onto the battlefield. */
+    public SearchLimits entering(boolean entering) {
+        return new SearchLimits(filter, manaValue, manaValueExact, totalManaValue, together, entering);
     }
 }

@@ -10,17 +10,9 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 public class ShardConvergence extends Card {
 
     public ShardConvergence() {
-        // "Search your library for a Plains card, an Island card, a Swamp card, and a Mountain card.
-        // Reveal those cards, put them into your hand, then shuffle." Each restricted subtype search
-        // reveals its pick and may fail to find; a card found for one subtype leaves the library
-        // before the next search, so a dual-type card can only satisfy one subtype (CR-consistent).
-        addSpellEffect(new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.PLAINS))
-                .withoutShuffle());
-        addSpellEffect(new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.ISLAND))
-                .withoutShuffle().asContinuationOfPreviousSearch());
-        addSpellEffect(new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.SWAMP))
-                .withoutShuffle().asContinuationOfPreviousSearch());
-        addSpellEffect(new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.MOUNTAIN))
-                .asContinuationOfPreviousSearch());
+        addSpellEffect(new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.PLAINS)).andFor(
+                new CardSubtypePredicate(CardSubtype.ISLAND),
+                new CardSubtypePredicate(CardSubtype.SWAMP),
+                new CardSubtypePredicate(CardSubtype.MOUNTAIN)));
     }
 }

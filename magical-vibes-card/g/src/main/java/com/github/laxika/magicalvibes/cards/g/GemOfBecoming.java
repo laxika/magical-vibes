@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryForOneCardOfEachSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 
 import java.util.List;
 
@@ -19,8 +20,9 @@ public class GemOfBecoming extends Card {
                 true,
                 "{3}",
                 List.of(new SacrificeSelfCost(),
-                        new SearchLibraryForOneCardOfEachSubtypeEffect(
-                                List.of(CardSubtype.ISLAND, CardSubtype.SWAMP, CardSubtype.MOUNTAIN))),
+                        new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.ISLAND)).andFor(
+                                new CardSubtypePredicate(CardSubtype.SWAMP),
+                                new CardSubtypePredicate(CardSubtype.MOUNTAIN))),
                 "{3}, {T}, Sacrifice Gem of Becoming: Search your library for an Island card, a Swamp "
                         + "card, and a Mountain card. Reveal those cards, put them into your hand, then shuffle."));
     }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -33,7 +32,7 @@ class ForkInTheRoadTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch firstSearch = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(firstSearch.params().cards()).containsExactly(plains, island, swamp);
-        assertThat(firstSearch.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
+        assertThat(firstSearch.params().prompt()).contains("into your hand");
         assertThat(firstSearch.params().reveals()).isTrue();
         assertThat(firstSearch.params().canFailToFind()).isTrue();
 
@@ -41,7 +40,7 @@ class ForkInTheRoadTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch secondSearch = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(secondSearch.params().cards()).containsExactly(island, swamp);
-        assertThat(secondSearch.params().destination()).isEqualTo(LibrarySearchDestination.GRAVEYARD);
+        assertThat(secondSearch.params().prompt()).contains("into your graveyard");
         assertThat(secondSearch.params().reveals()).isTrue();
 
         pickFromLibrary(island);

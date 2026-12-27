@@ -449,16 +449,21 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
     }
 
     /**
-     * "The top card of the face-down pile exiled with this" (Mangara's Tome, Parallel Thoughts): the first of the cards
-     * {@code cards} names, in the order their zone keeps them; none when it names none. The cards exiled with a source
-     * are kept in the order they were exiled, the pile's shuffle included, so the first is the pile's top card.
+     * "The top card of the face-down pile exiled with this" (Mangara's Tome, Parallel Thoughts): the first {@code count}
+     * of the cards {@code cards} names, in the order their zone keeps them; none when it names none. The cards exiled
+     * with a source are kept in the order they were exiled, the pile's shuffle included, so the first is the pile's top
+     * card; the cards a search found are named in the order they were found.
      *
      * @param cards among which cards, in their zone's order
+     * @param count how many of them at most
      */
-    record TopOf(CardSubject cards) implements CardSubject {
+    record TopOf(CardSubject cards, int count) implements CardSubject {
 
         public TopOf {
             Objects.requireNonNull(cards, "cards");
+            if (count < 1) {
+                throw new IllegalArgumentException("The top of several cards is at least one: " + count);
+            }
             if (cards.declaresTarget()) {
                 throw new IllegalArgumentException("The top card of a pile is no target: " + cards);
             }

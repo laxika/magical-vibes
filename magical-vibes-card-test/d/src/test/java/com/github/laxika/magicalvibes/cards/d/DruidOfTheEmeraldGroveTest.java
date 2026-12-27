@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
@@ -74,7 +75,7 @@ class DruidOfTheEmeraldGroveTest extends BaseCardTest {
         resolveDruidTrigger(10);
         chooseBothLands();
 
-        harness.handleCardChosen(player1, 0);
+        chooseLandToPutOntoBattlefield();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().hasType(
@@ -91,7 +92,7 @@ class DruidOfTheEmeraldGroveTest extends BaseCardTest {
     void middleOutcomeLandEntersFromLibrary() {
         resolveDruidTrigger(19);
         chooseBothLands();
-        harness.handleCardChosen(player1, 0);
+        chooseLandToPutOntoBattlefield();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard() instanceof Plains)
@@ -106,7 +107,6 @@ class DruidOfTheEmeraldGroveTest extends BaseCardTest {
         resolveDruidTrigger(19);
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, -1);
-        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard() instanceof Plains)
@@ -156,6 +156,12 @@ class DruidOfTheEmeraldGroveTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
+    }
+
+    private void chooseLandToPutOntoBattlefield() {
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .extracting(Card::getName).containsExactly("Plains", "Forest");
+        chooseOfferedCards(player1, 0);
     }
 
     private void chooseBothLands() {

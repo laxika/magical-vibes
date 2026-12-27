@@ -9,10 +9,9 @@ import com.github.laxika.magicalvibes.cards.h.HellsparkElemental;
 import com.github.laxika.magicalvibes.cards.r.RottingRats;
 import com.github.laxika.magicalvibes.cards.p.Progenitus;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
+import com.github.laxika.magicalvibes.model.SearchPart;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -41,12 +40,15 @@ class ConfluxTest extends BaseCardTest {
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(Card::getName).containsExactly("Aven Squire");
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
+        assertThat(search.params().prompt()).contains("into your hand");
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
-        assertThat(search.params().followUp().remainingToHandPicks())
-                .extracting(LibrarySearchFollowUp.ToHandPick::label)
-                .containsExactly("blue card", "black card", "red card", "green card");
+        assertThat(search.params().laterParts())
+                .extracting(SearchPart::prompt)
+                .containsExactly("Search your library for a blue card to reveal and put into your hand",
+                        "Search your library for a black card to reveal and put into your hand",
+                        "Search your library for a red card to reveal and put into your hand",
+                        "Search your library for a green card to reveal and put into your hand");
     }
 
     @Test
@@ -66,7 +68,7 @@ class ConfluxTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .contains("Aven Squire", "Faerie Mechanist", "Rotting Rats", "Hellspark Elemental", "Ember Weaver");
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffles their library"));
     }
 
     @Test
@@ -83,9 +85,11 @@ class ConfluxTest extends BaseCardTest {
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(Card::getName).containsExactly("Faerie Mechanist");
-        assertThat(search.params().followUp().remainingToHandPicks())
-                .extracting(LibrarySearchFollowUp.ToHandPick::label)
-                .containsExactly("black card", "red card", "green card");
+        assertThat(search.params().laterParts())
+                .extracting(SearchPart::prompt)
+                .containsExactly("Search your library for a black card to reveal and put into your hand",
+                        "Search your library for a red card to reveal and put into your hand",
+                        "Search your library for a green card to reveal and put into your hand");
     }
 
     @Test
@@ -139,7 +143,7 @@ class ConfluxTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("library is shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffles their library"));
     }
 
     @Test
@@ -211,7 +215,7 @@ class ConfluxTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(original);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .filteredOn(e -> e.contains("shuffled")).hasSize(1);
+                .filteredOn(e -> e.contains("shuffles their library")).hasSize(1);
     }
 
     @Test
@@ -255,7 +259,7 @@ class ConfluxTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrderElementsOf(searchable);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(outsideLimit);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(e -> e.contains("shuffled"));
+                .anyMatch(e -> e.contains("shuffles their library"));
     }
 
     @Test

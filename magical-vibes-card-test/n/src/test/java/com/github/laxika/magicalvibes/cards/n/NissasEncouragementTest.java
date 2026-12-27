@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.n;
 
-import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.cards.a.ArchivistOfOghma;
 import com.github.laxika.magicalvibes.cards.b.BrambleweftBehemoth;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -10,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
@@ -43,7 +41,7 @@ class NissasEncouragementTest extends BaseCardTest {
         for (int i = 0; i < 3; i++) {
             var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
             assertThat(search).isNotNull();
-            assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
+            assertThat(search.params().prompt()).contains("into your hand");
             assertThat(search.params().reveals()).isTrue();
             assertThat(search.params().canFailToFind()).isTrue();
             harness.handleCardChosen(player1, 0);
@@ -52,7 +50,7 @@ class NissasEncouragementTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .contains("Forest", "Brambleweft Behemoth", "Nissa, Genesis Mage");
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffles their library"));
     }
 
     @Test
@@ -65,17 +63,15 @@ class NissasEncouragementTest extends BaseCardTest {
         harness.passBothPriorities();
         GameData gd = harness.getGameData();
 
-        // Forest already taken from GY; first library pick is Brambleweft Behemoth.
+        // The Forest in the graveyard is found unasked: the first question is for Brambleweft Behemoth.
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
-        assertThat(search.params().limits().filter())
-                .isEqualTo(new CardNamedPredicate("Brambleweft Behemoth"));
-        harness.assertInHand(player1, "Forest");
+        assertThat(search.params().prompt()).contains("card named Brambleweft Behemoth");
+
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+
         harness.assertNotInGraveyard(player1, "Forest");
-
-        harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
-
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .contains("Forest", "Brambleweft Behemoth", "Nissa, Genesis Mage");
     }
@@ -98,7 +94,7 @@ class NissasEncouragementTest extends BaseCardTest {
                 .containsExactlyInAnyOrder("Forest", "Brambleweft Behemoth", "Nissa, Genesis Mage");
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Nissa's Encouragement");
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffles their library"));
     }
 
     @Test
@@ -112,7 +108,7 @@ class NissasEncouragementTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffles their library"));
     }
 
     @Test
@@ -178,7 +174,7 @@ class NissasEncouragementTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).extracting(Card::getName)
                 .containsExactly("Nissa, Genesis Mage");
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffles their library"));
     }
 
     @Test

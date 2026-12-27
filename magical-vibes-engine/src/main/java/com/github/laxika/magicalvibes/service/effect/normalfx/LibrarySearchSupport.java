@@ -2,14 +2,12 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
-import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
-import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp.SameNamePickQueue;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.LibrarySearchScope;
 import com.github.laxika.magicalvibes.model.PendingEachPlayerLibraryExile;
@@ -17,6 +15,10 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.MovedCard;
+import com.github.laxika.magicalvibes.model.SearchPart;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
@@ -28,7 +30,6 @@ import com.github.laxika.magicalvibes.model.effect.OpponentSearchesTopCardsInste
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
-import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -252,9 +253,95 @@ public class LibrarySearchSupport {
                 .filter(card -> !foundIds.contains(card.getId()))
                 .filter(card -> limits.filter() == null || predicateEvaluationService.matchesCardPredicate(
                         card, limits.filter(), null, gameData, libraryOwnerId))
-                .filter(card -> card.hasAllCardNames() || withinManaValue(gameData, limits, card, manaValueLeft))
+                .filter(card -> card.hasAllCardNames() || withinManaValue(gameData, limits, card, manaValueLeft)
+                        && (!limits.entering() || canEnter(gameData, card, libraryOwnerId)))
                 .filter(card -> found.stream().allMatch(other -> together(gameData, limits, card, other, libraryOwnerId)))
                 .toList();
+    }
+
+    /** Whether nothing keeps {@code card} from entering the battlefield from the zone it is in ({@code ownerId}'s). */
+    private boolean canEnter(GameData gameData, Card card, UUID ownerId) {
+        return !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card,
+                inGraveyard(gameData, card, ownerId) ? Zone.GRAVEYARD : Zone.LIBRARY);
+    }
+
+    private static boolean inGraveyard(GameData gameData, Card card, UUID ownerId) {
+        return contains(gameData.playerGraveyards.get(ownerId), card);
+    }
+
+    private static boolean contains(List<Card> zone, Card card) {
+        return zone != null && zone.stream().anyMatch(inZone -> inZone.getId().equals(card.getId()));
+    }
+
+    /**
+     * The search at the next of its {@link LibrarySearchParams#laterParts()} that can find a card, among the cards it
+     * could find as it began less those already found, or over ({@link LibrarySearchParams#cards()} empty) when none
+     * can. A matching card in the graveyard, a public zone, has to be found when nothing is taken from the library
+     * instead (CR 701.23b), so a part with no other choice finds it without asking.
+     */
+    public LibrarySearchParams atNextPart(GameData gameData, LibrarySearchParams params) {
+        UUID ownerId = params.libraryOwnerId();
+        boolean partBeforeFull = params.remainingCount() <= 0;
+        List<Card> found = new ArrayList<>(params.found());
+        for (int i = 0; i < params.laterParts().size(); i++) {
+            SearchPart part = params.laterParts().get(i);
+            if (part.onlyAfterFullPart() && !partBeforeFull) {
+                continue;
+            }
+            List<Card> offered = stillFindable(gameData, part.limits(), part.cards().stream()
+                    .filter(card -> contains(gameData.playerDecks.get(ownerId), card)
+                            || inGraveyard(gameData, card, ownerId)).toList(), found, ownerId);
+            partBeforeFull = false;
+            boolean mustFind = offered.stream().anyMatch(card -> inGraveyard(gameData, card, ownerId));
+            if (mustFind && offered.size() == 1 && !agentDecides(gameData, params)) {
+                found.add(offered.getFirst());
+                continue;
+            }
+            if (!offered.isEmpty()) {
+                return params.toBuilder().cards(offered).found(found)
+                        .laterParts(params.laterParts().subList(i + 1, params.laterParts().size()))
+                        .limits(part.limits()).remainingCount(part.count()).prompt(part.prompt())
+                        .canFailToFind(part.canFailToFind() && !mustFind)
+                        .build();
+            }
+        }
+        return params.toBuilder().cards(List.of()).found(found).laterParts(List.of()).remainingCount(0).build();
+    }
+
+    /** Whether an opposing Opposition Agent's player makes the search's choices. */
+    private boolean agentDecides(GameData gameData, LibrarySearchParams params) {
+        UUID decider = applyOppositionAgentControl(gameData, params).decisionPlayerId();
+        return decider != null && !decider.equals(params.playerId());
+    }
+
+    /**
+     * What a search that only selects did, once it is over: the found cards that are still where it found them are the
+     * entry's {@link StepKind#SEARCH} step, with who searched, and for a search that reveals what it finds its
+     * {@link StepKind#REVEAL} step too. A search that doesn't reveal them names none to the other players (CR 701.23e).
+     */
+    public void recordFound(GameData gameData, StackEntry entry, LibrarySearchParams params) {
+        UUID ownerId = params.libraryOwnerId();
+        List<Card> found = new ArrayList<>();
+        List<MovedCard> places = new ArrayList<>();
+        for (Card card : params.found()) {
+            boolean inGraveyard = inGraveyard(gameData, card, ownerId);
+            if (inGraveyard || contains(gameData.playerDecks.get(ownerId), card)) {
+                found.add(card);
+                places.add(new MovedCard(card.getId(), card.getId(), inGraveyard ? Zone.GRAVEYARD : Zone.LIBRARY, ownerId));
+            }
+        }
+        StepOutcome outcome = found.isEmpty() ? StepOutcome.ofAmount(0, List.of(params.playerId()))
+                : StepOutcome.ofObjects(found.stream().map(Card::getId).toList(), List.of(params.playerId()), places);
+        entry.recordStep(StepKind.SEARCH, outcome);
+        if (params.reveals() && !found.isEmpty()) {
+            entry.recordStep(StepKind.REVEAL, outcome);
+            GameLog.Builder revealed = GameLog.builder()
+                    .text(gameData.playerIdToName.get(params.playerId()) + " reveals ");
+            for (int i = 0; i < found.size(); i++) {
+                revealed.text(i == 0 ? "" : ", ").card(found.get(i));
+            }
+            gameLogService.append(gameData, revealed.text(".").build());
+        }
     }
 
     private static boolean withinManaValue(GameData gameData, SearchLimits limits, Card card, int manaValueLeft) {
@@ -373,76 +460,6 @@ public class LibrarySearchSupport {
     }
 
     /**
-     * Starts the next pending "search for a card with the same name and put it onto the battlefield"
-     * pick from the follow-up's same-name queue (Clarion Ultimatum, Doubling Chant). Each queue entry
-     * is one permanent's name; the queue's own destination and creature-only restriction apply to
-     * every pick, and the advanced remainder rides the begun search. Names with no matching card in
-     * the library are skipped. A queue may also identify a different library owner and battlefield
-     * controller, as used by Dichotomancy. The queue is one search begun by {@link #startSameNamePicks},
-     * which fixes the library cards it can find; every pick is offered within those cards and none is
-     * checked or recorded again. Returns true if a pick was offered, false if the queue is exhausted,
-     * absent or not part of a begun search.
-     */
-    public boolean startNextSameNamePick(GameData gameData, UUID playerId, LibrarySearchFollowUp followUp) {
-        SameNamePickQueue queue = followUp.remainingSameNamePicks();
-        if (queue == null || queue.searchableCardIds() == null) return false;
-
-        UUID libraryOwnerId = queue.libraryOwnerId() != null ? queue.libraryOwnerId() : playerId;
-
-        boolean tapped = queue.destination() == LibrarySearchDestination.BATTLEFIELD_TAPPED;
-        List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
-        List<String> remaining = new ArrayList<>(queue.names());
-        while (!remaining.isEmpty()) {
-            String name = remaining.remove(0);
-            if (deck == null || deck.isEmpty()) {
-                return false;
-            }
-            List<Card> matches = deck.stream()
-                    .filter(card -> !queue.selectedCards().contains(card))
-                    .filter(card -> card.hasName(name))
-                    .filter(card -> !queue.creatureOnly()
-                            || gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
-                    .filter(card -> queue.searchableCardIds().contains(card.getId()))
-                    .toList();
-            if (matches.isEmpty()) {
-                continue;
-            }
-            String libraryDescription = queue.libraryOwnerId() == null
-                    ? "your library" : gameData.playerIdToName.get(libraryOwnerId) + "'s library";
-            String prompt = (queue.optional() ? "You may search " : "Search ") + libraryDescription + " for a "
-                    + (queue.creatureOnly() ? "creature card" : "card")
-                    + " named " + name + " and put it onto the battlefield" + (tapped ? " tapped." : ".");
-            LibrarySearchParams params = LibrarySearchParams.builder(playerId, new ArrayList<>(matches))
-                    .targetPlayerId(queue.libraryOwnerId())
-                    .canFailToFind(true)
-                    .limits(SearchLimits.matching(new CardNamedPredicate(name)))
-                    .destination(queue.destination())
-                    .battlefieldControllerId(queue.battlefieldControllerId())
-                    .shuffleAfterSelection(false)
-                    .followUp(followUp.withRemainingSameNamePicks(queue.withNames(remaining)))
-                    .build();
-            String logMessage = gameData.playerIdToName.get(playerId) + " searches "
-                    + libraryDescription.replace("your", "their") + ".";
-            presentSearch(gameData, playerId, params, GameText.plain(prompt), true, logMessage,
-                    queue.searchableCardIds());
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * Offers the first pick of a begun simultaneous same-name search (Doubling Chant, Clarion Ultimatum,
-     * Dichotomancy): every pick is of this one search, so the queue is fixed to the cards it can find and
-     * {@link #startNextSameNamePick} offers the picks within them. Returns false when no name has a match.
-     */
-    public boolean startSameNamePicks(GameData gameData, BegunSearch begun, LibrarySearchFollowUp followUp) {
-        SameNamePickQueue queue = followUp.remainingSameNamePicks();
-        if (queue == null) return false;
-        return startNextSameNamePick(gameData, begun.searcherId(), followUp.withRemainingSameNamePicks(
-                queue.withSearchableCardIds(begun.searchableCardIds(gameData))));
-    }
-
-    /**
      * Advances the queued {@link PendingEachPlayerLibraryExile}: begins the controller's search of
      * the next player's library for a nonland card to exile, skipping players whose library holds
      * no nonland card the search can find (they still shuffle) and players nobody may search (Leonin
@@ -505,209 +522,6 @@ public class LibrarySearchSupport {
                 PendingInteraction.CardPick.upTo(castable.size(), searcherId, castable,
                         CardChoiceContext.CastWithoutPaying.PROMPT, new CardChoiceContext.CastWithoutPaying()));
         return true;
-    }
-
-    /**
-     * Starts the to-hand picks of {@code begun}, one search of the searcher's own library for several cards (CR
-     * 701.23h): every pick stays within the cards the search could find as it began. Returns false when no pick has a
-     * match; the library has then been shuffled.
-     */
-    public boolean startSingleSearchToHandPicks(GameData gameData, BegunSearch begun,
-                                               LibrarySearchFollowUp followUp) {
-        Set<UUID> searchableCardIds = begun.searchableCardIds(gameData);
-        return startNextToHandPick(gameData, begun.searcherId(), followUp.withRemainingToHandPicks(
-                followUp.remainingToHandPicks().stream()
-                        .map(pick -> pick.withinSingleSearch(searchableCardIds)).toList()));
-    }
-
-    /**
-     * Starts the next "search for a card matching the queued descriptor, reveal it, put it into your
-     * hand" pick from the follow-up's queue (a colour for Conflux, a subtype for Gem of Becoming, a
-     * description of Nissa's Encouragement or Journey for the Elixir). Each queue entry is one
-     * descriptor, searched in order; the advanced remainder rides the begun search. A descriptor that
-     * also searches the graveyard offers its matches there too and must find one when there is one
-     * (CR 701.23b). Descriptors with no matching card left are skipped without shuffling. When the
-     * queue is exhausted the library is shuffled once (the single shuffle for the whole search) and
-     * false is returned; returns true if a pick was offered, false if no descriptor remains to
-     * search. Every pick is of one begun search ({@link #startSingleSearchToHandPicks}, or a handler
-     * that fixed the picks to {@link BegunSearch#searchableCardIds}): it stays within those card ids
-     * and is not checked or recorded again.
-     */
-    public boolean startNextToHandPick(GameData gameData, UUID playerId, LibrarySearchFollowUp followUp) {
-        List<Card> deck = gameData.playerDecks.get(playerId);
-        String playerName = gameData.playerIdToName.get(playerId);
-        List<LibrarySearchFollowUp.ToHandPick> remaining = new ArrayList<>(followUp.remainingToHandPicks());
-        while (!remaining.isEmpty()) {
-            LibrarySearchFollowUp.ToHandPick pick = remaining.remove(0);
-            List<Card> matches = new ArrayList<>(deck == null ? List.of()
-                    : deck.stream()
-                            .filter(card -> pick.searchableCardIds().contains(card.getId()))
-                            .filter(card -> matchesToHandPick(gameData, playerId, card, pick)).toList());
-            // A card in the graveyard, a public zone, has to be found (CR 701.23b).
-            boolean canFailToFind = true;
-            if (pick.includeGraveyard()) {
-                List<Card> graveyardMatches = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                        .filter(card -> matchesToHandPick(gameData, playerId, card, pick))
-                        .toList();
-                matches.addAll(graveyardMatches);
-                canFailToFind = graveyardMatches.isEmpty();
-            }
-            if (matches.isEmpty()) {
-                continue;
-            }
-            String prompt;
-            String logMsg;
-            String searched = pick.includeGraveyard() ? "library and graveyard" : "library";
-            var builder = LibrarySearchParams.builder(playerId, new ArrayList<>(matches))
-                    .reveals(true)
-                    .canFailToFind(canFailToFind)
-                    .destination(LibrarySearchDestination.HAND)
-                    .shuffleAfterSelection(remaining.isEmpty())
-                    .followUp(followUp.withRemainingToHandPicks(remaining));
-            if (pick.cardName() != null) {
-                builder.limits(SearchLimits.matching(new CardNamedPredicate(pick.cardName())));
-                prompt = "Search your " + searched + " for a card named " + pick.cardName()
-                        + " to reveal and put into your hand.";
-                logMsg = playerName + " searches their " + searched + " for a card named " + pick.cardName() + ".";
-            } else {
-                String descriptor = pick.describe();
-                prompt = "Search your " + searched + " for " + descriptor + " to reveal and put into your hand.";
-                logMsg = playerName + " searches their " + searched + " for " + descriptor + ".";
-            }
-            presentSearch(gameData, playerId, builder.build(), GameText.plain(prompt), canFailToFind, logMsg,
-                    pick.searchableCardIds());
-            return true;
-        }
-
-        // Every descriptor has been searched; the single shuffle for the whole search happens now.
-        if (deck != null) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, playerId);
-        }
-        gameLogService.append(gameData, GameLog.text(playerName + "'s library is shuffled."));
-        return false;
-    }
-
-    /**
-     * Starts the picks of {@code begun}, one search of the searcher's own library for a card of each of
-     * {@code subtypes} (and of {@code requiredType} when non-null) that are put onto the battlefield together
-     * (Gaea's Balance). Every pick stays within the cards the search could find as it began. Returns true if a pick
-     * was begun. Otherwise nothing can be found: the search ends with the library shuffled and false is returned.
-     */
-    public boolean startSubtypeToBattlefieldPicks(GameData gameData, BegunSearch begun,
-                                                  List<com.github.laxika.magicalvibes.model.CardSubtype> subtypes,
-                                                  CardType requiredType, LibrarySearchDestination destination) {
-        UUID playerId = begun.searcherId();
-        if (startNextSubtypeToBattlefieldPick(gameData, playerId, LibrarySearchFollowUp.subtypeToBattlefieldPicks(
-                subtypes, requiredType, destination, begun.searchableCardIds(gameData)))) {
-            return true;
-        }
-        endSearch(gameData, begun, true, gameData.playerIdToName.get(playerId)
-                + " searches their library and finds no matching cards. Library is shuffled.");
-        return false;
-    }
-
-    /**
-     * Starts the picks of {@code begun}, one search of the searcher's own library for a card of each of
-     * {@code colors}, all put into {@code destination} together after the last pick (Lotuslight Dancers). Every pick
-     * stays within the cards the search could find as it began. A multicoloured card may fill any one colour but only
-     * one. Returns true if a pick was begun. Otherwise nothing can be found: the search ends with the library
-     * shuffled and false is returned.
-     */
-    public boolean startColorPicks(GameData gameData, BegunSearch begun, List<CardColor> colors,
-                                   LibrarySearchDestination destination) {
-        UUID playerId = begun.searcherId();
-        if (startNextSubtypeToBattlefieldPick(gameData, playerId,
-                LibrarySearchFollowUp.colorPicks(colors, destination, begun.searchableCardIds(gameData)))) {
-            return true;
-        }
-        endSearch(gameData, begun, true, gameData.playerIdToName.get(playerId)
-                + " searches their library and finds no matching cards. Library is shuffled.");
-        return false;
-    }
-
-    /**
-     * Offers the next pick of the follow-up's {@link LibrarySearchFollowUp.SubtypeToBattlefieldPickQueue},
-     * skipping subtypes with no unselected matching card among the search's cards. Returns false
-     * once no pick remains; the caller then puts the selected cards onto the battlefield and
-     * shuffles.
-     */
-    public boolean startNextSubtypeToBattlefieldPick(GameData gameData, UUID playerId,
-                                                     LibrarySearchFollowUp followUp) {
-        LibrarySearchFollowUp.SubtypeToBattlefieldPickQueue queue = followUp.subtypeToBattlefieldPicks();
-        if (queue == null) return false;
-        List<Card> deck = gameData.playerDecks.getOrDefault(playerId, List.of());
-        Set<UUID> selectedIds = queue.selectedCards().stream()
-                .map(Card::getId).collect(java.util.stream.Collectors.toSet());
-        List<com.github.laxika.magicalvibes.model.CardSubtype> remaining = new ArrayList<>(queue.remainingSubtypes());
-        while (!remaining.isEmpty()) {
-            com.github.laxika.magicalvibes.model.CardSubtype subtype = remaining.removeFirst();
-            List<Card> matches = deck.stream()
-                    .filter(card -> queue.searchableCardIds().contains(card.getId()))
-                    .filter(card -> !selectedIds.contains(card.getId()))
-                    .filter(card -> card.getSubtypes().contains(subtype))
-                    .filter(card -> queue.requiredType() == null
-                            || gameQueryService.cardHasType(card, queue.requiredType(), gameData))
-                    .toList();
-            if (matches.isEmpty()) {
-                continue;
-            }
-            String descriptor = subtype.getDisplayName()
-                    + (queue.requiredType() == null ? "" : " " + queue.requiredType().getDisplayName().toLowerCase());
-            String playerName = gameData.playerIdToName.get(playerId);
-            presentSearch(gameData, playerId,
-                    LibrarySearchParams.builder(playerId, new ArrayList<>(matches))
-                            .canFailToFind(true)
-                            .destination(queue.destination())
-                            .shuffleAfterSelection(false)
-                            .followUp(followUp.withSubtypeToBattlefieldPicks(queue.withRemainingSubtypes(remaining)))
-                            .build(),
-                    GameText.plain("Search your library for a " + descriptor + " card to put onto the battlefield."),
-                    true,
-                    playerName + " searches their library for a " + descriptor + " card.",
-                    queue.searchableCardIds());
-            return true;
-        }
-        List<CardColor> remainingColors = new ArrayList<>(queue.remainingColors());
-        while (!remainingColors.isEmpty()) {
-            CardColor color = remainingColors.removeFirst();
-            List<Card> matches = deck.stream()
-                    .filter(card -> queue.searchableCardIds().contains(card.getId()))
-                    .filter(card -> !selectedIds.contains(card.getId()))
-                    .filter(card -> gameQueryService.getEffectiveCardColors(gameData, card).contains(color))
-                    .filter(card -> queue.requiredType() == null
-                            || gameQueryService.cardHasType(card, queue.requiredType(), gameData))
-                    .toList();
-            if (matches.isEmpty()) {
-                continue;
-            }
-            String descriptor = color.name().toLowerCase();
-            String playerName = gameData.playerIdToName.get(playerId);
-            String destinationText = queue.destination() == LibrarySearchDestination.GRAVEYARD
-                    ? "into your graveyard" : "onto the battlefield";
-            presentSearch(gameData, playerId,
-                    LibrarySearchParams.builder(playerId, new ArrayList<>(matches))
-                            .canFailToFind(true)
-                            .destination(queue.destination())
-                            .shuffleAfterSelection(false)
-                            .followUp(followUp.withSubtypeToBattlefieldPicks(
-                                    queue.withRemainingSubtypes(List.of()).withRemainingColors(remainingColors)))
-                            .build(),
-                    GameText.plain("Search your library for a " + descriptor + " card to put " + destinationText + "."),
-                    true,
-                    playerName + " searches their library for a " + descriptor + " card.",
-                    queue.searchableCardIds());
-            return true;
-        }
-        return false;
-    }
-
-    /** Whether {@code card} is one {@code pick} asks for: the card named, or a card its filter matches. */
-    private boolean matchesToHandPick(GameData gameData, UUID playerId, Card card,
-                                      LibrarySearchFollowUp.ToHandPick pick) {
-        if (pick.cardName() != null) {
-            return card.hasName(pick.cardName());
-        }
-        return predicateEvaluationService.matchesCardPredicate(card, pick.filter(), null, gameData, playerId);
     }
 
     /**
@@ -897,12 +711,13 @@ public class LibrarySearchSupport {
 
     /**
      * Presents a begun search with a prompt that may name a face-down permanent, rendered for the searcher
-     * (CR 708.5, 708.6).
+     * (CR 708.5, 708.6). {@code begun} is {@code null} for one of a library and a graveyard whose library can't be
+     * searched: only the graveyard's cards are offered.
      */
     public void sendLibrarySearchToPlayer(GameData gameData, BegunSearch begun, LibrarySearchParams params,
                                           GameText prompt, boolean canFailToFind, String logMessage) {
-        presentSearch(gameData, begun.searcherId(), params, prompt, canFailToFind, logMessage,
-                begun.searchableCardIds == null ? null : begun.searchableCardIds(gameData));
+        presentSearch(gameData, params.playerId(), params, prompt, canFailToFind, logMessage,
+                begun == null ? Set.of() : begun.searchableCardIds == null ? null : begun.searchableCardIds(gameData));
     }
 
     /**
@@ -944,39 +759,10 @@ public class LibrarySearchSupport {
             params = params.withCards(restricted);
         }
 
-        // A card the search would let its searcher cast is not offered while an Opposition Agent's player makes the
-        // search's choices: that player can't have the searcher find a card the search doesn't ask for (its ruling).
-        boolean ownLibrarySearch = (params.targetPlayerId() == null || params.targetPlayerId().equals(playerId))
-                && params.sourceCards() == null
-                && applyOppositionAgentControl(gameData, params).decisionPlayerId() == null;
-        if (ownLibrarySearch) {
-            params = params.withAllowCastFromLibraryWhileSearching(true);
-            List<Card> castableCards = librarySearchCastableCards(gameData, playerId);
-            if (searchableCardIds != null) {
-                castableCards = castableCards.stream()
-                        .filter(card -> searchableCardIds.contains(card.getId())).toList();
-            }
-            if (topLimit != Integer.MAX_VALUE) {
-                castableCards = restrictToTopCards(gameData, playerId, castableCards, topLimit);
-            }
-            if (!castableCards.isEmpty()) {
-                Set<UUID> existingCardIds = params.cards().stream().map(Card::getId).collect(java.util.stream.Collectors.toSet());
-                List<Card> cards = new ArrayList<>(params.cards());
-                castableCards.stream()
-                        .filter(card -> !existingCardIds.contains(card.getId()))
-                        .forEach(cards::add);
-                if (cards.size() > params.cards().size()) {
-                    Set<UUID> castOnlyCardIds = castableCards.stream().map(Card::getId)
-                            .filter(id -> !existingCardIds.contains(id))
-                            .collect(java.util.stream.Collectors.toSet());
-                    params = params.withCards(cards).withCastOnlyCardIds(castOnlyCardIds);
-                    prompt = GameText.builder().append(prompt == null ? GameText.empty() : prompt)
-                            .text(" You may also cast a card with a library-search permission.").build();
-                }
-            }
-        }
-
-        params = applyOppositionAgentControl(gameData, params);
+        PendingInteraction.LibrarySearch offered = withCastableCards(gameData,
+                new PendingInteraction.LibrarySearch(params, prompt, canFailToFind), searchableCardIds);
+        prompt = offered.messagePrompt();
+        params = applyOppositionAgentControl(gameData, offered.params());
 
         // The bottom card is offered only when the search reaches it: Aven Mindcensor's top cards may leave it out.
         List<Card> searcherDeck = gameData.playerDecks.getOrDefault(playerId, List.of());
@@ -989,10 +775,60 @@ public class LibrarySearchSupport {
             return;
         }
 
-        interactionHandlerRegistry.begin(gameData, new com.github.laxika.magicalvibes.model.PendingInteraction.LibrarySearch(
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
                 params, prompt, canFailToFind));
 
         gameLogService.append(gameData, GameLog.text(logMessage));
+    }
+
+    /**
+     * {@code search} also offering the cards of the searcher's own library they may cast while searching, of those in
+     * {@code searchableCardIds} ({@code null}: all). They aren't offered while an Opposition Agent's player makes the
+     * search's choices: that player can't have the searcher find a card the search doesn't ask for (its ruling).
+     */
+    private PendingInteraction.LibrarySearch withCastableCards(GameData gameData, PendingInteraction.LibrarySearch search,
+                                                               Set<UUID> searchableCardIds) {
+        LibrarySearchParams params = search.params();
+        if (!params.libraryOwnerId().equals(params.playerId()) || params.sourceCards() != null
+                || agentDecides(gameData, params)) {
+            return search;
+        }
+        params = params.withAllowCastFromLibraryWhileSearching(true);
+        Set<UUID> offeredIds = params.cards().stream().map(Card::getId).collect(java.util.stream.Collectors.toSet());
+        List<Card> castable = librarySearchCastableCards(gameData, params.playerId()).stream()
+                .filter(card -> searchableCardIds == null || searchableCardIds.contains(card.getId()))
+                .toList();
+        if (params.topLibraryCardLimit() > 0) {
+            castable = restrictToTopCards(gameData, params.playerId(), castable, params.topLibraryCardLimit());
+        }
+        Set<UUID> foundIds = params.found().stream().map(Card::getId).collect(java.util.stream.Collectors.toSet());
+        castable = castable.stream()
+                .filter(card -> !offeredIds.contains(card.getId()) && !foundIds.contains(card.getId())).toList();
+        if (castable.isEmpty()) {
+            return new PendingInteraction.LibrarySearch(params, search.messagePrompt(), search.messageCanFailToFind());
+        }
+        List<Card> cards = new ArrayList<>(params.cards());
+        cards.addAll(castable);
+        GameText prompt = search.messagePrompt() == null ? GameText.empty() : search.messagePrompt();
+        return new PendingInteraction.LibrarySearch(
+                params.withCards(cards).withCastOnlyCardIds(
+                        castable.stream().map(Card::getId).collect(java.util.stream.Collectors.toSet())),
+                GameText.builder().append(prompt)
+                        .text(" You may also cast a card with a library-search permission.").build(),
+                search.messageCanFailToFind());
+    }
+
+    /**
+     * Offers the next pick of a search that has begun, with the cards that may be cast while searching, to an opposing
+     * Opposition Agent's player if there is one: {@code params} are at the part to pick for.
+     */
+    public void offerPick(GameData gameData, LibrarySearchParams params, String prompt) {
+        StackEntry resolving = resolvingEntry(gameData);
+        LibrarySearchScope scope = resolving == null ? null
+                : resolving.begunLibrarySearch(params.playerId(), params.libraryOwnerId());
+        interactionHandlerRegistry.begin(gameData, withCastableCards(gameData, new PendingInteraction.LibrarySearch(
+                applyOppositionAgentControl(gameData, params), prompt, params.canFailToFind()),
+                scope == null ? null : scope.searchableCardIds()));
     }
 
     /**

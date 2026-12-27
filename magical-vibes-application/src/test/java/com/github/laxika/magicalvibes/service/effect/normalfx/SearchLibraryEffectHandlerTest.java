@@ -1,4 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
@@ -25,6 +26,7 @@ import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasAllCardNamesPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.networking.SessionManager;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
@@ -341,6 +343,71 @@ class SearchLibraryEffectHandlerTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(entry.getEffectsToResolve()).hasSize(3).last().isEqualTo(new ShuffleLibraryEffect(Subjects.you()));
         assertThat(entry.getResolutionResults().outcome(StepKind.SEARCH).happened()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A split search asks for each place in turn; behind it the others move first, then the first card, then the shuffle")
+    void splitSearchAsksForEachPlace() {
+        Card plains = createBasicLand("Plains");
+        Card forest = createBasicLand("Forest");
+        gd.playerDecks.get(player1Id).addAll(List.of(plains, forest));
+        when(predicateEvaluationService.matchesCardPredicate(any(), any(), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
+        when(amountEvaluationService.evaluate(any(GameData.class), any(), any())).thenReturn(2);
+        SearchLibraryEffect effect = new SearchLibraryEffect(new Fixed(2), new CardNamedPredicate("Test Filter"),
+                LibrarySearchDestination.BATTLEFIELD_TAPPED).withOthersTo(LibrarySearchDestination.HAND);
+        StackEntry entry = searchingEntry(effect);
+
+        searchLibraryHandler.resolve(gd, entry, effect);
+
+        LibrarySearchParams params =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params();
+        assertThat(params.prompt()).endsWith("and put it onto the battlefield tapped");
+        assertThat(params.remainingCount()).isEqualTo(1);
+        assertThat(params.reveals()).isTrue();
+        assertThat(params.laterParts()).singleElement().satisfies(hand -> {
+            assertThat(hand.prompt()).endsWith("to reveal and put into your hand");
+            assertThat(hand.count()).isEqualTo(1);
+            assertThat(hand.onlyAfterFullPart()).isTrue();
+        });
+        assertThat(entry.getEffectsToResolve()).containsExactly(effect,
+                new PutCardsIntoHandEffect(Subjects.except(Subjects.foundThisWay(),
+                        Subjects.topOf(Subjects.foundThisWay(), 1))),
+                new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay(), true),
+                new ShuffleLibraryEffect(Subjects.you()));
+    }
+
+    @Test
+    @DisplayName("A prevented \"for each, you may search\" isn't chosen, so nothing follows it, not even the shuffle")
+    void preventedOptionalSameNameSearchDoesNotShuffle() {
+        addArbiterToBattlefield(player2Id);
+        SearchLibraryEffect effect = SearchLibraryEffect.sameNameAsEach(
+                Subjects.controlledBy(Subjects.you(), new PermanentTruePredicate()), true, null, LibrarySearchDestination.BATTLEFIELD);
+        StackEntry entry = searchingEntry(effect);
+
+        searchLibraryHandler.resolve(gd, entry, effect);
+
+        assertThat(entry.getEffectsToResolve()).containsExactly(effect);
+        assertThat(entry.getResolutionResults().outcome(StepKind.SEARCH).happened()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A library and graveyard search that can't search the library still finds the graveyard's card")
+    void preventedLibrarySearchStillSearchesTheGraveyard() {
+        addArbiterToBattlefield(player2Id);
+        Card inLibrary = createCard("Plains", CardType.LAND);
+        Card inGraveyard = createCard("Plains", CardType.LAND);
+        gd.playerDecks.get(player1Id).add(inLibrary);
+        gd.playerGraveyards.get(player1Id).add(inGraveyard);
+        when(predicateEvaluationService.matchesCardPredicate(any(), any(), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
+        SearchLibraryEffect effect = new SearchLibraryEffect(new CardNamedPredicate("Plains")).inLibraryAndGraveyard();
+        StackEntry entry = searchingEntry(effect);
+
+        searchLibraryHandler.resolve(gd, entry, effect);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(entry.getResolutionResults().outcome(StepKind.SEARCH).objectIds())
+                .containsExactly(inGraveyard.getId());
+        assertThat(entry.getEffectsToResolve()).last().isEqualTo(new ShuffleLibraryEffect(Subjects.you()));
     }
 
     private StackEntry searchingEntry(SearchLibraryEffect effect) {

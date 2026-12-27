@@ -664,7 +664,12 @@ public final class Subjects {
 
     /** "The top card of the face-down pile exiled with this": {@code topOf(exiledWithSource())}. */
     public static CardSubject topOf(CardSubject cards) {
-        return new CardSubject.TopOf(cards);
+        return topOf(cards, 1);
+    }
+
+    /** The first {@code count} of {@code cards} in their order: the first cards a search found, {@code foundThisWay()}. */
+    public static CardSubject topOf(CardSubject cards, int count) {
+        return new CardSubject.TopOf(cards, count);
     }
 
     /** "The last chosen card" after choices added up: {@code lastOf(cardsThisWay(StepKind.CHOOSE))}. */

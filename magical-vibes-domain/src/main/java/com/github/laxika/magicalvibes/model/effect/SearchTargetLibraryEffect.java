@@ -44,7 +44,8 @@ public record SearchTargetLibraryEffect(DynamicAmount count,
                                         LibrarySearchDestination destination,
                                         boolean canFailToFind,
                                         PlayerSubject searchPlayer,
-                                        PlayerSubject libraryOwner) implements CardEffect {
+                                        PlayerSubject libraryOwner,
+                                        SearchParts.SameNameAsEach sameNameAsEach) implements CardEffect {
 
     /** Where a search of another library can put what it finds: each has its steps in {@link #followingSteps}. */
     private static final Set<LibrarySearchDestination> SUPPORTED_DESTINATIONS = Set.of(
@@ -67,6 +68,21 @@ public record SearchTargetLibraryEffect(DynamicAmount count,
         Objects.requireNonNull(libraryOwner, "libraryOwner");
     }
 
+    /** Up to {@code count} cards of {@code libraryOwner}'s library. */
+    public SearchTargetLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
+                                     boolean canFailToFind, PlayerSubject searchPlayer, PlayerSubject libraryOwner) {
+        this(count, filter, destination, canFailToFind, searchPlayer, libraryOwner, null);
+    }
+
+    /**
+     * "For each of [permanents], search that player's library for a card with the same name as that permanent. Put those
+     * cards onto the battlefield under your control, then that player shuffles" (Dichotomancy): one search.
+     */
+    public static SearchTargetLibraryEffect sameNameAsEach(PermanentSubject permanents, PlayerSubject owner) {
+        return new SearchTargetLibraryEffect(new Fixed(1), null, LibrarySearchDestination.BATTLEFIELD_UNDER_SEARCHER,
+                true, Subjects.you(), owner, new SearchParts.SameNameAsEach(permanents, false));
+    }
+
     /** Target player's library, searched by {@code searchPlayer}. */
     public SearchTargetLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
                                      boolean canFailToFind, PlayerSubject searchPlayer) {
@@ -78,7 +94,7 @@ public record SearchTargetLibraryEffect(DynamicAmount count,
      * this effect's target unless {@code owner} declares it.
      */
     public SearchTargetLibraryEffect inLibraryOf(PlayerSubject owner) {
-        return new SearchTargetLibraryEffect(count, filter, destination, canFailToFind, searchPlayer, owner);
+        return new SearchTargetLibraryEffect(count, filter, destination, canFailToFind, searchPlayer, owner, sameNameAsEach);
     }
 
     /** Dynamic-count search with the controller as the searcher. */

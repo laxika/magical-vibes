@@ -15,11 +15,13 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithPermanentsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithPermanentsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithPermanentsPredicate;
+import lombok.AccessLevel;
+import lombok.With;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Stream;
 
 /**
  * Search your library for up to {@code count} cards matching {@code filter} and move them to
@@ -72,9 +74,17 @@ import java.util.stream.Stream;
  * on the source permanent. The filter's {@code CardSharesNameWithPermanentsPredicate} and
  * {@code CardCouldEnchantPredicate} are bound to what their subjects name as the search begins.
  *
+ * <p>{@code parts} makes one search look for several cards one after another ({@link SearchParts}), {@code null} for one
+ * description: {@link #withOthersTo} ("put one onto the battlefield tapped and the other into your hand", Cultivate),
+ * {@link #andFor} ("a Forest card and a Plains card", Krosan Verge) and {@link #sameNameAsEach} ("for each creature you
+ * control, ... a creature card with the same name", Doubling Chant). The steps move what all parts found together.
+ * {@code alsoInGraveyard} is "search your library and graveyard" ({@link #inLibraryAndGraveyard}).
+ *
  * <p>Replaced the {@code SearchLibraryFor*} family (to-hand tutors, by-name searches, to-top,
- * creature-to-battlefield with MV/colour/subtype constraints, and card-types-to-battlefield).
+ * creature-to-battlefield with MV/colour/subtype constraints, card-types-to-battlefield, basic lands to the battlefield
+ * and the hand, a card to the hand and one to the graveyard, a card of each subtype, a card for each permanent's name).
  */
+@With(AccessLevel.PRIVATE)
 public record SearchLibraryEffect(
         DynamicAmount count,
         CardPredicate filter,
@@ -87,7 +97,9 @@ public record SearchLibraryEffect(
         boolean shuffleAfterSelection,
         int topLibraryFractionDenominator,
         boolean optionalCount,
-        boolean continuesPreviousSearch
+        boolean continuesPreviousSearch,
+        SearchParts parts,
+        boolean alsoInGraveyard
 ) implements CardEffect {
 
     /** Where a search can put what it finds: each has its steps in {@link #followingSteps}. */
@@ -103,19 +115,30 @@ public record SearchLibraryEffect(
             LibrarySearchDestination.REVEAL_ONLY,
             LibrarySearchDestination.KEEP_IN_LIBRARY);
 
+    /** Between which places a search can split what it finds ({@link SearchParts.FirstTo}). */
+    private static final Set<LibrarySearchDestination> SPLIT_DESTINATIONS = Set.of(
+            LibrarySearchDestination.HAND,
+            LibrarySearchDestination.GRAVEYARD,
+            LibrarySearchDestination.BATTLEFIELD,
+            LibrarySearchDestination.BATTLEFIELD_TAPPED);
+
     public SearchLibraryEffect {
         if (!DESTINATIONS.contains(destination)) {
             throw new IllegalArgumentException("A library search does not put cards there: " + destination);
         }
         Objects.requireNonNull(searchPlayer, "searchPlayer");
         Objects.requireNonNull(together, "together");
+        if (parts instanceof SearchParts.FirstTo(int first, LibrarySearchDestination others)
+                && !SPLIT_DESTINATIONS.containsAll(List.of(destination, others))) {
+            throw new IllegalArgumentException("A search does not split its cards between " + destination + " and " + others);
+        }
     }
 
     /** The controller's search of these cards with a mana-value bound, then a shuffle. */
     private SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
                                 ManaValueBound manaValueBound, Together together, int castFromGraveyardCount) {
         this(count, filter, destination, manaValueBound, null, together, castFromGraveyardCount, Subjects.you(), true,
-                0, false, false);
+                0, false, false, null, false);
     }
 
     /** Unrestricted single-card tutor to hand (e.g. Diabolic Tutor). */
@@ -161,7 +184,7 @@ public record SearchLibraryEffect(
     public SearchLibraryEffect(CardPredicate filter, LibrarySearchDestination destination,
                                ManaValueBound manaValueBound, boolean shuffleAfterSelection) {
         this(new Fixed(1), filter, destination, manaValueBound, null, Together.ANYTHING, 1, Subjects.you(),
-                shuffleAfterSelection, 0, false, false);
+                shuffleAfterSelection, 0, false, false, null, false);
     }
 
     /**
@@ -177,13 +200,13 @@ public record SearchLibraryEffect(
     /** Up to {@code count} cards searched for by {@code searchPlayer} in their own library. */
     public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
                                PlayerSubject searchPlayer) {
-        this(count, filter, destination, null, null, Together.ANYTHING, 1, searchPlayer, true, 0, false, false);
+        this(count, filter, destination, null, null, Together.ANYTHING, 1, searchPlayer, true, 0, false, false, null, false);
     }
 
     /** Unrestricted search for any number of cards up to the supplied count, without revealing them. */
     public static SearchLibraryEffect upToCountToHand(DynamicAmount count) {
         return new SearchLibraryEffect(count, null, LibrarySearchDestination.HAND, null, null, Together.ANYTHING, 1,
-                Subjects.you(), true, 0, true, false);
+                Subjects.you(), true, 0, true, false, null, false);
     }
 
     /**
@@ -209,7 +232,7 @@ public record SearchLibraryEffect(
     /** Single-card unrestricted search limited to the top third of the library. */
     public static SearchLibraryEffect topThirdOfLibraryToHand() {
         return new SearchLibraryEffect(new Fixed(1), null, LibrarySearchDestination.HAND, null, null,
-                Together.ANYTHING, 1, Subjects.you(), true, 3, false, false);
+                Together.ANYTHING, 1, Subjects.you(), true, 3, false, false, null, false);
     }
 
     /**
@@ -217,8 +240,7 @@ public record SearchLibraryEffect(
      * {@code controllerOf(target())} after a removal step).
      */
     public SearchLibraryEffect searchedBy(PlayerSubject searcher) {
-        return new SearchLibraryEffect(count, filter, destination, manaValueBound, totalManaValueBound, together,
-                castFromGraveyardCount, searcher, shuffleAfterSelection, topLibraryFractionDenominator, optionalCount, continuesPreviousSearch);
+        return withSearchPlayer(searcher);
     }
 
     /**
@@ -226,22 +248,17 @@ public record SearchLibraryEffect(
      * (Shard Convergence's "then shuffle" follows all four picks), or one whose shuffle follows other steps.
      */
     public SearchLibraryEffect withoutShuffle() {
-        return new SearchLibraryEffect(count, filter, destination, manaValueBound, totalManaValueBound, together,
-                castFromGraveyardCount, searchPlayer, false, topLibraryFractionDenominator,
-                optionalCount, continuesPreviousSearch);
+        return withShuffleAfterSelection(false);
     }
 
     /** The same search for cards that share a land type ("up to two basic land cards that share a land type"). */
     public SearchLibraryEffect sharingLandType() {
-        return new SearchLibraryEffect(count, filter, destination, manaValueBound, totalManaValueBound,
-                Together.SHARED_LAND_TYPE, castFromGraveyardCount, searchPlayer, shuffleAfterSelection,
-                topLibraryFractionDenominator, optionalCount, continuesPreviousSearch);
+        return withTogether(Together.SHARED_LAND_TYPE);
     }
 
     /** The same search for cards with total mana value {@code totalManaValue} or less. */
     public SearchLibraryEffect withTotalManaValueAtMost(int totalManaValue) {
-        return new SearchLibraryEffect(count, filter, destination, manaValueBound, totalManaValue, together,
-                castFromGraveyardCount, searchPlayer, shuffleAfterSelection, topLibraryFractionDenominator, optionalCount, continuesPreviousSearch);
+        return withTotalManaValueBound(totalManaValue);
     }
 
     /**
@@ -250,8 +267,44 @@ public record SearchLibraryEffect(
      * searches their library" triggers.
      */
     public SearchLibraryEffect asContinuationOfPreviousSearch() {
-        return new SearchLibraryEffect(count, filter, destination, manaValueBound, totalManaValueBound, together,
-                castFromGraveyardCount, searchPlayer, shuffleAfterSelection, topLibraryFractionDenominator, optionalCount, true);
+        return withContinuesPreviousSearch(true);
+    }
+
+    /**
+     * The same search with only the first card it finds going to its destination and the others to {@code others}: "put
+     * one onto the battlefield tapped and the other into your hand".
+     */
+    public SearchLibraryEffect withOthersTo(LibrarySearchDestination others) {
+        return withFirstTo(1, others);
+    }
+
+    /** "Put [the first {@code first}] of them onto the battlefield tapped and the other into your hand". */
+    public SearchLibraryEffect withFirstTo(int first, LibrarySearchDestination others) {
+        return withParts(new SearchParts.FirstTo(first, others));
+    }
+
+    /** The same search for one more card for each of {@code filters}: "a Forest card and a Plains card". */
+    public SearchLibraryEffect andFor(CardPredicate... filters) {
+        return withParts(new SearchParts.AndFor(List.of(filters)));
+    }
+
+    /**
+     * "For each of [permanents], [you may] search your library for a [filter] card with the same name as that permanent.
+     * Put those cards onto the battlefield, then shuffle."
+     */
+    public static SearchLibraryEffect sameNameAsEach(PermanentSubject permanents, boolean optional,
+                                                     CardPredicate filter, LibrarySearchDestination destination) {
+        return new SearchLibraryEffect(filter, destination)
+                .withParts(new SearchParts.SameNameAsEach(permanents, optional));
+    }
+
+    /**
+     * "Search your library and graveyard for ...": the searcher's graveyard is searched too, also when the library can't
+     * be, and a card it holds that a part of the search is for has to be found, unless that part finds one in the library
+     * (CR 701.23b).
+     */
+    public SearchLibraryEffect inLibraryAndGraveyard() {
+        return withAlsoInGraveyard(true);
     }
 
     /**
@@ -259,36 +312,55 @@ public record SearchLibraryEffect(
      * on top of the library the shuffle first (CR 701.24b).
      */
     public List<CardEffect> followingSteps() {
-        // The searcher puts the card there and shuffles, whoever the subject would name by then (CR 608.2h).
-        PlayerSubject searcher = searchPlayer instanceof PlayerSubject.You
-                ? Subjects.you() : Subjects.playersThisWay(StepKind.SEARCH);
-        CardEffect move = switch (destination) {
-            case HAND -> new PutCardsIntoHandEffect(Subjects.foundThisWay());
-            case GRAVEYARD -> new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.foundThisWay());
-            case EXILE -> ExileCardsEffect.cards(Subjects.foundThisWay());
-            case EXILE_IMPRINT -> ExileCardsEffect.cards(Subjects.foundThisWay()).imprintingOnSource();
-            case EXILE_WITH_SOURCE -> ExileCardsEffect.cardsWithSource(Subjects.foundThisWay());
-            case TOP_OF_LIBRARY -> PutCardsIntoLibraryEffect.onTop(Subjects.foundThisWay());
+        CardSubject found = Subjects.foundThisWay();
+        List<CardEffect> steps = new ArrayList<>();
+        if (parts instanceof SearchParts.FirstTo(int first, LibrarySearchDestination others)) {
+            // The others leave first: a card that can't go to the first place stays in the library, never with them.
+            steps.add(movesTo(others, Subjects.except(found, Subjects.topOf(found, first))));
+        }
+        CardEffect move = movesTo(destination, found);
+        if (move != null) {
+            steps.add(move);
+        }
+        if (shuffleAfterSelection) {
+            steps.add(destination == LibrarySearchDestination.TOP_OF_LIBRARY ? 0 : steps.size(),
+                    new ShuffleLibraryEffect(searcher()));
+        }
+        return steps;
+    }
+
+    /**
+     * Who puts the cards there and shuffles, whoever the search's subject would name by then (CR 608.2h).
+     */
+    private PlayerSubject searcher() {
+        return searchPlayer instanceof PlayerSubject.You ? Subjects.you() : Subjects.playersThisWay(StepKind.SEARCH);
+    }
+
+    /** The step that puts {@code cards} to {@code place}, {@code null} for a search that leaves them in the library. */
+    private CardEffect movesTo(LibrarySearchDestination place, CardSubject cards) {
+        return switch (place) {
+            case HAND -> new PutCardsIntoHandEffect(cards);
+            case GRAVEYARD -> new PutExiledCardsIntoOwnersGraveyardEffect(cards);
+            case EXILE -> ExileCardsEffect.cards(cards);
+            case EXILE_IMPRINT -> ExileCardsEffect.cards(cards).imprintingOnSource();
+            case EXILE_WITH_SOURCE -> ExileCardsEffect.cardsWithSource(cards);
+            case TOP_OF_LIBRARY -> PutCardsIntoLibraryEffect.onTop(cards);
             case BATTLEFIELD, BATTLEFIELD_TAPPED -> {
-                var put = new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay(),
-                        destination == LibrarySearchDestination.BATTLEFIELD_TAPPED);
-                yield searchPlayer instanceof PlayerSubject.You ? put : put.underControlOf(searcher);
+                var put = new PutCardsOntoBattlefieldEffect(cards, place == LibrarySearchDestination.BATTLEFIELD_TAPPED);
+                yield searchPlayer instanceof PlayerSubject.You ? put : put.underControlOf(searcher());
             }
             default -> null;
         };
-        CardEffect shuffle = shuffleAfterSelection ? new ShuffleLibraryEffect(searcher) : null;
-        return Stream.of(destination == LibrarySearchDestination.TOP_OF_LIBRARY ? shuffle : move,
-                        destination == LibrarySearchDestination.TOP_OF_LIBRARY ? move : shuffle)
-                .filter(Objects::nonNull).toList();
     }
 
     /**
      * Whether the found cards are revealed: "reveal it" is part of a search for a card with a stated quality that puts it
-     * where the others couldn't see that it has it (CR 701.23e).
+     * where the others couldn't see that it has it (CR 701.23e), and of one that splits its cards between two places.
      */
     public boolean reveals() {
         return (filter != null || manaValueBound != null || totalManaValueBound != null)
-                && (destination == LibrarySearchDestination.HAND
+                && (parts instanceof SearchParts.FirstTo
+                || destination == LibrarySearchDestination.HAND
                 || destination == LibrarySearchDestination.TOP_OF_LIBRARY
                 || destination == LibrarySearchDestination.REVEAL_ONLY);
     }

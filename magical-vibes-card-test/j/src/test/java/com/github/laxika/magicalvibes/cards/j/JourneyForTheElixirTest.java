@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.ArchivistOfOghma;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -48,7 +49,6 @@ class JourneyForTheElixirTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(jiangYanggu));
         castJourney();
 
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
         assertThat(search().params().cards()).containsExactly(jiangYanggu);
         harness.handleCardChosen(player1, 0);
 
@@ -134,6 +134,67 @@ class JourneyForTheElixirTest extends BaseCardTest {
         harness.handleCardChosen(player1, search().params().cards().indexOf(graveyardForest));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(graveyardForest);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryForest);
+    }
+
+    @Test
+    @DisplayName("With several basic lands in the graveyard and none in the library the searcher chooses among them")
+    void choosesAmongSeveralGraveyardMatches() {
+        Card firstForest = new Forest();
+        Card secondForest = new Forest();
+        harness.setLibrary(player1, List.of());
+        harness.setGraveyard(player1, List.of(firstForest, secondForest));
+
+        castJourney();
+
+        assertThat(search().params().cards()).containsExactly(firstForest, secondForest);
+        assertThat(search().params().canFailToFind()).isFalse();
+        harness.handleCardChosen(player1, 1);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(secondForest);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(firstForest);
+    }
+
+    @Test
+    @CardUsed(OppositionAgent.class)
+    @DisplayName("Under an opponent's Opposition Agent the Agent's player finds in both zones, and what is found is exiled")
+    void oppositionAgentDecidesInBothZones() {
+        Card forest = new Forest();
+        Card jiangYanggu = new JiangYanggu();
+        harness.setLibrary(player1, List.of(jiangYanggu));
+        harness.setGraveyard(player1, List.of(forest));
+        harness.addToBattlefield(player2, new OppositionAgent());
+
+        castJourney();
+
+        assertThat(search().decidingPlayerId()).isEqualTo(player2.getId());
+        assertThat(search().params().cards()).containsExactly(forest);
+        harness.handleCardChosen(player2, 0);
+        assertThat(search().params().cards()).containsExactly(jiangYanggu);
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(forest, jiangYanggu);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed(OppositionAgent.class)
+    @DisplayName("When the library can't be searched its owner looks through their graveyard, even under an Opposition Agent")
+    void searcherDecidesWhenOnlyTheGraveyardIsSearched() {
+        Card firstForest = new Forest();
+        Card secondForest = new Forest();
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setGraveyard(player1, List.of(firstForest, secondForest));
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new OppositionAgent());
+
+        castJourney();
+
+        assertThat(search().decidingPlayerId()).isEqualTo(player1.getId());
+        assertThat(search().params().cards()).containsExactly(firstForest, secondForest);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstForest);
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
     }
 
     @Test

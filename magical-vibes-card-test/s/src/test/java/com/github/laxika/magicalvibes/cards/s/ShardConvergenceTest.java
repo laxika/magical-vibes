@@ -93,7 +93,7 @@ class ShardConvergenceTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertNextSearchIsFor(gd, "Plains");
         harness.handleCardChosen(player1, 0);
-        // The Island search auto-resolves as "no match" and resolution continues straight to Swamp.
+        // No Island can be found, so the next question is for the Swamp card.
         assertNextSearchIsFor(gd, "Swamp");
         harness.handleCardChosen(player1, 0);
         assertNextSearchIsFor(gd, "Mountain");
@@ -102,8 +102,6 @@ class ShardConvergenceTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId()).stream().map(Card::getName))
                 .containsExactlyInAnyOrder("Plains", "Swamp", "Mountain");
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("finds no Island cards"));
     }
 
     @Test

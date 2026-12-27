@@ -92,9 +92,9 @@
 | playtest creature with an as-enters game-long buddy-list choice and a creature-type enter trigger | `c/ChampionOfTheHareish.java` + `BuddyListOnEnterEffect` + `BuddyListGrowOrWriteEffect` |
 | playtest daybound creature with an optional hand-or-graveyard creature card as a dynamic nightbound back face | `w/Werewhat.java` + `WerewhatOnEnterEffect` + `WerewhatSupport` |
 
-| activated two-card library search with one card to the battlefield tapped and one to hand | `n/NavigationOrb.java` + `SacrificeSelfCost` + `SearchLibraryForBasicLandsToBattlefieldTappedAndHandEffect.forCardsMatching(...)` |
+| activated two-card library search with one card to the battlefield tapped and one to hand | `n/NavigationOrb.java` + `SacrificeSelfCost` + `new SearchLibraryEffect(new Fixed(2), filter, BATTLEFIELD_TAPPED).withOthersTo(HAND)` |
 | once-per-turn optional spell-cast trigger that bottoms the triggering spell, then reveals until a nonland card for a free cast | `n/NeeraWildMage.java` + `PutTriggeringSpellOnBottomThenRevealEffect` |
-| d20 after revealing up to two basic lands from the library | `DruidOfTheEmeraldGrove.java` + `SearchLibraryForUpToTwoBasicLandsThenRollD20Effect` |
+| d20 after revealing up to two basic lands from the library | `DruidOfTheEmeraldGrove.java` + `SearchLibraryEffect` (`REVEAL_ONLY`) + `RollD20Effect` |
 | basic-land library search that perpetually turns the chosen card into a Clue artifact with a sacrifice-to-draw ability | `w/WoodlandInvestigation.java` + `SearchLibraryEffect` + `PerpetuallyGrantCardCharacteristicsEffect.to(Subjects.foundThisWay())` |
 | death-time last-known power noted into a one-time creature-spell perpetual boost boon | `d/DragonbornImmolator.java` + `TriggerOptions.DEFAULT.withInterveningIf(Conditions.sourcePowerAtLeast(1))` + `NoteAmountEffect(EventValue)` + `RegisterDelayedControllerSpellCastTriggerEffect.boon` + `PerpetuallyBoostCardEffect.toCards(cardsOf(triggeringSpell()), AmountThisWay.noted(), 0)` |
 | one-time boon that perpetually boosts the next creature spell by its power | `r/RothgaBondedEngulfer.java` + `RegisterDelayedControllerSpellCastTriggerEffect.boon` + `PerpetuallyBoostTriggeringCardByPowerEffect` |
@@ -304,7 +304,7 @@
 | conjure a named card into the top N cards of a library with a perpetual casting option | EFFECTS_QUICK_REFERENCE.md and EFFECTS_INDEX.md |
 | choose an opponent, then you and that player each create tokens | `ChoosePlayerEffect.opponent() + CreateTokenEffect.forController(allOf(you(), playersThisWay(CHOOSE)))` |
 | each opponent draws a card, then the controller draws for each opponent who drew | `DrawCardEffect(1, eachOpponent())` + `DrawCardEffect(PlayerCount(playersThisWay(DRAW)), you())` |
-| on leaving, choose an opponent with more lands and fetch Plains equal to the land-count difference | `ChooseOpponentThenSearchLandDifferenceEffect(CardSubtype.PLAINS)` |
+| on leaving, choose an opponent with more lands and fetch Plains equal to the land-count difference | `b/BoreasCharger.java`: `ChoosePlayerEffect` + `SearchLibraryEffect(difference, Plains, BATTLEFIELD_TAPPED).withOthersTo(HAND)` |
 | beginning-of-combat opponent choice remembered for a static menace grant to creatures attacking that player | `t/TriarchStalker.java` + `ChooseOpponentForTargetingRelayEffect` + `PermanentIsAttackingRememberedPlayerPredicate` |
 | upkeep creates tokens for each opponent meeting a hand-size threshold | `CreateTokenEffect(new PlayersWithCardsInHandAtLeast(CountScope.OPPONENTS, threshold), ...)` |
 | attack trigger scales a defending-player sacrifice count by that player's poison counters | `k/KozilekCompleated.java` + `PoisonCounters(DEFENDING_PLAYER)` + `SacrificePermanentsEffect(..., DEFENDING_PLAYER)` |

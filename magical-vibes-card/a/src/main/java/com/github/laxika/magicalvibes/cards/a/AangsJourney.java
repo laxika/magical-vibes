@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 
@@ -22,12 +21,8 @@ public class AangsJourney extends Card {
         addSpellEffect(new ConditionalReplacementEffect(
                 new Kicked(),
                 new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.HAND),
-                SequenceEffect.of(
-                        new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.HAND)
-                                .withoutShuffle(),
-                        new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.SHRINE), LibrarySearchDestination.HAND)
-                                .asContinuationOfPreviousSearch()
-                )
+                new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.HAND)
+                        .andFor(new CardSubtypePredicate(CardSubtype.SHRINE))
         ));
         addSpellEffect(new GainLifeEffect(2));
     }

@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
@@ -39,12 +37,9 @@ class FiremindsForesightTest extends BaseCardTest {
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(Card::getName).containsExactly("Cancel");
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
+        assertThat(search.params().prompt()).contains("into your hand");
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
-        assertThat(search.params().followUp().remainingToHandPicks())
-                .extracting(LibrarySearchFollowUp.ToHandPick::label)
-                .containsExactly("instant card with mana value 2", "instant card with mana value 1");
     }
 
     @Test
@@ -63,7 +58,7 @@ class FiremindsForesightTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .contains("Cancel", "Negate", "Shock");
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffles their library"));
     }
 
     @Test
@@ -80,9 +75,6 @@ class FiremindsForesightTest extends BaseCardTest {
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(Card::getName).containsExactly("Negate");
-        assertThat(search.params().followUp().remainingToHandPicks())
-                .extracting(LibrarySearchFollowUp.ToHandPick::label)
-                .containsExactly("instant card with mana value 1");
     }
 
     @Test
@@ -131,7 +123,7 @@ class FiremindsForesightTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(e -> e.contains("shuffles their library"));
     }
 
     @Test
@@ -151,7 +143,7 @@ class FiremindsForesightTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Cancel", "Negate", "Shock", "Elite Vanguard");
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)
-                .filter(e -> e.contains("shuffled"))).hasSize(1);
+                .filter(e -> e.contains("shuffles their library"))).hasSize(1);
     }
 
     @Test
@@ -167,7 +159,7 @@ class FiremindsForesightTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Elite Vanguard");
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)
-                .filter(e -> e.contains("shuffled"))).hasSize(1);
+                .filter(e -> e.contains("shuffles their library"))).hasSize(1);
     }
 
     @Test
@@ -185,7 +177,7 @@ class FiremindsForesightTest extends BaseCardTest {
                 .doesNotContain("Cancel");
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .anyMatch(e -> e.contains("reveals Cancel"))
-                .noneMatch(e -> e.contains("shuffled"));
+                .noneMatch(e -> e.contains("shuffles their library"));
 
         harness.handleCardChosen(player1, 0);
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -202,7 +194,7 @@ class FiremindsForesightTest extends BaseCardTest {
                 .anyMatch(e -> e.contains("reveals Negate"))
                 .anyMatch(e -> e.contains("reveals Shock"));
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)
-                .filter(e -> e.contains("shuffled"))).hasSize(1);
+                .filter(e -> e.contains("shuffles their library"))).hasSize(1);
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 
+import com.github.laxika.magicalvibes.cards.a.ArchivistOfOghma;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,7 +17,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -65,14 +65,14 @@ class CultivateTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()).hasSize(3);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .allMatch(c -> c.hasType(CardType.LAND) && c.getSupertypes().contains(CardSupertype.BASIC));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().destination())
-                .isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().prompt())
+                .contains("onto the battlefield tapped");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
-                .params().followUp().basicLandToHand()).isNotNull();
+                .params().laterParts()).hasSize(1);
     }
 
     @Test
-    @DisplayName("Picking first card puts it onto battlefield tapped, then presents hand pick")
+    @DisplayName("Both cards are found before the first of them enters the battlefield tapped")
     void firstPickToBattlefieldThenHandSearch() {
         setupAndCast();
         setupLibraryWithMultipleBasicLands();
@@ -85,17 +85,19 @@ class CultivateTest extends BaseCardTest {
         // Pick first basic land for battlefield tapped
         harness.handleCardChosen(player1, 0);
 
-        // First card enters battlefield tapped
+        // The same search goes on for the card to put into the hand
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(battlefieldBefore);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().prompt())
+                .contains("into your hand");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
+                .params().laterParts()).isEmpty();
+
+        harness.handleCardChosen(player1, 0);
+
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(battlefieldBefore + 1);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getCard().hasType(CardType.LAND) && p.isTapped());
-
-        // Second search begins for hand, with the follow-up consumed
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().destination())
-                .isEqualTo(LibrarySearchDestination.HAND);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
-                .params().followUp().basicLandToHand()).isNull();
     }
 
     @Test
@@ -247,19 +249,34 @@ class CultivateTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .containsExactly(forest, island, plains);
         harness.handleCardChosen(player1, 1);
-        assertThat(findPermanent(player1, "Island").isTapped()).isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .containsExactly(forest, plains);
         harness.handleCardChosen(player1, 1);
 
+        assertThat(findPermanent(player1, "Island").isTapped()).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(plains);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(forest, nonbasic, bear);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("reveals Island"))
-                .anyMatch(entry -> entry.contains("reveals Plains"))
-                .anyMatch(entry -> entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("reveals Island, Plains."))
+                .anyMatch(entry -> entry.contains("shuffles their library"));
         harness.assertInGraveyard(player1, "Cultivate");
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @CardUsed(ArchivistOfOghma.class)
+    @DisplayName("Finding two cards is one search")
+    void bothPicksAreOneSearch() {
+        setupAndCast();
+        setupLibraryWithMultipleBasicLands();
+        harness.addToBattlefield(player2, new ArchivistOfOghma());
+
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.stack).singleElement()
+                .matches(entry -> entry.getCard().getName().equals("Archivist of Oghma"));
     }
 
     @Test

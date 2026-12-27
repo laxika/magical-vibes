@@ -4,13 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 
 import java.util.List;
@@ -28,16 +26,10 @@ public class AxgardArmory extends Card {
                 "{1}{R}{R}{W}",
                 List.of(
                         new SacrificeSelfCost(),
-                        searchForSubtypeWithoutShuffling(CardSubtype.AURA),
-                        searchForSubtypeWithoutShuffling(CardSubtype.EQUIPMENT).asContinuationOfPreviousSearch(),
-                        new ShuffleLibraryEffect(false)
+                        new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.AURA))
+                                .andFor(new CardSubtypePredicate(CardSubtype.EQUIPMENT))
                 ),
                 "{1}{R}{R}{W}, {T}, Sacrifice this land: Search your library for an Aura card and/or an Equipment card, reveal them, put them into your hand, then shuffle."
         ));
-    }
-
-    private static SearchLibraryEffect searchForSubtypeWithoutShuffling(CardSubtype subtype) {
-        return new SearchLibraryEffect(new CardSubtypePredicate(subtype), LibrarySearchDestination.HAND)
-                .withoutShuffle();
     }
 }

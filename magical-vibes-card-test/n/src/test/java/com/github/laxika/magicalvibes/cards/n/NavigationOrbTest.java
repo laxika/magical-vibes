@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GiantFireBeetles;
 import com.github.laxika.magicalvibes.cards.g.GateToManorborn;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -29,7 +28,7 @@ class NavigationOrbTest extends BaseCardTest {
         PendingInteraction.LibrarySearch firstSearch =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(firstSearch).isNotNull();
-        assertThat(firstSearch.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
+        assertThat(firstSearch.params().prompt()).contains("onto the battlefield tapped");
         assertThat(firstSearch.params().cards()).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Forest", "Gate to Manorborn");
 
@@ -42,7 +41,7 @@ class NavigationOrbTest extends BaseCardTest {
         PendingInteraction.LibrarySearch secondSearch =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(secondSearch).isNotNull();
-        assertThat(secondSearch.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
+        assertThat(secondSearch.params().prompt()).contains("into your hand");
         assertThat(secondSearch.params().cards()).extracting(Card::getName)
                 .containsExactly("Forest");
 
@@ -212,11 +211,9 @@ class NavigationOrbTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("reveals Forest"));
+                .anyMatch(entry -> entry.contains("reveals Forest, Gate to Manorborn."));
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("reveals Gate to Manorborn"));
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("shuffles their library"));
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Giant Fire Beetles");
         assertThat(gd.interaction.activeInteraction()).isNull();

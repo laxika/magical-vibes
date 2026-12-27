@@ -1,13 +1,9 @@
 package com.github.laxika.magicalvibes.model;
 
-import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
+import lombok.With;
+
 import java.util.List;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -16,150 +12,29 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
  * Carry-over work attached to a {@link PendingInteraction.LibrarySearch} (via
  * {@link LibrarySearchParams#followUp()}) and performed (or continued) when the search
  * completes. Replaces the per-mechanic {@code pending*} fields {@code GameData} used to hold:
- * {@code basicLandToHand} begins the second Cultivate-style pick (one or more basic lands to hand,
- * optionally restricted to a land subtype);
- * {@code cardToGraveyard} begins the second Final Parting / Jarad's Orders pick (card to graveyard);
  * the each-player basic-land pair is the APNAP remainder of an "each player searches for a basic
  * land" flow (Field of Ruin), advanced after each player's search resolves;
  * {@code remainingTargetPlayerTopSearches} is the remainder of a search where each of several
  * targeted players searches their own library for a card and puts it on top (Scheming Symmetry);
  * {@code opponentExileChoice} prompts the opponent after the Distant Memories exile;
  * {@code imprintSourcePermanentId} receives the imprinted card when the face-down exile completes;
-     * {@code secondBoundedPick} begins the next bounded pick (may reveal a card of its type or
-     * subtype from the same looked-at cards to hand, then dispose the rest) after the prior pick
-     * resolves — Gift of the Gargantuan, Benefaction of Rhonas, and Kaalia, Zenith Seeker;
- * {@code remainingSameNamePicks} is the queue of permanent names still to search for, one entry
- * per chosen permanent, in a "for each chosen permanent, you may search for a card with the same
- * name and put it onto the battlefield" flow (Clarion Ultimatum tapped, Doubling Chant untapped
- * and creature-only) — after each single-name pick resolves the next name in the queue begins its
- * own search;
- * {@code remainingToHandPicks} is the queue of descriptors still to search for, one card per
- * descriptor to hand, in a "search for a white card, a blue card, ..." (Conflux), "search for an
- * Island card, a Swamp card, and a Mountain card" (Gem of Becoming), "an instant card with mana value
- * 3, an instant card with mana value 2, and an instant card with mana value 1" (Firemind's Foresight),
- * or "search for a card named Forest, a card named Brambleweft Behemoth, ..." (Nissa's Encouragement,
- * library remainder after graveyard auto-takes) flow — after each single-pick search resolves the next
- * descriptor begins its own search, and the library is shuffled once when the queue empties;
+ * {@code secondBoundedPick} begins the next bounded pick (may reveal a card of its type or
+ * subtype from the same looked-at cards to hand, then dispose the rest) after the prior pick
+ * resolves — Gift of the Gargantuan, Benefaction of Rhonas, and Kaalia, Zenith Seeker;
  * {@code basicLandSearchQueue} is the APNAP remainder of a per-player "each player may search for
  * up to X [basic land] cards and put them onto the battlefield or into their hand" flow (Natural Balance, Veteran
  * Explorer, Weird Harvest; the queue's filter says which cards) plus the forced land sacrifices to perform once every search has resolved (Natural
  * Balance only; the list is empty when the flow has no sacrifice half).
- * {@code subtypeToBattlefieldPicks} is the remainder of one search for a card of each listed subtype
- * whose found cards enter the battlefield together (Gaea's Balance).
  */
-public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToGraveyardPick cardToGraveyard,
-                                    PendingOpponentExileChoice opponentExileChoice,
+@With
+public record LibrarySearchFollowUp(PendingOpponentExileChoice opponentExileChoice,
                                     UUID imprintSourcePermanentId,
                                     List<UUID> remainingTargetPlayerTopSearches,
                                     SecondBoundedPick secondBoundedPick,
-                                    SameNamePickQueue remainingSameNamePicks,
-                                    List<ToHandPick> remainingToHandPicks,
                                     BasicLandSearchQueue basicLandSearchQueue,
-                                    SelectedCardFollowUp selectedCardFollowUp,
-                                    SubtypeToBattlefieldPickQueue subtypeToBattlefieldPicks) {
+                                    SelectedCardFollowUp selectedCardFollowUp) {
 
-    public record SelectedCardFollowUp(CardPredicate predicate, CardEffect effect,
-                                       D20BasicLandSearch d20BasicLandSearch) {
-
-        public SelectedCardFollowUp(CardPredicate predicate, CardEffect effect) {
-            this(predicate, effect, null);
-        }
-    }
-
-    /** Completion data for a search that reveals basic lands before rolling a d20. */
-    public record D20BasicLandSearch(
-            com.github.laxika.magicalvibes.model.effect.D20BasicLandPlacementEffect oneToNine,
-            com.github.laxika.magicalvibes.model.effect.D20BasicLandPlacementEffect tenToNineteen,
-            com.github.laxika.magicalvibes.model.effect.D20BasicLandPlacementEffect twenty) {
-
-        public RollD20Effect rollEffect(List<Card> cards) {
-            return new RollD20Effect(oneToNine.withCards(cards), tenToNineteen.withCards(cards),
-                    twenty.withCards(cards));
-        }
-    }
-
-    /**
-     * One queued "search your library for a &lt;descriptor&gt; card, reveal it, put it into your hand"
-     * pick: a card {@code filter} matches, called {@code label} in the prompt ("blue card", "Island card", "basic
-     * Forest card", "instant card with mana value 3", read with its article; Conflux, Gem of Becoming, Yasharn,
-     * Firemind's Foresight), or a card named {@code cardName} (Nissa's Encouragement), whose {@code filter} is
-     * {@code null}.
-     * Non-null {@code searchableCardIds} keeps the choices within a single search and retains the library
-     * restriction established when that search began.
-     */
-    public record ToHandPick(CardPredicate filter, String label, String cardName,
-                             java.util.Set<UUID> searchableCardIds, boolean includeGraveyard) {
-
-        public ToHandPick {
-            if ((filter == null) == (cardName == null) || filter != null && label == null) {
-                throw new IllegalArgumentException("A pick is a labelled filter or a card name");
-            }
-        }
-
-        /** Carries the initial search restriction across subsequent choices of the same search. */
-        public ToHandPick withinSingleSearch(java.util.Set<UUID> cardIds) {
-            return new ToHandPick(filter, label, cardName, java.util.Set.copyOf(cardIds), includeGraveyard);
-        }
-
-        /** "A [label] card": one card {@code filter} matches. */
-        public static ToHandPick of(CardPredicate filter, String label) {
-            return new ToHandPick(filter, label, null, null, false);
-        }
-
-        public static ToHandPick ofColor(CardColor color) {
-            return of(new CardColorPredicate(color), color.name().toLowerCase() + " card");
-        }
-
-        public static ToHandPick ofSubtype(CardSubtype subtype) {
-            return of(new CardSubtypePredicate(subtype), subtype.getDisplayName() + " card");
-        }
-
-        /** A basic land card with the given land subtype (Yasharn's basic Forest). */
-        public static ToHandPick ofBasicSubtype(CardSubtype subtype) {
-            return of(new CardAllOfPredicate(List.of(new CardSupertypePredicate(CardSupertype.BASIC),
-                            new CardTypePredicate(CardType.LAND), new CardSubtypePredicate(subtype))),
-                    "basic " + subtype.getDisplayName() + " card");
-        }
-
-        public static ToHandPick ofName(String cardName) {
-            return new ToHandPick(null, null, cardName, null, false);
-        }
-
-        /** This pick, also offering the matching cards in the searching player's graveyard. */
-        public ToHandPick alsoInGraveyard() {
-            return new ToHandPick(filter, label, cardName, searchableCardIds, true);
-        }
-
-        /** What the prompt searches for, with its article: "an Island card", "a card named Forest". */
-        public String describe() {
-            if (cardName != null) {
-                return "a card named " + cardName;
-            }
-            return ("AEIOUaeiou".indexOf(label.charAt(0)) >= 0 ? "an " : "a ") + label;
-        }
-    }
-
-    /**
-     * Second pick of a hand-then-graveyard library search: optional {@code filter} (null =
-     * unrestricted), whether the pick may fail to find, and whether the chosen card is revealed.
-     * {@code searchableCardIds} are the library cards the one search could find as it began (Aven
-     * Mindcensor's top cards), or {@code null} for the whole library.
-     */
-    public record CardToGraveyardPick(CardPredicate filter, boolean canFailToFind, boolean reveals,
-                                      java.util.Set<UUID> searchableCardIds) {
-
-        public CardToGraveyardPick(CardPredicate filter, boolean canFailToFind, boolean reveals) {
-            this(filter, canFailToFind, reveals, null);
-        }
-
-        public static CardToGraveyardPick unrestricted() {
-            return new CardToGraveyardPick(null, false, false);
-        }
-
-        /** Keeps this pick within the cards the search could find as it began. */
-        public CardToGraveyardPick withinSingleSearch(java.util.Set<UUID> cardIds) {
-            return new CardToGraveyardPick(filter, canFailToFind, reveals, java.util.Set.copyOf(cardIds));
-        }
+    public record SelectedCardFollowUp(CardPredicate predicate, CardEffect effect) {
     }
 
     /**
@@ -213,128 +88,6 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
                                                   List<PredicatePick> remainingPredicatePicks) {
             return new SecondBoundedPick(null, false, null, List.of(), randomRest, destination, predicate, prompt,
                     remainingPredicatePicks);
-        }
-    }
-
-    /**
-     * The picks still owed by a single "search your library for a card of each listed subtype and put
-     * them onto the battlefield" search (Gaea's Balance). Each entry of {@code remainingSubtypes} is one
-     * pick, offered in order, among the cards that have that subtype and (when non-null)
-     * {@code requiredType}. {@code searchableCardIds} fixes the library cards the search can find when
-     * it began. The {@code selectedCards} stay in the library until the last pick, then all of them
-     * enter the battlefield (or, for a {@link LibrarySearchDestination#GRAVEYARD} destination, the
-     * graveyard) at the same time and the library is shuffled once. After the subtypes, each of
-     * {@code remainingColors} is one further pick among the cards of that colour (Lotuslight Dancers).
-     */
-    public record SubtypeToBattlefieldPickQueue(List<CardSubtype> remainingSubtypes, CardType requiredType,
-                                                LibrarySearchDestination destination,
-                                                java.util.Set<UUID> searchableCardIds,
-                                                List<Card> selectedCards,
-                                                List<CardColor> remainingColors) {
-
-        public SubtypeToBattlefieldPickQueue {
-            remainingSubtypes = List.copyOf(remainingSubtypes);
-            searchableCardIds = java.util.Set.copyOf(searchableCardIds);
-            selectedCards = List.copyOf(selectedCards);
-            remainingColors = List.copyOf(remainingColors);
-        }
-
-        public SubtypeToBattlefieldPickQueue(List<CardSubtype> remainingSubtypes, CardType requiredType,
-                                             LibrarySearchDestination destination,
-                                             java.util.Set<UUID> searchableCardIds,
-                                             List<Card> selectedCards) {
-            this(remainingSubtypes, requiredType, destination, searchableCardIds, selectedCards, List.of());
-        }
-
-        public SubtypeToBattlefieldPickQueue withRemainingSubtypes(List<CardSubtype> remaining) {
-            return new SubtypeToBattlefieldPickQueue(remaining, requiredType, destination,
-                    searchableCardIds, selectedCards, remainingColors);
-        }
-
-        public SubtypeToBattlefieldPickQueue withRemainingColors(List<CardColor> remaining) {
-            return new SubtypeToBattlefieldPickQueue(remainingSubtypes, requiredType, destination,
-                    searchableCardIds, selectedCards, remaining);
-        }
-
-        public SubtypeToBattlefieldPickQueue withSelectedCard(Card card) {
-            var selected = new java.util.ArrayList<>(selectedCards);
-            selected.add(card);
-            return new SubtypeToBattlefieldPickQueue(remainingSubtypes, requiredType, destination,
-                    searchableCardIds, selected, remainingColors);
-        }
-    }
-
-    /**
-     * A "for each of these permanents, you may search your library for a card with the same name and
-     * put it onto the battlefield" queue: the {@code names} still to be searched for, whether only
-     * creature cards qualify ({@code creatureOnly}, Doubling Chant), whether each search is optional,
-     * and where the found card goes. A {@code simultaneous} queue is one search whose found cards
-     * enter together (Clarion Ultimatum, Doubling Chant, Dichotomancy): {@code searchableCardIds} is
-     * null until that search begins, then fixes the library cards it can find.
-     */
-    public record SameNamePickQueue(List<String> names, boolean creatureOnly,
-                                    LibrarySearchDestination destination,
-                                    UUID libraryOwnerId, UUID battlefieldControllerId,
-                                    boolean optional, boolean simultaneous, List<Card> selectedCards,
-                                    java.util.Set<UUID> searchableCardIds) {
-
-        public SameNamePickQueue(List<String> names, boolean creatureOnly,
-                                 LibrarySearchDestination destination, UUID libraryOwnerId,
-                                 UUID battlefieldControllerId, boolean optional, boolean simultaneous,
-                                 List<Card> selectedCards) {
-            this(names, creatureOnly, destination, libraryOwnerId, battlefieldControllerId,
-                    optional, simultaneous, selectedCards, null);
-        }
-
-        public SameNamePickQueue {
-            names = List.copyOf(names);
-            selectedCards = List.copyOf(selectedCards);
-            searchableCardIds = searchableCardIds == null ? null : java.util.Set.copyOf(searchableCardIds);
-        }
-
-        public SameNamePickQueue withNames(List<String> remaining) {
-            return new SameNamePickQueue(remaining, creatureOnly, destination,
-                    libraryOwnerId, battlefieldControllerId, optional, simultaneous, selectedCards,
-                    searchableCardIds);
-        }
-
-        public SameNamePickQueue withSearchableCardIds(java.util.Set<UUID> cardIds) {
-            return new SameNamePickQueue(names, creatureOnly, destination,
-                    libraryOwnerId, battlefieldControllerId, optional, simultaneous, selectedCards, cardIds);
-        }
-
-        public SameNamePickQueue withSelectedCard(Card card) {
-            var selected = new java.util.ArrayList<>(selectedCards);
-            selected.add(card);
-            return new SameNamePickQueue(names, creatureOnly, destination, libraryOwnerId,
-                    battlefieldControllerId, optional, simultaneous, selected, searchableCardIds);
-        }
-    }
-
-    /**
-     * The remaining "search your library for a card and put it into your hand" picks of a
-     * Cultivate-style search: how many picks are still owed, the optional land {@code subtype} or
-     * custom {@code filter} the found cards must have, and whether they must be basic lands.
-     */
-    public record BasicLandToHandPick(int count, CardSubtype subtype, boolean basicOnly,
-                                      CardPredicate filter, String description) {
-
-        public BasicLandToHandPick(int count, CardSubtype subtype, boolean basicOnly) {
-            this(count, subtype, basicOnly, null, null);
-        }
-
-        public BasicLandToHandPick(int count, CardSubtype subtype) {
-            this(count, subtype, true);
-        }
-
-        public BasicLandToHandPick(int count, CardPredicate filter, String description) {
-            this(count, null, false, filter, description);
-        }
-
-        /** The same pick with one card taken off the remaining count (null once none are left). */
-        public BasicLandToHandPick decremented() {
-            return count <= 1 ? null : new BasicLandToHandPick(
-                    count - 1, subtype, basicOnly, filter, description);
         }
     }
 
@@ -453,102 +206,20 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
         }
     }
 
-    public static final LibrarySearchFollowUp NONE =
-            new LibrarySearchFollowUp(null, null, null, null, null, null,
-                    List.of(), null);
+    public static final LibrarySearchFollowUp NONE = new LibrarySearchFollowUp(null, null, List.of(), null, null, null);
 
     public LibrarySearchFollowUp {
         remainingTargetPlayerTopSearches = List.copyOf(remainingTargetPlayerTopSearches);
-        remainingToHandPicks = List.copyOf(remainingToHandPicks);
-    }
-
-    /** Follow-up without a subtype-to-battlefield pick queue. */
-    public LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToGraveyardPick cardToGraveyard,
-                                 PendingOpponentExileChoice opponentExileChoice,
-                                 UUID imprintSourcePermanentId,
-                                 List<UUID> remainingTargetPlayerTopSearches,
-                                 SecondBoundedPick secondBoundedPick,
-                                 SameNamePickQueue remainingSameNamePicks,
-                                 List<ToHandPick> remainingToHandPicks,
-                                 BasicLandSearchQueue basicLandSearchQueue,
-                                 SelectedCardFollowUp selectedCardFollowUp) {
-        this(basicLandToHand, cardToGraveyard, opponentExileChoice, imprintSourcePermanentId, remainingTargetPlayerTopSearches,
-                secondBoundedPick, remainingSameNamePicks, remainingToHandPicks, basicLandSearchQueue, selectedCardFollowUp, null);
-    }
-
-    /** Backward-compatible constructor for follow-ups that do not use targeted top searches. */
-    public LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToGraveyardPick cardToGraveyard,
-                                 PendingOpponentExileChoice opponentExileChoice,
-                                 UUID imprintSourcePermanentId,
-                                 SecondBoundedPick secondBoundedPick,
-                                 SameNamePickQueue remainingSameNamePicks,
-                                 List<ToHandPick> remainingToHandPicks,
-                                 BasicLandSearchQueue basicLandSearchQueue) {
-        this(basicLandToHand, cardToGraveyard, opponentExileChoice, imprintSourcePermanentId, List.of(), secondBoundedPick,
-                remainingSameNamePicks, remainingToHandPicks,
-                basicLandSearchQueue, null);
-    }
-
-    /** Follow-up without a selected-card follow-up. */
-    public LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToGraveyardPick cardToGraveyard,
-                                 PendingOpponentExileChoice opponentExileChoice,
-                                 UUID imprintSourcePermanentId,
-                                 List<UUID> remainingTargetPlayerTopSearches,
-                                 SecondBoundedPick secondBoundedPick,
-                                 SameNamePickQueue remainingSameNamePicks,
-                                 List<ToHandPick> remainingToHandPicks,
-                                 BasicLandSearchQueue basicLandSearchQueue) {
-        this(basicLandToHand, cardToGraveyard, opponentExileChoice, imprintSourcePermanentId, remainingTargetPlayerTopSearches,
-                secondBoundedPick, remainingSameNamePicks, remainingToHandPicks, basicLandSearchQueue, null);
     }
 
     public static LibrarySearchFollowUp forSelectedCard(CardPredicate predicate, CardEffect effect) {
-        return new LibrarySearchFollowUp(null, null, null, null, List.of(), null, null, List.of(), null,
-                new SelectedCardFollowUp(predicate, effect));
-    }
-
-    public static LibrarySearchFollowUp forD20BasicLandSearch(
-            com.github.laxika.magicalvibes.model.effect.D20BasicLandPlacementEffect oneToNine,
-            com.github.laxika.magicalvibes.model.effect.D20BasicLandPlacementEffect tenToNineteen,
-            com.github.laxika.magicalvibes.model.effect.D20BasicLandPlacementEffect twenty) {
-        return new LibrarySearchFollowUp(null, null, null, null, List.of(), null, null, List.of(), null,
-                new SelectedCardFollowUp(null, null,
-                        new D20BasicLandSearch(oneToNine, tenToNineteen, twenty)));
+        return NONE.withSelectedCardFollowUp(new SelectedCardFollowUp(predicate, effect));
     }
 
     /** Runs a selected-card follow-up before putting the unchosen bounded-pick cards back randomly. */
     public static LibrarySearchFollowUp forSelectedCardWithRandomRest(
             CardPredicate predicate, CardEffect effect) {
-        return new LibrarySearchFollowUp(null, null, null, null, List.of(), SecondBoundedPick.terminal(true), null, List.of(),
-                null, new SelectedCardFollowUp(predicate, effect));
-    }
-
-    /**
-     * {@code count} further basic land cards to hand, restricted to {@code subtype} when non-null
-     * (Nissa's Pilgrimage searches for basic Forest cards only).
-     */
-    public static LibrarySearchFollowUp forBasicLandToHand(int count, CardSubtype subtype) {
-        return new LibrarySearchFollowUp(new BasicLandToHandPick(count, subtype), null, null, null, null, null,
-                List.of(), null);
-    }
-
-    /** Further land-subtype cards to hand, including nonbasic cards with that subtype. */
-    public static LibrarySearchFollowUp forLandSubtypeToHand(int count, CardSubtype subtype) {
-        return new LibrarySearchFollowUp(new BasicLandToHandPick(count, subtype, false), null, null, null, null, null,
-                List.of(), null);
-    }
-
-    /** Further cards matching a custom predicate to hand. */
-    public static LibrarySearchFollowUp forCardsToHand(int count, CardPredicate filter,
-                                                       String description) {
-        return new LibrarySearchFollowUp(new BasicLandToHandPick(count, filter, description), null, null, null, null, null,
-                List.of(), null);
-    }
-
-    /** Second pick to graveyard with the same filter / fail / reveal settings as the first pick. */
-    public static LibrarySearchFollowUp forCardToGraveyard(CardToGraveyardPick pick) {
-        return new LibrarySearchFollowUp(null, pick, null, null, null, null,
-                List.of(), null);
+        return forSelectedCard(predicate, effect).withSecondBoundedPick(SecondBoundedPick.terminal(true));
     }
 
     public static LibrarySearchFollowUp forSecondBoundedPick(CardType type, boolean restToGraveyard,
@@ -566,9 +237,8 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
     public static LibrarySearchFollowUp forSecondBoundedPick(CardType type, boolean restToGraveyard,
                                                               boolean randomRest,
                                                               LibrarySearchDestination destination) {
-        return new LibrarySearchFollowUp(null, null, null, null,
-                new SecondBoundedPick(type, restToGraveyard, null, List.of(), randomRest, destination),
-                null, List.of(), null);
+        return forBoundedPick(
+                new SecondBoundedPick(type, restToGraveyard, null, List.of(), randomRest, destination));
     }
 
     /** Begins a bounded subtype-pick flow, optionally randomizing the cards left on the bottom. */
@@ -589,64 +259,21 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
     }
 
     public static LibrarySearchFollowUp forBoundedPick(SecondBoundedPick pick) {
-        return new LibrarySearchFollowUp(null, null, null, null,
-                pick, null, List.of(), null);
+        return NONE.withSecondBoundedPick(pick);
     }
 
     /** The remaining targeted players in a multi-player search-to-top effect. */
     public static LibrarySearchFollowUp targetPlayersLibraryToTop(List<UUID> remainingSearchers) {
-        return new LibrarySearchFollowUp(null, null, null, null,
-                remainingSearchers, null, null, List.of(), null);
+        return NONE.withRemainingTargetPlayerTopSearches(remainingSearchers);
     }
 
     public static LibrarySearchFollowUp opponentExile(PendingOpponentExileChoice choice) {
-        return new LibrarySearchFollowUp(null, null, choice, null, null,
-                null, List.of(), null);
+        return NONE.withOpponentExileChoice(choice);
     }
 
     public static LibrarySearchFollowUp imprint(UUID sourcePermanentId) {
-        return new LibrarySearchFollowUp(null, null, null, sourcePermanentId, null, null, List.of(), null);
+        return NONE.withImprintSourcePermanentId(sourcePermanentId);
     }
-
-    /** The queue of colours still to search for, one card per colour to hand (Conflux). */
-    public static LibrarySearchFollowUp colorToHandPicks(List<CardColor> colors) {
-        return toHandPicks(colors.stream().map(ToHandPick::ofColor).toList());
-    }
-
-    /** As {@link #subtypeToHandPicks(List)}; {@code basicOnly} restricts each pick to basic lands. */
-    public static LibrarySearchFollowUp subtypeToHandPicks(List<CardSubtype> subtypes, boolean basicOnly) {
-        return toHandPicks(subtypes.stream()
-                .map(subtype -> basicOnly ? ToHandPick.ofBasicSubtype(subtype) : ToHandPick.ofSubtype(subtype))
-                .toList());
-    }
-
-    /** The queue of picks still to search for, one card each to hand, in order. */
-    public static LibrarySearchFollowUp toHandPicks(List<ToHandPick> picks) {
-        return new LibrarySearchFollowUp(null, null, null, null, null, null,
-                picks, null);
-    }
-
-    /**
-     * One search for a card of each listed subtype (and of {@code requiredType} when non-null) whose
-     * found cards enter the battlefield together (Gaea's Balance), limited to {@code searchableCardIds}.
-     */
-    public static LibrarySearchFollowUp subtypeToBattlefieldPicks(List<CardSubtype> subtypes, CardType requiredType,
-                                                                  LibrarySearchDestination destination,
-                                                                  java.util.Set<UUID> searchableCardIds) {
-        return NONE.withSubtypeToBattlefieldPicks(new SubtypeToBattlefieldPickQueue(
-                subtypes, requiredType, destination, searchableCardIds, List.of()));
-    }
-
-    /**
-     * One search for a card of each listed colour whose found cards are put into {@code destination}
-     * together after the last pick (Lotuslight Dancers), limited to {@code searchableCardIds}.
-     */
-    public static LibrarySearchFollowUp colorPicks(List<CardColor> colors, LibrarySearchDestination destination,
-                                                   java.util.Set<UUID> searchableCardIds) {
-        return NONE.withSubtypeToBattlefieldPicks(new SubtypeToBattlefieldPickQueue(
-                List.of(), null, destination, searchableCardIds, List.of(), colors));
-    }
-
 
     /**
      * The remaining APNAP per-player picks plus any forced sacrifices that follow them; with {@code shuffleAfterQueue}
@@ -655,55 +282,6 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
     public static LibrarySearchFollowUp basicLandSearches(List<BasicLandsPick> remainingPicks,
                                                         List<PendingForcedSacrifice> sacrifices,
                                                         boolean shuffleAfterQueue) {
-        return new LibrarySearchFollowUp(null, null, null, null, null,
-                null, List.of(), new BasicLandSearchQueue(remainingPicks, sacrifices, shuffleAfterQueue));
-    }
-
-    /** The same follow-up with the targeted top-search remainder advanced past the current player. */
-    public LibrarySearchFollowUp withRemainingTargetPlayerTopSearches(List<UUID> remaining) {
-        return new LibrarySearchFollowUp(basicLandToHand, cardToGraveyard, opponentExileChoice,
-                imprintSourcePermanentId, remaining,
-                secondBoundedPick, remainingSameNamePicks, remainingToHandPicks, basicLandSearchQueue);
-    }
-
-    /** The same follow-up with the same-name-pick queue advanced past the current name. */
-    public LibrarySearchFollowUp withRemainingSameNamePicks(SameNamePickQueue remaining) {
-        return new LibrarySearchFollowUp(basicLandToHand, cardToGraveyard, opponentExileChoice,
-                imprintSourcePermanentId,
-                secondBoundedPick, remaining, remainingToHandPicks,
-                basicLandSearchQueue);
-    }
-
-    /** The same follow-up with the to-hand pick queue advanced past the current pick. */
-    public LibrarySearchFollowUp withRemainingToHandPicks(List<ToHandPick> remaining) {
-        return new LibrarySearchFollowUp(basicLandToHand, cardToGraveyard, opponentExileChoice,
-                imprintSourcePermanentId,
-                secondBoundedPick, remainingSameNamePicks, remaining, basicLandSearchQueue);
-    }
-
-
-    /** The same follow-up with Natural Balance's pick queue advanced past the current searcher. */
-    public LibrarySearchFollowUp withBasicLandSearchQueue(BasicLandSearchQueue queue) {
-        return new LibrarySearchFollowUp(basicLandToHand, cardToGraveyard, opponentExileChoice,
-                imprintSourcePermanentId,
-                secondBoundedPick, remainingSameNamePicks, remainingToHandPicks, queue);
-    }
-
-    /** The same follow-up with the subtype-to-battlefield pick queue replaced. */
-    public LibrarySearchFollowUp withSubtypeToBattlefieldPicks(SubtypeToBattlefieldPickQueue queue) {
-        return new LibrarySearchFollowUp(basicLandToHand, cardToGraveyard, opponentExileChoice, imprintSourcePermanentId, remainingTargetPlayerTopSearches,
-                secondBoundedPick, remainingSameNamePicks, remainingToHandPicks, basicLandSearchQueue, selectedCardFollowUp, queue);
-    }
-
-    /** The same follow-up with the basic-land-to-hand pick replaced (null = no picks left). */
-    public LibrarySearchFollowUp withBasicLandToHand(BasicLandToHandPick pick) {
-        return new LibrarySearchFollowUp(pick, cardToGraveyard, opponentExileChoice, imprintSourcePermanentId, secondBoundedPick, remainingSameNamePicks,
-                remainingToHandPicks, basicLandSearchQueue);
-    }
-
-    /** The same follow-up with the consumed card-to-graveyard pick cleared. */
-    public LibrarySearchFollowUp clearCardToGraveyard() {
-        return new LibrarySearchFollowUp(basicLandToHand, null, opponentExileChoice, imprintSourcePermanentId, secondBoundedPick, remainingSameNamePicks,
-                remainingToHandPicks, basicLandSearchQueue);
+        return NONE.withBasicLandSearchQueue(new BasicLandSearchQueue(remainingPicks, sacrifices, shuffleAfterQueue));
     }
 }

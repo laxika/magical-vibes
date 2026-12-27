@@ -22,6 +22,7 @@ public record LibrarySearchParams(
         int remainingCount,
         SearchLimits limits,
         List<Card> found,
+        List<SearchPart> laterParts,
         List<Card> sourceCards,
         boolean reorderRemainingToBottom,
         boolean reorderRemainingToTop,
@@ -43,9 +44,7 @@ public record LibrarySearchParams(
         boolean returnToHandAtEndStep,
         EnterWithCountersEffect enterWithCounters,
         boolean repeatUntilDecline,
-        boolean battlefieldIfChosenTapped,
         boolean placeBattlefieldCardsSimultaneously,
-        boolean finalCardToHand,
         boolean allowCastFromLibraryWhileSearching,
         boolean grantExilePlayPermission,
         AnyManaSpending exileManaSpending,
@@ -67,6 +66,7 @@ public record LibrarySearchParams(
         // A search that only selects leaves the shuffle to a step of its effect.
         shuffleAfterSelection &= destination != LibrarySearchDestination.KEEP_IN_LIBRARY;
         found = found == null ? List.of() : List.copyOf(found);
+        laterParts = laterParts == null ? List.of() : List.copyOf(laterParts);
         castOnlyCardIds = castOnlyCardIds == null ? Set.of() : Set.copyOf(castOnlyCardIds);
         offeredFaces = offeredFaces == null ? Map.of() : Map.copyOf(offeredFaces);
     }
@@ -78,6 +78,16 @@ public record LibrarySearchParams(
      */
     public boolean onlySelects() {
         return destination == LibrarySearchDestination.KEEP_IN_LIBRARY;
+    }
+
+    /** What the searcher is asked as this part of the search begins. */
+    public String partPrompt() {
+        return prompt + (remainingCount > 1 ? " (" + remainingCount + " remaining)." : ".");
+    }
+
+    /** The player whose library is searched: the searcher, unless the search is of another player's. */
+    public UUID libraryOwnerId() {
+        return targetPlayerId != null ? targetPlayerId : playerId;
     }
 
     public static Builder builder(UUID playerId, List<Card> cards) {
@@ -127,6 +137,7 @@ public record LibrarySearchParams(
         private int remainingCount;
         private SearchLimits limits = SearchLimits.NONE;
         private List<Card> found = List.of();
+        private List<SearchPart> laterParts = List.of();
         private List<Card> sourceCards;
         private boolean reorderRemainingToBottom;
         private boolean reorderRemainingToTop;
@@ -148,9 +159,7 @@ public record LibrarySearchParams(
         private boolean returnToHandAtEndStep;
         private EnterWithCountersEffect enterWithCounters;
         private boolean repeatUntilDecline;
-        private boolean battlefieldIfChosenTapped;
         private boolean placeBattlefieldCardsSimultaneously;
-        private boolean finalCardToHand;
         private boolean allowCastFromLibraryWhileSearching;
         private boolean grantExilePlayPermission = true;
         private AnyManaSpending exileManaSpending = AnyManaSpending.ANY_TYPE;
@@ -177,6 +186,7 @@ public record LibrarySearchParams(
             this.remainingCount = params.remainingCount;
             this.limits = params.limits;
             this.found = params.found;
+            this.laterParts = params.laterParts;
             this.sourceCards = params.sourceCards;
             this.reorderRemainingToBottom = params.reorderRemainingToBottom;
             this.reorderRemainingToTop = params.reorderRemainingToTop;
@@ -198,9 +208,7 @@ public record LibrarySearchParams(
             this.returnToHandAtEndStep = params.returnToHandAtEndStep;
             this.enterWithCounters = params.enterWithCounters;
             this.repeatUntilDecline = params.repeatUntilDecline;
-            this.battlefieldIfChosenTapped = params.battlefieldIfChosenTapped;
             this.placeBattlefieldCardsSimultaneously = params.placeBattlefieldCardsSimultaneously;
-            this.finalCardToHand = params.finalCardToHand;
             this.allowCastFromLibraryWhileSearching = params.allowCastFromLibraryWhileSearching;
             this.grantExilePlayPermission = params.grantExilePlayPermission;
             this.exileManaSpending = params.exileManaSpending;
@@ -221,6 +229,12 @@ public record LibrarySearchParams(
         /** The cards this search or look has already found, for its limits and for what is done with all of them. */
         public Builder found(List<Card> found) {
             this.found = found;
+            return this;
+        }
+
+        /** What a search that only selects goes on to look for after the part these parameters offer. */
+        public Builder laterParts(List<SearchPart> laterParts) {
+            this.laterParts = laterParts;
             return this;
         }
 
@@ -370,20 +384,9 @@ public record LibrarySearchParams(
             return this;
         }
 
-        public Builder battlefieldIfChosenTapped(boolean battlefieldIfChosenTapped) {
-            this.battlefieldIfChosenTapped = battlefieldIfChosenTapped;
-            return this;
-        }
-
         /** Holds selected battlefield cards until a bounded multi-pick flow completes. */
         public Builder placeBattlefieldCardsSimultaneously(boolean placeBattlefieldCardsSimultaneously) {
             this.placeBattlefieldCardsSimultaneously = placeBattlefieldCardsSimultaneously;
-            return this;
-        }
-
-        /** Puts the final selected card into hand after the accumulated battlefield cards. */
-        public Builder finalCardToHand(boolean finalCardToHand) {
-            this.finalCardToHand = finalCardToHand;
             return this;
         }
 
@@ -450,12 +453,12 @@ public record LibrarySearchParams(
         public LibrarySearchParams build() {
             return new LibrarySearchParams(
                     playerId, decisionPlayerId, cards, reveals, canFailToFind, targetPlayerId, remainingCount,
-                    limits, found, sourceCards, reorderRemainingToBottom, reorderRemainingToTop,
+                    limits, found, laterParts, sourceCards, reorderRemainingToBottom, reorderRemainingToTop,
                     restToGraveyard, restToExile, restToHand, shuffleAfterSelection, prompt, destination,
                     topLibraryCardLimit, discoverValue, filterCardTypes, attachToPermanentId,
                     battlefieldControllerId, sourcePermanentId, followUp, grantHaste, sacrificeAtEndStep,
                     returnToHandAtEndStep, enterWithCounters, repeatUntilDecline,
-                    battlefieldIfChosenTapped, placeBattlefieldCardsSimultaneously, finalCardToHand,
+                    placeBattlefieldCardsSimultaneously,
                     allowCastFromLibraryWhileSearching, grantExilePlayPermission, exileManaSpending,
                     exilePlayPermissionFilter, mayCastManaValueAtMost, returnToHandAtControllerEndStepId,
                     castOnlyCardIds, offeredFaces, recordsChoice, castBaseGenericCost);

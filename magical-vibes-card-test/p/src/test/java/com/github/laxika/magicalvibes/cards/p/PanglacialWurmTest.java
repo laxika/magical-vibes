@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.j.JodahArchmageEternal;
 import com.github.laxika.magicalvibes.cards.r.RampantGrowth;
 import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
 import com.github.laxika.magicalvibes.cards.s.Silence;
+import com.github.laxika.magicalvibes.cards.c.Cultivate;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
@@ -192,6 +193,33 @@ class PanglacialWurmTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(first.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(second.getId()));
+    }
+
+    @Test
+    @CardUsed(Cultivate.class)
+    @DisplayName("Can still be cast after the first of two cards one search looks for is found")
+    void canBeCastWhileTheSearchGoesOnForItsSecondCard() {
+        PanglacialWurm wurm = new PanglacialWurm();
+        Forest first = new Forest();
+        Forest second = new Forest();
+        harness.setHand(player1, List.of(new Cultivate()));
+        harness.setLibrary(player1, List.of(wurm, first, second));
+        harness.addMana(player1, ManaColor.GREEN, 10);
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        harness.handleCardChosen(player1, indexOfCard(offered(), first));
+        harness.handleCardChosen(player1, indexOfCard(offered(), wurm));
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(wurm.getId()));
+        assertThat(offered()).containsExactly(second);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    private List<Card> offered() {
+        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards();
     }
 
     @Test

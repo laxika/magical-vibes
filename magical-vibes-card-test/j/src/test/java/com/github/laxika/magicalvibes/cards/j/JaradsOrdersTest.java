@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -35,10 +34,10 @@ class JaradsOrdersTest extends BaseCardTest {
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).hasSize(2);
         assertThat(search.params().cards()).allMatch(c -> c.getName().equals("Drudge Beetle"));
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
+        assertThat(search.params().prompt()).contains("into your hand");
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
-        assertThat(search.params().followUp().cardToGraveyard()).isNotNull();
+        assertThat(search.params().laterParts()).hasSize(1);
     }
 
     @Test
@@ -53,17 +52,17 @@ class JaradsOrdersTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         harness.handleCardChosen(player1, 0);
-        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
-        harness.assertInHand(player1, "Drudge Beetle");
 
         var second = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(second.params().destination()).isEqualTo(LibrarySearchDestination.GRAVEYARD);
+        assertThat(second.params().prompt()).contains("into your graveyard");
         assertThat(second.params().reveals()).isTrue();
         assertThat(second.params().canFailToFind()).isTrue();
         assertThat(second.params().cards()).hasSize(1);
 
         harness.handleCardChosen(player1, 0);
 
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
+        harness.assertInHand(player1, "Drudge Beetle");
         harness.assertInGraveyard(player1, "Drudge Beetle");
         harness.assertInGraveyard(player1, "Jarad's Orders");
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -138,7 +137,7 @@ class JaradsOrdersTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Jarad's Orders");
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library")).isTrue();
     }
 
     @Test

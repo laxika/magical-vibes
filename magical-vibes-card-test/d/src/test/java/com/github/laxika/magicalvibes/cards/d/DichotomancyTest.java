@@ -41,7 +41,6 @@ class DichotomancyTest extends BaseCardTest {
         assertThat(firstSearch).isNotNull();
         assertThat(firstSearch.params().playerId()).isEqualTo(player1.getId());
         assertThat(firstSearch.params().targetPlayerId()).isEqualTo(player2.getId());
-        assertThat(firstSearch.params().battlefieldControllerId()).isEqualTo(player1.getId());
         assertThat(firstSearch.params().cards()).extracting("name")
                 .containsExactly("Gossamer Phantasm");
 
@@ -173,7 +172,6 @@ class DichotomancyTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().targetPlayerId()).isEqualTo(player2.getId());
-        assertThat(search.params().battlefieldControllerId()).isEqualTo(player1.getId());
         assertThat(search.params().cards()).extracting("name")
                 .containsExactly("Gossamer Phantasm");
 
@@ -244,11 +242,11 @@ class DichotomancyTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.gameLog.subList(logStart, gd.gameLog.size()))
-                .noneMatch(entry -> entry.plainText().contains("library is shuffled"));
+                .noneMatch(entry -> entry.plainText().contains("shuffles their library"));
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.gameLog.subList(logStart, gd.gameLog.size()).stream()
-                .filter(entry -> entry.plainText().contains("library is shuffled")))
+                .filter(entry -> entry.plainText().contains("shuffles their library")))
                 .hasSize(1);
     }
 

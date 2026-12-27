@@ -2,9 +2,10 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryForSameNameAsEachPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "ALA", collectorNumber = "163")
@@ -16,7 +17,7 @@ public class ClarionUltimatum extends Card {
         // onto the battlefield tapped, then shuffle: one search (its ruling).
         addSpellEffect(ChoosePermanentsEffect.exactly(5, Subjects.controlledBy(Subjects.you()),
                 "five permanents you control"));
-        addSpellEffect(new SearchLibraryForSameNameAsEachPermanentEffect(
-                Subjects.thisWay(StepKind.CHOOSE), Subjects.you(), false, true, true));
+        addSpellEffect(SearchLibraryEffect.sameNameAsEach(
+                Subjects.thisWay(StepKind.CHOOSE), true, null, LibrarySearchDestination.BATTLEFIELD_TAPPED));
     }
 }

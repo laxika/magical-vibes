@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.filter;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import java.util.ArrayList;
@@ -20,6 +21,13 @@ public final class CardPredicateUtils {
         return new CardAllOfPredicate(List.of(
                 new CardSupertypePredicate(CardSupertype.BASIC),
                 new CardTypePredicate(CardType.LAND)));
+    }
+
+    /** A basic land card of the given type ("a basic Forest card"). Describes as "basic Forest card". */
+    public static CardPredicate basicLand(CardSubtype basicLandType) {
+        return new CardAllOfPredicate(List.of(
+                new CardSupertypePredicate(CardSupertype.BASIC),
+                new CardSubtypePredicate(basicLandType)));
     }
 
     /** A predicate matching instant and sorcery cards. Describes as "instant or sorcery card". */
@@ -328,8 +336,8 @@ public final class CardPredicateUtils {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < parts.size(); i++) {
                 String part = parts.get(i);
-                if (i > 0 && part.startsWith("card with ")) {
-                    sb.append(" with ").append(part.substring("card with ".length()));
+                if (i > 0 && (part.startsWith("card with ") || part.startsWith("card named "))) {
+                    sb.append(part.substring("card".length()));
                 } else if (i > 0) {
                     sb.append(" ").append(part);
                 } else {

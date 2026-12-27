@@ -51,9 +51,8 @@ class BoreasChargerTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).hasSize(2).allMatch(card -> card instanceof Plains);
-        assertThat(search.params().destination()).isEqualTo(
-                com.github.laxika.magicalvibes.model.LibrarySearchDestination.BATTLEFIELD_TAPPED);
-        assertThat(search.params().followUp().basicLandToHand().count()).isEqualTo(1);
+        assertThat(search.params().prompt()).contains("onto the battlefield tapped");
+        assertThat(search.params().laterParts()).hasSize(1);
 
         harness.handleCardChosen(player1, 0);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
