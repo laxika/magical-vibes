@@ -78,12 +78,13 @@ class CardEffectTargetingConsistencyTest {
         List<String> violations = new ArrayList<>();
 
         try (ScanResult scan = new ClassGraph()
+                .enableClasspath()
                 .enableClassInfo()
                 .enableMethodInfo()
                 .acceptPackages("com.github.laxika.magicalvibes.model.effect")
                 .scan()) {
 
-            for (ClassInfo info : scan.getClassesImplementing(CardEffect.class.getName())) {
+            for (ClassInfo info : scan.getAllClassesImplementing(CardEffect.class.getName())) {
                 String simpleName = info.getSimpleName();
                 if (!simpleName.startsWith("Target")) continue;
                 if (info.isAbstract() || info.isInterface()) continue;
@@ -135,12 +136,13 @@ class CardEffectTargetingConsistencyTest {
     void allowlistEntriesExist() {
         List<String> stale = new ArrayList<>();
         try (ScanResult scan = new ClassGraph()
+                .enableClasspath()
                 .enableClassInfo()
                 .acceptPackages("com.github.laxika.magicalvibes.model.effect")
                 .scan()) {
 
             Set<String> foundNames = new java.util.HashSet<>();
-            for (ClassInfo info : scan.getClassesImplementing(CardEffect.class.getName())) {
+            for (ClassInfo info : scan.getAllClassesImplementing(CardEffect.class.getName())) {
                 foundNames.add(info.getSimpleName());
             }
             for (String entry : ALLOWLIST) {

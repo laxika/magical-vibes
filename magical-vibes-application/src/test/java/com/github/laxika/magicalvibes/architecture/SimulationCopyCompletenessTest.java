@@ -134,11 +134,11 @@ class SimulationCopyCompletenessTest {
 
     /** Every class of the model, and every effect wherever it is. */
     private static List<Class<?>> modelTypes() {
-        try (ScanResult scan = new ClassGraph().enableClassInfo().ignoreClassVisibility()
+        try (ScanResult scan = new ClassGraph().enableClasspath().enableClassInfo().ignoreClassVisibility()
                 .acceptPackages("com.github.laxika.magicalvibes").scan()) {
             return Stream.concat(
                             scan.getAllClasses().stream().filter(type -> type.getPackageName().startsWith(MODEL)),
-                            scan.getClassesImplementing(CardEffect.class).stream())
+                            scan.getAllClassesImplementing(CardEffect.class).stream())
                     .filter(type -> type.getResource() == null || !type.getClasspathElementURI().toString().contains("test"))
                     .map(ClassInfo::getName).distinct().<Class<?>>map(SimulationCopyCompletenessTest::load).toList();
         }

@@ -1,4 +1,4 @@
 dependencies {
     api(project(":magical-vibes-domain"))
-    implementation("io.github.classgraph:classgraph:4.8.179")
+    implementation("io.github.classgraph:classgraph:6.0.4")
 }

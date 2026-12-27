@@ -40,6 +40,7 @@ public final class CardScanner {
         }
 
         try (ScanResult scanResult = new ClassGraph()
+                .enableClasspath()
                 .acceptPackages("com.github.laxika.magicalvibes.cards")
                 .enableClassInfo()
                 .enableAnnotationInfo()
@@ -75,7 +76,7 @@ public final class CardScanner {
         boolean hasBackFace = !classInfo.getDeclaredMethodInfo("getBackFaceClassName").isEmpty();
         Supplier<Card> factory = createFactory(className);
 
-        for (AnnotationInfo registration : classInfo.getAnnotationInfoRepeatable(CardRegistration.class)) {
+        for (AnnotationInfo registration : classInfo.getAllAnnotationInfoRepeatable(CardRegistration.class)) {
             String setCode = (String) registration.getParameterValues().getValue("set");
             String collectorNumber = (String) registration.getParameterValues().getValue("collectorNumber");
             CardSet cardSet = codeToSet.get(setCode);
