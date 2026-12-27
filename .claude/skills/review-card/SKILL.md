@@ -17,7 +17,7 @@ The hard rules in `AGENTS.md` (rules accuracy, reuse over creation, testing conv
 
 ## Step 1 — Gather context
 
-Run the helper once (same as implement-card). It loads compact Scryfall oracle data through the shared Card Info whole-set cache, finds the existing class/test paths, and prints reprint status:
+Run the helper once (same as implement-card). It loads compact Scryfall oracle data and official rulings (the Windows script leaves the rulings out: use `get_rulings`) through the shared Card Info whole-set cache, finds the existing class/test paths, and prints reprint status:
 
 ```
 scripts/implement-card-context.sh <SET> <COLLECTOR_NUMBER> [<COLLECTOR_NUMBER> ...]

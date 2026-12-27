@@ -13,7 +13,7 @@ The hard rules in `AGENTS.md` (main branch, no commits, rules accuracy, reuse ov
 
 ## Step 1 — Gather context
 
-Run the helper once. It loads compact Scryfall data (name, mana, type, oracle, P/T, keywords) through the shared Card Info whole-set cache and runs the reprint check. It stays silent about anything you can derive yourself — file paths and the test command are spelled out in Steps 4/6/7 below, and it flags the tests decision only when tests should be **skipped**. Pass every collector number in one call — the script emits a separate, clearly delimited context block per card:
+Run the helper once. It loads compact Scryfall data (name, mana, type, oracle, P/T, keywords) through the shared Card Info whole-set cache, along with the card's official rulings (the Windows script leaves the rulings out: use `get_rulings`), and runs the reprint check. It stays silent about anything you can derive yourself — file paths and the test command are spelled out in Steps 4/6/7 below, and it flags the tests decision only when tests should be **skipped**. Pass every collector number in one call — the script emits a separate, clearly delimited context block per card:
 
 ```
 scripts/implement-card-context.sh <SET> <COLLECTOR_NUMBER> [<COLLECTOR_NUMBER> ...]
@@ -24,7 +24,7 @@ scripts/implement-card-context.sh <SET> <COLLECTOR_NUMBER> [<COLLECTOR_NUMBER> .
 
 For a **multi-face card** (transform, MDFC, split) the script prints every face's oracle text and then stops, because no class name can be derived from a two-faced name. Decide how — or whether — the engine represents that card before going further; re-run with `--class-name <Name>` to get the reprint check once you have.
 
-For any additional card lookup, use the configured Scryfall MCP `get_card` tool, and `get_rulings` for a card's official rulings. Never fetch or place raw Scryfall card JSON in model context; the MCP response intentionally omits images, prices, legalities, purchase links, and other fields irrelevant to implementation.
+For any additional card lookup, use the configured Scryfall MCP `get_card` tool, and `get_rulings` for another card's official rulings. Never fetch or place raw Scryfall card JSON in model context; the MCP response intentionally omits images, prices, legalities, purchase links, and other fields irrelevant to implementation.
 
 ## Step 2 — Reprint short-circuit
 

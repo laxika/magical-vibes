@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Prints what implementing or reviewing a card starts from: its Oracle data from the shared Card Info cache, and
-# whether its class already exists. The Linux counterpart of implement-card-context.ps1.
+# Prints what implementing or reviewing a card starts from: its Oracle data and official rulings from the shared Card
+# Info cache, and whether its class already exists. The Linux counterpart of implement-card-context.ps1.
 #
 # Examples:
 #   ./scripts/implement-card-context.sh SOS 120
@@ -11,7 +11,7 @@
 #   --class-name NAME    Class to look for instead of the one the card's name gives (single card only).
 #   --skip-scryfall      Only check for the class; needs --class-name.
 #
-# Exits with 1 when a card can't be looked up and 2 on bad arguments. Requires bash, node 20+ and python3.
+# Exits with 1 when a card or its rulings can't be looked up and 2 on bad arguments. Requires bash, node 20+ and python3.
 
 set -uo pipefail
 
@@ -38,9 +38,9 @@ def class_names(card_name):
                               for spelling in (name, unaccented)))
 
 
-def look_up(set_code, number):
+def look_up(command, set_code, number):
     try:
-        result = subprocess.run(["node", "mcp/card-info/server.mjs", "get-card", set_code, number],
+        result = subprocess.run(["node", "mcp/card-info/server.mjs", command, set_code, number],
                                 capture_output=True, encoding="utf-8")
     except FileNotFoundError:
         raise LookupError("Node.js 20+ was not found on PATH.") from None
@@ -78,6 +78,22 @@ def print_card(card):
         print_body(card)
 
 
+def print_rulings(set_code, number):
+    """Prints a card's rulings; False when they couldn't be looked up, which is not the same as having none."""
+    print_section("Rulings")
+    try:
+        rulings = look_up("get-rulings", set_code, number)["rulings"]
+    except LookupError as error:
+        print(f"Lookup failed: {error}")
+        return False
+    for ruling in rulings:
+        note = "" if ruling["source"] == "wotc" else f", {ruling['source']} note"
+        print(f"- ({ruling['date']}{note}) {ruling['text']}")
+    if not rulings:
+        print("None.")
+    return True
+
+
 def print_reprint_check(names, card):
     print_section("Reprint Check")
     search = subprocess.run(
@@ -100,7 +116,7 @@ def print_reprint_check(names, card):
 
 
 def print_context(set_code, number, class_name, skip_scryfall):
-    """Prints one card's context; False when the card couldn't be looked up."""
+    """Prints one card's context; False when the card or its rulings couldn't be looked up."""
     card = None
     found = True
     print_section("Card Info")
@@ -108,11 +124,13 @@ def print_context(set_code, number, class_name, skip_scryfall):
         print("Skipped by --skip-scryfall.")
     else:
         try:
-            card = look_up(set_code, number)
+            card = look_up("get-card", set_code, number)
             print_card(card)
         except LookupError as error:
             print(f"Lookup failed: {error}")
             found = False
+        if card:
+            found = print_rulings(set_code, number)
     if class_name:
         print_reprint_check([class_name], card)
     elif card is None:

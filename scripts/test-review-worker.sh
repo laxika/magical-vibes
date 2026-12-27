@@ -10,8 +10,12 @@ trap '[[ -z "$server_pid" ]] || kill "$server_pid"; rm -rf "$work"' EXIT
 source "$scripts/review-worker.sh"
 
 test_path='magical-vibes-card-test/a/src/test/java/example/cards/a/FirstCardTest.java'
-delays=0
-sleep() { delays=$((delays + 1)); command sleep 0.05; }
+push_retries=0
+# Shortens every wait and counts those before another push; waiting for Claude to finish also sleeps.
+sleep() {
+    [[ "${FUNCNAME[1]}" != publish_changes ]] || push_retries=$((push_retries + 1))
+    command sleep 0.05
+}
 
 check() {
     local message="$1"
@@ -100,7 +104,7 @@ review() {
     directory="$checkout/magical-vibes-review-server/build/$1"
     mkdir -p "$directory"
     write_task "$directory/task.json"
-    delays=0
+    push_retries=0
     check "$1: review_task failed: $failure" review_task "$checkout" "$directory/task.json" "$directory"
 }
 
@@ -163,12 +167,13 @@ new_checkout ahead
 remote_change production.txt
 review ahead
 check 'published after a rebase' published ahead
-check 'no retry needed' test "$delays" -le 1
+check 'no retry needed' test "$push_retries" = 0
 new_checkout race
 race_pushes 3
 review race
 check 'published after races' published race
 check 'all races ran' test "$(cat "$work/races")" = 0
+check 'one retry for each race' test "$push_retries" = 3
 new_checkout exhausted
 race_pushes 99
 maximum_push_attempts=2 review exhausted
