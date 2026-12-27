@@ -22,9 +22,9 @@ class DependencyFootprintTest {
     @DisplayName("A write to a characteristic another trial read can change it")
     void writeToReadCharacteristicConflicts() {
         DependencyFootprint writer = new DependencyFootprint();
-        writer.write(Characteristic.ABILITIES, creature);
+        writer.write(Characteristic.KEYWORDS, creature);
         DependencyFootprint reader = new DependencyFootprint();
-        reader.read(Characteristic.ABILITIES, creature);
+        reader.read(Characteristic.KEYWORDS, creature);
 
         assertThat(writer.mayChangeWhatIsReadBy(reader)).isTrue();
         assertThat(reader.mayChangeWhatIsReadBy(writer)).isFalse();
@@ -34,9 +34,9 @@ class DependencyFootprintTest {
     @DisplayName("Writes to another permanent or another characteristic cannot change what was read")
     void disjointAccessesDoNotConflict() {
         DependencyFootprint writer = new DependencyFootprint();
-        writer.write(Characteristic.ABILITIES, creature);
+        writer.write(Characteristic.KEYWORDS, creature);
         DependencyFootprint reader = new DependencyFootprint();
-        reader.read(Characteristic.ABILITIES, equipment);
+        reader.read(Characteristic.KEYWORDS, equipment);
         reader.read(Characteristic.TYPES, creature);
 
         assertThat(writer.mayChangeWhatIsReadBy(reader)).isFalse();
@@ -46,12 +46,12 @@ class DependencyFootprintTest {
     @DisplayName("Two Equipment granting abilities to the creature they share do not read each other's writes")
     void equipmentGrantsToOneCreatureDoNotConflict() {
         DependencyFootprint first = new DependencyFootprint();
-        first.read(Characteristic.ABILITIES, equipment);
-        first.write(Characteristic.ABILITIES, creature);
+        first.read(Characteristic.KEYWORDS, equipment);
+        first.write(Characteristic.KEYWORDS, creature);
         first.write(BoardTable.L56_TOUCHED, creature);
         DependencyFootprint second = new DependencyFootprint();
-        second.read(Characteristic.ABILITIES, UUID.randomUUID());
-        second.write(Characteristic.ABILITIES, creature);
+        second.read(Characteristic.KEYWORDS, UUID.randomUUID());
+        second.write(Characteristic.KEYWORDS, creature);
         second.write(BoardTable.L56_TOUCHED, creature);
 
         assertThat(first.mayChangeWhatIsReadBy(second)).isFalse();

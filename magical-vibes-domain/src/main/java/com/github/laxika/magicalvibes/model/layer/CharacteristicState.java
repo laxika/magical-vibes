@@ -27,6 +27,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -104,18 +105,21 @@ public class CharacteristicState {
     /** Whether {@link #snapshotPrintedTriggerKeywords()} recorded the printed abilities. */
     @Getter(AccessLevel.NONE)
     private boolean printedAbilitiesRecorded;
-    /** The latest timestamp at which a layer-6 effect gave the object each keyword (CR 613.7). */
+    /**
+     * The latest timestamp at which a layer-6 effect gave the object each keyword (CR 613.7). A hash map, as the other
+     * timestamps are: most states stay without any, and an empty {@code EnumMap} still holds a slot for every constant.
+     */
     @Getter(AccessLevel.NONE)
-    private final Map<Keyword, Long> keywordGrantTimestamps = new EnumMap<>(Keyword.class);
+    private final Map<Keyword, Long> keywordGrantTimestamps = new HashMap<>();
     /** The latest timestamp at which a layer-6 effect removed each keyword ("loses flying"). */
     @Getter(AccessLevel.NONE)
-    private final Map<Keyword, Long> keywordRemovalTimestamps = new EnumMap<>(Keyword.class);
+    private final Map<Keyword, Long> keywordRemovalTimestamps = new HashMap<>();
     /** The latest timestamp at which a layer-6 effect removed every landwalk ability. */
     @Getter(AccessLevel.NONE)
     private long landwalkRemovalTimestamp = Long.MIN_VALUE;
     /** The latest timestamp at which a layer-6 effect removed protection from each color. */
     @Getter(AccessLevel.NONE)
-    private final Map<CardColor, Long> protectionRemovalTimestamps = new EnumMap<>(CardColor.class);
+    private final Map<CardColor, Long> protectionRemovalTimestamps = new HashMap<>();
     /** The timestamp each granted static effect was given at, by identity. */
     @Getter(AccessLevel.NONE)
     private final Map<CardEffect, Long> staticEffectTimestamps = new IdentityHashMap<>();

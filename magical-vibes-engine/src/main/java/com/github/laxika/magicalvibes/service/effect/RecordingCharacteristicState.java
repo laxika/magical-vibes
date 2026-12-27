@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
 import com.github.laxika.magicalvibes.service.effect.DependencyFootprint.Characteristic;
 
@@ -76,6 +77,16 @@ final class RecordingCharacteristicState extends CharacteristicState {
     private void write(Characteristic characteristic) {
         if (recording && footprint != null) {
             footprint.write(characteristic, permanentId);
+        }
+    }
+
+    /** Removing a keyword takes granted static abilities away too only when it is what they are (ward, hexproof). */
+    private void recordKeywordRemoval(Runnable removal) {
+        write(Characteristic.KEYWORDS);
+        int staticAbilities = super.getGrantedStaticEffects().size();
+        removal.run();
+        if (super.getGrantedStaticEffects().size() != staticAbilities) {
+            write(Characteristic.STATIC_ABILITIES);
         }
     }
 
@@ -245,198 +256,198 @@ final class RecordingCharacteristicState extends CharacteristicState {
     @Override
     public void snapshotSeededCharacteristics() {
         write(Characteristic.COLORS);
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
         super.snapshotSeededCharacteristics();
     }
 
     @Override
     public Set<Keyword> getKeywords() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.getKeywords();
     }
 
     @Override
     public boolean hasKeyword(Keyword keyword) {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.hasKeyword(keyword);
     }
 
     @Override
     public int getFlankingInstances() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.getFlankingInstances();
     }
 
     @Override
     public int getMeleeInstances() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.getMeleeInstances();
     }
 
     @Override
     public Map<Keyword, Integer> getTriggerKeywordInstances() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.getTriggerKeywordInstances();
     }
 
     @Override
     public int triggerKeywordInstances(Keyword keyword) {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.triggerKeywordInstances(keyword);
     }
 
     @Override
     public boolean isSeeded() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.isSeeded();
     }
 
     @Override
     public Set<Keyword> getBlockedKeywords() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.getBlockedKeywords();
     }
 
     @Override
     public Set<Keyword> getSeededKeywords() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.getSeededKeywords();
     }
 
     @Override
     public Set<CardColor> getProtectionColors() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.getProtectionColors();
     }
 
     @Override
     public Set<CardColor> getRemovedProtectionColors() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.getRemovedProtectionColors();
     }
 
     @Override
     public boolean isPrintedProtectionRemoved() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.isPrintedProtectionRemoved();
     }
 
     @Override
     public boolean hasProtectionColor(CardColor color) {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.hasProtectionColor(color);
     }
 
     @Override
     public List<ActivatedAbility> getGrantedActivatedAbilities() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.ACTIVATED_ABILITIES);
         return super.getGrantedActivatedAbilities();
     }
 
     @Override
     public List<CardEffect> getGrantedStaticEffects() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.STATIC_ABILITIES);
         return super.getGrantedStaticEffects();
     }
 
     @Override
     public Set<CardEffect> getNonAbilityEffects() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.STATIC_ABILITIES);
         return super.getNonAbilityEffects();
     }
 
     @Override
     public boolean isLosesAllAbilities() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.ABILITY_LOSS);
         return super.isLosesAllAbilities();
     }
 
     @Override
     public long getLosesAllAbilitiesTimestamp() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.ABILITY_LOSS);
         return super.getLosesAllAbilitiesTimestamp();
     }
 
     @Override
     public boolean isLosesAllNonManaAbilities() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.ABILITY_LOSS);
         return super.isLosesAllNonManaAbilities();
     }
 
     @Override
     public long getLosesAllNonManaAbilitiesTimestamp() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.ABILITY_LOSS);
         return super.getLosesAllNonManaAbilitiesTimestamp();
     }
 
     @Override
     public boolean isAbilityGainProhibited() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.ABILITY_LOSS);
         return super.isAbilityGainProhibited();
     }
 
     @Override
     public boolean isPrintedAbilitiesRemoved() {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.ABILITY_LOSS);
         return super.isPrintedAbilitiesRemoved();
     }
 
     @Override
     public void snapshotPrintedTriggerKeywords() {
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
         super.snapshotPrintedTriggerKeywords();
     }
 
     @Override
     public void addPerpetualTriggerKeywordInstances(Keyword keyword, int extra) {
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
         super.addPerpetualTriggerKeywordInstances(keyword, extra);
     }
 
     @Override
     public void addKeyword(Keyword keyword) {
         log("addKeyword:" + keyword);
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
         super.addKeyword(keyword);
     }
 
     @Override
     public void addKeywords(Collection<Keyword> granted) {
         log("addKeywords:" + sorted(granted));
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
         super.addKeywords(granted);
     }
 
     @Override
     public void removeKeyword(Keyword keyword) {
         log("removeKeyword:" + keyword);
-        write(Characteristic.ABILITIES);
-        super.removeKeyword(keyword);
+        recordKeywordRemoval(() -> super.removeKeyword(keyword));
     }
 
     @Override
     public void blockKeyword(Keyword keyword) {
         log("blockKeyword:" + keyword);
-        write(Characteristic.ABILITIES);
-        super.blockKeyword(keyword);
+        recordKeywordRemoval(() -> super.blockKeyword(keyword));
     }
 
     @Override
     public void addProtectionColors(Collection<CardColor> colors) {
         log("addProtectionColors:" + sorted(colors));
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
         super.addProtectionColors(colors);
     }
 
     @Override
     public void removeProtectionColors(Collection<CardColor> colors) {
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
+        write(Characteristic.STATIC_ABILITIES);
         super.removeProtectionColors(colors);
     }
 
     @Override
     public void removeAllProtection() {
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
+        write(Characteristic.STATIC_ABILITIES);
         super.removeAllProtection();
     }
 
@@ -447,69 +458,76 @@ final class RecordingCharacteristicState extends CharacteristicState {
                 + ":" + ability.getMultiTargetFilters() + ":" + ability.getMinTargets()
                 + ":" + ability.getMaxTargets() + ":" + ability.getTimingRestriction()
                 + ":" + ability.getGrantSourcePermanentId() + ":" + ability.getDescription());
-        write(Characteristic.ABILITIES);
+        write(Characteristic.ACTIVATED_ABILITIES);
         super.addActivatedAbility(ability);
     }
 
     @Override
     public void removeActivatedAbilitiesGrantedBy(UUID sourcePermanentId, String description) {
-        write(Characteristic.ABILITIES);
+        write(Characteristic.ACTIVATED_ABILITIES);
         super.removeActivatedAbilitiesGrantedBy(sourcePermanentId, description);
     }
 
     @Override
     public void addStaticEffect(CardEffect effect) {
         log("addStaticEffect:" + effect);
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
+        write(Characteristic.STATIC_ABILITIES);
+        if (effect instanceof ProtectionFromColorsEffect protection && protection.subject() == null) {
+            // Whether the protection it adds is logged as an operation of its own depends on this.
+            read(Characteristic.ABILITY_LOSS);
+        }
         super.addStaticEffect(effect);
     }
 
     @Override
     public void removeStaticAbilities(Class<? extends CardEffect> type) {
         log("removeStaticAbilities:" + type.getSimpleName());
-        write(Characteristic.ABILITIES);
+        write(Characteristic.STATIC_ABILITIES);
         super.removeStaticAbilities(type);
     }
 
     @Override
     public boolean keepsLandwalkGrantedAt(Long timestamp) {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.keepsLandwalkGrantedAt(timestamp);
     }
 
     @Override
     public boolean keepsAbilityGrantedAt(Long grantTimestamp, boolean manaAbility) {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.ABILITY_LOSS);
         return super.keepsAbilityGrantedAt(grantTimestamp, manaAbility);
     }
 
     @Override
     public boolean keepsKeywordGrantedAt(Keyword keyword, long grantTimestamp) {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
+        read(Characteristic.ABILITY_LOSS);
         return super.keepsKeywordGrantedAt(keyword, grantTimestamp);
     }
 
     @Override
     public boolean keepsProtectionGrantedAt(CardColor color, long grantTimestamp) {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
+        read(Characteristic.ABILITY_LOSS);
         return super.keepsProtectionGrantedAt(color, grantTimestamp);
     }
 
     @Override
     public boolean gainedKeywordAfter(Keyword keyword, long timestamp) {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.gainedKeywordAfter(keyword, timestamp);
     }
 
     @Override
     public boolean isPrintedKeywordRemoved(Keyword keyword) {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.KEYWORDS);
         return super.isPrintedKeywordRemoved(keyword);
     }
 
     @Override
     public long staticEffectTimestamp(CardEffect effect) {
-        read(Characteristic.ABILITIES);
+        read(Characteristic.STATIC_ABILITIES);
         return super.staticEffectTimestamp(effect);
     }
 
@@ -517,45 +535,50 @@ final class RecordingCharacteristicState extends CharacteristicState {
     // that.
     @Override
     public void addKeywords(Collection<Keyword> granted, long timestamp) {
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
         super.addKeywords(granted, timestamp);
     }
 
     @Override
     public void removeKeyword(Keyword keyword, long timestamp) {
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
         super.removeKeyword(keyword, timestamp);
     }
 
     @Override
     public void removeLandwalk(long timestamp) {
         log("removeLandwalk");
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
+        write(Characteristic.STATIC_ABILITIES);
         super.removeLandwalk(timestamp);
     }
 
     @Override
     public void removeProtectionColors(Collection<CardColor> colors, long timestamp) {
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
+        write(Characteristic.STATIC_ABILITIES);
         super.removeProtectionColors(colors, timestamp);
     }
 
     @Override
     public void removeAllProtection(long timestamp) {
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
+        write(Characteristic.STATIC_ABILITIES);
         super.removeAllProtection(timestamp);
     }
 
     @Override
     public void addStaticEffect(CardEffect effect, long timestamp) {
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
+        write(Characteristic.STATIC_ABILITIES);
         super.addStaticEffect(effect, timestamp);
     }
 
     @Override
     public void addNonAbilityEffect(CardEffect effect) {
         log("addNonAbilityEffect:" + effect);
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
+        write(Characteristic.STATIC_ABILITIES);
         super.addNonAbilityEffect(effect);
     }
 
@@ -563,26 +586,33 @@ final class RecordingCharacteristicState extends CharacteristicState {
     public void loseAllAbilities(long timestamp) {
         // No timestamp in the token: the effect always attempts the same removal.
         log("loseAllAbilities");
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
+        write(Characteristic.STATIC_ABILITIES);
+        write(Characteristic.ACTIVATED_ABILITIES);
+        write(Characteristic.ABILITY_LOSS);
         super.loseAllAbilities(timestamp);
     }
 
     @Override
     public void preventAbilityGain() {
-        write(Characteristic.ABILITIES);
+        write(Characteristic.ABILITY_LOSS);
         super.preventAbilityGain();
     }
 
     @Override
     public void loseAllNonManaAbilities(long timestamp) {
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
+        write(Characteristic.STATIC_ABILITIES);
+        write(Characteristic.ACTIVATED_ABILITIES);
+        write(Characteristic.ABILITY_LOSS);
         super.loseAllNonManaAbilities(timestamp);
     }
 
     @Override
     public void removePrintedAbilities() {
         log("removePrintedAbilities");
-        write(Characteristic.ABILITIES);
+        write(Characteristic.KEYWORDS);
+        write(Characteristic.ABILITY_LOSS);
         super.removePrintedAbilities();
     }
 

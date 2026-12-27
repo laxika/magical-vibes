@@ -817,12 +817,16 @@ the dependency relation), `orderByDependency`:
    the fingerprint; a merely different concrete outcome does not. Pairs where B's own base
    fingerprint is empty are skipped (a no-op cannot change anything), and so are pairs where B's
    base trial wrote nothing A's base trial read: each base trial records a `DependencyFootprint`
-   (state reads and writes per permanent and characteristic; side-table keys read through
+   (state reads and writes per permanent and characteristic, where abilities are four of them:
+   keywords, static abilities, activated abilities and whether the abilities were lost, so that a
+   keyword grant isn't tried against everything whose source has abilities; side-table keys read through
    `ReadTrackingSet`/`ReadTrackingMap` and written as found by diffing the tables afterwards).
    Until A reads something B changed, A runs as in its base trial, so k Equipment granting to one
    creature cost k trials, not k². Test JVMs run with `-DverifyLayerDependencyPruning=true`,
    which also computes the exhaustive relation and throws on any difference;
-   `-DdisableLayerDependencyPruning=true` turns the pruning off.
+   `-DdisableLayerDependencyPruning=true` turns the pruning off. `LayerDependencyPruningTest` makes that comparison
+   on random boards of real cards, and `RecordingCharacteristicStateTest` checks that every value a mutator changes is
+   recorded as written under what a reader of it records.
 3. Topologically sorts (Kahn) preferring the collected (timestamp, position) order; when no
    remaining instance is dependency-free, a loop exists — per CR 613.8b the whole loop applies
    next in timestamp order (`firstClosedLoop`: the loop that waits for nothing outside itself,

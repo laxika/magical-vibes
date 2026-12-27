@@ -18,9 +18,21 @@ import java.util.Set;
  */
 final class DependencyFootprint {
 
-    /** The characteristics a trial state's reads and writes are recorded under. */
+    /**
+     * The characteristics a trial state's reads and writes are recorded under. Abilities are four of them, because
+     * every static ability's trial reads whether its source still has it ({@link #ABILITY_LOSS},
+     * {@link #STATIC_ABILITIES}), and an effect that only gives or takes away keywords can't change that.
+     */
     enum Characteristic {
-        NAME, TYPES, COLORS, ABILITIES, POWER_TOUGHNESS, TOKEN
+        NAME, TYPES, COLORS, POWER_TOUGHNESS, TOKEN,
+        /** The keywords and the protection from colors, with what blocks or removed them. */
+        KEYWORDS,
+        /** The granted static and triggered abilities and the granted effects that are no abilities. */
+        STATIC_ABILITIES,
+        /** The granted activated abilities. */
+        ACTIVATED_ABILITIES,
+        /** Whether an effect removed the abilities, or prohibits gaining any. */
+        ABILITY_LOSS
     }
 
     /**

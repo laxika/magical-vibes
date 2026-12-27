@@ -13,8 +13,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -33,9 +33,13 @@ public class StaticBonusAccumulator {
     private boolean selfBecomeCreature;
     private final List<ActivatedAbility> grantedActivatedAbilities = new ArrayList<>();
     private final List<Long> grantedActivatedAbilityTimestamps = new ArrayList<>();
-    private final Map<Keyword, Long> keywordTimestamps = new EnumMap<>(Keyword.class);
-    private final Map<Keyword, Long> removedKeywordTimestamps = new EnumMap<>(Keyword.class);
-    private final Map<CardColor, Long> protectionTimestamps = new EnumMap<>(CardColor.class);
+    /**
+     * The timestamps are hash maps: the layered pass makes an accumulator per effect and permanent, most stay empty, and
+     * an empty {@code EnumMap} still holds a slot for every constant.
+     */
+    private final Map<Keyword, Long> keywordTimestamps = new HashMap<>();
+    private final Map<Keyword, Long> removedKeywordTimestamps = new HashMap<>();
+    private final Map<CardColor, Long> protectionTimestamps = new HashMap<>();
     private final List<CardEffect> grantedEffects = new ArrayList<>();
     private final List<Long> grantedEffectTimestamps = new ArrayList<>();
     private final List<CardEffect> nonAbilityEffects = new ArrayList<>();
