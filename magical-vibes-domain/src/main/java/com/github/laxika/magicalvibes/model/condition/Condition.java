@@ -7,7 +7,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * compile error rather than a silent runtime fallback.
  *
  * <p>A condition belongs to the family of what it is about, the grammatical subject of its "if", and implements that
- * family's interface; the evaluation service has one switch for each. Where two fit, the first of this list is it: "if
+ * family's interface; the engine has one evaluator for each. Where two fit, the first of this list is it: "if
  * this creature attacked this turn" is about the source, not about the turn, and "if its mana value is at most the
  * number of cards in your graveyard" about the target.
  * <ol>

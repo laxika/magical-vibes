@@ -272,7 +272,7 @@ optionally wrapped in
 (a new battlefield-source tax/discount, or a new `Condition` for the wrapper).
 
 1. Add the effect record in `magical-vibes-domain/.../model/effect/` if it does not exist (or a new
-   `Condition` in `model/condition/`, evaluated in the switch of its family in `ConditionEvaluationService`).
+   `Condition` in `model/condition/`, evaluated by its family's evaluator, `PlayerConditionEvaluator`, ...).
 2. Create the handler class in `costmod/` following the naming convention above; decide
    `onSpellItself()` and do the scoping inside `modifyCost`.
 3. Register it in `CostModificationTestRegistry.build(...)` so unit tests exercise real dispatch.

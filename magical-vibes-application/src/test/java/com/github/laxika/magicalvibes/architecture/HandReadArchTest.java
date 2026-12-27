@@ -39,6 +39,7 @@ class HandReadArchTest {
     private static boolean isJudge(JavaClass type) {
         String outermost = type.getName().replaceAll("\\$.*", "");
         return JUDGES.stream().anyMatch(judge -> judge.getName().equals(outermost))
+                || outermost.endsWith("ConditionEvaluator")
                 || JUDGE_PACKAGES.contains(type.getPackageName());
     }
 

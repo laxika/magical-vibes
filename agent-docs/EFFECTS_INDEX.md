@@ -1235,8 +1235,9 @@ spell of its own to leave out (Dream Thief blinked after it was cast). For a cop
 All conditions are evaluated in one place, the engine's `ConditionEvaluationService`
 (exhaustive switch over the sealed hierarchy � adding a condition without an evaluation is a
 compile error). New conditions: add the record to `model/condition/`, let it implement the family of what
-its "if" is about, add it to that family's `permits` list and its case to the family's switch in
-`ConditionEvaluationService`. Never add a new per-condition wrapper effect class.
+its "if" is about, add it to that family's `permits` list and its case to the family's evaluator
+(`SourceConditionEvaluator`, ... beside `ConditionEvaluationService`; a `CombinedCondition` to the service itself). What
+several families need to judge a condition is in the service. Never add a new per-condition wrapper effect class.
 
 | Family | The "if" is about |
 |---|---|
