@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.l;
 
 import java.util.List;
+import com.github.laxika.magicalvibes.cards.r.ReturnTheFavor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({LighthouseChronologist.class})
+@CardUsed({LighthouseChronologist.class, ReturnTheFavor.class})
 class LighthouseChronologistTest extends BaseCardTest {
 
     @Test
@@ -192,5 +193,30 @@ class LighthouseChronologistTest extends BaseCardTest {
     private void assertStats(Permanent permanent, int power, int toughness) {
         assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
         assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
+    }
+
+    @Test
+    @DisplayName("The active player's copy does nothing: \"if it's not your turn\" is checked again for the copy's controller")
+    void activePlayersCopyGivesNoExtraTurn() {
+        Permanent chronologist = addCreatureReady(player1, new LighthouseChronologist());
+        chronologist.setCounterCount(CounterType.LEVEL, 7);
+        harness.withAutoStop(TurnStep.END_STEP, () -> advanceToEndStep(player2));
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player2, List.of(new ReturnTheFavor()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castModalInstantWithModes(player2, 0, 1, 2, new int[]{0},
+                List.of(gd.stack.getLast().getTargetableId()));
+        harness.withAutoStop(TurnStep.END_STEP, () -> {
+            harness.passBothPriorities();
+            assertThat(gd.stack).hasSize(2);
+            harness.passBothPriorities();
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.extraTurns).isEmpty();
+            harness.passBothPriorities();
+        });
+
+        assertThat(gd.extraTurns).hasSize(1);
     }
 }

@@ -25,7 +25,7 @@ public class Moonshadow extends Card {
                                 Triggers.PERMANENT_CARD,
                                 ObjectRelation.ANOTHER_YOU_OWN)),
                 TriggerOptions.ONE_OR_MORE
-                        .withInterveningIf(Conditions.countersOnSourceAtLeast(1, CounterType.MINUS_ONE_MINUS_ONE)),
+                        .withEventCondition(Conditions.countersOnSourceAtLeast(1, CounterType.MINUS_ONE_MINUS_ONE)),
                 RemoveCountersEffect.fromSelf(CounterType.MINUS_ONE_MINUS_ONE, 1));
     }
 }

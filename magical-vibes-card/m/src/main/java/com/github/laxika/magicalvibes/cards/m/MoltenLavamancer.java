@@ -18,7 +18,7 @@ public class MoltenLavamancer extends Card {
 
     public MoltenLavamancer() {
         addTrigger(Triggers.sourceYouControlDealsNoncombatDamageToOpponent(),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerTurn()).withLimit(TriggerLimit.ONCE_EACH_TURN),
+                TriggerOptions.DEFAULT.withEventCondition(new ControllerTurn()).withLimit(TriggerLimit.ONCE_EACH_TURN),
                 new CreateTokenEffect(1, "Elemental", 1, 1, CardColor.RED,
                         List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of()));
     }

@@ -40,7 +40,7 @@ public class CaseOfTheShiftingVisage extends Card {
                 new CardNotPredicate(new CardSupertypePredicate(CardSupertype.LEGENDARY))
         ));
         addTrigger(Triggers.youCastSpell().withFilter(nonlegendaryCreatureSpell),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceIsSolved()),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceIsSolved()),
                 new CopyTriggeringSpellEffect(true).withoutNewTargetChoice());
     }
 }

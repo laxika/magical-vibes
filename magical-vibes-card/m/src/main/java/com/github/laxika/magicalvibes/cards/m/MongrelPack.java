@@ -18,10 +18,9 @@ public class MongrelPack extends Card {
 
     public MongrelPack() {
         // When this creature dies during combat, create four 1/1 green Dog creature tokens.
-        // The intervening-if reads the current step, which is still a combat step when the death
-        // trigger resolves.
+        // The condition reads the current step as the creature dies.
         addTrigger(Triggers.dies(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new DuringCombat()),
+                TriggerOptions.DEFAULT.withEventCondition(new DuringCombat()),
                 new CreateTokenEffect(4, "Dog", 1, 1, CardColor.GREEN, List.of(CardSubtype.DOG), Set.of(), Set.of()));
     }
 }

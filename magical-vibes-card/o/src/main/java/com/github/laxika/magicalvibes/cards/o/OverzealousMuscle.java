@@ -14,7 +14,7 @@ public class OverzealousMuscle extends Card {
 
     public OverzealousMuscle() {
         addTrigger(Triggers.youCommitCrime(),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerTurn()),
+                TriggerOptions.DEFAULT.withEventCondition(new ControllerTurn()),
                 new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.source()));
     }
 }

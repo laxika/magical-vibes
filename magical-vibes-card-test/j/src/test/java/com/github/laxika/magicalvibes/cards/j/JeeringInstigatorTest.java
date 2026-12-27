@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.cards.r.ReturnTheFavor;
 import com.github.laxika.magicalvibes.cards.a.AlpineGrizzly;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -8,13 +9,15 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({JeeringInstigator.class, AlpineGrizzly.class})
+@CardUsed({JeeringInstigator.class, AlpineGrizzly.class,
+        ReturnTheFavor.class})
 class JeeringInstigatorTest extends BaseCardTest {
 
     @Test
@@ -154,5 +157,29 @@ class JeeringInstigatorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(instigator));
+    }
+
+    @Test
+    @DisplayName("An opponent's copy does nothing: \"if it's your turn\" is checked again for the copy's controller")
+    void opponentsCopyDoesNothing() {
+        Permanent target = addCreatureReady(player2, new AlpineGrizzly());
+        target.tap();
+        turnFaceUp(castFaceDown());
+        harness.handlePermanentChosen(player1, target.getId());
+
+        harness.setHand(player2, List.of(new ReturnTheFavor()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castModalInstantWithModes(player2, 0, 1, 2, new int[]{0},
+                List.of(gd.stack.getLast().getTargetableId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, false);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(target.isTapped()).isTrue();
+        harness.passBothPriorities();
+        assertThat(target.isTapped()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
     }
 }

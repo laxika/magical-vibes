@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.r.ReturnTheFavor;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.g.Galvanize;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -17,7 +18,8 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({InnocentBystander.class, Shock.class, LightningBolt.class, Galvanize.class})
+@CardUsed({InnocentBystander.class, Shock.class, LightningBolt.class, Galvanize.class,
+        ReturnTheFavor.class})
 class InnocentBystanderTest extends BaseCardTest {
 
     @Test
@@ -118,5 +120,35 @@ class InnocentBystanderTest extends BaseCardTest {
 
         assertThat(findPermanents(player2, "Clue")).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(drawnCard);
+    }
+
+    @Test
+    @DisplayName("An opponent's copy of the damage trigger investigates for that opponent")
+    void opponentsCopyInvestigatesForThem() {
+        harness.addToBattlefield(player2, new InnocentBystander());
+        harness.setHand(player1, List.of(new LightningBolt()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player2, "Innocent Bystander"));
+        assertThat(gd.stack).hasSize(1);
+
+        copyTopAbilityAndResolveCopy();
+
+        assertThat(findPermanents(player1, "Clue")).hasSize(1);
+        assertThat(findPermanents(player2, "Clue")).isEmpty();
+        resolveAllTriggers();
+        assertThat(findPermanents(player2, "Clue")).hasSize(1);
+    }
+
+    /** Player 1 copies the ability on top of the stack, and the copy resolves; the original is still on the stack. */
+    private void copyTopAbilityAndResolveCopy() {
+        harness.setHand(player1, List.of(new ReturnTheFavor()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castModalInstantWithModes(player1, 0, 1, 2, new int[]{0},
+                List.of(gd.stack.getLast().getTargetableId()));
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
     }
 }

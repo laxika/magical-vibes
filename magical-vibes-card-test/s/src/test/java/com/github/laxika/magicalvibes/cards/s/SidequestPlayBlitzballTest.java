@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.r.ReturnTheFavor;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IronGiant;
 import com.github.laxika.magicalvibes.cards.v.Vizzerdrix;
@@ -12,12 +13,15 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({SidequestPlayBlitzball.class, WorldChampionCelestialWeapon.class, GrizzlyBears.class, Vizzerdrix.class, IronGiant.class})
+@CardUsed({SidequestPlayBlitzball.class, WorldChampionCelestialWeapon.class, GrizzlyBears.class, Vizzerdrix.class, IronGiant.class, ReturnTheFavor.class})
 class SidequestPlayBlitzballTest extends BaseCardTest {
 
     @Test
@@ -182,5 +186,27 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
         weapon.setTransformed(true);
         weapon.setSummoningSick(false);
         return weapon;
+    }
+
+    @Test
+    @DisplayName("An opponent's copy of the end of combat trigger still transforms this enchantment")
+    void opponentsCopyTransformsIt() {
+        Permanent source = addReadyPermanent(player1, new SidequestPlayBlitzball());
+        Permanent attacker = addReadyCreature(player1, new Vizzerdrix());
+        attacker.setAttacking(true);
+        resolveCombat(player1);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player2, List.of(new ReturnTheFavor()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castModalInstantWithModes(player2, 0, 1, 2, new int[]{0},
+                List.of(gd.stack.getLast().getTargetableId()));
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(source.isTransformed()).isTrue();
     }
 }

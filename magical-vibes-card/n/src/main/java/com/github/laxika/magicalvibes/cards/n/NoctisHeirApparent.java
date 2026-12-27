@@ -31,7 +31,7 @@ public class NoctisHeirApparent extends Card {
                 "Target must be an Equipment you control")).bindEffect(attach);
         target(TargetFilters.creatureYouControl())
                 .addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
-                        TriggerOptions.DEFAULT.withInterveningIf(new DuringCombat()), attach);
+                        TriggerOptions.DEFAULT.withEventCondition(new DuringCombat()), attach);
 
         addActivatedAbility(new ActivatedAbility(
                 false,

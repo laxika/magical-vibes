@@ -38,7 +38,7 @@ public class CaseOfTheRansackedLab extends Card {
                 new SolveSourceEffect());
 
         addTrigger(Triggers.youCastSpell().withFilter(instantOrSorcery),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceIsSolved()),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceIsSolved()),
                 new DrawCardEffect(1));
     }
 }

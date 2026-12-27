@@ -22,7 +22,7 @@ public class UnbreakableRemnant extends Card {
                 new ExileNCardsFromGraveyardCastingCost(null, "other cards", 2)), null,
                 false, false, true));
         addTrigger(Triggers.youCastThisSpell(),
-                TriggerOptions.DEFAULT.withInterveningIf(new CastFromZone(Zone.GRAVEYARD)),
+                TriggerOptions.DEFAULT.withEventCondition(new CastFromZone(Zone.GRAVEYARD)),
                 PerpetuallyBoostCardEffect.toCards(Subjects.cardsYouOwn(new CardNamedPredicate("Unbreakable Remnant")), 1, 1));
     }
 }

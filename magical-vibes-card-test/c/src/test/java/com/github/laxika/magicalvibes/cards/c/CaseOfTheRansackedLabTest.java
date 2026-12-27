@@ -297,4 +297,27 @@ class CaseOfTheRansackedLabTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_STEP);
         harness.passBothPriorities();
     }
+
+    @Test
+    @DisplayName("The solved Case's trigger still draws a card if the Case leaves the battlefield in response")
+    void solvedCaseDrawsAfterLeavingInResponse() {
+        Permanent casePermanent = harness.addToBattlefieldAndReturn(player1, new CaseOfTheRansackedLab());
+        casePermanent.setSolved(true);
+        GrizzlyBears drawn = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(drawn));
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castInstant(player1, 0, player2.getId());
+        assertThat(gd.stack).hasSize(2);
+
+        harness.setHand(player2, List.of(new UnauthorizedExit()));
+        harness.setLibrary(player2, List.of());
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castInstant(player2, 0, casePermanent.getId());
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Case of the Ransacked Lab");
+        assertThat(gd.playerHands.get(player1.getId())).contains(drawn);
+    }
 }

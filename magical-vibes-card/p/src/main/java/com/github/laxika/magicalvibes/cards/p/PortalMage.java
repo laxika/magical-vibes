@@ -21,7 +21,7 @@ public class PortalMage extends Card {
                         new ReselectAttackingCreatureAttackTargetEffect(),
                         "Reselect the attacking creature's attack target?");
         target(TargetFilters.attackingCreature()).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new DuringDeclareAttackers()),
+                TriggerOptions.DEFAULT.withEventCondition(new DuringDeclareAttackers()),
                 ability);
     }
 }

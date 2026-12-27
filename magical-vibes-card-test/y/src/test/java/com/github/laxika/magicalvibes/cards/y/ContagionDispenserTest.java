@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.y;
 
+import com.github.laxika.magicalvibes.cards.r.ReturnTheFavor;
 import com.github.laxika.magicalvibes.cards.b.BloomHulk;
 import com.github.laxika.magicalvibes.cards.c.Cankerbloom;
 import com.github.laxika.magicalvibes.cards.c.ContagionClasp;
@@ -25,6 +26,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -37,7 +39,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         EvolutionSage.class, FluxChanneler.class, InexorableTide.class,
         MerfolkSkydiver.class, PollenbrightDruid.class, RoaleskApexHybrid.class,
         SmellFear.class, SwordOfTruthAndJustice.class, TezzeretsGambit.class,
-        Thrummingbird.class, SteadyProgress.class, GrizzlyBears.class})
+        Thrummingbird.class, SteadyProgress.class, GrizzlyBears.class,
+        ReturnTheFavor.class})
 class ContagionDispenserTest extends BaseCardTest {
 
     private static final Set<String> SPELLBOOK = Set.of(
@@ -187,5 +190,41 @@ class ContagionDispenserTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An opponent's copy of the proliferate trigger lets that opponent draft a card")
+    void opponentsCopyDraftsForThem() {
+        harness.addToBattlefield(player1, new ContagionDispenser());
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        bear.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player1, List.of(new SteadyProgress()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveInstant(player1, 0);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
+        assertThat(gd.stack).hasSize(1);
+
+        copyTopAbilityAndStartResolvingCopy();
+
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        assertThat(choice).isNotNull();
+        Card drafted = choice.cards().getFirst();
+        harness.handleMultipleCardsChosen(player2, List.of(drafted.getId()));
+        assertThat(gd.playerHands.get(player2.getId())).contains(drafted);
+    }
+
+    /** The opponent copies the ability on top of the stack, and the copy starts to resolve. */
+    private void copyTopAbilityAndStartResolvingCopy() {
+        harness.setHand(player2, List.of(new ReturnTheFavor()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castModalInstantWithModes(player2, 0, 1, 2, new int[]{0},
+                List.of(gd.stack.getLast().getTargetableId()));
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.cards.r.ReturnTheFavor;
 import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.cards.b.BrightfieldGlider;
@@ -12,10 +14,13 @@ import com.github.laxika.magicalvibes.testutil.TestCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({InterfaceAce.class, LumberingWorldwagon.class, BrightfieldGlider.class})
+@CardUsed({InterfaceAce.class, LumberingWorldwagon.class, BrightfieldGlider.class,
+        ReturnTheFavor.class})
 class InterfaceAceTest extends BaseCardTest {
 
     @Test
@@ -142,4 +147,29 @@ class InterfaceAceTest extends BaseCardTest {
         resolveAllTriggers();
     }
 
+    @Test
+    @DisplayName("An opponent's copy of the tap trigger still untaps this creature")
+    void opponentsCopyUntapsAce() {
+        Permanent ace = addCreatureReady(player1, new InterfaceAce());
+        ace.tap();
+        harness.inMutationScope(() -> gd.rulesEvents.occur(new TapEvent.BecameTapped(ace, null, true)));
+        assertThat(gd.stack).hasSize(1);
+
+        copyTopAbilityAndResolveCopy();
+
+        assertThat(ace.isTapped()).isFalse();
+    }
+
+    /** The opponent copies the ability on top of the stack, and the copy resolves; the original is still on the stack. */
+    private void copyTopAbilityAndResolveCopy() {
+        harness.setHand(player2, List.of(new ReturnTheFavor()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castModalInstantWithModes(player2, 0, 1, 2, new int[]{0},
+                List.of(gd.stack.getLast().getTargetableId()));
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+    }
 }

@@ -16,7 +16,7 @@ public class InterfaceAce extends Card {
     public InterfaceAce() {
         addStaticEffect(new UseToughnessForCrewAndSaddleEffect());
         addTrigger(Triggers.becomesTapped(),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerTurn()).withLimit(TriggerLimit.ONCE_EACH_TURN),
+                TriggerOptions.DEFAULT.withEventCondition(new ControllerTurn()).withLimit(TriggerLimit.ONCE_EACH_TURN),
                 new UntapPermanentsEffect(Subjects.source()));
     }
 }

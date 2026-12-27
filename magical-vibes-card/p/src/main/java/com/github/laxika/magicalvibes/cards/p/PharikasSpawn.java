@@ -33,7 +33,7 @@ public class PharikasSpawn extends Card {
                 new SourceWasCastWithEscape(),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(2))));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceWasCastWithEscape()),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceWasCastWithEscape()),
                 new SacrificePermanentsEffect(
                         1,
                         new PermanentAllOfPredicate(List.of(

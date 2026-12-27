@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.EnteredFromZone;
 import com.github.laxika.magicalvibes.model.condition.SourceIsAttacking;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
@@ -33,8 +32,8 @@ public class ThousandFacedShadow extends Card {
                 )),
                 "Target must be another attacking creature"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(
-                        new AllOf(List.of(new EnteredFromZone(Zone.HAND), new SourceIsAttacking()))),
+                TriggerOptions.DEFAULT.withEventCondition(new EnteredFromZone(Zone.HAND))
+                        .withInterveningIf(new SourceIsAttacking()),
                 CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingWithTargetChoice());
     }
 }

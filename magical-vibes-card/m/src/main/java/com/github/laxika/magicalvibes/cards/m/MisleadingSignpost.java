@@ -20,7 +20,7 @@ public class MisleadingSignpost extends Card {
 
     public MisleadingSignpost() {
         target(TargetFilters.attackingCreature()).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new DuringDeclareAttackers()),
+                TriggerOptions.DEFAULT.withEventCondition(new DuringDeclareAttackers()),
                 new MayEffect(
                         new ReselectAttackingCreatureAttackTargetEffect(),
                         "Reselect which player or permanent the attacking creature is attacking?"));

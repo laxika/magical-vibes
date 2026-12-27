@@ -4,8 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.AnyOf;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
+import com.github.laxika.magicalvibes.model.condition.SourceIsOnBattlefield;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -33,7 +36,7 @@ public class PhoenixOfIteration extends Card {
     public PhoenixOfIteration() {
         addTrigger(Triggers.youCastSpell().withFilter(INSTANT_OR_SORCERY), opusEffects().toArray(CardEffect[]::new));
         addTrigger(new TriggerCondition(Triggers.youCastSpell().withFilter(INSTANT_OR_SORCERY), AbilityZones.GRAVEYARD),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCardInGraveyard()),
+                TriggerOptions.DEFAULT,
                 new SequenceEffect(opusEffects()));
     }
 
@@ -41,7 +44,9 @@ public class PhoenixOfIteration extends Card {
         return List.of(
                 PerpetuallyBoostCardEffect.toCards(Subjects.sourceObjectCard(), 1, 1),
                 new ConditionalEffect(
-                        Conditions.manaSpentOnThatSpellAtLeast(5),
+                        new AllOf(List.of(
+                                Conditions.manaSpentOnThatSpellAtLeast(5),
+                                new AnyOf(List.of(new SourceIsOnBattlefield(), new SourceCardInGraveyard())))),
                         new MayEffect(
                                 SequenceEffect.of(
                                         new ExileTargetPermanentEffect(Subjects.source()),

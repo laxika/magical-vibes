@@ -29,7 +29,7 @@ public class TheBlueSpirit extends Card {
                                 Triggers.CREATURE,
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
                         ObjectRelation.YOU_CONTROL),
-                TriggerOptions.DEFAULT.withInterveningIf(new DuringCombat()),
+                TriggerOptions.DEFAULT.withEventCondition(new DuringCombat()),
                 new DrawCardEffect());
     }
 }

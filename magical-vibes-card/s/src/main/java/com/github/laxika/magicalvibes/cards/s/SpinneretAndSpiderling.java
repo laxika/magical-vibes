@@ -23,7 +23,7 @@ public class SpinneretAndSpiderling extends Card {
                         Conditions.attackedWithAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.SPIDER))),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
         addTrigger(Triggers.dealsDamage(),
-                TriggerOptions.DEFAULT.withInterveningIf(Conditions.eventValueAtLeast(4)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.eventValueAtLeast(4)),
                 new ExileTopCardMayPlayThisTurnEffect(1, false).until(Duration.UNTIL_END_OF_YOUR_NEXT_TURN));
     }
 }

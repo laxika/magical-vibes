@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.r.ReturnTheFavor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WoollySpider;
@@ -19,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SpinneretAndSpiderling.class, WoollySpider.class, GrizzlyBears.class, Forest.class, Unsummon.class})
+@CardUsed({SpinneretAndSpiderling.class, WoollySpider.class, GrizzlyBears.class, Forest.class, Unsummon.class,
+        ReturnTheFavor.class})
 class SpinneretAndSpiderlingTest extends BaseCardTest {
 
     @Test
@@ -226,5 +228,39 @@ class SpinneretAndSpiderlingTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An opponent's copy of the damage trigger exiles the top card of that opponent's library")
+    void opponentsCopyExilesTheirTopCard() {
+        Card topCard = new Forest();
+        Card opposingTopCard = new Forest();
+        harness.setLibrary(player1, List.of(topCard));
+        harness.setLibrary(player2, List.of(opposingTopCard));
+        Permanent spinneret = addCreatureReady(player1, new SpinneretAndSpiderling());
+        spinneret.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
+        spinneret.setAttacking(true);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.COMBAT_DAMAGE);
+        harness.resolveCombatDamage();
+        assertThat(gd.stack).hasSize(1);
+
+        copyTopAbilityAndResolveCopy();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(opposingTopCard);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    /** The opponent copies the ability on top of the stack, and the copy resolves; the original is still on the stack. */
+    private void copyTopAbilityAndResolveCopy() {
+        harness.setHand(player2, List.of(new ReturnTheFavor()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castModalInstantWithModes(player2, 0, 1, 2, new int[]{0},
+                List.of(gd.stack.getLast().getTargetableId()));
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
     }
 }

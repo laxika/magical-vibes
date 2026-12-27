@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.r.ReturnTheFavor;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.cards.s.SauroformHybrid;
 import com.github.laxika.magicalvibes.cards.r.RootSnare;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -12,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DovinsAcuity.class, RootSnare.class, SauroformHybrid.class})
+@CardUsed({DovinsAcuity.class, RootSnare.class, SauroformHybrid.class, ReturnTheFavor.class})
 class DovinsAcuityTest extends BaseCardTest {
 
     @Test
@@ -135,5 +137,25 @@ class DovinsAcuityTest extends BaseCardTest {
         harness.assertLife(player1, 22);
         harness.assertLife(player2, 20);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+    }
+
+    @Test
+    @DisplayName("An opponent's copy of the cast trigger may still return Dovin's Acuity, though it isn't their main phase")
+    void opponentsCopyMayReturnIt() {
+        harness.addToBattlefield(player1, new DovinsAcuity());
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new RootSnare(), "{1}{G}");
+
+        harness.setHand(player2, List.of(new ReturnTheFavor()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castModalInstantWithModes(player2, 0, 1, 2, new int[]{0},
+                List.of(gd.stack.getLast().getTargetableId()));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+
+        harness.assertInHand(player1, "Dovin's Acuity");
+        assertThat(gd.stack).hasSize(2);
     }
 }

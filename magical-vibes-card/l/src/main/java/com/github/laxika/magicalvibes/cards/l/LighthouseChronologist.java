@@ -40,10 +40,9 @@ public class LighthouseChronologist extends Card {
         addStaticEffect(new ConditionalEffect(
                 Conditions.countersOnSourceAtLeast(7, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(3, 5, Subjects.source())));
-        addTrigger(Triggers.endStep(ActivePlayer.ANY), TriggerOptions.DEFAULT.withEventCondition(
-                new AllOf(List.of(
-                        new NotControllerTurn(),
-                        Conditions.countersOnSourceAtLeast(7, CounterType.LEVEL)))),
+        addTrigger(Triggers.endStep(ActivePlayer.ANY), TriggerOptions.DEFAULT
+                        .withEventCondition(Conditions.countersOnSourceAtLeast(7, CounterType.LEVEL))
+                        .withInterveningIf(new NotControllerTurn()),
                 new ControllerExtraTurnEffect(1));
     }
 }

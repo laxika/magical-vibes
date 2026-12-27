@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.cards.r.ReturnTheFavor;
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -14,7 +16,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({OverzealousMuscle.class, Shock.class})
+@CardUsed({OverzealousMuscle.class, Shock.class,
+        ReturnTheFavor.class, RayOfCommand.class})
 class OverzealousMuscleTest extends BaseCardTest {
 
     @Test
@@ -137,5 +140,43 @@ class OverzealousMuscleTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
         harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("An opponent's copy of the crime trigger still gives this creature indestructible")
+    void opponentsCopyGivesMuscleIndestructible() {
+        Permanent muscle = addCreatureReady(player1, new OverzealousMuscle());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castInstant(player1, 0, player2.getId());
+
+        harness.setHand(player2, List.of(new ReturnTheFavor()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castModalInstantWithModes(player2, 0, 1, 2, new int[]{0},
+                List.of(gd.stack.getLast().getTargetableId()));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gqs.hasKeyword(gd, muscle, Keyword.INDESTRUCTIBLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("An opponent gaining control of this creature in response doesn't stop the crime trigger")
+    void stealingMuscleInResponseDoesNotStopTheTrigger() {
+        Permanent muscle = addCreatureReady(player1, new OverzealousMuscle());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castInstant(player1, 0, player2.getId());
+
+        harness.setHand(player2, List.of(new RayOfCommand()));
+        harness.addMana(player2, ManaColor.BLUE, 4);
+        harness.castInstant(player2, 0, muscle.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(muscle);
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, muscle, Keyword.INDESTRUCTIBLE)).isTrue();
     }
 }

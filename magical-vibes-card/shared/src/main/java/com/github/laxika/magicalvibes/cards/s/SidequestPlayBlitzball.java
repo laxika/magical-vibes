@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.w.WorldChampionCelestialWeapon;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.AllConditions;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerDealtCombatDamageAtLeastThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -18,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "FIN", collectorNumber = "158")
 public class SidequestPlayBlitzball extends Card {
@@ -29,11 +27,8 @@ public class SidequestPlayBlitzball extends Card {
         target(TargetFilters.creatureYouControl())
                 .addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), BoostEffect.target(2, 0));
         addTrigger(Triggers.endOfCombat(),
-                TriggerOptions.DEFAULT.withInterveningIf(
-                        new AllConditions(List.of(
-                                        new ControllerTurn(),
-                                        new AnyPlayerDealtCombatDamageAtLeastThisTurn(6)
-                                ))),
+                TriggerOptions.DEFAULT.withEventCondition(new ControllerTurn())
+                        .withInterveningIf(new AnyPlayerDealtCombatDamageAtLeastThisTurn(6)),
                 SequenceEffect.of(
                         new TransformSelfEffect(),
                         ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(), "a creature you control")

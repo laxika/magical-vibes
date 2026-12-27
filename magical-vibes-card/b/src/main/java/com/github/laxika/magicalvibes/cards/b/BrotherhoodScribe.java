@@ -28,7 +28,7 @@ public class BrotherhoodScribe extends Card {
         ));
 
         addTrigger(Triggers.youGetEnergy(),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerTurn()),
+                TriggerOptions.DEFAULT.withEventCondition(new ControllerTurn()),
                 BoostEffect.creaturesYouControl(1, 1));
     }
 }

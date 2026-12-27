@@ -62,6 +62,11 @@ A triggered ability is one object on the stack (CR 603.3) with every effect it h
 
 - An "if" about the object that died or left, or about another object that entered, as it was then ("when this dies, if it's not
   a token"), is that trigger's filter instead ("when this enters, if it was kicked" stays an intervening "if"): § "Dies and leaves: this object", § "Another object dies", § "Enters the battlefield".
+- The choice is visible in play: an opponent's copy of a "during your turn" ability works (Brotherhood Scribe), but their copy
+  of an "if it's your turn" one does nothing (Jeering Instigator), as the "if" is checked again for the copy's controller.
+- One ability can have both: "at the end of combat on your turn, if a player was dealt 6 or more combat damage" is
+  `withEventCondition(new ControllerTurn()).withInterveningIf(…)`.
+- `InterveningIfOracleTextTest` (module `magical-vibes-card-data`) compares every card's options with its Oracle text.
 - Never wrap an ability's effects in a `ConditionalEffect`, or in any other wrapper, for one of the first three.
 - A zone-change trigger has `.onlyDuringYourTurn()`, a cast trigger `.duringYourTurn()`; others use
   `withEventCondition(new ControllerTurn())`.

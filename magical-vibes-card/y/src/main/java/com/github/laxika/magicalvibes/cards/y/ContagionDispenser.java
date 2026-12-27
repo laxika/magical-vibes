@@ -36,7 +36,7 @@ public class ContagionDispenser extends Card {
     public ContagionDispenser() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ProliferateEffect());
         addTrigger(Triggers.youProliferate(),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerTurn())
+                TriggerOptions.DEFAULT.withEventCondition(new ControllerTurn())
                         .withLimit(TriggerLimit.ONCE_EACH_TURN),
                 new DraftCardFromSpellbookEffect(SPELLBOOK));
     }

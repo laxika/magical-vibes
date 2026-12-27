@@ -25,7 +25,7 @@ public class BristlebaneBattler extends Card {
         // Whenever another creature you control enters while this creature has a -1/-1 counter on
         // it, remove a -1/-1 counter from this creature.
         addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
-                TriggerOptions.DEFAULT.withInterveningIf(
+                TriggerOptions.DEFAULT.withEventCondition(
                         Conditions.countersOnSourceAtLeast(1, CounterType.MINUS_ONE_MINUS_ONE)),
                 RemoveCountersEffect.fromSelf(CounterType.MINUS_ONE_MINUS_ONE, 1));
     }
