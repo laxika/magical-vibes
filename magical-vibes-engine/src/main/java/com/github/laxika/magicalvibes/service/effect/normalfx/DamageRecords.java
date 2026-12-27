@@ -80,8 +80,7 @@ public final class DamageRecords {
         boolean commander = permanentId != null && commanderCheck != null
                 && !gameData.commanderCardsOf(commanderCheck).isEmpty();
         StackEntryType entryType = entry.getEntryType();
-        boolean spell = entryType == StackEntryType.INSTANT_SPELL || entryType == StackEntryType.SORCERY_SPELL
-                || entry.isSpellDamageContinuation();
+        boolean spell = entryType == StackEntryType.INSTANT_SPELL || entryType == StackEntryType.SORCERY_SPELL;
         return new DamageRecord.Source(sourceId, permanentId, card, name,
                 gameQueryService.getDamageSourceColors(gameData, colors),
                 controllerId != null ? controllerId : entry.getControllerId(), entryType,

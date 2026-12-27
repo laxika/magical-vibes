@@ -585,8 +585,6 @@ public class StackEntry {
     @Setter private UUID damageSourceControllerId;
     /** Carries Demonfire's replacement through redirected damage during this resolution. */
     @Setter private boolean exilesCreaturesDamaged;
-    /** Whether a continuation entry still deals damage as part of resolving its source spell. */
-    @Setter private boolean spellDamageContinuation;
     @Setter private int stateTriggerEffectIndex = -1;
     @Setter private UUID attackedTargetId;
     /** Exile incarnation watched by a delayed return; entering exile again advances this version. */
@@ -2304,7 +2302,6 @@ public class StackEntry {
         this.damageSourceCard = null;
         this.damageSourceControllerId = null;
         this.exilesCreaturesDamaged = false;
-        this.spellDamageContinuation = false;
         this.stateTriggerEffectIndex = -1;
         this.attackedTargetId = null;
         this.defendingPlayerId = null;

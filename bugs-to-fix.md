@@ -131,9 +131,11 @@ names no duration for it. Check the other cards of the effect with a null durati
 
 **Found:** 2026-12-24, while the prevention shields became `PreventDamageEffect` data (Divine Deflection, Refraction Trap).
 
-CR 615.7: when two or more sources would damage what a "prevent the next N" shield protects at the same time, the protected player (or the permanent's controller) chooses which damage it prevents. For one recipient the engine asks (`PreventionDivisionSource`). A shield for "you and/or permanents you control" (`PreventedAmount.Next` with `inTotal`) is one budget for several recipients, and when one combat step or one spell damages several of them, it is used up in the order the engine deals the damage, without asking.
+CR 615.7: when two or more sources would damage what a "prevent the next N" shield protects at the same time, the protected player (or the permanent's controller) chooses which damage it prevents. For one recipient the engine asks (`DamageDivisionSource`). A shield for "you and/or permanents you control" (`PreventedAmount.Next` with `inTotal`) is one budget for several recipients, and when one combat step or one spell damages several of them, it is used up in the order the engine deals the damage, without asking.
 
-Likely fix: let `PreventionDivisionSource` offer the parts of the whole damage event (all recipients the shield covers) and keep each part's share, as it does for one recipient's sources today; the combat step and `DamageSupport.dealAtOnce` both have to ask before the first recipient's damage is dealt.
+Likely fix: let `DamageDivisionSource` offer the parts of the whole damage event (all recipients the shield covers) and keep each part's share, as it does for one recipient's sources today; the combat step and `DamageSupport.dealAtOnce` both have to ask before the first recipient's damage is dealt.
+
+The redirections of "the next N damage" to you and/or your permanents (`RedirectDamageEffect.next`: Harm's Way, Shining Shoal) have the same gap. The rulings on M10 14 say the player chooses which 2 damage is redirected, and may take 1 from each of two recipients.
 
 ---
 
@@ -372,3 +374,13 @@ attacks"), and the active player is never asked. So no attack on a planeswalker 
 count takes the defending player for the only target then, so that such a board has an accepted declaration).
 
 **Likely fix.** After the chooser's declaration, ask the active player for each attacker's target when there is more than one, and judge the requirements on the finished declaration.
+
+---
+
+## 714. Two "all damage to you and permanents you control" redirections can each take one recipient's share of the same damage event
+
+**Found:** 2026-12-27, while the redirect shields became `RedirectDamageEffect` data (Saving Grace, Gideon's Sacrifice, Heroic Sacrifice).
+
+A player with two such effects chooses one of them for the damage dealt at once (Saving Grace ruling of 2017-07-14: all of it goes to one chosen creature). The engine runs one replacement event for each recipient and asks for each, so for damage dealt at once to the player and to a permanent of theirs, different creatures can be chosen.
+
+Likely fix: remember the gathering effect chosen in the open damage event (as `GameData.nextDamageShieldsUsedInOpenEvent` does for "the next time") and offer only that one for the event's other recipients.
