@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -19,13 +21,14 @@ import java.util.UUID;
  * @param sourcePermanent    the damage source while it is on the battlefield, otherwise {@code null}
  * @param sourceControllerId the source's controller, or the stack entry's controller
  * @param damageSourceColors the source's colors for damage purposes (after Ghostly Flame)
- * @param damageSourceId     the identity prevention and redirection shields key the source by
  * @param preventions        the {@code PreventDamageEffect}s that apply to the damage
+ * @param redirections       the {@code RedirectDamageEffect}s that apply to the damage
  */
 public record PlayerDamageContext(GameData gameData, DamageEvent event, Card source, Permanent sourcePermanent,
                                   UUID sourceControllerId, Set<CardColor> damageSourceColors,
-                                  UUID damageSourceId,
-                                  FoundPreventions preventions) implements DamageCandidateSource.DamageContext {
+                                  FoundModifications<PreventDamageEffect> preventions,
+                                  FoundModifications<RedirectDamageEffect> redirections)
+        implements DamageCandidateSource.DamageContext {
 
     public StackEntry entry() {
         return event.entry();
@@ -46,6 +49,12 @@ public record PlayerDamageContext(GameData gameData, DamageEvent event, Card sou
             return ref(sourcePermanent);
         }
         return FaceDownVisibility.ref(gameData, source);
+    }
+
+    @Override
+    public DamageMatcher.Damage damage() {
+        return new DamageMatcher.Damage(playerId(), null, null, entry(), source, sourcePermanent, sourceControllerId,
+                combat(), event.explicitSource() == null, damageSourceColors);
     }
 
     public String playerName() {

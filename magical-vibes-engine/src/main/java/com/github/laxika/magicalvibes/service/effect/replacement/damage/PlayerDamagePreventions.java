@@ -27,8 +27,7 @@ import java.util.function.Predicate;
  * watch the next damage a chosen source deals.
  */
 @Component
-class PlayerDamagePreventions extends PlayerDamageCandidateSource
-        implements DamagePreventionRules.PreventableDamage<PlayerDamageContext> {
+class PlayerDamagePreventions extends PlayerDamageCandidateSource {
 
     private static final ReplacementOption.Kind PREVENTION = ReplacementOption.Kind.PREVENTION;
 
@@ -38,7 +37,7 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource
     private final List<Rule<PlayerDamageContext>> rules;
 
     PlayerDamagePreventions(GameQueryService gameQueryService, GameLogService gameLogService,
-                            DamagePreventionService prevention, DamagePreventions preventions, PreventionRiders riders,
+                            DamagePreventionService prevention, DamageModifications modifications, PreventionRiders riders,
                             DamageMatcher damageMatcher,
                             ObjectProvider<DamageSupport> damageSupport) {
         super(gameQueryService, gameLogService);
@@ -69,7 +68,7 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource
                         (ctx, instance) -> named("Eye for an Eye: ", ctx.sourceName(),
                                 "'s controller is dealt that much damage too"),
                         (ctx, instance) -> ctx.event(), this::reflectForEye),
-                nextDamageDoubledRule(this, damageMatcher),
+                nextDamageDoubledRule(damageMatcher),
                 pure("ControllerAndCreaturesPerSource", PREVENTION,
                         ctx -> preventable(ctx) && controllerAndCreaturesPrevented(ctx) > 0,
                         ctx -> GameText.plain("Prevent " + controllerAndCreaturesPrevented(ctx) + " of the damage"),
@@ -85,7 +84,7 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource
                                 prevention.clericPreventionSources(ctx.gameData()))
                                 ? new ApplyResult.Suspended<>(ctx.event())
                                 : new ApplyResult.Applied<>(ctx.event()))));
-        all.addAll(new DamagePreventionRules<>(this, this, preventions, riders).rules("you"));
+        all.addAll(new DamagePreventionRules<>(this, this::canBePrevented, modifications, riders).rules("you"));
         this.rules = List.copyOf(all);
     }
 
@@ -104,14 +103,7 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource
                         ctx.damageSourceColors()));
     }
 
-    @Override
-    public DamageMatcher.Damage damage(PlayerDamageContext ctx) {
-        return new DamageMatcher.Damage(ctx.playerId(), null, null, ctx.entry(), ctx.source(), ctx.sourcePermanent(),
-                ctx.sourceControllerId(), ctx.combat(), ctx.event().explicitSource() == null, ctx.damageSourceColors());
-    }
-
-    @Override
-    public boolean canBePrevented(PlayerDamageContext ctx) {
+    private boolean canBePrevented(PlayerDamageContext ctx) {
         return preventable(ctx) && (ctx.sourcePermanent() == null || !gameQueryService.damageCantBePreventedFromSource(
                 ctx.gameData(), ctx.sourcePermanent(), ctx.combat()));
     }
@@ -130,7 +122,7 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource
         return ctx.gameData().shieldEffects(EyeForAnEyeShield.class).stream().filter(waiting -> {
             var eye = (EyeForAnEyeShield) waiting.effect();
             return eye.protectedPlayerId().equals(ctx.playerId())
-                    && damageMatcher.isDealtBy(ctx.gameData(), damage(ctx), eye.sourceId());
+                    && damageMatcher.isDealtBy(ctx.gameData(), ctx.damage(), eye.sourceId());
         });
     }
 

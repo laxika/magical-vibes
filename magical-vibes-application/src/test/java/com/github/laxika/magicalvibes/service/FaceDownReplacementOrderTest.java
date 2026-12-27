@@ -15,12 +15,12 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnDamageRedirectToCreatureShield;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.ControlPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectPlayerDamageToSelfEffect;
-import com.github.laxika.magicalvibes.model.effect.RedirectYourDamageToTargetCreatureThisTurnEffect.RedirectedDamage;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -170,8 +170,7 @@ class FaceDownReplacementOrderTest extends BaseCardTest {
             harness.inMutationScope(() -> {
                 for (Permanent destination : destinations) {
                     gd.addShield("", null, protectedPlayer.getId(), null,
-                            new TurnDamageRedirectToCreatureShield(protectedPlayer.getId(), destination.getId(), false,
-                                    RedirectedDamage.YOU, null, false),
+                            RedirectDamageEffect.to(Subjects.named(destination.getId())).dealtTo(Subjects.you()),
                             Duration.UNTIL_END_OF_TURN);
                 }
             });

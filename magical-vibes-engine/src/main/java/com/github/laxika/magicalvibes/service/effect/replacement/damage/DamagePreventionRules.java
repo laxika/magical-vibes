@@ -15,26 +15,17 @@ import java.util.function.Predicate;
 /** The {@link PreventDamageEffect}s in force as options of a damage pool, for players and permanents alike. */
 class DamagePreventionRules<C extends DamageCandidateSource.DamageContext> {
 
-    /** What the rules read about the damage of one kind of recipient. */
-    interface PreventableDamage<C> {
-
-        /** The damage as a prevention judges it. */
-        DamageMatcher.Damage damage(C ctx);
-
-        /** Whether nothing stops the damage from being prevented (CR 615.12). */
-        boolean canBePrevented(C ctx);
-    }
-
     private final DamageCandidateSource<C> source;
-    private final PreventableDamage<C> damage;
-    private final DamagePreventions preventions;
+    private final Predicate<C> canBePrevented;
+    private final DamageModifications modifications;
     private final PreventionRiders riders;
 
-    DamagePreventionRules(DamageCandidateSource<C> source, PreventableDamage<C> damage, DamagePreventions preventions,
-                          PreventionRiders riders) {
+    /** @param canBePrevented whether nothing stops the damage from being prevented (CR 615.12) */
+    DamagePreventionRules(DamageCandidateSource<C> source, Predicate<C> canBePrevented,
+                          DamageModifications modifications, PreventionRiders riders) {
         this.source = source;
-        this.damage = damage;
-        this.preventions = preventions;
+        this.canBePrevented = canBePrevented;
+        this.modifications = modifications;
         this.riders = riders;
     }
 
@@ -56,9 +47,9 @@ class DamagePreventionRules<C extends DamageCandidateSource.DamageContext> {
                 new DamageCandidateSource.Rule<C>(RedirectedDamageRules.PARTIAL_PREVENTION, prevention, true,
                         ctx -> instances(ctx, DamagePreventionRules::preventsPart),
                         (ctx, instance) -> partialLabel(find(ctx, instance)),
-                        (ctx, instance) -> ctx.event().withAmount(ctx.amount() - find(ctx, instance).prevented()),
+                        (ctx, instance) -> ctx.event().withAmount(ctx.amount() - find(ctx, instance).amount()),
                         (ctx, instance) -> {
-                            int prevented = find(ctx, instance).prevented();
+                            int prevented = find(ctx, instance).amount();
                             source.logPartPrevented(ctx, prevented);
                             return new ApplyResult.Applied<>(ctx.event().withAmount(ctx.amount() - prevented));
                         }),
@@ -76,9 +67,9 @@ class DamagePreventionRules<C extends DamageCandidateSource.DamageContext> {
     }
 
     private DamageCandidateSource.Rule<C> allPreventedRule(String family, String label,
-                                                           Predicate<DamagePreventions.Applicable> which) {
+                                                           Predicate<DamageModifications.Applicable<PreventDamageEffect>> which) {
         return new DamageCandidateSource.Rule<C>(family, ReplacementOption.Kind.PREVENTION, true,
-                ctx -> damage.canBePrevented(ctx) && inForce(ctx).stream().anyMatch(which)
+                ctx -> canBePrevented.test(ctx) && inForce(ctx).stream().anyMatch(which)
                         ? DamageCandidateSource.ONCE : List.of(),
                 (ctx, instance) -> GameText.plain(label),
                 (ctx, instance) -> DamageCandidateSource.prevented(ctx),
@@ -92,24 +83,24 @@ class DamagePreventionRules<C extends DamageCandidateSource.DamageContext> {
      * The effects matching {@code which} that change more than the damage: they are used up by it, or do something else
      * too, for the damage they prevent or for all of "that damage".
      */
-    private DamageCandidateSource.Rule<C> effectRule(String family, Predicate<DamagePreventions.Applicable> which) {
+    private DamageCandidateSource.Rule<C> effectRule(String family, Predicate<DamageModifications.Applicable<PreventDamageEffect>> which) {
         return new DamageCandidateSource.Rule<C>(family, ReplacementOption.Kind.PREVENTION, false,
                 ctx -> instances(inForce(ctx), found -> which.test(found)
                         && !RedirectedDamageRules.isAppliedHere(ctx.event(), family, found.instance())
-                        && (doesMore(found, true) || damage.canBePrevented(ctx))
+                        && (doesMore(found, true) || canBePrevented.test(ctx))
                         && !(found.effect().amount() instanceof PreventedAmount.NextTime
                         && RedirectedDamageRules.isApplied(ctx.event(), family, found.instance()))),
                 (ctx, instance) -> effectLabel(ctx, find(ctx, instance)),
                 (ctx, instance) -> ctx.event(),
                 (ctx, instance) -> {
-                    DamagePreventions.Applicable found = find(ctx, instance);
-                    int prevented = damage.canBePrevented(ctx)
-                            ? Math.min(found.prevented(), ctx.event().preventableAmount()) : 0;
-                    preventions.use(ctx.gameData(), found, damage.damage(ctx), prevented);
+                    DamageModifications.Applicable<PreventDamageEffect> found = find(ctx, instance);
+                    int prevented = canBePrevented.test(ctx)
+                            ? Math.min(found.amount(), ctx.event().preventableAmount()) : 0;
+                    modifications.use(ctx.gameData(), found, ctx.damage(), prevented);
                     PreventionRider rider = found.effect().rider();
                     if (rider != null) {
-                        riders.prevented(ctx.gameData(), preventions.rider(ctx.gameData(), found, damage.damage(ctx),
-                                rider.evenIfNotPrevented() ? found.prevented() : prevented), ctx.combat());
+                        riders.prevented(ctx.gameData(), modifications.rider(ctx.gameData(), found, ctx.damage(),
+                                rider.evenIfNotPrevented() ? found.amount() : prevented), ctx.combat());
                     }
                     if (prevented >= ctx.amount()) {
                         source.logPrevented(ctx);
@@ -120,27 +111,27 @@ class DamagePreventionRules<C extends DamageCandidateSource.DamageContext> {
                 });
     }
 
-    private static boolean preventsAll(DamagePreventions.Applicable found) {
+    private static boolean preventsAll(DamageModifications.Applicable<PreventDamageEffect> found) {
         return found.effect().rider() == null && found.effect().amount() instanceof PreventedAmount.All;
     }
 
-    private static boolean preventsPart(DamagePreventions.Applicable found) {
+    private static boolean preventsPart(DamageModifications.Applicable<PreventDamageEffect> found) {
         return found.effect().rider() == null && !found.effect().isUsedUp()
                 && !(found.effect().amount() instanceof PreventedAmount.All);
     }
 
-    private static boolean isShield(DamagePreventions.Applicable found) {
+    private static boolean isShield(DamageModifications.Applicable<PreventDamageEffect> found) {
         return found.effect().isUsedUp() && !doesMore(found, true);
     }
 
-    private static boolean doesMore(DamagePreventions.Applicable found, boolean evenIfNotPrevented) {
+    private static boolean doesMore(DamageModifications.Applicable<PreventDamageEffect> found, boolean evenIfNotPrevented) {
         PreventionRider rider = found.effect().rider();
         return rider != null && rider.evenIfNotPrevented() == evenIfNotPrevented
                 && (evenIfNotPrevented || !found.effect().isUsedUp());
     }
 
     /** Whether it applies to all the damage the recipient is dealt at once rather than to each source's. */
-    private static boolean isAboutTheWhole(DamagePreventions.Applicable found) {
+    private static boolean isAboutTheWhole(DamageModifications.Applicable<PreventDamageEffect> found) {
         PreventionRider rider = found.effect().rider();
         PreventedAmount amount = found.effect().amount();
         return found.effect().damage().coversAnySource()
@@ -149,31 +140,32 @@ class DamagePreventionRules<C extends DamageCandidateSource.DamageContext> {
                 && (rider == null || rider.each() != PreventionRider.Each.SOURCE && rider.sources() == null);
     }
 
-    private List<DamagePreventions.Applicable> inForce(C ctx) {
-        return ctx.preventions().get(() -> preventions.applicable(ctx.gameData(), damage.damage(ctx), ctx.amount()));
+    private List<DamageModifications.Applicable<PreventDamageEffect>> inForce(C ctx) {
+        return ctx.preventions().get(() -> DamageModifications.withoutOthersOfThisTime(ctx.gameData(),
+                modifications.applicable(ctx.gameData(), PreventDamageEffect.class, ctx.damage(), ctx.amount())));
     }
 
-    private List<String> instances(C ctx, Predicate<DamagePreventions.Applicable> which) {
-        return damage.canBePrevented(ctx) ? instances(inForce(ctx), which) : List.of();
+    private List<String> instances(C ctx, Predicate<DamageModifications.Applicable<PreventDamageEffect>> which) {
+        return canBePrevented.test(ctx) ? instances(inForce(ctx), which) : List.of();
     }
 
     /** The matching effects, one for several interchangeable ones: which of those applies first makes no difference. */
-    private static List<String> instances(List<DamagePreventions.Applicable> inForce,
-                                          Predicate<DamagePreventions.Applicable> which) {
-        List<DamagePreventions.Applicable> offered = new ArrayList<>();
-        for (DamagePreventions.Applicable found : inForce) {
+    private static List<String> instances(List<DamageModifications.Applicable<PreventDamageEffect>> inForce,
+                                          Predicate<DamageModifications.Applicable<PreventDamageEffect>> which) {
+        List<DamageModifications.Applicable<PreventDamageEffect>> offered = new ArrayList<>();
+        for (DamageModifications.Applicable<PreventDamageEffect> found : inForce) {
             if (which.test(found) && offered.stream().noneMatch(found::interchangeableWith)) {
                 offered.add(found);
             }
         }
-        return offered.stream().map(DamagePreventions.Applicable::instance).toList();
+        return offered.stream().map(DamageModifications.Applicable::instance).toList();
     }
 
-    private DamagePreventions.Applicable find(C ctx, String instance) {
+    private DamageModifications.Applicable<PreventDamageEffect> find(C ctx, String instance) {
         return inForce(ctx).stream().filter(found -> found.instance().equals(instance)).findFirst().orElseThrow();
     }
 
-    private GameText effectLabel(C ctx, DamagePreventions.Applicable found) {
+    private GameText effectLabel(C ctx, DamageModifications.Applicable<PreventDamageEffect> found) {
         PreventionRider rider = found.effect().rider();
         String more = "";
         if (rider != null) {
@@ -187,23 +179,23 @@ class DamagePreventionRules<C extends DamageCandidateSource.DamageContext> {
         String what = switch (found.effect().amount()) {
             case PreventedAmount.Next ignored -> "Prevent the next " + found.effect().left() + " damage";
             case PreventedAmount.NextTime next -> next.ofIt() instanceof PreventedAmount.All
-                    ? "Prevent the damage this one time" : "Prevent " + found.prevented() + " of the damage this one time";
+                    ? "Prevent the damage this one time" : "Prevent " + found.amount() + " of the damage this one time";
             case PreventedAmount.All ignored -> "Prevent the damage";
-            default -> "Prevent " + found.prevented() + " of the damage";
+            default -> "Prevent " + found.amount() + " of the damage";
         };
         return sourcedLabel(what + more, found);
     }
 
-    private static GameText partialLabel(DamagePreventions.Applicable prevention) {
+    private static GameText partialLabel(DamageModifications.Applicable<PreventDamageEffect> prevention) {
         String prevented = switch (prevention.effect().amount()) {
             case PreventedAmount.AllBut allBut -> "all but " + allBut.left() + " of";
             case PreventedAmount.HalfRoundedUp ignored -> "half";
-            default -> prevention.prevented() + " of";
+            default -> prevention.amount() + " of";
         };
         return sourcedLabel("Prevent " + prevented + " the damage", prevention);
     }
 
-    private static GameText sourcedLabel(String what, DamagePreventions.Applicable prevention) {
+    private static GameText sourcedLabel(String what, DamageModifications.Applicable<PreventDamageEffect> prevention) {
         return GameText.builder().text(what + " (").append(prevention.sourceName()).text(")").build();
     }
 }

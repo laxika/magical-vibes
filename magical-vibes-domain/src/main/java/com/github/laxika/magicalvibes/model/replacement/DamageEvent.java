@@ -41,14 +41,14 @@ import java.util.function.Predicate;
  *                                recipient (CR 614.9); still combat damage of the same step
  * @param unpreventablePart       how much of the amount can't be prevented when the event presents several sources'
  *                                damage as one without portions; 0 otherwise
- * @param undivided               damage a prevention prevents out of several sources' while its division among them is
- *                                still to be chosen, still part of the amount; {@code null} otherwise
+ * @param undivided               damage an effect prevents or redirects out of several sources' while its division among
+ *                                them is still to be chosen, still part of the amount; {@code null} otherwise
  */
 public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipientPermanentId,
                           Permanent explicitSource, int amount, boolean unpreventable, boolean cantBeRedirected,
                           int journalSlot, Set<String> appliedKeys,
                           boolean combat, List<DamagePortion> portions, boolean redirected,
-                          int unpreventablePart, UndividedPrevention undivided)
+                          int unpreventablePart, UndividedDamage undivided)
         implements ReplacementEvent {
 
     public DamageEvent {
@@ -195,40 +195,69 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
     /**
      * This event once a prevention effect asked about all of it prevented {@code prevented} of its preventable damage.
      * When that is only part of what several sources would deal, the affected player chooses which sources' damage it
-     * is (CR 615.7), so it stays {@link #undivided()} until {@link #withPreventedFromNext} took it off their portions.
+     * is (CR 615.7), so it stays {@link #undivided()} until {@link #withTakenFromNext} took it off their portions.
      */
     public DamageEvent withPrevented(int prevented) {
         int preventable = preventableAmount();
-        int first = nextPreventablePortion(0);
         if (prevented <= 0) {
             return this;
         }
-        if (prevented >= preventable || first < 0 || nextPreventablePortion(first + 1) < 0) {
-            return withPreventableAmount(preventable - prevented);
-        }
-        return withUndivided(new UndividedPrevention(prevented, first));
+        return prevented >= preventable || !hasSeveralSources(false) ? withPreventableAmount(preventable - prevented)
+                : withUndivided(new UndividedDamage(prevented, nextPortion(0, false), null, List.of()));
     }
 
-    /** The first portion from {@code index} on with damage that can be prevented, or -1. */
-    public int nextPreventablePortion(int index) {
+    /**
+     * This damage of several sources with {@code redirected} of it, less than all, to be dealt to {@code destinationId}
+     * instead once the affected player chose which sources' damage that is.
+     */
+    public DamageEvent withRedirectionToDivide(int redirected, UUID destinationId) {
+        return withUndivided(new UndividedDamage(redirected, nextPortion(0, true), destinationId, List.of()));
+    }
+
+    /** Whether at least two sources deal some of it, counting damage that can't be prevented or not. */
+    public boolean hasSeveralSources(boolean countUnpreventable) {
+        int first = nextPortion(0, countUnpreventable);
+        return first >= 0 && nextPortion(first + 1, countUnpreventable) >= 0;
+    }
+
+    /** The first portion from {@code index} on that the {@link #undivided()} damage can be taken from, or -1. */
+    public int nextUndividedPortion(int index) {
+        return nextPortion(index, undivided.isRedirected());
+    }
+
+    private int nextPortion(int index, boolean countUnpreventable) {
         for (int i = index; i < portions.size(); i++) {
-            if (portions.get(i).amount() > 0 && !portions.get(i).unpreventable()) {
+            if (portions.get(i).amount() > 0 && (countUnpreventable || !portions.get(i).unpreventable())) {
                 return i;
             }
         }
         return -1;
     }
 
-    /** This event with {@code prevented} of the {@link #undivided()} prevention taken off its next portion. */
-    public DamageEvent withPreventedFromNext(int prevented) {
+    /** This event with {@code amount} of the {@link #undivided()} damage taken off its next portion. */
+    public DamageEvent withTakenFromNext(int amount) {
         int index = undivided.nextPortion();
-        int left = undivided.amount() - prevented;
-        int next = left > 0 ? nextPreventablePortion(index + 1) : -1;
-        return withPortionAmount(index, portions.get(index).amount() - prevented)
-                .withUndivided(next < 0 ? null : new UndividedPrevention(left, next));
+        int left = undivided.amount() - amount;
+        int next = left > 0 ? nextUndividedPortion(index + 1) : -1;
+        return withPortionAmount(index, portions.get(index).amount() - amount).withUndivided(next < 0 ? null
+                : new UndividedDamage(left, next, undivided.destinationId(), takenWithNext(amount)));
     }
 
-    private DamageEvent withUndivided(UndividedPrevention newUndivided) {
+    /** The {@link #undivided()} damage alone, once {@code lastAmount} is taken off the next portion. */
+    public DamageEvent takenDamage(int lastAmount) {
+        return with(0, takenWithNext(lastAmount), recipientPlayerId, recipientPermanentId, appliedKeys)
+                .withUndivided(null);
+    }
+
+    private List<DamagePortion> takenWithNext(int amount) {
+        List<DamagePortion> taken = new ArrayList<>(undivided.taken());
+        if (amount > 0) {
+            taken.add(portions.get(undivided.nextPortion()).withAmount(amount));
+        }
+        return taken;
+    }
+
+    private DamageEvent withUndivided(UndividedDamage newUndivided) {
         return new DamageEvent(entry, recipientPlayerId, recipientPermanentId, explicitSource, amount, unpreventable,
                 cantBeRedirected, journalSlot, appliedKeys, combat, portions, redirected, unpreventablePart,
                 newUndivided);

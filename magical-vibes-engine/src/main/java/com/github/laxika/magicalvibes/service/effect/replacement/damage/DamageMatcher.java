@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.DamageMatch;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -30,6 +32,7 @@ import java.util.UUID;
 public class DamageMatcher {
 
     private final GameQueryService gameQueryService;
+    private final PredicateEvaluationService predicateEvaluationService;
 
     /**
      * The ability a match belongs to.
@@ -65,9 +68,11 @@ public class DamageMatcher {
     /** Whether {@code match}, read for {@code holder}'s ability, covers {@code damage}. */
     public boolean matches(GameData gameData, Holder holder, DamageMatch match, Damage damage) {
         return match.damage().covers(damage.combat())
-                && (match.sourceId() == null || isDealtBy(gameData, damage, match.sourceId()))
+                && (match.sourceId() == null || isDealtBy(gameData, damage, match.sourceId())
+                && !isCastAgain(gameData, match, damage))
                 && coversRecipient(gameData, holder, match, damage)
                 && coversSourceKind(match, damage)
+                && (match.spell() == null || isDealtBySpell(gameData, holder, match.spell(), damage))
                 && (!match.sourceOfChosenColor() || isOfChosenColor(holder, damage))
                 && (match.sourceControllers() == null || SubjectResolutionService.namesPlayer(gameData, holder.permanent(),
                 holder.controllerId(), damage.sourceControllerId(), match.sourceControllers()))
@@ -96,6 +101,17 @@ public class DamageMatcher {
                 || entry.getSourcePermanentId() == null && (entry.isIdentifiedBy(sourceId)
                 || entry.getEffectiveDamageSourceCard() != null
                 && sourceId.equals(entry.getEffectiveDamageSourceCard().getId()));
+    }
+
+    /** Whether the spell dealing {@code damage} is another cast of the card of the one {@code match} names (CR 400.7). */
+    private boolean isCastAgain(GameData gameData, DamageMatch match, Damage damage) {
+        return match.sourceStay() >= 0 && gameQueryService.isDealtBySpell(damage.entry())
+                && match.sourceStay() != gameData.graveyardEntryVersion(match.sourceId());
+    }
+
+    private boolean isDealtBySpell(GameData gameData, Holder holder, CardPredicate spell, Damage damage) {
+        return predicateEvaluationService.matchesCardPredicate(damage.entry().getEffectiveDamageSourceCard(), spell,
+                holder.card() == null ? null : holder.card().getId(), gameData, damage.sourceControllerId());
     }
 
     private boolean coversRecipient(GameData gameData, Holder holder, DamageMatch match, Damage damage) {

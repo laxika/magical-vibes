@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.TurnDamageRedirectToCreatureShield;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.s.ShimianNightStalker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.r.RuinRat;
@@ -8,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -79,14 +81,14 @@ class SavingGraceTest extends BaseCardTest {
     void redirectionWearsOffAtEndOfTurn() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         enchantAndResolve(bears);
-        assertThat(gd.shields(TurnDamageRedirectToCreatureShield.class)).isNotEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isNotEmpty();
 
         // Advance to the cleanup step — turn-scoped effects wear off.
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(TurnDamageRedirectToCreatureShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     @Test
@@ -225,5 +227,30 @@ class SavingGraceTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         assertThat(first.getMarkedDamage()).isZero();
         assertThat(second.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({ShimianNightStalker.class, HillGiant.class})
+    @DisplayName("Damage another redirection leaves for you is still dealt to the enchanted creature")
+    void redirectsWhatAnotherRedirectionLeaves() {
+        Permanent wall = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent stalker = addCreatureReady(player1, new ShimianNightStalker());
+        Permanent first = addCreatureReady(player2, new GrizzlyBears());
+        Permanent second = addCreatureReady(player2, new GrizzlyBears());
+        first.setAttacking(true);
+        second.setAttacking(true);
+        enchantAndResolve(wall);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(stalker), null, first.getId());
+        harness.passBothPriorities();
+
+        resolveCombat(player2);
+        PendingInteraction.ColorChoice order = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, order.options().stream()
+                .filter(option -> option.contains("Shimian Night Stalker")).findFirst().orElseThrow());
+
+        harness.assertLife(player1, 20);
+        assertThat(stalker.getMarkedDamage()).isZero();
+        assertThat(wall.getMarkedDamage()).isEqualTo(4);
     }
 }

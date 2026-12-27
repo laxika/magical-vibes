@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GlobalDamageMultiplyingEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
@@ -76,7 +78,13 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
         GameData gameData();
 
         /** The {@code PreventDamageEffect}s that apply to this damage. */
-        FoundPreventions preventions();
+        FoundModifications<PreventDamageEffect> preventions();
+
+        /** The {@code RedirectDamageEffect}s that apply to this damage. */
+        FoundModifications<RedirectDamageEffect> redirections();
+
+        /** This damage as {@link DamageMatcher} judges it. */
+        DamageMatcher.Damage damage();
 
         /**
          * The damage source in an option label: named to each player who may look at it and masked for everyone else
@@ -224,8 +232,7 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
     }
 
     /** "The next time this source would deal damage, it deals double that damage", one option per effect. */
-    protected static <C extends DamageContext> Rule<C> nextDamageDoubledRule(
-            DamagePreventionRules.PreventableDamage<C> damage, DamageMatcher matcher) {
+    protected static <C extends DamageContext> Rule<C> nextDamageDoubledRule(DamageMatcher matcher) {
         Function<C, List<FloatingContinuousEffect>> applicable = ctx -> Stream.concat(
                         ctx.gameData().shieldEffects(NextDamageDoublingShield.class).stream(),
                         List.copyOf(ctx.gameData().nextDamageShieldsUsedInOpenEvent).stream()
@@ -233,7 +240,7 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                 .filter(doubling -> {
                     var shield = (NextDamageDoublingShield) doubling.effect();
                     return (!shield.combatOnly() || ctx.combat())
-                            && matcher.isDealtBy(ctx.gameData(), damage.damage(ctx), shield.sourceId());
+                            && matcher.isDealtBy(ctx.gameData(), ctx.damage(), shield.sourceId());
                 }).toList();
         return new Rule<C>(RedirectedDamageRules.NEXT_DAMAGE_DOUBLED, ReplacementOption.Kind.REPLACEMENT, false,
                 // Which of several that double the same source's damage applies first makes no difference.
@@ -463,6 +470,9 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
             if (rule.scope() == Scope.WHOLE_INCLUDING_UNPREVENTABLE) {
                 return mapResult(result, after -> event.withPrevented(view.amount() - after.amount()));
             }
+            if (view == event) {
+                return result;
+            }
             return mapResult(result, after -> rule.kind() == ReplacementOption.Kind.PREVENTION
                     ? event.withPrevented(event.preventableAmount() - after.amount())
                     : event.withAmount(after.amount()));
@@ -505,8 +515,8 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
      * The whole event as damage from one source alone. A prevention sees only the damage that can be prevented,
      * and one that also acts on the rest (CR 615.12) sees all of it, with {@link DamageEvent#preventableAmount()} the
      * part it can prevent; either is asked about the first source whose damage can be prevented, so that another
-     * source's unpreventable damage doesn't stop it. A redirection of noncombat damage sees the event as it is, so
-     * each source's part it moves stays that source's damage.
+     * source's unpreventable damage doesn't stop it. A redirection sees the event as it is, so each source's part it
+     * moves stays that source's damage.
      */
     private DamageEvent wholeView(GameData gameData, DamageEvent event, Rule<C> rule) {
         if (rule.scope() == Scope.WHOLE_INCLUDING_UNPREVENTABLE) {
@@ -517,7 +527,7 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
         if (rule.kind() == ReplacementOption.Kind.PREVENTION) {
             return singleSource(gameData, event, firstPreventable(event), event.preventableAmount(), false, 0);
         }
-        if (rule.kind() == ReplacementOption.Kind.REDIRECT && !event.combat()) {
+        if (rule.kind() == ReplacementOption.Kind.REDIRECT && rule.scope() == Scope.WHOLE) {
             return event;
         }
         return singleSource(gameData, event, event.portions().getFirst(), event.amount(), false, 0);
@@ -525,7 +535,7 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
 
     /** Which of the views {@link #wholeView} gives a rule about all the damage it sees. */
     private static List<Object> viewKind(Rule<?> rule) {
-        return List.of(rule.scope() == Scope.WHOLE_INCLUDING_UNPREVENTABLE, rule.kind());
+        return List.of(rule.scope(), rule.kind());
     }
 
     private static DamagePortion firstPreventable(DamageEvent event) {

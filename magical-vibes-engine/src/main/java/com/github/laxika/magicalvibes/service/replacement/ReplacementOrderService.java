@@ -50,6 +50,7 @@ public class ReplacementOrderService {
 
     static final String PROMPT = "Choose the replacement or prevention effect to apply next.";
     static final String DIVISION_PROMPT = "Choose which source's damage is prevented.";
+    private static final String REDIRECTION_DIVISION_PROMPT = "Choose which source's damage is redirected.";
     private static final int MAX_PREVIEW_LEAVES = 720;
 
     private final List<ReplacementCandidateSource<?>> sources;
@@ -170,7 +171,7 @@ public class ReplacementOrderService {
         }
     }
 
-    /** Whether the candidates are the ways to divide a prevention among several sources' damage (CR 615.7). */
+    /** Whether the candidates are the ways to divide a prevention or redirection among several sources' damage (CR 615.7). */
     private static <E extends ReplacementEvent> boolean isDivision(List<Candidate<E>> candidates) {
         return candidates.getFirst().option().kind() == ReplacementOption.Kind.DIVISION;
     }
@@ -274,7 +275,7 @@ public class ReplacementOrderService {
                 ? List.of() : candidates;
         for (Candidate<E> candidate : previewed) {
             if (division) {
-                // However it is divided, the same amount is prevented.
+                // However it is divided, the same amount is prevented or redirected.
                 int left = event.amount() - ((DamageEvent) event).undivided().amount();
                 previews.add(new ReplacementOptionPreview(candidate.option().key(), left, left));
                 continue;
@@ -287,7 +288,8 @@ public class ReplacementOrderService {
         PendingInteraction.ColorChoice choice = new PendingInteraction.ColorChoice(
                 chooser(gameData, event), null, null, new ChoiceContext.ReplacementEffectOrder(event, options, previews),
                 options.stream().map(option -> new ChoiceOption(option.key(), option.label())).toList(),
-                GameText.plain(division ? DIVISION_PROMPT : PROMPT));
+                GameText.plain(!division ? PROMPT : ((DamageEvent) event).undivided().isRedirected()
+                        ? REDIRECTION_DIVISION_PROMPT : DIVISION_PROMPT));
         if (gameData.interaction.isAwaitingInput()) {
             gameData.queueInteraction(choice);
         } else {

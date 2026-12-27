@@ -104,28 +104,6 @@ abstract class AbstractDamageHandlerTest {
         lenient().when(gameQueryService.applyOjerAxonilDamageReplacement(
                         eq(gd), anyInt(), any(), any(), any()))
                 .thenAnswer(inv -> inv.getArgument(1));
-        lenient().when(damagePreventionService.applySourcePermanentAndControllerNextDamageRedirectToPermanent(
-                        eq(gd), any(), nullable(UUID.class), anyInt()))
-                .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(damagePreventionService.applySourcePermanentAndControllerNextDamageRedirectToPlayer(
-                        eq(gd), any(), nullable(UUID.class), anyInt()))
-                .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(damagePreventionService.applyAllCreatureDamageRedirectToController(
-                        eq(gd), any(Permanent.class), any(), anyInt()))
-                .thenAnswer(inv -> inv.getArgument(3));
-        // Martyrdom redirect is likewise a pass-through — dealDamageToPlayer calls it unconditionally.
-        lenient().when(damagePreventionService.applyPlayerNextDamageRedirectShields(
-                        eq(gd), any(), any(), anyInt()))
-                .thenAnswer(inv -> inv.getArgument(3));
-        // Oracle's Attendants: consulted for every creature damage event, including spell damage with no
-        // source permanent, so it must pass through when no redirect shield is set up.
-        lenient().when(damagePreventionService.applyCreatureRedirectShields(eq(gd), any(), any(), anyInt()))
-                .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(damagePreventionService.applyEnchantedCreatureDamageRedirectToController(
-                        eq(gd), any(), any(), anyInt()))
-                .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(damagePreventionService.applySourceRedirectShields(eq(gd), any(), any(), anyInt()))
-                .thenAnswer(inv -> inv.getArgument(3));
         setUpHandler();
     }
 

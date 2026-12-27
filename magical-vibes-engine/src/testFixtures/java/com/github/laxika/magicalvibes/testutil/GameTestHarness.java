@@ -25,10 +25,11 @@ import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.Takes;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PlaysAdditionalLandEachTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageMatcher;
-import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamagePreventions;
+import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifications;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -108,7 +109,7 @@ public class GameTestHarness {
     private static TestWebSocketSessionManager staticSessionManager;
     private static GameService staticGameService;
     private static GameQueryService staticGameQueryService;
-    private static DamagePreventions staticDamagePreventions;
+    private static DamageModifications staticDamageModifications;
     private static InteractionPromptProjectionRegistry staticPromptProjection;
     private static AttackLegalityService staticAttackLegalityService;
     private static BlockLegalityService staticBlockLegalityService;
@@ -154,7 +155,7 @@ public class GameTestHarness {
         staticSessionManager = context.getBean(TestWebSocketSessionManager.class);
         staticGameService = context.getBean(GameService.class);
         staticGameQueryService = context.getBean(GameQueryService.class);
-        staticDamagePreventions = context.getBean(DamagePreventions.class);
+        staticDamageModifications = context.getBean(DamageModifications.class);
         staticPromptProjection = context.getBean(InteractionPromptProjectionRegistry.class);
         staticAttackLegalityService = context.getBean(AttackLegalityService.class);
         staticBlockLegalityService = context.getBean(BlockLegalityService.class);
@@ -3648,8 +3649,8 @@ public class GameTestHarness {
                 controllerId, combat, false, gameQueryService.getEffectiveColors(gameData, source));
         return combat && gameData.assignsNoCombatDamage(source.getId())
                 || gameQueryService.isDamagePreventable(gameData, combat)
-                && staticDamagePreventions.applicable(gameData, damage, 1).stream()
-                .anyMatch(prevention -> prevention.prevented() == 1);
+                && staticDamageModifications.applicable(gameData, PreventDamageEffect.class, damage, 1).stream()
+                .anyMatch(prevention -> prevention.amount() == 1);
     }
 
     public GameQueryService getGameQueryService() {

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.replacement.UndividedDamage;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -69,12 +70,9 @@ abstract class PlayerDamageCandidateSource extends DamageCandidateSource<PlayerD
                 && entry.getDamageSourceCard() != sourcePermanent.getCard();
         Set<CardColor> sourceColors = sourceColors(gameData, gameQueryService, entry,
                 otherObjectDealsDamage ? null : sourcePermanent);
-        UUID damageSourceId = sourcePermanent != null ? sourcePermanent.getId()
-                : entry.getSourcePermanentId() != null ? entry.getSourcePermanentId()
-                : entry.getCard().getId();
         return new PlayerDamageContext(gameData, event, entry.getEffectiveDamageSourceCard(), sourcePermanent,
-                sourceControllerId, gameQueryService.getDamageSourceColors(gameData, sourceColors), damageSourceId,
-                new FoundPreventions());
+                sourceControllerId, gameQueryService.getDamageSourceColors(gameData, sourceColors),
+                new FoundModifications<>(), new FoundModifications<>());
     }
 
     /**
@@ -87,8 +85,8 @@ abstract class PlayerDamageCandidateSource extends DamageCandidateSource<PlayerD
         ApplyResult<DamageEvent> result = super.apply(gameData, event, option);
         if (option.kind() == ReplacementOption.Kind.PREVENTION
                 && result instanceof ApplyResult.Applied<DamageEvent> applied) {
-            int prevented = event.amount() - applied.event().amount()
-                    + (applied.event().undivided() == null ? 0 : applied.event().undivided().amount());
+            UndividedDamage undivided = applied.event().undivided();
+            int prevented = event.amount() - applied.event().amount() + (undivided == null ? 0 : undivided.amount());
             if (prevented > 0) {
                 DamageDealtEvent.PreventedToPlayer notice =
                         new DamageDealtEvent.PreventedToPlayer(event.recipientPlayerId(), prevented);

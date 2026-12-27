@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.z;
 
-import com.github.laxika.magicalvibes.model.CreatureDamageRedirectShield;
 import com.github.laxika.magicalvibes.cards.c.CryptRats;
 import com.github.laxika.magicalvibes.cards.d.DarajaGriffin;
 import com.github.laxika.magicalvibes.cards.d.DwarvenVigilantes;
@@ -9,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -95,24 +95,6 @@ class ZhalfirinCrusaderTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Activating the ability registers an amount-limited redirect shield protecting itself")
-    void activationCreatesShield() {
-        Permanent crusader = addCreatureReady(player1, new ZhalfirinCrusader());
-        Permanent destination = addCreatureReady(player2, new OgreEnforcer());
-
-        addCrusaderActivationMana(player1);
-        harness.activateAbility(player1, indexOf(player1, crusader), null, destination.getId());
-        harness.passBothPriorities();
-
-        assertThat(gd.shields(CreatureDamageRedirectShield.class)).hasSize(1);
-        var shield = gd.shields(CreatureDamageRedirectShield.class).getFirst();
-        assertThat(shield.protectedPermanentId()).isEqualTo(crusader.getId());
-        assertThat(shield.damageSourceId()).isNull();
-        assertThat(shield.remainingAmount()).isEqualTo(1);
-        assertThat(shield.redirectTargetId()).isEqualTo(destination.getId());
-    }
-
-    @Test
     @DisplayName("Noncombat damage to Zhalfirin Crusader is redirected to the target creature")
     void redirectsNoncombatDamageToCreature() {
         Permanent crusader = addCreatureReady(player1, new ZhalfirinCrusader());
@@ -180,13 +162,13 @@ class ZhalfirinCrusaderTest extends BaseCardTest {
         harness.activateAbility(player1, indexOf(player1, crusader), null, destination.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.shields(CreatureDamageRedirectShield.class)).hasSize(1);
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(CreatureDamageRedirectShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     @Test

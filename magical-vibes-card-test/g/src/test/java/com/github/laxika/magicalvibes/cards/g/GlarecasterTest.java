@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.f.FabledHero;
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.h.Hurricane;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -128,6 +132,25 @@ class GlarecasterTest extends BaseCardTest {
         assertThat(destination.getMarkedDamage()).isEqualTo(1);
     }
 
+    @Test
+    @CardUsed(Hurricane.class)
+    @DisplayName("All noncombat damage dealt at once to the creature and to you is redirected (Glarecaster ruling)")
+    void redirectsSimultaneousNoncombatDamageToTheCreatureAndTheController() {
+        Permanent glarecaster = addCreatureReady(player1, new Glarecaster());
+        Permanent destination = addCreatureReady(player2, new HillGiant());
+        int lifeBefore = gd.getLife(player1.getId());
+
+        activateGlarecaster(glarecaster, destination.getId());
+        harness.setHand(player1, List.of(new Hurricane()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castSorcery(player1, 0, 1);
+        harness.passBothPriorities();
+
+        assertThat(glarecaster.getMarkedDamage()).isZero();
+        assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore);
+        assertThat(destination.getMarkedDamage()).isEqualTo(2);
+    }
+
     private void activateGlarecaster(Permanent glarecaster, java.util.UUID destinationId) {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -137,5 +160,22 @@ class GlarecasterTest extends BaseCardTest {
 
     private int indexOf(Player player, Permanent permanent) {
         return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+    }
+
+    @Test
+    @CardUsed(FabledHero.class)
+    @DisplayName("A double striker's first-strike damage is the next time, its regular damage isn't")
+    void coversOnlyTheFirstDamageStepOfADoubleStriker() {
+        Permanent glarecaster = addCreatureReady(player1, new Glarecaster());
+        Permanent attacker = addCreatureReady(player2, new FabledHero());
+        int player1LifeBefore = gd.getLife(player1.getId());
+        int player2LifeBefore = gd.getLife(player2.getId());
+        activateGlarecaster(glarecaster, player2.getId());
+
+        attacker.setAttacking(true);
+        resolveCombat(player2);
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(player1LifeBefore - 2);
+        assertThat(gd.getLife(player2.getId())).isEqualTo(player2LifeBefore - 2);
     }
 }

@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.SourceDamageRedirectShield;
+import java.util.UUID;
+import com.github.laxika.magicalvibes.cards.r.Regrowth;
+import com.github.laxika.magicalvibes.cards.f.FabledHero;
 import com.github.laxika.magicalvibes.cards.a.AkkiRaider;
 import com.github.laxika.magicalvibes.cards.c.ChandraPyromaster;
 import com.github.laxika.magicalvibes.cards.f.FirstVolley;
@@ -11,6 +13,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -25,24 +28,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({ShiningShoal.class, AkkiRaider.class, FirstVolley.class, FrostOgre.class, GnarledMass.class,
         ChandraPyromaster.class, Shock.class})
 class ShiningShoalTest extends BaseCardTest {
-
-    @Test
-    @DisplayName("Cast for X=3 shields the next 3 damage from the chosen source")
-    void castForXCreatesShieldOfSizeX() {
-        Permanent source = addCreatureReady(player2, new GnarledMass());
-        harness.setHand(player1, List.of(new ShiningShoal()));
-        harness.addMana(player1, ManaColor.WHITE, 5);
-
-        harness.castInstant(player1, 0, 3, player2.getId());
-        harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, source.getId());
-
-        assertThat(gd.shields(SourceDamageRedirectShield.class)).hasSize(1);
-        assertThat(gd.shields(SourceDamageRedirectShield.class).getFirst().protectedPlayerId()).isEqualTo(player1.getId());
-        assertThat(gd.shields(SourceDamageRedirectShield.class).getFirst().damageSourceId()).isEqualTo(source.getId());
-        assertThat(gd.shields(SourceDamageRedirectShield.class).getFirst().remainingAmount()).isEqualTo(3);
-        assertThat(gd.shields(SourceDamageRedirectShield.class).getFirst().redirectTargetId()).isEqualTo(player2.getId());
-    }
 
     @Test
     @DisplayName("The chosen source's combat damage is dealt to the target instead")
@@ -97,8 +82,8 @@ class ShiningShoalTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, source.getId());
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.shields(SourceDamageRedirectShield.class)).hasSize(1);
-        assertThat(gd.shields(SourceDamageRedirectShield.class).getFirst().remainingAmount()).isEqualTo(2);
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
+        assertThat(gd.shields(RedirectDamageEffect.class).getFirst().left()).isEqualTo(2);
     }
 
     @Test
@@ -140,7 +125,7 @@ class ShiningShoalTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, source.getId());
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.shields(SourceDamageRedirectShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     @Test
@@ -199,14 +184,14 @@ class ShiningShoalTest extends BaseCardTest {
         harness.castInstant(player1, 0, 2, player2.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
-        assertThat(gd.shields(SourceDamageRedirectShield.class)).hasSize(1);
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(SourceDamageRedirectShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     @Test
@@ -290,7 +275,7 @@ class ShiningShoalTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(17);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        assertThat(gd.shields(SourceDamageRedirectShield.class)).hasSize(1);
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
     }
 
     @Test
@@ -312,6 +297,52 @@ class ShiningShoalTest extends BaseCardTest {
 
         assertThat(chandra.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
         harness.assertLife(player2, 20);
-        assertThat(gd.shields(SourceDamageRedirectShield.class)).hasSize(1);
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(FabledHero.class)
+    @DisplayName("What the first-strike damage leaves of it is redirected from the regular damage")
+    void coversBothDamageStepsOfADoubleStriker() {
+        Permanent attacker = addCreatureReady(player2, new FabledHero());
+        castNaming(3, attacker.getId());
+
+        attacker.setAttacking(true);
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 19);
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @CardUsed(Regrowth.class)
+    @DisplayName("The chosen spell cast again is another source")
+    void doesNotCoverTheChosenSpellCastAgain() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        Shock shock = new Shock();
+        harness.setHand(player2, List.of(shock));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.castInstant(player2, 0, player1.getId());
+        castNaming(3, shock.getId());
+        harness.passBothPriorities();
+        harness.assertLife(player2, 18);
+
+        harness.setHand(player2, List.of(new Regrowth()));
+        harness.castAndResolveSorcery(player2, 0, shock.getId());
+        harness.castAndResolveInstant(player2, 0, player1.getId());
+
+        harness.assertLife(player1, 18);
+        harness.assertLife(player2, 18);
+    }
+
+    private void castNaming(int x, UUID sourceId) {
+        harness.setHand(player1, List.of(new ShiningShoal()));
+        harness.addMana(player1, ManaColor.WHITE, x + 2);
+        harness.castInstant(player1, 0, x, player2.getId());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, sourceId);
     }
 }

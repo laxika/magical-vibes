@@ -1218,11 +1218,6 @@ public class GameData {
      * their cards return together once all of it has left (CR 610.3d).
      */
     public final List<UUID> departedExileReturnSourceIds = Collections.synchronizedList(new ArrayList<>());
-    /** One-shot {@link SourceKeyedRedirectShield}s already used by the open simultaneous damage event, as their
-     *  floating effects; they keep redirecting the rest of that event's damage from the same source and are dropped
-     *  once the event is dealt. */
-    public final List<FloatingContinuousEffect> sourceRedirectShieldsUsedInOpenEvent =
-            Collections.synchronizedList(new ArrayList<>());
     /** The effects about the next time a source would deal damage that the damage event or combat damage step being dealt
      *  already used up: all the damage the source deals in it is one instance (CR 615.8), so they still apply to the rest
      *  of it and are dropped once it is dealt. */
@@ -1295,8 +1290,6 @@ public class GameData {
     public int simultaneousSacrificeDepth;
     /** Players whose sacrificing during the current simultaneous-sacrifice batch has already been an event. */
     public final Set<UUID> sacrificeBoonBatchPlayerIds = new HashSet<>();
-    /** Pending source redirect damage to deal after source-specific prevention (populated by DamagePreventionService, consumed by callers). */
-    public final List<SourceDamageRedirectShield> pendingSourceRedirectDamage = Collections.synchronizedList(new ArrayList<>());
     /**
      * A replacement event paused while an effect applied to it waits for a decision outside the
      * CR 616.1 ordering prompt (a Cleric's "you may prevent"); that decision resumes it.
@@ -4875,12 +4868,8 @@ public class GameData {
      * particular: the shield's own fields say whom it protects.
      */
     public final FloatingContinuousEffect addShield(CardEffect shield) {
-        return addShield(shield, Duration.UNTIL_END_OF_TURN);
-    }
-
-    /** As {@link #addShield(CardEffect)} with the {@code duration} the card states. */
-    public final FloatingContinuousEffect addShield(CardEffect shield, Duration duration) {
-        return addFloatingEffect(FloatingContinuousEffect.onPlayer("", null, null, shield, null, duration));
+        return addFloatingEffect(FloatingContinuousEffect.onPlayer("", null, null, shield, null,
+                Duration.UNTIL_END_OF_TURN));
     }
 
     /**
@@ -4942,29 +4931,6 @@ public class GameData {
         }
         endFloatingEffect(effects.getFirst());
         return true;
-    }
-
-    /**
-     * Puts back a shield that ended while the damage event it belongs to was still being dealt, with the timestamp it
-     * had, so it keeps its place among the shields that are in force. Nothing happens when it is in force.
-     */
-    public final void reinstateShield(FloatingContinuousEffect effect) {
-        synchronized (floatingEffects) {
-            for (FloatingContinuousEffect fe : floatingEffects) {
-                if (fe == effect) {
-                    return;
-                }
-            }
-            int index = 0;
-            while (index < floatingEffects.size() && floatingEffects.get(index).timestamp() <= effect.timestamp()) {
-                index++;
-            }
-            floatingEffects.add(index, effect);
-        }
-        if (effect.id() != null && activePlayerId != null) {
-            floatingEffectCreatingActivePlayerIds.putIfAbsent(effect.id(), activePlayerId);
-        }
-        observeFloatingEffect(effect, true);
     }
 
     /**

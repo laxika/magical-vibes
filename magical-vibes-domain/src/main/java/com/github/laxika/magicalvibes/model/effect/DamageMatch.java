@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -25,16 +26,21 @@ import java.util.UUID;
  *                          on its card, with the ability's permanent as the filter's source; or {@code null} for any
  * @param sourceId          the one permanent, spell or other object whose damage it covers, the permanent a spell became
  *                          included (CR 609.7a); or {@code null}
+ * @param sourceStay        for a spell, which of its card's stays in a graveyard {@code sourceId} last knew of; or -1
  * @param sourceControllers whose sources ("sources you control"), or {@code null} for anyone's
  * @param damage            all damage, only combat damage or only noncombat damage
  * @param sourceKind        whether only damage a spell deals ("if a spell would deal damage") is covered
+ * @param spell             what the card of the spell that deals the damage must be ("an instant or sorcery spell of the
+ *                          chosen color"), judged on the spell as it is rather than as a source of damage; or
+ *                          {@code null} for any source {@code sourceKind} covers
  * @param sourceOfChosenColor only damage from sources of the color the ability's permanent chose last, judged on the
  *                          source's colors as a source of damage
  * @param relation          how the source and the recipient must relate
  */
 public record DamageMatch(PermanentSubject permanents, PlayerSubject players, PermanentSubject dealers,
-                          PermanentPredicate sources, UUID sourceId, PlayerSubject sourceControllers, DamageKind damage,
-                          SourceKind sourceKind, boolean sourceOfChosenColor, Relation relation) {
+                          PermanentPredicate sources, UUID sourceId, long sourceStay, PlayerSubject sourceControllers,
+                          DamageKind damage, SourceKind sourceKind, CardPredicate spell, boolean sourceOfChosenColor,
+                          Relation relation) {
 
     /** Combat damage, noncombat damage or both. */
     public enum DamageKind {
@@ -85,13 +91,14 @@ public record DamageMatch(PermanentSubject permanents, PlayerSubject players, Pe
 
     /** All damage that would be dealt to {@code permanents} and {@code players}; either may be {@code null}. */
     public static DamageMatch to(PermanentSubject permanents, PlayerSubject players) {
-        return new DamageMatch(permanents, players, null, null, null, null, DamageKind.ALL, SourceKind.ANY, false, Relation.ANY);
+        return new DamageMatch(permanents, players, null, null, null, -1, null, DamageKind.ALL, SourceKind.ANY, null,
+                false, Relation.ANY);
     }
 
     /** Whether it covers the damage of every source, so that who deals the damage makes no difference to it. */
     public boolean coversAnySource() {
-        return dealers == null && sourceId == null && sources == null && sourceControllers == null && sourceKind == SourceKind.ANY
-                && !sourceOfChosenColor && relation == Relation.ANY;
+        return dealers == null && sourceId == null && sources == null && sourceControllers == null
+                && sourceKind == SourceKind.ANY && spell == null && !sourceOfChosenColor && relation == Relation.ANY;
     }
 
     /** Whether all of it is named by id, so that it is the same damage whoever controls the ability it belongs to. */
@@ -103,14 +110,14 @@ public record DamageMatch(PermanentSubject permanents, PlayerSubject players, Pe
 
     /** The same damage dealt to these recipients instead; either may be {@code null}. */
     public DamageMatch withRecipients(PermanentSubject newPermanents, PlayerSubject newPlayers) {
-        return new DamageMatch(newPermanents, newPlayers, dealers, sources, sourceId, sourceControllers, damage, sourceKind,
-                sourceOfChosenColor, relation);
+        return new DamageMatch(newPermanents, newPlayers, dealers, sources, sourceId, sourceStay, sourceControllers,
+                damage, sourceKind, spell, sourceOfChosenColor, relation);
     }
 
     /** Only damage {@code permanents} deal, found as the spell or ability resolves. */
     public DamageMatch dealtBy(PermanentSubject newDealers) {
-        return new DamageMatch(permanents, players, newDealers, sources, sourceId, sourceControllers, damage, sourceKind,
-                sourceOfChosenColor, relation);
+        return new DamageMatch(permanents, players, newDealers, sources, sourceId, sourceStay, sourceControllers,
+                damage, sourceKind, spell, sourceOfChosenColor, relation);
     }
 
     /** This with its dealers found: only damage from sources matching {@code filter} and what it already required. */
@@ -120,50 +127,65 @@ public record DamageMatch(PermanentSubject permanents, PlayerSubject players, Pe
 
     /** This with its dealer found: only damage from the object {@code id}. */
     public DamageMatch withDealerNamed(UUID id) {
-        return new DamageMatch(permanents, players, null, sources, id, sourceControllers, damage, sourceKind,
-                sourceOfChosenColor, relation);
+        return withDealerNamed(id, -1);
+    }
+
+    /**
+     * This with its dealer found, a spell: only damage from the card {@code id} until it has gone to a graveyard another
+     * time than {@code stay}, since the card cast again is a new object (CR 400.7).
+     */
+    public DamageMatch withDealerNamed(UUID id, long stay) {
+        return new DamageMatch(permanents, players, null, sources, id, stay, sourceControllers, damage, sourceKind,
+                spell, sourceOfChosenColor, relation);
     }
 
     /** This with the color a player chose for "sources of the color of your choice" in place of the open choice. */
     public DamageMatch withChosenColor(CardColor color) {
         PermanentPredicate ofColor = new PermanentColorInPredicate(Set.of(color));
         return new DamageMatch(permanents, players, dealers,
-                sources == null ? ofColor : new PermanentAllOfPredicate(List.of(sources, ofColor)),
-                sourceId, sourceControllers, damage, sourceKind, false, relation);
+                sources == null ? ofColor : new PermanentAllOfPredicate(List.of(sources, ofColor)), sourceId,
+                sourceStay, sourceControllers, damage, sourceKind, spell, false, relation);
     }
 
     /** Only damage from sources matching {@code filter}. */
     public DamageMatch from(PermanentPredicate filter) {
-        return new DamageMatch(permanents, players, dealers, filter, sourceId, sourceControllers, damage, sourceKind, sourceOfChosenColor,
-                relation);
+        return new DamageMatch(permanents, players, dealers, filter, sourceId, sourceStay, sourceControllers, damage,
+                sourceKind, spell, sourceOfChosenColor, relation);
     }
 
     /** Only damage from sources {@code controllers} control. */
     public DamageMatch fromSourcesControlledBy(PlayerSubject controllers) {
-        return new DamageMatch(permanents, players, dealers, sources, sourceId, controllers, damage, sourceKind, sourceOfChosenColor,
-                relation);
+        return new DamageMatch(permanents, players, dealers, sources, sourceId, sourceStay, controllers, damage,
+                sourceKind, spell, sourceOfChosenColor, relation);
     }
 
     /** Only damage {@code kind} of object deals. */
     public DamageMatch fromKind(SourceKind kind) {
-        return new DamageMatch(permanents, players, dealers, sources, sourceId, sourceControllers, damage, kind, sourceOfChosenColor,
-                relation);
+        return new DamageMatch(permanents, players, dealers, sources, sourceId, sourceStay, sourceControllers, damage,
+                kind, spell, sourceOfChosenColor, relation);
+    }
+
+    /** Only damage a spell whose card matches {@code filter} deals. */
+    public DamageMatch fromSpells(CardPredicate filter) {
+        return new DamageMatch(permanents, players, dealers, sources, sourceId, sourceStay, sourceControllers, damage,
+                SourceKind.SPELL, filter, sourceOfChosenColor, relation);
     }
 
     /** Only damage from sources of the color the ability's permanent chose. */
     public DamageMatch fromSourcesOfChosenColor() {
-        return new DamageMatch(permanents, players, dealers, sources, sourceId, sourceControllers, damage, sourceKind, true, relation);
+        return new DamageMatch(permanents, players, dealers, sources, sourceId, sourceStay, sourceControllers, damage,
+                sourceKind, spell, true, relation);
     }
 
     /** Only {@code kind} damage. */
     public DamageMatch only(DamageKind kind) {
-        return new DamageMatch(permanents, players, dealers, sources, sourceId, sourceControllers, kind, sourceKind, sourceOfChosenColor,
-                relation);
+        return new DamageMatch(permanents, players, dealers, sources, sourceId, sourceStay, sourceControllers, kind,
+                sourceKind, spell, sourceOfChosenColor, relation);
     }
 
     /** Only damage whose source and recipient relate as {@code required}. */
     public DamageMatch where(Relation required) {
-        return new DamageMatch(permanents, players, dealers, sources, sourceId, sourceControllers, damage, sourceKind, sourceOfChosenColor,
-                required);
+        return new DamageMatch(permanents, players, dealers, sources, sourceId, sourceStay, sourceControllers, damage,
+                sourceKind, spell, sourceOfChosenColor, required);
     }
 }

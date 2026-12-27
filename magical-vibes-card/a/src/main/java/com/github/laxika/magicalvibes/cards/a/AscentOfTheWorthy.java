@@ -9,8 +9,7 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.RedirectYourDamageToTargetCreatureThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.RedirectYourDamageToTargetCreatureThisTurnEffect.RedirectedDamage;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -46,8 +45,8 @@ public class AscentOfTheWorthy extends Card {
         return SequenceEffect.of(
                 ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(),
                         new PermanentIsCreaturePredicate()), "a creature you control"),
-                RedirectYourDamageToTargetCreatureThisTurnEffect
-                        .to(Subjects.thisWay(StepKind.CHOOSE), RedirectedDamage.CREATURES)
+                RedirectDamageEffect.to(Subjects.thisWay(StepKind.CHOOSE))
+                        .dealtTo(Subjects.creaturesYouControl())
                         .lasting(Duration.UNTIL_YOUR_NEXT_TURN));
     }
 }

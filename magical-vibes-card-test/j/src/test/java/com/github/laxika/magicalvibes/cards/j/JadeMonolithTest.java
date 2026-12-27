@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.cards.s.Shatter;
 import com.github.laxika.magicalvibes.cards.g.GargantuanGorilla;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
@@ -10,8 +11,8 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -81,27 +82,7 @@ class JadeMonolithTest extends BaseCardTest {
 
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(0);
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 3);
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).isEmpty();
-    }
-
-    @Test
-    @DisplayName("Choosing a source registers a next-time redirect of its damage to the target creature, to the controller")
-    void choosingSourceCreatesNextEventShield() {
-        Permanent monolith = addCreatureReady(player1, new JadeMonolith());
-        Permanent creature = addReadyStats(player2, 3, 3);
-        Permanent source = addReadyStats(player2, 2, 2);
-
-        harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, creature.getId());
-        harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, source.getId());
-
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).hasSize(1);
-        var shield = gd.shields(SourceKeyedRedirectShield.class).getFirst();
-        assertThat(shield.protectedPermanentId()).isEqualTo(creature.getId());
-        assertThat(shield.sourceId()).isEqualTo(source.getId());
-        assertThat(shield.allThisTurn()).isFalse();
-        assertThat(shield.destinationId()).isEqualTo(player1.getId());
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     // ===== Noncombat damage redirect =====
@@ -127,7 +108,7 @@ class JadeMonolithTest extends BaseCardTest {
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(0);
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 1);
         // "The next time" — one event only; the shield is consumed after redirecting.
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     @Test
@@ -150,7 +131,7 @@ class JadeMonolithTest extends BaseCardTest {
 
         assertThat(otherCreature.getMarkedDamage()).isEqualTo(1);
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore);
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).hasSize(1);
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
     }
 
     @Test
@@ -218,13 +199,13 @@ class JadeMonolithTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).hasSize(1);
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     @Test
@@ -353,5 +334,30 @@ class JadeMonolithTest extends BaseCardTest {
 
     private int indexOf(Player player, Permanent perm) {
         return gd.playerBattlefields.get(player.getId()).indexOf(perm);
+    }
+
+    @Test
+    @CardUsed(Shatter.class)
+    @DisplayName("The redirection stays once Jade Monolith has left the battlefield")
+    void redirectsAfterJadeMonolithLeft() {
+        Permanent monolith = addCreatureReady(player1, new JadeMonolith());
+        Permanent creature = addReadyStats(player2, 4, 4);
+        LightningBolt bolt = new LightningBolt();
+        harness.setHand(player1, List.of(bolt));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castInstant(player1, 0, creature.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, indexOf(player1, monolith), null, creature.getId());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, bolt.getId());
+        harness.setHand(player2, List.of(new Shatter()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.castAndResolveInstant(player2, 0, monolith.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(monolith);
+
+        harness.passBothPriorities();
+
+        assertThat(creature.getMarkedDamage()).isZero();
+        harness.assertLife(player1, 17);
     }
 }

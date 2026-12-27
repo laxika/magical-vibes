@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.o;
 
-import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
 import com.github.laxika.magicalvibes.cards.f.FirstVolley;
 import com.github.laxika.magicalvibes.cards.f.Frostling;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -10,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -107,7 +107,7 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
 
         harness.assertLife(player2, 20);
         assertThat(opalEye.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     @Test
@@ -163,7 +163,7 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
 
         harness.assertLife(player2, 19);
         assertThat(opalEye.getMarkedDamage()).isEqualTo(0);
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).isNotEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isNotEmpty();
     }
 
     @Test
@@ -198,13 +198,13 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, gd.playerBattlefields.get(player2.getId()).getFirst().getId());
 
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).isNotEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isNotEmpty();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     @Test

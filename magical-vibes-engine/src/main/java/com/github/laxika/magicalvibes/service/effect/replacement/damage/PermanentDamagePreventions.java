@@ -26,14 +26,13 @@ import java.util.function.Predicate;
  * don't care about the source are asked once about all the combat damage the permanent is dealt.
  */
 @Component
-class PermanentDamagePreventions extends PermanentDamageCandidateSource
-        implements DamagePreventionRules.PreventableDamage<PermanentDamageContext> {
+class PermanentDamagePreventions extends PermanentDamageCandidateSource {
 
     private static final ReplacementOption.Kind PREVENTION = ReplacementOption.Kind.PREVENTION;
 
     private final DamagePreventionService prevention;
     private final DamageMatcher damageMatcher;
-    private final DamagePreventions preventions;
+    private final DamageModifications modifications;
     private final PreventionRiders riders;
     private final ObjectProvider<DamageSupport> damageSupport;
     private final ObjectProvider<CombatDamageService> combatDamageService;
@@ -47,14 +46,14 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource
     private static final Set<String> STEPS_INCLUDING_UNPREVENTABLE = Set.of("ShieldCounter");
 
     PermanentDamagePreventions(GameQueryService gameQueryService, GameLogService gameLogService,
-                               DamagePreventionService prevention, DamagePreventions preventions, PreventionRiders riders,
+                               DamagePreventionService prevention, DamageModifications modifications, PreventionRiders riders,
                                DamageMatcher damageMatcher,
                                ObjectProvider<DamageSupport> damageSupport,
                                ObjectProvider<CombatDamageService> combatDamageService) {
         super(gameQueryService, gameLogService);
         this.prevention = prevention;
         this.damageMatcher = damageMatcher;
-        this.preventions = preventions;
+        this.modifications = modifications;
         this.riders = riders;
         this.damageSupport = damageSupport;
         this.combatDamageService = combatDamageService;
@@ -84,23 +83,15 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource
                     return ctx.event().withAmount(ctx.amount()
                             - damageSupport.getObject().applyDralnuReplacement(ctx.gameData(), ctx.target(), ctx.amount()));
                 }).whole());
-        all.add(nextDamageDoubledRule(this, damageMatcher));
-        all.addAll(new DamagePreventionRules<>(this, this, preventions, riders).rules("it"));
+        all.add(nextDamageDoubledRule(damageMatcher));
+        all.addAll(new DamagePreventionRules<>(this, this::canBePrevented, modifications, riders).rules("it"));
         for (CreatureDamageStep step : prevention.creatureDamageSteps()) {
             all.add(stepRule(step));
         }
         return List.copyOf(all);
     }
 
-    @Override
-    public DamageMatcher.Damage damage(PermanentDamageContext ctx) {
-        return new DamageMatcher.Damage(null, ctx.target(), ctx.targetControllerId(), ctx.entry(), ctx.sourceCard(),
-                ctx.damageSource(), ctx.sourceControllerId(), ctx.combat(), ctx.dealtByStackEntry(),
-                ctx.damageSourceColors());
-    }
-
-    @Override
-    public boolean canBePrevented(PermanentDamageContext ctx) {
+    private boolean canBePrevented(PermanentDamageContext ctx) {
         return !ctx.targetProtectedFromPrevention() && !sourceUnpreventable(ctx)
                 && gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat());
     }
@@ -133,7 +124,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource
     }
 
     private static CreatureDamageStep.Context stepContext(PermanentDamageContext ctx) {
-        return new CreatureDamageStep.Context(ctx.target(), ctx.combat(), ctx.damageSource(), ctx.damageSourceKey());
+        return new CreatureDamageStep.Context(ctx.target(), ctx.combat(), ctx.damageSource());
     }
 
     private Rule<PermanentDamageContext> preventAll(String family, String label,

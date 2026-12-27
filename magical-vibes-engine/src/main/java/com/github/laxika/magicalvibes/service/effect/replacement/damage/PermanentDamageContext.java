@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -22,16 +24,15 @@ import java.util.UUID;
  *                           the stack entry's source while it is on the battlefield
  * @param sourceControllerId the damage source's controller, or the stack entry's controller
  * @param sourceCard         the card dealing the damage
- * @param sourcePermanentId  the source permanent's id for source-keyed shields, or {@code null} for a spell
- * @param damageSourceKey    the identity source-keyed shields use: the source permanent, or the spell's card
  * @param damageSourceColors the source's colors for damage purposes (after Ghostly Flame)
  * @param preventions        the {@code PreventDamageEffect}s that apply to the damage
+ * @param redirections       the {@code RedirectDamageEffect}s that apply to the damage
  */
 public record PermanentDamageContext(GameData gameData, DamageEvent event, Permanent target,
                                      UUID targetControllerId, Permanent damageSource, UUID sourceControllerId,
-                                     Card sourceCard, UUID sourcePermanentId, UUID damageSourceKey,
-                                     Set<CardColor> damageSourceColors,
-                                     FoundPreventions preventions)
+                                     Card sourceCard, Set<CardColor> damageSourceColors,
+                                     FoundModifications<PreventDamageEffect> preventions,
+                                     FoundModifications<RedirectDamageEffect> redirections)
         implements DamageCandidateSource.DamageContext {
 
     public StackEntry entry() {
@@ -49,6 +50,12 @@ public record PermanentDamageContext(GameData gameData, DamageEvent event, Perma
             return ref(damageSource);
         }
         return FaceDownVisibility.ref(gameData, sourceCard);
+    }
+
+    @Override
+    public DamageMatcher.Damage damage() {
+        return new DamageMatcher.Damage(null, target, targetControllerId, entry(), sourceCard, damageSource,
+                sourceControllerId, combat(), dealtByStackEntry(), damageSourceColors);
     }
 
     /** The damage is dealt by the spell or ability itself rather than by a fighting or biting permanent. */

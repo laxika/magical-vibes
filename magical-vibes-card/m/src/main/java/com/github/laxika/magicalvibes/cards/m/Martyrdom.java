@@ -5,10 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.RedirectNextDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.RedirectRole;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -24,8 +22,8 @@ public class Martyrdom extends Card {
         ActivatedAbility grantedAbility = new ActivatedAbility(
                 false,
                 "{0}",
-                List.of(new RedirectNextDamageEffect(RedirectRole.TARGET, RedirectRole.SOURCE_PERMANENT,
-                        1, TargetPredicates.anyTarget())),
+                List.of(RedirectDamageEffect.to(Subjects.source())
+                        .dealtTo(Subjects.target(), Subjects.targetPlayer()).next(1)),
                 "{0}: The next 1 damage that would be dealt to target creature, planeswalker, or player this turn is dealt to this creature instead."
         ).withActivatableOnlyByGrantingPlayer();
 

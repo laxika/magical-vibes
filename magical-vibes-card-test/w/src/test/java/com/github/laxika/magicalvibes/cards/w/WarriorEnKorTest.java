@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.t.TyphoidRats;
+import com.github.laxika.magicalvibes.cards.e.ElvishVisionary;
 import com.github.laxika.magicalvibes.cards.b.Bullwhip;
 import com.github.laxika.magicalvibes.cards.c.CalmingLicid;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -237,5 +240,26 @@ class WarriorEnKorTest extends BaseCardTest {
 
     private int indexOf(Player player, Permanent perm) {
         return gd.playerBattlefields.get(player.getId()).indexOf(perm);
+    }
+
+    @Test
+    @CardUsed({ElvishVisionary.class, TyphoidRats.class})
+    @DisplayName("When several sources deal damage at once, its controller chooses which one's damage is redirected")
+    void controllerChoosesWhichSourcesDamageIsRedirected() {
+        Permanent warrior = addCreatureReady(player1, new WarriorEnKor());
+        Permanent destination = addCreatureReady(player1, new HillGiant());
+        Permanent visionary = addCreatureReady(player2, new ElvishVisionary());
+        Permanent rats = addCreatureReady(player2, new TyphoidRats());
+        harness.activateAbility(player1, indexOf(player1, warrior), null, destination.getId());
+        harness.passBothPriorities();
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 0, Map.of(visionary.getId(), 1, rats.getId(), 1));
+        harness.handleListChoice(player1, "Redirect 0 damage from Elvish Visionary and 1 from Typhoid Rats");
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(warrior).doesNotContain(destination);
+        assertThat(warrior.getMarkedDamage()).isEqualTo(1);
     }
 }

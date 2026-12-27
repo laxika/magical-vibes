@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.h;
 
-import com.github.laxika.magicalvibes.model.SourceDamageRedirectShield;
+import com.github.laxika.magicalvibes.model.CounterType;
+import java.util.UUID;
+import com.github.laxika.magicalvibes.cards.c.ChandraPyromaster;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.s.StampedingRhino;
@@ -11,6 +14,7 @@ import com.github.laxika.magicalvibes.cards.f.FurnaceOfRath;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.r.RaiseDead;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -69,23 +73,6 @@ class HarmsWayTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null).isTrue();
-    }
-
-    @Test
-    @DisplayName("Choosing a source creates a source damage redirect shield")
-    void choosingSourceCreatesShield() {
-        Permanent opponentCreature = addCreatureReady(player2, new RuneclawBear());
-        harness.setHand(player1, List.of(new HarmsWay()));
-        harness.addMana(player1, ManaColor.WHITE, 1);
-
-        harness.castAndResolveInstant(player1, 0, player2.getId());
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
-
-        assertThat(gd.shields(SourceDamageRedirectShield.class)).hasSize(1);
-        assertThat(gd.shields(SourceDamageRedirectShield.class).getFirst().protectedPlayerId()).isEqualTo(player1.getId());
-        assertThat(gd.shields(SourceDamageRedirectShield.class).getFirst().damageSourceId()).isEqualTo(opponentCreature.getId());
-        assertThat(gd.shields(SourceDamageRedirectShield.class).getFirst().remainingAmount()).isEqualTo(2);
-        assertThat(gd.shields(SourceDamageRedirectShield.class).getFirst().redirectTargetId()).isEqualTo(player2.getId());
     }
 
     @Test
@@ -194,7 +181,7 @@ class HarmsWayTest extends BaseCardTest {
         // Player2 takes no redirected damage
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
         // Shield should still be active (not consumed)
-        assertThat(gd.shields(SourceDamageRedirectShield.class)).hasSize(1);
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
     }
 
     @Test
@@ -235,13 +222,13 @@ class HarmsWayTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handlePermanentChosen(player1, opponentCreature.getId());
 
-        assertThat(gd.shields(SourceDamageRedirectShield.class)).hasSize(1);
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(SourceDamageRedirectShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     @Test
@@ -283,7 +270,7 @@ class HarmsWayTest extends BaseCardTest {
     void redirectedDamageIsModifiedForTheNewRecipient() {
         pingRedirectedByHarmsWayWithFurnace();
 
-        chooseReplacement(player1, "Redirect damage from Prodigal Pyromancer");
+        chooseReplacement(player1, "Redirect the next 2 damage to ");
 
         // The 1 damage is redirected first, then Furnace of Rath doubles it for player2.
         harness.assertLife(player2, 18);
@@ -307,7 +294,7 @@ class HarmsWayTest extends BaseCardTest {
     void redirectedCombatDamageIsModifiedForTheNewRecipient() {
         attackIntoHarmsWayWithFurnace();
 
-        chooseReplacement(player1, "Redirect damage from Runeclaw Bear");
+        chooseReplacement(player1, "Redirect the next 2 damage to ");
 
         // Both of the Bear's damage is redirected first, then Furnace of Rath doubles it for player2.
         harness.assertLife(player2, 16);
@@ -515,5 +502,86 @@ class HarmsWayTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).contains(deadBear.getId());
+    }
+
+    @Test
+    @DisplayName("Two of them redirect one after the other, each its own two damage")
+    void twoHarmsWaysAddUp() {
+        Permanent attacker = addCreatureReady(player2, new CanyonMinotaur());
+        nameSource(player1, player2.getId(), attacker.getId());
+        nameSource(player1, player2.getId(), attacker.getId());
+
+        attacker.setAttacking(true);
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 17);
+        assertThat(gd.shields(RedirectDamageEffect.class)).singleElement()
+                .satisfies(left -> assertThat(left.left()).isEqualTo(1));
+    }
+
+    @Test
+    @DisplayName("Damage two of them pass back and forth is dealt to the first player once each has applied")
+    void redirectionBackEndsWhenEachHasApplied() {
+        Permanent attacker = addCreatureReady(player2, new RuneclawBear());
+        nameSource(player1, player2.getId(), attacker.getId());
+        nameSource(player2, player1.getId(), attacker.getId());
+
+        attacker.setAttacking(true);
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 18);
+        harness.assertLife(player2, 20);
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
+    }
+
+    @Test
+    @CardUsed(Twincast.class)
+    @DisplayName("A copy of a spell is a source of its own")
+    void namesOnlyTheCopyOfASpell() {
+        LightningBolt bolt = new LightningBolt();
+        harness.setHand(player2, List.of(bolt, new Twincast()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.castInstant(player2, 0, player1.getId());
+        harness.castAndResolveInstant(player2, 0, bolt.getId());
+        harness.handleMayAbilityChosen(player2, false);
+        nameSource(player1, player2.getId(), gd.stack.getLast().getCard().getId());
+
+        harness.passBothPriorities();
+        harness.assertLife(player1, 19);
+        harness.assertLife(player2, 18);
+
+        harness.passBothPriorities();
+        harness.assertLife(player1, 16);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @CardUsed(ChandraPyromaster.class)
+    @DisplayName("Damage a planeswalker's ability deals to you and your creature is redirected")
+    void redirectsPlaneswalkerDamage() {
+        Permanent chandra = harness.addToBattlefieldAndReturn(player2, new ChandraPyromaster());
+        chandra.setCounterCount(CounterType.LOYALTY, 4);
+        Permanent bear = addCreatureReady(player1, new RuneclawBear());
+        nameSource(player1, player2.getId(), chandra.getId());
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.activateAbilityWithMultiTargets(player2, 0, 0, List.of(player1.getId(), bear.getId()));
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        assertThat(bear.getMarkedDamage()).isZero();
+        harness.assertLife(player2, 18);
+    }
+
+    /** {@code caster} resolves a Harm's Way that takes the damage of {@code sourceId} to {@code destinationId}. */
+    private void nameSource(Player caster, UUID destinationId, UUID sourceId) {
+        harness.setHand(caster, List.of(new HarmsWay()));
+        harness.addMana(caster, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(caster, 0, destinationId);
+        harness.handlePermanentChosen(caster, sourceId);
     }
 }

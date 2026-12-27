@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.r.Regrowth;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.f.FireElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -300,4 +301,29 @@ class BurrentonForgeTenderTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    @Test
+    @CardUsed(Regrowth.class)
+    @DisplayName("The chosen spell cast again is another source, whose damage isn't prevented")
+    void doesNotCoverTheChosenSpellCastAgain() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        addCreatureReady(player1, new BurrentonForgeTender());
+        LightningBolt bolt = new LightningBolt();
+        harness.setHand(player2, List.of(bolt));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.castInstant(player2, 0, player1.getId());
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, bolt.getId());
+        harness.passBothPriorities();
+        harness.assertLife(player1, 20);
+
+        harness.setHand(player2, List.of(new Regrowth()));
+        harness.castAndResolveSorcery(player2, 0, bolt.getId());
+        harness.castAndResolveInstant(player2, 0, player1.getId());
+
+        harness.assertLife(player1, 17);
+    }
 }

@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.service.outcome.LossReason;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.SourceDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingLifelinkGain;
 import com.github.laxika.magicalvibes.model.ResolutionDamageEvent;
@@ -50,7 +49,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -754,7 +752,6 @@ public class DamageSupport {
         flushLifelinkGains(gameData);
         gameData.pendingProliferateLinks.clear();
         gameData.pendingDamageCounters.clear();
-        gameData.sourceRedirectShieldsUsedInOpenEvent.clear();
         gameData.nextDamageShieldsUsedInOpenEvent.clear();
         gameData.openDamageEvent = null;
     }
@@ -784,7 +781,6 @@ public class DamageSupport {
         }
         if (gameData.damageJournal != null) return false;
         gameData.pendingSimultaneousDamage.removeAll(held);
-        gameData.sourceRedirectShieldsUsedInOpenEvent.clear();
         gameData.nextDamageShieldsUsedInOpenEvent.clear();
         return true;
     }
@@ -1863,52 +1859,41 @@ public class DamageSupport {
     }
 
     /**
-     * Processes pending source-specific redirect damage entries (e.g. Harm's Way) that no damage
-     * event carries: the redirected damage is dealt by its source as damage of its own.
+     * Deals {@code moved}, damage a redirection effect just took from its recipient, to {@code destinationId} instead:
+     * the same damage from the same sources (CR 614.9). It goes through the new recipient's replacement and prevention
+     * effects, ordered by that player (CR 616.1), while the effects that already modified it don't apply again
+     * (CR 614.5). Combat damage is dealt with the rest of its damage step's.
      */
-    public void processSourceRedirectDamage(GameData gameData) {
-        dealRedirectedDamage(gameData, null);
-    }
-
-    /**
-     * Deals the damage redirect effects just took over for {@code event}: combat damage through the
-     * combat step's own bookkeeping, other damage as damage from the event's stack entry.
-     */
-    public void processRedirects(GameData gameData, DamageEvent event) {
-        if (event.combat()) {
-            combatDamageService.getObject().processCombatRedirects(gameData, event);
+    public void redirect(GameData gameData, DamageEvent moved, UUID destinationId) {
+        boolean toPlayer = gameData.playerIds.contains(destinationId);
+        Permanent destination = toPlayer ? null : gameQueryService.findPermanentById(gameData, destinationId);
+        if (moved.amount() <= 0 || !toPlayer && destination == null) {
+            return;
+        }
+        String redirected = moved.amount() + " damage is redirected to ";
+        gameLogService.append(gameData, toPlayer
+                ? GameLog.text(redirected + gameData.playerIdToName.get(destinationId) + ".")
+                : GameLog.textCardText(redirected, destination.getCard(), "."));
+        if (moved.combat()) {
+            combatDamageService.getObject().redirect(gameData, moved, destinationId);
+            return;
+        }
+        UUID controllerId = toPlayer ? destinationId : gameQueryService.findPermanentController(gameData, destinationId);
+        UUID permanentId = toPlayer ? null : destinationId;
+        List<DamageEvent> parts = moved.bySource().stream().filter(part -> part.amount() > 0)
+                .map(part -> redirectedPart(gameData, part, controllerId, permanentId)).toList();
+        DamageEvent event = parts.size() == 1 ? parts.getFirst() : DamageEvent.together(parts,
+                moved.appliedKeys().stream().filter(RedirectedDamageRules::staysSpent).collect(Collectors.toSet()));
+        if (isReplacementDecisionOutstanding(gameData)) {
+            gameData.pendingReplacementEvents.add(event);
         } else {
-            dealRedirectedDamage(gameData, event);
+            continueDamage(gameData, event, false, current -> replacementOrderService.run(gameData, current));
         }
     }
 
-    /**
-     * Deals the damage waiting in {@code pendingSourceRedirectDamage} to its new recipients. The
-     * redirected damage is the same damage modified (CR 614.9), so it goes through the new
-     * recipient's replacement and prevention effects, ordered by that player (CR 616.1), while the
-     * effects that already modified {@code origin} don't apply again (CR 614.5). Without an
-     * {@code origin}, the damage is dealt by the redirect's chosen source.
-     */
-    private void dealRedirectedDamage(GameData gameData, DamageEvent origin) {
-        while (!gameData.pendingSourceRedirectDamage.isEmpty()) {
-            List<SourceDamageRedirectShield> toProcess = new ArrayList<>(gameData.pendingSourceRedirectDamage);
-            gameData.pendingSourceRedirectDamage.clear();
-            for (SourceDamageRedirectShield redirect : toProcess) {
-                DamageEvent redirected = redirectedEvent(gameData, origin, redirect);
-                if (redirected == null || redirected.amount() <= 0) continue;
-                if (isReplacementDecisionOutstanding(gameData)) {
-                    gameData.pendingReplacementEvents.add(redirected);
-                } else {
-                    continueDamage(gameData, redirected, false, current -> replacementOrderService.run(gameData, current));
-                }
-            }
-        }
-    }
-
-    /** {@code damage} of {@code origin}, one source's damage, dealt to its new recipient instead (CR 614.9). */
-    private DamageEvent redirectedPart(GameData gameData, DamageEvent origin, UUID controllerId, UUID permanentId,
-                                       int damage) {
-        DamageEvent redirected = origin.redirectedTo(controllerId, permanentId, damage,
+    /** {@code origin}, one source's damage, dealt to its new recipient instead (CR 614.9). */
+    private DamageEvent redirectedPart(GameData gameData, DamageEvent origin, UUID controllerId, UUID permanentId) {
+        DamageEvent redirected = origin.redirectedTo(controllerId, permanentId, origin.amount(),
                 RedirectedDamageRules::staysSpent);
         Permanent dealer = origin.explicitSource();
         if (permanentId == null && dealer != null) {
@@ -1920,50 +1905,6 @@ public class DamageSupport {
                     dealerControllerId(gameData, origin.entry(), asItIsOrWas)));
         }
         return redirected;
-    }
-
-    private DamageEvent redirectedEvent(GameData gameData, DamageEvent origin, SourceDamageRedirectShield redirect) {
-        UUID targetId = redirect.redirectTargetId();
-        int damage = redirect.remainingAmount();
-        UUID controllerId;
-        UUID permanentId;
-        if (gameData.playerIds.contains(targetId)) {
-            controllerId = targetId;
-            permanentId = null;
-            gameLogService.append(gameData, GameLog.text(
-                    damage + " damage is redirected to " + gameData.playerIdToName.get(targetId) + "."));
-        } else {
-            Permanent targetPerm = gameQueryService.findPermanentById(gameData, targetId);
-            if (targetPerm == null) return null;
-            controllerId = gameQueryService.findPermanentController(gameData, targetId);
-            permanentId = targetId;
-            gameLogService.append(gameData, GameLog.textCardText(
-                    damage + " damage is redirected to ", targetPerm.getCard(), "."));
-        }
-        if (origin != null) {
-            if (!origin.hasPortions()) {
-                return redirectedPart(gameData, origin, controllerId, permanentId, damage);
-            }
-            // A redirection of all the damage several sources deal takes each source's part of it.
-            List<DamageEvent> parts = origin.withAmount(damage).bySource().stream()
-                    .filter(part -> part.amount() > 0)
-                    .map(part -> redirectedPart(gameData, part, controllerId, permanentId, part.amount()))
-                    .toList();
-            return parts.isEmpty() ? null : parts.size() == 1 ? parts.getFirst()
-                    : DamageEvent.together(parts, origin.appliedKeys().stream()
-                            .filter(RedirectedDamageRules::staysSpent).collect(Collectors.toSet()));
-        }
-        Permanent source = redirect.damageSourceId() == null ? null
-                : gameQueryService.findPermanentById(gameData, redirect.damageSourceId());
-        if (source == null) return null;
-        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(),
-                gameQueryService.findPermanentController(gameData, source.getId()),
-                FaceDownVisibility.ref(gameData, source).renderPublic(),
-                List.of(), targetId, source.getId());
-        boolean unpreventable = gameData.damageCantBePreventedThisTurn() || gameData.unpreventableDamageInProgress;
-        return permanentId == null
-                ? DamageEvent.toPlayer(entry, targetId, damage, unpreventable)
-                : DamageEvent.toPermanent(entry, controllerId, permanentId, source, damage, unpreventable, false);
     }
 
     /**

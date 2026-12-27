@@ -888,14 +888,14 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `countingUnpreventable()` for "prevent that damage and", CR 615.12, `atNextEndStep()`, `ifFrom(filter)`, `mayDo(...)`). "Instead" is no
   prevention: `DamagePutsCountersInsteadEffect`, `DamageRemovesCountersInsteadEffect`. Doubling: `DoubleNextDamageEffect`. Off:
   `DamageCantBePreventedEffect` (`GameQueryService.isDamagePreventable`).
-- Redirects: `RedirectYourDamageToTargetCreatureThisTurnEffect.to(destination, RedirectedDamage)`, `RedirectNextDamageEffect.allThisTurn`,
-  `RedirectNextDamageFromChosenSourceToSelfEffect` (one `SourceKeyedRedirectShield` per source, CR 614.9; recipients `.dealtTo(players)` or
-  `.dealtToPermanent(permanent)`; `.nextSpell(filter)` keys the shield by a spell quality instead of a source: Aegis of Honor;
-  a static ability holds one as `SourceKeyedRedirectShield.ofSpellDamageToYou(filter)`, "if [a spell] would deal damage to you,
-  it deals that damage to its controller instead", in force while the permanent has it, CR 604.2: Harsh Judgment),
-  `RedirectPlayerDamageToSelfEffect`. "A source of your choice" is `ChooseDamageSourceEffect` then the verb reading
-  `thisWay(CHOOSE)`: these redirects, `DoubleNextDamageEffect`, `PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect`,
-  `PreventDamageEffect` (`byChosenSource()`, or `andPrevent(...)` on the choice), `EyeForAnEyeEffect`.
+- Redirects ("... is dealt to [Y] instead", CR 614.9): `RedirectDamageEffect`, static or of a spell or ability: the destination
+  `to(permanent)`, `to(player)`, `toAnyTarget()`, `toItsController()`, then the damage as for a prevention (`dealtTo(...)`, `by(dealers)`,
+  `byChosenSource()`, `fromInstantAndSorcerySpells()`, `fromSpells(filter)`, `combatOnly()`), then how much (`next(n)` in total,
+  `onlyNextTime()`, else all) and `lasting(duration)`. "Prevent that damage. [Source] deals that much damage to [Y]" is a
+  `PreventDamageEffect` with a rider: that damage has another source. Redirections a player may use, or that always go to the permanent
+  itself, are `RedirectPlayerDamageToSelfEffect` and `RedirectAllCreatureDamageToControllerEffect`. "A source of your choice" is
+  `ChooseDamageSourceEffect` then the verb reading `thisWay(CHOOSE)`: `RedirectDamageEffect` and `PreventDamageEffect`
+  (`byChosenSource()`, or `andPrevent(...)` on the choice), `DoubleNextDamageEffect`, `EyeForAnEyeEffect`.
 - Multipliers and plus-N: `DoubleDamageFromCreaturesEffect.fromSourcesYouControl` / `.onlyDoubling(DamageScope)`,
   `DoubleDamageToOpponentsAndTheirPermanentsEffect`, `DoubleControllerDamageEffect`,
   `AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect`, read by `GameQueryService.getAdditionalDamageBonuses` (one option per

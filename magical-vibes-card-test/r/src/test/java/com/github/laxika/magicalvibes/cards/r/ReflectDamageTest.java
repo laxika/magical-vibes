@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.r;
 
-import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
 import com.github.laxika.magicalvibes.cards.e.EnergyBolt;
 import com.github.laxika.magicalvibes.cards.f.FemerefScouts;
 import com.github.laxika.magicalvibes.cards.s.SabertoothCobra;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -35,18 +35,6 @@ class ReflectDamageTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Choosing a source records a one-shot redirection shield")
-    void choosingSourceRecordsShield() {
-        castReflectDamage(player1);
-        Permanent source = addReadySource(player2);
-
-        harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, source.getId());
-
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).extracting(SourceKeyedRedirectShield::sourceId).containsExactly(source.getId());
-    }
-
-    @Test
     @DisplayName("The chosen attacker's combat damage is dealt to its own controller instead")
     void redirectsCombatDamageToSourceController() {
         harness.setLife(player1, 20);
@@ -62,7 +50,7 @@ class ReflectDamageTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     @Test
@@ -82,7 +70,7 @@ class ReflectDamageTest extends BaseCardTest {
 
         harness.assertLife(player1, 19);
         harness.assertLife(player2, 20);
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).extracting(SourceKeyedRedirectShield::sourceId).containsExactly(chosen.getId());
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
     }
 
     @Test
@@ -117,14 +105,14 @@ class ReflectDamageTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).isNotEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isNotEmpty();
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     @Test

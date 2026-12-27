@@ -404,28 +404,6 @@ class CombatDamageServiceTest {
                     }
                     return null;
                 });
-        lenient().when(damagePreventionService.applySourceRedirectShields(
-                eq(gameData), any(UUID.class), any(UUID.class), anyInt()))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
-        lenient().when(damagePreventionService.applySourcePermanentAndControllerNextDamageRedirectToPlayer(
-                eq(gameData), any(UUID.class), any(UUID.class), anyInt()))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
-        lenient().when(damagePreventionService.applySourcePermanentAndControllerNextDamageRedirectToPermanent(
-                eq(gameData), any(UUID.class), any(UUID.class), anyInt()))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
-        lenient().when(damagePreventionService.applyAllCreatureDamageRedirectToController(
-                eq(gameData), any(Permanent.class), any(UUID.class), anyInt()))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
-        lenient().when(damagePreventionService.applyEnchantedCreatureDamageRedirectToController(
-                eq(gameData), any(Permanent.class), any(UUID.class), anyInt()))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
-        // Martyrdom redirect is likewise a pass-through here — no player redirect shields are set up.
-        lenient().when(damagePreventionService.applyPlayerNextDamageRedirectShields(
-                eq(gameData), any(UUID.class), any(), anyInt()))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
-        lenient().when(damagePreventionService.applyCreatureRedirectShields(
-                eq(gameData), any(UUID.class), any(UUID.class), anyInt(), eq(true)))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
         when(gameOutcomeService.checkWinCondition(gameData)).thenReturn(false);
     }
 

@@ -19,9 +19,9 @@ class RedirectedDamageRulesTest {
     @Test
     @DisplayName("A redirect of the source's own damage stays spent for the damage it redirected")
     void sourceSideRedirectsStaySpent() {
-        assertThat(RedirectedDamageRules.staysSpent("SourceKeyedRedirect@a1b2")).isTrue();
-        assertThat(RedirectedDamageRules.staysSpent("SourceKeyedRedirect:9e")).isTrue();
-        assertThat(RedirectedDamageRules.staysSpent("TurnRedirectToCreature")).isTrue();
+        assertThat(RedirectedDamageRules.staysSpent("SourceRedirect:9e#1@a1b2")).isTrue();
+        assertThat(RedirectedDamageRules.staysSpent("SourceRedirect:9e#1")).isTrue();
+        assertThat(RedirectedDamageRules.staysSpent("Redirect:3f1c#1")).isTrue();
     }
 
     @Test
@@ -29,7 +29,6 @@ class RedirectedDamageRulesTest {
     void recipientSideEffectsDoNotStaySpent() {
         assertThat(RedirectedDamageRules.staysSpent("RecipientMultiplier")).isFalse();
         assertThat(RedirectedDamageRules.staysSpent("DamageReplacement")).isFalse();
-        assertThat(RedirectedDamageRules.staysSpent("SourceRedirectShield")).isFalse();
     }
 
     @Test
@@ -46,6 +45,5 @@ class RedirectedDamageRulesTest {
         assertThat(RedirectedDamageRules.staysSpent("PermanentAbsorbsDamage:3f1c")).isTrue();
         assertThat(RedirectedDamageRules.staysSpent("PermanentAbsorbsDamage:3f1c@a1b2")).isTrue();
         assertThat(RedirectedDamageRules.staysSpent("EnchantedCreatureRedirectToController:3f1c@a1b2")).isTrue();
-        assertThat(RedirectedDamageRules.staysSpent("CreatureRedirectShield:3f1c")).isTrue();
     }
 }

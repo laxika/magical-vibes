@@ -112,7 +112,7 @@ class ResolutionProgressArchTest {
                     "pendingCombatDamageFirstestStrikePhase", "pendingPreventionRiders",
                     "pendingEyeForAnEyeReflections", "pendingLifelinkGains", "pendingFlooredDamage",
                     "pendingDamageDealt", "pendingProliferateLinks", "pendingDamageCounters",
-                    "pendingSourceRedirectDamage", "pendingSimultaneousDamage")),
+                    "pendingSimultaneousDamage")),
             entry("an event stopped by a replacement's question", List.of(
                     "pendingReplacementEvents", "pendingCoinFlipChoiceReplay",
                     "pendingDeathReplacementChoiceReplay", "pendingLossReplacement",

@@ -5,9 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.RedirectNextDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.RedirectRole;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -25,8 +24,8 @@ public class PersonalIncarnation extends Card {
 
     public PersonalIncarnation() {
         addActivatedAbility(new ActivatedAbility(false, "{0}",
-                List.of(new RedirectNextDamageEffect(RedirectRole.SOURCE_PERMANENT, RedirectRole.CONTROLLER,
-                        1, null)),
+                List.of(RedirectDamageEffect.to(Subjects.ownerOf(Subjects.source()))
+                        .dealtTo(Subjects.source()).next(1)),
                 "{0}: The next 1 damage that would be dealt to this creature this turn is dealt to its owner instead. Only this creature's owner may activate this ability.")
                 .withActivatableOnlyByOwner());
 

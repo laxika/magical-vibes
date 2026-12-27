@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.effect.RedirectNextDamageFromTargetToAnotherTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -28,6 +29,9 @@ public class CaptainsManeuver extends Card {
         );
 
         target(anyTarget);
-        target(anyTarget).addSpellEffect(new RedirectNextDamageFromTargetToAnotherTargetEffect(new XValue()));
+        target(anyTarget).addSpellEffect(RedirectDamageEffect
+                .to(Subjects.target(1), Subjects.targetPlayer(1))
+                .dealtTo(Subjects.target(0), Subjects.targetPlayer(0))
+                .next(new XValue()));
     }
 }

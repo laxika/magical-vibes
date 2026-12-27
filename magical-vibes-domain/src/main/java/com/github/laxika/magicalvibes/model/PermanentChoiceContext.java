@@ -444,13 +444,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Guard Dogs: choose a permanent you control to compare with the targeted creature's colors. */
     record GuardDogsPermanentChoice(UUID controllerId) implements PermanentChoiceContext {}
 
-    /** "All damage that would be dealt to target creature this turn by a source of your choice is dealt to
-     *  this creature instead." Chooses the source permanent; {@code protectedCreatureId} is the ability's
-     *  target and {@code redirectTargetId} is where redirected damage goes (Oracle's Attendants). */
-    record RedirectCreatureDamageSourceChoice(UUID controllerId, UUID protectedCreatureId,
-                                              UUID redirectTargetId) implements PermanentChoiceContext {}
-
-
     /**
      * {@code ChooseDamageSourceEffect}: the chosen source of damage (a permanent, a spell or another object CR 609.7a
      * names) becomes the resolving entry's CHOOSE step.

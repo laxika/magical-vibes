@@ -3,9 +3,8 @@ package com.github.laxika.magicalvibes.cards.j;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.RedirectNextDamageFromChosenSourceToSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -25,8 +24,8 @@ public class JadeMonolith extends Card {
     public JadeMonolith() {
         addActivatedAbility(new ActivatedAbility(false, "{1}",
                 List.of(ChooseDamageSourceEffect.any(),
-                        RedirectNextDamageFromChosenSourceToSelfEffect.toPlayer(Subjects.thisWay(StepKind.CHOOSE),
-                                Subjects.you()).dealtToPermanent(Subjects.target())),
+                        RedirectDamageEffect.to(Subjects.you()).dealtTo(Subjects.target())
+                                .byChosenSource().onlyNextTime()),
                 "{1}: The next time a source of your choice would deal damage to target creature this turn, that source deals that damage to you instead.",
                 TargetFilters.creature()));
     }

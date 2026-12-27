@@ -53,7 +53,6 @@ import com.github.laxika.magicalvibes.model.effect.TypeChangingEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleSelfPowerToughnessEffect;
-import com.github.laxika.magicalvibes.model.effect.RedirectTargetCreatureDamageFromChosenSourceToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersFromTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MoveCounterFromSourceToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.MultiplyDamageFromSourcesEffect;
@@ -66,9 +65,7 @@ import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantStaticEffectT
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantTriggeredAbilityToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrPermanentOrGraveyardCardOnTopOrBottomOfLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.RedirectNextDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.RedirectYourDamageToTargetCreatureThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.RedirectRole;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.RegenerationEffect;
 import com.github.laxika.magicalvibes.model.effect.RemovalEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
@@ -517,23 +514,17 @@ public class TargetPolarityClassifier {
                     || removal.subject() instanceof PermanentSubject.Triggering ? TargetPolarity.HARMFUL : null;
         }
 
-        // Redirect-next-damage: the target is either the object the redirected damage lands on
-        // (Zhalfirin Crusader — aim at the opponent) or the object being shielded (Martyrdom,
-        // Hazduhr the Abbot — aim at the AI's own board).
-        if (effect instanceof RedirectNextDamageEffect redirect) {
-            return redirect.destinationRole() == RedirectRole.TARGET
-                    ? TargetPolarity.HARMFUL_DAMAGE
-                    : TargetPolarity.BENEFICIAL;
-        }
-
-        // "All damage that would be dealt to you is dealt to [target] instead": a target destination taking only your
-        // damage is an attacker (Turn the Tables); one taking your creatures' damage too is your own (Heroic Sacrifice).
-        // A targeted damage source (Shimian Night Stalker) keeps the fallback.
-        if (effect instanceof RedirectYourDamageToTargetCreatureThisTurnEffect redirect) {
-            if (!redirect.destination().declaresTarget()) {
+        // The target of a redirection is what its damage goes to (Zhalfirin Crusader; one that takes all of the AI's own
+        // permanents' damage is its own, Heroic Sacrifice), what deals the damage (Mirror Strike) or what it spares.
+        if (effect instanceof RedirectDamageEffect redirection) {
+            if (redirection.targetsDestination()) {
+                return redirection.gathersDamage() ? TargetPolarity.BENEFICIAL : TargetPolarity.HARMFUL_DAMAGE;
+            }
+            if (redirection.targetSpec().declaredTarget() == null) {
                 return null;
             }
-            return redirect.redirectsOnlyYourDamage() ? TargetPolarity.HARMFUL_DAMAGE : TargetPolarity.BENEFICIAL;
+            return redirection.damage().permanents() != null && redirection.damage().permanents().declaresTarget()
+                    ? TargetPolarity.BENEFICIAL : TargetPolarity.HARMFUL;
         }
 
         // Conjured Currency's source-mode exchange hands the source away but takes the target, so
@@ -645,9 +636,6 @@ public class TargetPolarityClassifier {
 
         if (effect instanceof TargetingRestrictionEffect) {
             return TargetPolarity.BENEFICIAL;
-        }
-        if (effect instanceof RedirectTargetCreatureDamageFromChosenSourceToTargetEffect redirect) {
-            return redirect.redirectTo().declaresTarget() ? TargetPolarity.BENEFICIAL : null;
         }
         if (effect instanceof BecomeColorsEffect becomes) {
             return becomes.targetSpec().declaredTarget() != null ? TargetPolarity.NEUTRAL : null;
@@ -835,8 +823,6 @@ public class TargetPolarityClassifier {
             entry("WhammyBurnEffect", TargetPolarity.HARMFUL_DAMAGE),
             // Divine Deflection prevents damage to its controller, but the target is who the
             // prevented damage is then dealt to.
-            entry("RedirectNextDamageFromChosenSourceToSelfEffect", TargetPolarity.HARMFUL_DAMAGE),
-            entry("RedirectNextDamageFromTargetToAnotherTargetEffect", TargetPolarity.HARMFUL_DAMAGE),
 
             // Other harm: fights, steals, strips, debuffs, forced blocks.
             entry("DestroyAttachmentsOnTargetCreatureEffect", TargetPolarity.HARMFUL),
@@ -897,7 +883,6 @@ public class TargetPolarityClassifier {
             entry("CanBeBlockedOnlyByFilterEffect", TargetPolarity.BENEFICIAL),
             entry("CantBeBlockedByCreaturesMatchingPredicateEffect", TargetPolarity.BENEFICIAL),
             entry("TapCombatOpponentsOfTargetAtEndOfCombatEffect", TargetPolarity.BENEFICIAL),
-            entry("PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect", TargetPolarity.BENEFICIAL),
             entry("PreventDividedDamageEffect", TargetPolarity.BENEFICIAL),
             entry("ReturnTargetCardOnDeathThisTurnEffect", TargetPolarity.BENEFICIAL),
 

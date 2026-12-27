@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.cards.w.WintersChill;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SourceControllerDrawsCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -64,6 +65,51 @@ class TargetPolarityClassifierTest {
         void destroyedAtEndOfCombatUnlessPaidIsRemoval() {
             assertThat(classifier.classifyCard(null, new WintersChill(), UUID.randomUUID()))
                     .isEqualTo(TargetPolarity.HARMFUL_REMOVAL);
+        }
+    }
+
+    @Nested
+    @DisplayName("Redirecting damage")
+    class Redirecting {
+
+        private TargetPolarity polarity(RedirectDamageEffect redirection) {
+            return classifier.classify(null, redirection, UUID.randomUUID());
+        }
+
+        @Test
+        @DisplayName("What is dealt the damage instead is chosen like a target of damage")
+        void destinationIsADamageTarget() {
+            assertThat(polarity(RedirectDamageEffect.to(Subjects.target()).dealtTo(Subjects.source()).next(1)))
+                    .isEqualTo(TargetPolarity.HARMFUL_DAMAGE);
+            assertThat(polarity(RedirectDamageEffect.toAnyTarget().dealtTo(Subjects.you()).byChosenSource().next(2)))
+                    .isEqualTo(TargetPolarity.HARMFUL_DAMAGE);
+        }
+
+        @Test
+        @DisplayName("The creature that takes all of the player's permanents' damage is one of the player's own")
+        void gatheringDestinationIsBeneficial() {
+            assertThat(polarity(RedirectDamageEffect.to(Subjects.target())
+                    .dealtTo(Subjects.permanentsYouControl(), Subjects.you()))).isEqualTo(TargetPolarity.BENEFICIAL);
+        }
+
+        @Test
+        @DisplayName("What is spared the damage is helped")
+        void protectedTargetIsBeneficial() {
+            assertThat(polarity(RedirectDamageEffect.to(Subjects.you()).dealtTo(Subjects.target()).byChosenSource()
+                    .onlyNextTime())).isEqualTo(TargetPolarity.BENEFICIAL);
+        }
+
+        @Test
+        @DisplayName("What would deal the damage is an opponent's")
+        void dealerIsHarmful() {
+            assertThat(polarity(RedirectDamageEffect.toItsController().by(Subjects.target())))
+                    .isEqualTo(TargetPolarity.HARMFUL);
+        }
+
+        @Test
+        @DisplayName("A redirection that targets nothing has no polarity")
+        void untargetedHasNone() {
+            assertThat(polarity(RedirectDamageEffect.toItsController().dealtTo(Subjects.you()).onlyNextTime())).isNull();
         }
     }
 }

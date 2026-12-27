@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.combat;
 
 import com.github.laxika.magicalvibes.service.GameActionException;
-import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.rules.CombatDamageStepEvent;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
 
@@ -20,8 +19,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.SourceDamageRedirectShield;
-import com.github.laxika.magicalvibes.model.SourcePermanentAndControllerNextDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageAsThoughUnblockedEffect;
@@ -55,6 +52,7 @@ import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.*;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -1053,8 +1051,6 @@ public class CombatDamageService {
                                      List<Permanent> atkBf, List<Permanent> defBf,
                                      UUID activeId, UUID defenderId,
                                      DamagePhase phase) {
-        state.sharedRedirectShields = gameData.shieldEffects(SourcePermanentAndControllerNextDamageRedirectShield.class);
-        state.usedSourceKeyedRedirects.clear();
         // CR 510.4: all combat damage in this step is dealt simultaneously, so every value used
         // to assign and deal it (P/T, combat keywords, protection, prevention) comes from one
         // pre-damage snapshot captured under a single shared layered pass — mid-step mutations
@@ -1214,19 +1210,6 @@ public class CombatDamageService {
         // replacement and prevention effects apply) only when the stack object resolves.
         if (!shouldPutCombatDamageOnStack(gameData)) {
             processCollectedCombatDamage(gameData, state);
-        }
-    }
-
-    // Every original combat assignment belongs to the same damage event. Reuse its shields for
-    // those assignments only; redirected damage still sees a consumed shield, preventing loops.
-    private void restoreSharedRedirectForCombatChunk(GameData gameData, CombatDamageState state,
-                                                     UUID targetId, boolean playerTarget) {
-        for (FloatingContinuousEffect fe : state.sharedRedirectShields.reversed()) {
-            var shield = (SourcePermanentAndControllerNextDamageRedirectShield) fe.effect();
-            UUID protectedId = playerTarget ? shield.protectedPlayerId() : shield.protectedPermanentId();
-            if (targetId.equals(protectedId)) {
-                gameData.reinstateShield(fe);
-            }
         }
     }
 
@@ -1404,81 +1387,41 @@ public class CombatDamageService {
     }
 
     /**
-     * Queues the damage redirect effects just took over from combat damage (Harm's Way, Saving Grace,
-     * the creatures and Auras that absorb damage): the redirected part is still combat damage of
-     * this step (CR 510.2), dealt to its new recipient instead (CR 614.9), so it becomes an event of
-     * its own that the new recipient's replacement and prevention effects modify (CR 616.1). Effects
-     * that already modified {@code origin} don't apply to it again (CR 614.5).
+     * Deals {@code moved}, combat damage of this step a redirection effect took from its recipient, to
+     * {@code destinationId} instead (CR 614.9): still combat damage dealt with the rest of the step's (CR 510.2), as an
+     * event of its own that the new recipient's replacement and prevention effects modify (CR 616.1). Effects that
+     * already modified it don't apply again (CR 614.5).
      */
-    private void queueRedirectedCombatDamage(GameData gameData, CombatDamageState state, DamageEvent origin) {
-        if (gameData.pendingSourceRedirectDamage.isEmpty()) return;
-
-        List<SourceDamageRedirectShield> toProcess = new ArrayList<>(gameData.pendingSourceRedirectDamage);
-        gameData.pendingSourceRedirectDamage.clear();
-
-        for (SourceDamageRedirectShield redirect : toProcess) {
-            DamageEvent redirected = redirectedCombatEvent(gameData, origin, redirect);
-            if (redirected != null) {
-                state.pendingDamageEvents.add(redirected);
-            }
-        }
-    }
-
-    private DamageEvent redirectedCombatEvent(GameData gameData, DamageEvent origin,
-                                              SourceDamageRedirectShield redirect) {
-        UUID targetId = redirect.redirectTargetId();
-        int damage = redirect.remainingAmount();
-        if (damage <= 0) return null;
-        boolean toPlayer = gameData.playerIds.contains(targetId);
-        Permanent target = toPlayer ? null : findOnBattlefield(gameData, targetId);
-        if (!toPlayer && target == null) return null;
-
+    public void redirect(GameData gameData, DamageEvent moved, UUID destinationId) {
+        Permanent destination = gameQueryService.findPermanentById(gameData, destinationId);
         List<DamagePortion> portions = new ArrayList<>();
-        if (redirect.damageSourceId() == null && origin != null && origin.hasPortions()) {
-            // A redirect of the whole event (Palisade Giant) takes every source's part of it.
-            for (DamagePortion portion : origin.withAmount(damage).portions()) {
+        if (moved.hasPortions()) {
+            for (DamagePortion portion : moved.portions()) {
                 if (portion.amount() > 0) {
-                    portions.add(redirectedPortion(gameData, portion.sourceId(), portion.own().entry(),
-                            portion.unblocked(), portion.amount(), targetId, target));
+                    portions.add(redirectedPortion(gameData, portion.own().entry(), portion.unblocked(),
+                            portion.amount(), destinationId, destination));
                 }
             }
         } else {
-            // A per-source rule sees one source's part of the event, as damage from that source alone.
-            UUID sourceId = redirect.damageSourceId() != null ? redirect.damageSourceId()
-                    : origin == null ? null : origin.entry().getSourcePermanentId();
-            if (sourceId == null) return null;
-            DamagePortion originPortion = origin == null ? null : origin.portions().stream()
-                    .filter(portion -> portion.sourceId().equals(sourceId))
-                    .findFirst().orElse(null);
-            StackEntry originEntry = originPortion != null ? originPortion.own().entry()
-                    : origin != null && sourceId.equals(origin.entry().getSourcePermanentId())
-                    ? origin.entry() : null;
-            portions.add(redirectedPortion(gameData, sourceId, originEntry,
-                    originPortion != null && originPortion.unblocked(), damage, targetId, target));
+            portions.add(redirectedPortion(gameData, moved.entry(), false, moved.amount(), destinationId, destination));
         }
         portions.removeIf(Objects::isNull);
-        if (portions.isEmpty()) return null;
-
-        gameLogService.append(gameData, toPlayer
-                ? GameLog.text(damage + " damage is redirected to " + gameData.playerIdToName.get(targetId) + ".")
-                : GameLog.textCardText(damage + " damage is redirected to ", target.getCard(), "."));
-        DamageEvent event = combatDamageEvent(gameData, targetId, portions);
-        if (event == null) return null;
-        Set<String> spentKeys = new HashSet<>();
-        if (origin != null) {
-            origin.appliedKeys().stream().filter(RedirectedDamageRules::staysSpent).forEach(spentKeys::add);
+        DamageEvent event = combatDamageEvent(gameData, destinationId, portions);
+        if (event != null) {
+            activeCombatDamageState(gameData).pendingDamageEvents.add(event.asRedirectedCombat(moved.appliedKeys().stream()
+                    .filter(RedirectedDamageRules::staysSpent).collect(Collectors.toSet())));
         }
-        return event.asRedirectedCombat(spentKeys);
     }
 
     /**
-     * {@code amount} of {@code sourceId}'s combat damage, dealt through {@code originEntry} until now, as dealt to its
-     * new recipient, or {@code null} when no source is known or the recipient's protection prevents it.
+     * {@code amount} of the combat damage {@code originEntry} deals as dealt to its new recipient, or {@code null} when
+     * no source is known or the recipient's protection prevents it.
      */
-    private DamagePortion redirectedPortion(GameData gameData, UUID sourceId, StackEntry originEntry,
-                                            boolean unblocked, int amount, UUID targetId, Permanent target) {
+    private DamagePortion redirectedPortion(GameData gameData, StackEntry originEntry, boolean unblocked, int amount,
+                                            UUID targetId, Permanent target) {
+        UUID sourceId = originEntry.getSourcePermanentId();
         Permanent live = gameQueryService.findPermanentById(gameData, sourceId);
-        Permanent source = live != null || originEntry == null ? live : originEntry.getSourcePermanentSnapshot();
+        Permanent source = live != null ? live : originEntry.getSourcePermanentSnapshot();
         if (source == null) return null;
         boolean unpreventable = gameQueryService.damageCantBePreventedFromSource(gameData, source, true)
                 || target != null && gameData.damageCantBePreventedOrRedirected(target.getId());
@@ -1490,7 +1433,7 @@ public class CombatDamageService {
         }
         UUID controllerId = live == null ? null : gameQueryService.findPermanentController(gameData, sourceId);
         if (controllerId == null) {
-            controllerId = originEntry != null ? originEntry.getControllerId() : gameData.activePlayerId;
+            controllerId = originEntry.getControllerId();
         }
         return DamagePortion.combat(combatDamageEntry(source, controllerId, targetId), amount, unblocked, unpreventable);
     }
@@ -1652,18 +1595,9 @@ public class CombatDamageService {
         }
         if (accepted) {
             // The whole paused event is redirected, so each source keeps its own part of the damage.
-            DamageEvent paused = gameData.suspendedReplacementEvent instanceof DamageEvent event && event.combat()
-                    ? event : null;
+            DamageEvent paused = (DamageEvent) gameData.suspendedReplacementEvent;
             gameData.suspendedReplacementEvent = null;
-            if (paused != null && paused.hasPortions()) {
-                gameData.pendingSourceRedirectDamage.add(new SourceDamageRedirectShield(
-                        ability.controllerId(), null, ability.eventValue(), ability.controllerId()));
-                queueRedirectedCombatDamage(gameData, state, paused);
-            } else if (source != null) {
-                gameData.pendingSourceRedirectDamage.add(new SourceDamageRedirectShield(
-                        ability.controllerId(), source.getId(), ability.eventValue(), ability.controllerId()));
-                queueRedirectedCombatDamage(gameData, state, paused);
-            }
+            damageSupport.redirect(gameData, paused, ability.controllerId());
         } else {
             damageSupport.resumeSuspendedCombatDamage(gameData, null, -1);
         }
@@ -1741,7 +1675,6 @@ public class CombatDamageService {
         try {
             while (!state.pendingDamageEvents.isEmpty()) {
                 DamageEvent event = state.pendingDamageEvents.removeFirst();
-                restoreCombatShields(gameData, state, event);
                 damageSupport.runCombatDamageEvent(gameData, event);
                 if (damageSupport.isReplacementDecisionOutstanding(gameData)) {
                     state.pendingOptionalDamageChoices++;
@@ -1767,32 +1700,9 @@ public class CombatDamageService {
         runPendingCombatDamageEvents(gameData, state);
     }
 
-    /**
-     * One-shot redirections of "the next damage" to a recipient see every event of the
-     * step they apply to: all of a step's combat damage is one simultaneous dealing (CR 510.2).
-     */
-    private void restoreCombatShields(GameData gameData, CombatDamageState state, DamageEvent event) {
-        boolean playerRecipient = !event.toPermanent();
-        UUID recipientId = playerRecipient ? event.recipientPlayerId() : event.recipientPermanentId();
-        restoreSharedRedirectForCombatChunk(gameData, state, recipientId, playerRecipient);
-    }
-
     private CombatDamageState activeCombatDamageState(GameData gameData) {
         return gameData.combatDamageStateInProgress != null
                 ? gameData.combatDamageStateInProgress : gameData.pendingCombatDamageState;
-    }
-
-    /**
-     * Deals the damage redirect effects just took over from {@code origin}'s combat damage: queued
-     * as events of the step in progress, or, without one, as damage of its own.
-     */
-    public void processCombatRedirects(GameData gameData, DamageEvent origin) {
-        CombatDamageState state = activeCombatDamageState(gameData);
-        if (state == null) {
-            damageSupport.processSourceRedirectDamage(gameData);
-            return;
-        }
-        queueRedirectedCombatDamage(gameData, state, origin);
     }
 
     /** Dralnu's sacrifices for combat damage happen once the step's damage is dealt. */

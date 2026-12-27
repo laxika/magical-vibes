@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.model.effect.CantBeSacrificedEffect;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellLimitScope;
 import com.github.laxika.magicalvibes.model.effect.LimitSpellsPerTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
@@ -15,8 +16,6 @@ import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentFromTargetPermanentsEffect;
 import com.github.laxika.magicalvibes.model.RegenerationShield;
@@ -1151,23 +1150,20 @@ class RunedTerrorTest extends BaseCardTest {
         gs.advanceStep(gd);
         activateAegis(player2, aegis);
         activateAegis(player2, aegis);
-        assertThat(redirectedPlayers()).containsExactly(Set.of(player2.getId()), Set.of(player2.getId()));
+        assertThat(redirectingPlayers()).containsExactly(player2.getId(), player2.getId());
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        PendingInteraction.ColorChoice shieldChoice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        assertThat(shieldChoice).isNotNull();
-        harness.handleListChoice(player2, shieldChoice.options().getFirst());
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(redirectedPlayers()).containsExactly(Set.of(player2.getId()));
+        assertThat(redirectingPlayers()).containsExactly(player2.getId());
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.hasShields(SourceKeyedRedirectShield.class)).isFalse();
+        assertThat(gd.hasShields(RedirectDamageEffect.class)).isFalse();
     }
 
     @Test
@@ -1177,11 +1173,11 @@ class RunedTerrorTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         activateAegis(player1, aegis);
-        assertThat(redirectedPlayers()).containsExactly(Set.of(player1.getId()));
+        assertThat(redirectingPlayers()).containsExactly(player1.getId());
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
 
-        assertThat(gd.hasShields(SourceKeyedRedirectShield.class)).isFalse();
+        assertThat(gd.hasShields(RedirectDamageEffect.class)).isFalse();
     }
 
     @Test
@@ -2003,10 +1999,10 @@ class RunedTerrorTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    /** The players each Aegis of Honor shield protects, oldest first. */
-    private List<Set<UUID>> redirectedPlayers() {
-        return gd.shields(SourceKeyedRedirectShield.class).stream()
-                .map(SourceKeyedRedirectShield::protectedPlayerIds).toList();
+    /** The controller of each Aegis of Honor redirection in force, oldest first. */
+    private List<UUID> redirectingPlayers() {
+        return gd.shieldEffects(RedirectDamageEffect.class).stream()
+                .map(FloatingContinuousEffect::controllerId).toList();
     }
 
     private void activateAegis(Player controller, Permanent aegis) {

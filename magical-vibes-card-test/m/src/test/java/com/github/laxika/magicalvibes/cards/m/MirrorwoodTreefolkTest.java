@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.c.ChildOfNight;
 import com.github.laxika.magicalvibes.cards.c.CloudCover;
 import com.github.laxika.magicalvibes.cards.a.AlphaKavu;
 import com.github.laxika.magicalvibes.cards.s.Singe;
@@ -185,6 +187,31 @@ class MirrorwoodTreefolkTest extends BaseCardTest {
 
         assertThat(treefolk.getMarkedDamage()).isZero();
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 1);
+    }
+
+    @Test
+    @CardUsed(ChildOfNight.class)
+    @DisplayName("Combat damage of several sources redirected at once stays each source's own damage")
+    void redirectedCombatDamageKeepsEachSource() {
+        Permanent treefolk = addCreatureReady(player1, new MirrorwoodTreefolk());
+        Permanent firstBlocker = addCreatureReady(player2, new AlphaKavu());
+        addCreatureReady(player2, new ChildOfNight());
+        int lifeBefore = gd.getLife(player2.getId());
+
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.activateAbility(player1, indexOf(player1, treefolk), null, player2.getId());
+        harness.passBothPriorities();
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 0, Map.of(firstBlocker.getId(), 2));
+
+        assertThat(treefolk.getMarkedDamage()).isZero();
+        // 4 damage is redirected to player2, 2 of it from Child of Night, whose lifelink gains player2 2 life.
+        assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 4 + 2);
     }
 
     private Permanent addReadyStats(Player player, int power, int toughness) {

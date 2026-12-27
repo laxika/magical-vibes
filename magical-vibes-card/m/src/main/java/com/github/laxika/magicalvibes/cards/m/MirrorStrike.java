@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.RedirectNextDamageFromChosenSourceToSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -11,9 +11,7 @@ public class MirrorStrike extends Card {
 
     public MirrorStrike() {
         target(TargetFilters.unblockedAttackingCreature())
-                .addSpellEffect(RedirectNextDamageFromChosenSourceToSelfEffect.toItsController(Subjects.target())
-                        .dealtTo(Subjects.you())
-                        .combatDamageOnly()
-                        .allThisTurn());
+                .addSpellEffect(RedirectDamageEffect.toItsController().dealtTo(Subjects.you())
+                        .by(Subjects.target()).combatOnly());
     }
 }

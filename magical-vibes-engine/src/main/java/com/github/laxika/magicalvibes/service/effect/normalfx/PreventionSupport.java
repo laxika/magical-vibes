@@ -6,23 +6,14 @@ import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.AssignNoCombatDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.service.GameLogService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
-/**
- * Shared prevention/shield helpers used by every "normal" Prevention effect handler.
- *
- * <p>Extracted verbatim from {@code PreventionResolutionService}; behavior is identical.
- */
-@Component
-@RequiredArgsConstructor
-public class PreventionSupport {
+/** The floating effects that keep one permanent's combat damage from being dealt, for the effects that make them. */
+public final class PreventionSupport {
 
-    private final GameLogService gameLogService;
+    private PreventionSupport() {
+    }
 
     /**
      * {@code permanentId} assigns no combat damage for {@code duration}: not a prevention effect, so "damage can't be
@@ -53,9 +44,5 @@ public class PreventionSupport {
                                                   UUID controllerId, UUID permanentId, Duration duration) {
         gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(sourceCardName, sourcePermanentId,
                 controllerId, PreventDamageEffect.to(Subjects.named(permanentId)).combatOnly(), permanentId, duration));
-    }
-
-    public void broadcastNoDamageSourcesForChoice(GameData gameData) {
-        gameLogService.append(gameData, GameLog.text("No damage sources to choose from."));
     }
 }

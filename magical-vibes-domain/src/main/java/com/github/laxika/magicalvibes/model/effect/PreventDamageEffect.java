@@ -24,7 +24,7 @@ import java.util.Objects;
  * Only what the spell or ability names as it resolves (a target, "this creature", "enchanted creature", X, a chosen
  * color) is fixed then, each such permanent in a floating effect of its own.
  *
- * <p>Read by {@code DamagePreventions} through the CR 616.1 damage pools: one option for every prevention of all the
+ * <p>Read by {@code DamageModifications} through the CR 616.1 damage pools: one option for every prevention of all the
  * damage, and one option per effect that prevents an amount or does something else too, so the affected player orders
  * each against the other replacement and prevention effects. An amount of "that damage" is prevented from each source's
  * damage separately (combat damage from several sources is one event with a portion per source). The prevention of
@@ -48,7 +48,7 @@ import java.util.Objects;
  */
 public record PreventDamageEffect(DamageMatch damage, PreventedAmount amount, PreventionRider rider,
                                   boolean recipientsLockedIn, Duration duration,
-                                  TargetSpec targetSpec) implements CardEffect {
+                                  TargetSpec targetSpec) implements DamageModification {
 
     public PreventDamageEffect {
         Objects.requireNonNull(damage, "damage");
@@ -329,24 +329,15 @@ public record PreventDamageEffect(DamageMatch damage, PreventedAmount amount, Pr
     }
 
     /** This about {@code newDamage}, as it is in force once resolved, when it no longer has a target. */
+    @Override
     public PreventDamageEffect inForceAs(DamageMatch newDamage) {
         return new PreventDamageEffect(newDamage, amount, rider, recipientsLockedIn, duration, TargetSpec.NONE);
     }
 
-    /** Whether it is used up: it prevents the next so much damage (CR 615.7), or damage the next time (CR 615.8). */
-    public boolean isUsedUp() {
-        return amount instanceof PreventedAmount.Next || amount instanceof PreventedAmount.NextTime;
-    }
-
-    /** What is left of "prevent the next N damage" once it prevented {@code prevented} of it; at least 1. */
+    @Override
     public PreventDamageEffect reducedBy(int prevented) {
         return new PreventDamageEffect(damage, new PreventedAmount.Next(
                 new Fixed(left() - prevented), ((PreventedAmount.Next) amount).inTotal()), rider,
                 recipientsLockedIn, duration, targetSpec);
-    }
-
-    /** The damage "prevent the next N damage" can still prevent once it is in force. */
-    public int left() {
-        return ((Fixed) ((PreventedAmount.Next) amount).amount()).value();
     }
 }

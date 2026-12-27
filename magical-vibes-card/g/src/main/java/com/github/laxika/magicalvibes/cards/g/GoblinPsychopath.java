@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinWinEffect;
-import com.github.laxika.magicalvibes.model.effect.RedirectNextDamageFromChosenSourceToSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -16,8 +16,7 @@ public class GoblinPsychopath extends Card {
 
     public GoblinPsychopath() {
         CardEffect effect = new FlipCoinWinEffect(null,
-                RedirectNextDamageFromChosenSourceToSelfEffect.toPlayer(Subjects.source(), Subjects.you())
-                        .combatDamageOnly());
+                RedirectDamageEffect.to(Subjects.you()).by(Subjects.source()).combatOnly().onlyNextTime());
         addTrigger(List.of(Triggers.attacks(), Triggers.blocks()), TriggerOptions.ONE_OR_MORE, effect);
     }
 }

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.prevention;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsColorlessPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
@@ -21,7 +22,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedEffect;
@@ -176,7 +176,8 @@ class DamagePreventionSpecTest extends BaseCardTest {
             card.setName("Test Redirecting Enchantment");
             card.setType(CardType.ENCHANTMENT);
             card.setOwnerId(owner.getId());
-            card.addStaticEffect(SourceKeyedRedirectShield.ofSpellDamageToYou(CardPredicateUtils.instantOrSorcery()));
+            card.addStaticEffect(RedirectDamageEffect.toItsController().dealtTo(Subjects.you())
+                    .fromSpells(CardPredicateUtils.instantOrSorcery()));
             Permanent permanent = new Permanent(card);
             gd.playerBattlefields.get(owner.getId()).add(permanent);
             return permanent;

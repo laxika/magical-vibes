@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.h;
 
-import com.github.laxika.magicalvibes.model.CreatureDamageRedirectShield;
 import com.github.laxika.magicalvibes.cards.a.AnabaShaman;
 import com.github.laxika.magicalvibes.cards.a.AysenCrusader;
 import com.github.laxika.magicalvibes.cards.d.DeathSpeakers;
@@ -46,22 +45,6 @@ class HazduhrTheAbbotTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, target.getId());
         harness.passBothPriorities();
-    }
-
-    @Test
-    @DisplayName("Activating for X registers an X-limited, any-source redirect shield protecting the target")
-    void activationCreatesShield() {
-        Permanent hazduhr = addHazduhrReady();
-        Permanent target = addCreatureReady(player1, new AysenCrusader());
-
-        activateHazduhr(hazduhr, 2, target);
-
-        assertThat(gd.shields(CreatureDamageRedirectShield.class)).hasSize(1);
-        var shield = gd.shields(CreatureDamageRedirectShield.class).getFirst();
-        assertThat(shield.protectedPermanentId()).isEqualTo(target.getId());
-        assertThat(shield.damageSourceId()).isNull();
-        assertThat(shield.remainingAmount()).isEqualTo(2);
-        assertThat(shield.redirectTargetId()).isEqualTo(hazduhr.getId());
     }
 
     @Test

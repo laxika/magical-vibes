@@ -33,7 +33,7 @@ public record ReplacementOption(String key, GameText label, Kind kind, boolean p
         REPLACEMENT,
         REDIRECT,
         PREVENTION,
-        /** Not an effect: one way to divide what a prevention prevents among several sources' damage (CR 615.7). */
+        /** Not an effect: one way to divide what an effect prevents or redirects among several sources' damage (CR 615.7). */
         DIVISION
     }
 }

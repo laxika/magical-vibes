@@ -106,14 +106,6 @@ whether one change did it.
 
 ---
 
-## 111. One "redirect the next damage" effect instead of a shield record per wording
-
-**Found:** 2026-12-24, after the preventions became one effect.
-
-`SourceDamageRedirectShield` (Harm's Way, Shining Shoal), `SourceKeyedRedirectShield` (Aegis of Honor, Harsh Judgment), `PlayerNextDamageRedirectShield`, `CreatureDamageRedirectShield` and `SourcePermanentAndControllerNextDamageRedirectShield` each have their own pool rule and their own recipient and source checks. `DamageMatch` + `DamageMatcher` already judge which damage is meant for every prevention; a floating `RedirectDamageEffect(DamageMatch, PreventedAmount, destination)` could reuse both and the float's duration.
-
----
-
 ## 112. Pricing a hand card swaps the player's hand while it is priced
 **Found:** 2026-12-24, making cast availability side-effect free.
 `CastingCostService.getCastCostModifier` puts a hand without the card into `gameData.playerHands` (and drops `layeredBoardCache`) while it

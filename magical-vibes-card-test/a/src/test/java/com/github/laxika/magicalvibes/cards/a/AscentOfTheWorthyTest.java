@@ -1,9 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.g.GideonBlackblade;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import com.github.laxika.magicalvibes.model.effect.CantBeChosenEffect;
-import com.github.laxika.magicalvibes.model.TurnDamageRedirectToCreatureShield;
 import com.github.laxika.magicalvibes.cards.d.DemonBolt;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
@@ -54,7 +55,7 @@ class AscentOfTheWorthyTest extends BaseCardTest {
 
         assertThat(damagedCreature.getMarkedDamage()).isZero();
         assertThat(chosen.getMarkedDamage()).isEqualTo(2);
-        assertThat(gd.shields(TurnDamageRedirectToCreatureShield.class)).hasSize(1);
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
     }
 
     @Test
@@ -130,16 +131,16 @@ class AscentOfTheWorthyTest extends BaseCardTest {
         Permanent chosen = findPermanents(player1, "Grizzly Bears").getFirst();
         harness.handlePermanentChosen(player1, chosen.getId());
 
-        assertThat(gd.shields(TurnDamageRedirectToCreatureShield.class)).hasSize(1);
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
         saga.setCounterCount(CounterType.LORE, 2);
         harness.setHand(player1, List.of());
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(player2, TurnStep.UPKEEP);
-        assertThat(gd.shields(TurnDamageRedirectToCreatureShield.class)).hasSize(1);
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
         harness.setHand(player2, List.of());
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(player1, TurnStep.UPKEEP);
-        assertThat(gd.shields(TurnDamageRedirectToCreatureShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     @ParameterizedTest
@@ -323,6 +324,27 @@ class AscentOfTheWorthyTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(second).doesNotContain(first);
         assertThat(second.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @CardUsed(GideonBlackblade.class)
+    @DisplayName("Damage is still redirected to the chosen creature while it is a planeswalker that isn't a creature")
+    void redirectsToAPlaneswalkerThatIsNoLongerACreature() {
+        Permanent gideon = harness.addToBattlefieldAndReturn(player1, new GideonBlackblade());
+        gideon.setCounterCount(CounterType.LOYALTY, 4);
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.castFromHand(player1, new AscentOfTheWorthy(), "{1}{W}{B}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, gideon.getId());
+
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player2, 0, findPermanent(player1, "Grizzly Bears").getId());
+
+        assertThat(findPermanent(player1, "Grizzly Bears").getMarkedDamage()).isZero();
+        assertThat(gideon.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
     }
 
     /** Casts Ascent of the Worthy on {@code player}'s turn and resolves its first chapter, choosing {@code chosen}. */

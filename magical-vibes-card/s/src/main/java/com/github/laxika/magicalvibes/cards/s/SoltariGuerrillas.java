@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.RedirectNextDamageFromChosenSourceToSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
@@ -14,9 +14,8 @@ public class SoltariGuerrillas extends Card {
 
     public SoltariGuerrillas() {
         addActivatedAbility(new ActivatedAbility(false, "{0}",
-                List.of(RedirectNextDamageFromChosenSourceToSelfEffect.to(Subjects.source(), Subjects.target())
-                        .dealtTo(Subjects.eachOpponent())
-                        .combatDamageOnly()),
+                List.of(RedirectDamageEffect.to(Subjects.target()).dealtTo(Subjects.eachOpponent())
+                        .by(Subjects.source()).combatOnly().onlyNextTime()),
                 "{0}: The next time this creature would deal combat damage to an opponent this turn, "
                         + "it deals that damage to target creature instead."));
     }

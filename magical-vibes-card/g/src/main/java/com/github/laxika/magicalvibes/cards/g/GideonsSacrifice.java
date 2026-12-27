@@ -4,8 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.RedirectYourDamageToTargetCreatureThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.RedirectYourDamageToTargetCreatureThisTurnEffect.RedirectedDamage;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -22,8 +21,7 @@ public class GideonsSacrifice extends Card {
                 new PermanentAnyOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentIsPlaneswalkerPredicate()))), "a creature or planeswalker you control"));
-        addSpellEffect(RedirectYourDamageToTargetCreatureThisTurnEffect
-                .to(Subjects.thisWay(StepKind.CHOOSE), RedirectedDamage.YOU_AND_PERMANENTS)
-                .orPlaneswalkerDestination());
+        addSpellEffect(RedirectDamageEffect.to(Subjects.thisWay(StepKind.CHOOSE))
+                .dealtTo(Subjects.permanentsYouControl(), Subjects.you()));
     }
 }

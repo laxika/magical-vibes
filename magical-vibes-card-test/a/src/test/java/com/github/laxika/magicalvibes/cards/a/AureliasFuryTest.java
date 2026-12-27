@@ -10,8 +10,11 @@ import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.SourceDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.DamageMatch;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -191,8 +194,9 @@ class AureliasFuryTest extends BaseCardTest {
     @DisplayName("Damage redirected to another player restricts the player actually dealt damage")
     void redirectedPlayerDamageRestrictsThePlayerActuallyDamaged() {
         AureliasFury fury = new AureliasFury();
-        gd.addShield(new SourceDamageRedirectShield(
-                player1.getId(), fury.getId(), 2, player2.getId()));
+        RedirectDamageEffect redirection = RedirectDamageEffect.to(Subjects.player(player2.getId())).next(2);
+        gd.addShield("Test", null, player1.getId(), null, redirection.inForceAs(DamageMatch
+                .to(null, Subjects.player(player1.getId())).withDealerNamed(fury.getId())), Duration.UNTIL_END_OF_TURN);
         harness.setHand(player1, List.of(fury));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.WHITE, 3);

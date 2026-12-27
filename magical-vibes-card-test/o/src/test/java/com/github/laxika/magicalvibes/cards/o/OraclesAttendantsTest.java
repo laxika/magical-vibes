@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.o;
 
-import com.github.laxika.magicalvibes.model.CreatureDamageRedirectShield;
 import com.github.laxika.magicalvibes.cards.a.AncientHydra;
 import com.github.laxika.magicalvibes.cards.f.FlintGolem;
 import com.github.laxika.magicalvibes.cards.r.Rupture;
@@ -11,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -34,23 +34,6 @@ class OraclesAttendantsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null).isTrue();
-    }
-
-    @Test
-    @DisplayName("Choosing a source creates a creature damage redirect shield")
-    void choosingSourceCreatesShield() {
-        Permanent attendants = addCreatureReady(player1, new OraclesAttendants());
-        Permanent creature = addCreatureReady(player2, new FlintGolem());
-        Permanent source = addCreatureReady(player2, new SpinelessThug());
-
-        harness.activateAbility(player1, indexOf(player1, attendants), null, creature.getId());
-        harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, source.getId());
-
-        assertThat(gd.shields(CreatureDamageRedirectShield.class)).hasSize(1);
-        assertThat(gd.shields(CreatureDamageRedirectShield.class).getFirst().protectedPermanentId()).isEqualTo(creature.getId());
-        assertThat(gd.shields(CreatureDamageRedirectShield.class).getFirst().damageSourceId()).isEqualTo(source.getId());
-        assertThat(gd.shields(CreatureDamageRedirectShield.class).getFirst().redirectTargetId()).isEqualTo(attendants.getId());
     }
 
     @Test
@@ -187,13 +170,13 @@ class OraclesAttendantsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
-        assertThat(gd.shields(CreatureDamageRedirectShield.class)).hasSize(1);
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(CreatureDamageRedirectShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     private Permanent addReadyHydra(Player player) {

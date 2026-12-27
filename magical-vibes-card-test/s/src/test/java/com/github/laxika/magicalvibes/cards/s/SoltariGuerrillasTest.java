@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
 import com.github.laxika.magicalvibes.cards.h.HornedTurtle;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -46,7 +46,7 @@ class SoltariGuerrillasTest extends BaseCardTest {
         harness.passBothPriorities();
 
         attackUnblocked(guerrillas);
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
 
         int lifeBefore = gd.getLife(player2.getId());
         attackUnblocked(guerrillas);
@@ -73,13 +73,13 @@ class SoltariGuerrillasTest extends BaseCardTest {
         harness.activateAbility(player1, indexOf(player1, guerrillas), null, destination.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).hasSize(1);
+        assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(SourceKeyedRedirectShield.class)).isEmpty();
+        assertThat(gd.shields(RedirectDamageEffect.class)).isEmpty();
     }
 
     @Test

@@ -82,17 +82,22 @@ Why: a rule about what damage does then holds for both kinds.
 
 ### A "prevent damage" is data a matcher judges
 Every prevention, static or resolved, is one `PreventDamageEffect`: a `DamageMatch` (which damage), a `PreventedAmount` (how much of it) and a `PreventionRider` (what else it does). Never add an effect class, a pool rule, a flag on `GameData` or a `GameQueryService` query for another combination of recipients, sources and combat/noncombat; add a field to `DamageMatch` only when no `PermanentSubject`, `PlayerSubject` or source filter can say it.
-Owner: `PreventDamageEffectHandler` (floats a resolved one with what it named written in), `DamagePreventions` (finds the effects in force), `DamageMatcher` (judges the match as the damage would be dealt, CR 615.1), `DamagePreventionRules` (their options).
+Owner: `PreventDamageEffectHandler` (floats a resolved one with what it named written in), `DamageModifications` (finds the effects in force), `DamageMatcher` (judges the match as the damage would be dealt, CR 615.1), `DamagePreventionRules` (their options).
 Why: every such ability then works for players, permanents, combat, noncombat damage and last-known sources alike.
+
+### A redirection is the same data with a destination
+"Is dealt to [Y] instead" is one `RedirectDamageEffect`: the `DamageMatch` and `PreventedAmount` of a prevention and where the damage goes. Never write it as a prevention that deals damage: the source stays the source and combat damage stays combat damage (CR 614.9). One about all the damage a recipient is dealt is one option for the whole event; one about a source, or whose destination is the source's controller, is an option per source.
+Owner: `RedirectDamageEffectHandler` (floats a resolved one), `DamageRedirectionRules` (their options), `DamageSupport.redirect` and `CombatDamageService.redirect` (deal what they moved), `DamagePreventionService.isRedirectDestination`.
+Why: a redirection and a prevention that name the same damage must agree on what it is.
 
 ### A prevention is an option of its own only when it can matter which applies
 All that prevent everything and do nothing else are one option. One that prevents a part, is used up, or has a rider is an option per effect; of floating ones that are equal in every way (`Applicable.interchangeableWith`) only the oldest is offered, so two activations of one card ask nothing.
 Owner: `DamagePreventionRules`.
 Why: `ReplacementOrderService` asks whenever several options that aren't pure are left.
 
-### Which source's damage a limited shield prevents is chosen (CR 615.7)
-When a whole-event prevention prevents only part of several sources' damage, the event stays `undivided` until its chooser divided the prevented amount, one source at a time, before anything else applies.
-Owner: `DamageEvent` (`withPrevented`), `PreventionDivisionSource`.
+### Which source's damage a limited shield takes is chosen (CR 615.7)
+When a whole-event prevention or redirection takes only part of several sources' damage, the event stays `undivided` until its chooser divided that amount, one source at a time, before anything else applies. Redirected damage is dealt once it is divided, all of it together.
+Owner: `DamageEvent` (`withPrevented`, `withRedirectionToDivide`), `DamageDivisionSource`.
 Why: it decides lifelink, deathtouch and each source's damage triggers.
 
 ### A prevention that also does something else applies to unpreventable damage (CR 615.12)

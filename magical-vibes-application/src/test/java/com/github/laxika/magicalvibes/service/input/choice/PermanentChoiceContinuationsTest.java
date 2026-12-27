@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CreatureDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -29,7 +28,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenAttache
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfChosenCreatureEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfChosenPermanentYouControlEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfTargetPermanentEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSourceChoiceSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DemonstrateEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DrawDiscardAndConniveEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachFightsADifferentOneEffectHandler;
@@ -110,48 +108,6 @@ class PermanentChoiceContinuationsTest {
 
     private void parkResolution() {
         gameData.pendingEffectResolutionEntry = new StackEntry(card("Spell"), alice.getId());
-    }
-
-    @Nested
-    @DisplayName("A damage source chosen for a shield")
-    class DamageSourceShields {
-
-        private DamageSourceChoiceSupport damageSourceChoiceSupport;
-        private DamageSourceShieldContinuation continuation;
-
-        @BeforeEach
-        void setUp() {
-            damageSourceChoiceSupport = mock(DamageSourceChoiceSupport.class);
-            continuation = new DamageSourceShieldContinuation(damageSourceChoiceSupport, gameQueryService,
-                    mock(GameLogService.class));
-        }
-
-        @Test
-        @DisplayName("A redirection source that can no longer be found is refused")
-        void goneRedirectSourceRefused() {
-            var context = new PermanentChoiceContext.RedirectCreatureDamageSourceChoice(alice.getId(),
-                    UUID.randomUUID(), UUID.randomUUID());
-
-            assertThatThrownBy(() -> continuation.validate(gameData, alice, context, UUID.randomUUID()))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Chosen damage source no longer exists");
-        }
-
-        @Test
-        @DisplayName("The chosen source's redirection is added and the answer ends by going on with the game")
-        void shieldAdded() {
-            UUID sourceId = UUID.randomUUID();
-            when(damageSourceChoiceSupport.sourceCard(gameData, sourceId)).thenReturn(card("Goblin"));
-            var context = new PermanentChoiceContext.RedirectCreatureDamageSourceChoice(alice.getId(),
-                    UUID.randomUUID(), UUID.randomUUID());
-
-            Epilogue ending = continuation.apply(gameData, alice, context, sourceId);
-
-            assertThat(ending).isEqualTo(Epilogue.FINISH);
-            assertThat(gameData.shields(CreatureDamageRedirectShield.class))
-                    .singleElement()
-                    .satisfies(shield -> assertThat(shield.damageSourceId()).isEqualTo(sourceId));
-        }
     }
 
     @Nested

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.model;
 
-import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
@@ -18,19 +17,6 @@ import java.util.UUID;
  */
 @InCopies(InCopies.Treatment.COPIED)
 public class CombatDamageState {
-
-    /**
-     * Redirect shields (floating effects whose payload is a {@link SourcePermanentAndControllerNextDamageRedirectShield})
-     * in force at the start of this simultaneous damage event.
-     */
-    public List<FloatingContinuousEffect> sharedRedirectShields = List.of();
-    /**
-     * The one-shot {@link SourceKeyedRedirectShield}s a damage step's combat damage already used: all of a step's combat
-     * damage is dealt at once (CR 510.2), so each keeps redirecting the rest of its source's damage in that step.
-     * Cleared as each damage step begins.
-     */
-    public final List<FloatingContinuousEffect> usedSourceKeyedRedirects =
-            new ArrayList<>();
 
     /** The choices of players the step waits for before it goes on. */
     public int pendingOptionalDamageChoices;

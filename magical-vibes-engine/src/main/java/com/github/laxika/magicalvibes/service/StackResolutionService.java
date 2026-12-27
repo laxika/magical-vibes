@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.EyeForAnEyeShield;
 import com.github.laxika.magicalvibes.model.NextDamageDoublingShield;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DamageModification;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
 import com.github.laxika.magicalvibes.model.Card;
@@ -433,8 +433,8 @@ public class StackResolutionService {
         }
         // CR 609.7a: what waits for this permanent spell's damage now waits for the permanent it became, so a later
         // bounce and recast of the same card (a new object) is another source.
-        gameData.updateShields(PreventDamageEffect.class, prevention -> entry.isIdentifiedBy(prevention.damage().sourceId())
-                ? prevention.inForceAs(prevention.damage().withDealerNamed(perm.getId())) : prevention);
+        gameData.updateShields(DamageModification.class, waiting -> entry.isIdentifiedBy(waiting.damage().sourceId())
+                ? waiting.inForceAs(waiting.damage().withDealerNamed(perm.getId())) : waiting);
         gameData.updateShields(NextDamageDoublingShield.class, doubling -> entry.isIdentifiedBy(doubling.sourceId())
                 ? new NextDamageDoublingShield(perm.getId(), doubling.combatOnly()) : doubling);
         gameData.updateShields(EyeForAnEyeShield.class, eye -> entry.isIdentifiedBy(eye.sourceId())
