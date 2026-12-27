@@ -7,12 +7,13 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileUpToOneCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -33,7 +34,9 @@ public class TorrentSculptor extends Card {
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(
-                        ExileUpToOneCardFromGraveyardEffect.oneMatching(instantOrSorcery()).from(Subjects.you()),
+                        ExileCardsEffect.chosen(ChooseCardEffect.oneOf(
+                                Subjects.cardsInYourGraveyard(instantOrSorcery()),
+                                "an instant or sorcery card from your graveyard to exile")),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, new HalvedRoundedUp(AmountThisWay.exiledManaValue()))));
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption("Torrent Sculptor", List.of()),

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
@@ -46,7 +47,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileUpToOneCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -585,7 +585,8 @@ class StepResultsTest extends BaseCardTest {
             harness.setGraveyard(player2, List.of(forest, bears));
 
             StackEntry entry = resolve(player1, null, null,
-                    ExileUpToOneCardFromGraveyardEffect.matching(creatureCard),
+                    ExileCardsEffect.chosen(ChooseCardEffect.upTo(
+                            Subjects.cardsInGraveyards(Subjects.eachPlayer(), creatureCard), 1, "a creature card")),
                     ifDone(StepKind.EXILE, new GainLifeEffect(1)));
 
             var choice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -602,7 +603,8 @@ class StepResultsTest extends BaseCardTest {
             Card giant = new HillGiant();
             harness.setGraveyard(player2, List.of(forest, giant));
             resolve(player1, null, null,
-                    ExileUpToOneCardFromGraveyardEffect.matching(creatureCard),
+                    ExileCardsEffect.chosen(ChooseCardEffect.upTo(
+                            Subjects.cardsInGraveyards(Subjects.eachPlayer(), creatureCard), 1, "a creature card")),
                     ifDone(StepKind.EXILE, new GainLifeEffect(1)));
             harness.handleMultipleCardsChosen(player1, List.of());
 

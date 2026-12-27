@@ -5,8 +5,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileUpToOneCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -22,8 +23,9 @@ public class ForgottenHarvest extends Card {
     public ForgottenHarvest() {
         target(TargetFilters.creature()).addTrigger(Triggers.upkeep(ActivePlayer.YOU), new MayEffect(
                 SequenceEffect.of(
-                        ExileUpToOneCardFromGraveyardEffect.oneMatching(new CardTypePredicate(CardType.LAND))
-                                .from(Subjects.you()),
+                        ExileCardsEffect.chosen(ChooseCardEffect.oneOf(
+                                Subjects.cardsInYourGraveyard(new CardTypePredicate(CardType.LAND)),
+                                "a land card from your graveyard to exile")),
                         new ConditionalEffect(HappenedThisWay.exiled(),
                                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE))),
                 "Exile a land card from your graveyard?"));

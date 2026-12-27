@@ -132,21 +132,6 @@ smaller step, the predicates follow if it reads better. No new layer of interfac
 
 ---
 
-## 130. Questions a resolving effect asks about graveyard cards keep their answers on `GraveyardTargetOperationState`
-
-**Found:** 2026-12-27, while moving the loose `pending...` progress fields onto the entry.
-
-`GraveyardTargetOperationState` is meant for targets chosen before there is a stack entry, but a dozen of its fields are
-the progress of one resolving effect: `chooseCardResume` / `chooseCardAnswer` / `chooseCardPicked` / `chooseCardIndex`
-(`ChooseCardEffect`), and the `resolutionTime...` / `...ChosenCardId` fields of exile-then-effect, one-of-each-card-type,
-put-on-bottom-then-exile, Wake to Slaughter, Scrounge, collect evidence and the defending player's choice. The architecture
-test lets the whole class pass with one reason, so it does not see them.
-
-**Likely fix:** an `EntryProgress` kind for `ChooseCardEffect`'s picks (place in the entry, picks so far, the open answer);
-write the one-card effects among the rest as `ChooseCardEffect` + action steps; then the class holds only cast-time state.
-
----
-
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

@@ -86,12 +86,6 @@ public class GraveyardTargetOperationState {
     public UUID spellCounterTargetId;
     /** Battlefield/player targets selected for a modal spell paired with this graveyard choice. */
     public List<UUID> permanentTargetIds;
-    /** Whether an optional graveyard exile with a follow-up is awaiting its answer. */
-    public boolean resolutionTimeExileThenEffectResume;
-    /** Whether the optional graveyard exile with a follow-up has been answered. */
-    public boolean resolutionTimeExileThenEffectChoiceMade;
-    /** The card chosen for the optional graveyard exile, or {@code null} for a decline. */
-    public UUID resolutionTimeExileThenEffectChosenCardId;
     /**
      * As-enters graveyard exile choice. When set,
      * {@code GraveyardChoiceHandlerService.handleMultipleCardsChosen} exiles the chosen cards

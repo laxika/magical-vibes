@@ -5,8 +5,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileUpToOneCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersOnOtherSharedTypeCreaturesWithExiledCardEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
@@ -18,6 +19,7 @@ import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+
 import java.util.List;
 
 @CardRegistration(set = "KHM", collectorNumber = "22")
@@ -27,10 +29,11 @@ public class ResplendentMarshal extends Card {
     public ResplendentMarshal() {
         MayEffect ability = new MayEffect(
                 SequenceEffect.of(
-                        ExileUpToOneCardFromGraveyardEffect.oneMatching(new CardAllOfPredicate(List.of(
+                        ExileCardsEffect.chosen(ChooseCardEffect.oneOf(
+                                Subjects.cardsInYourGraveyard(new CardAllOfPredicate(List.of(
                                         new CardTypePredicate(CardType.CREATURE),
-                                        new CardNotPredicate(new CardIsSelfPredicate()))))
-                                .from(Subjects.you()),
+                                        new CardNotPredicate(new CardIsSelfPredicate())))),
+                                "another creature card from your graveyard to exile")),
                         new ConditionalEffect(HappenedThisWay.exiled(), new QueueReflexiveAbilityEffect(
                                 new PutCountersOnOtherSharedTypeCreaturesWithExiledCardEffect(
                                         CounterType.PLUS_ONE_PLUS_ONE, 1)))),

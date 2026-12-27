@@ -884,16 +884,6 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        if (gameData.graveyardTargetOperation.resolutionTimeExileThenEffectResume) {
-            gameData.interaction.clearAwaitingInput();
-            gameData.graveyardTargetOperation.resolutionTimeExileThenEffectResume = false;
-            gameData.graveyardTargetOperation.resolutionTimeExileThenEffectChoiceMade = true;
-            gameData.graveyardTargetOperation.resolutionTimeExileThenEffectChosenCardId =
-                    cardIds.isEmpty() ? null : cardIds.getFirst();
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
         // Card pile separation (Brilliant Ultimatum, Unesh, Curator of Destinies):
         // the separating player assigns cards to piles
         PendingTruthOrTaleCardChoice truthOrTaleChoice =

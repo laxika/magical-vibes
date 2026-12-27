@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.Condition;
@@ -764,7 +765,7 @@ class ChooseCardEffectHandlerTest {
         assertThatThrownBy(() -> new ChooseCardEffect(Subjects.cardsInHands(Subjects.eachPlayer(), null), "cards",
                 false, new Fixed(1), false, List.of(), null, false, false,
                 new ChooseCardEffect.Choosers(false, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER), null,
-                false, 0, null, false, false))
+                false, 0, null, false, false, false))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -911,6 +912,27 @@ class ChooseCardEffectHandlerTest {
 
         verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(only), 1, 1,
                 "Choose two of the cards.");
+    }
+
+    @Test
+    @DisplayName("A choice joining the one before it is recorded with the cards that one chose, also when it finds none")
+    void joiningChoiceKeepsTheEarlierCards() {
+        UUID earlier = UUID.randomUUID();
+        entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(earlier), List.of(otherId)));
+        ChooseCardEffect joining = ChooseCardEffect.oneOf(Subjects.cardsInYourGraveyard(null), "a card")
+                .joiningEarlierChoice();
+        Card second = card("Second");
+        when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(joining.cards())))
+                .thenReturn(List.of()).thenReturn(List.of(new LocatedCard(second, Zone.GRAVEYARD, otherId)));
+        when(subjectResolutionService.player(gd, entry, joining, joining.chooser())).thenReturn(otherId);
+        when(amountEvaluationService.evaluate(eq(gd), eq(joining.count()), any())).thenReturn(1);
+
+        handler.resolve(gd, entry, joining);
+        assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds()).containsExactly(earlier);
+
+        handler.resolve(gd, entry, joining);
+        assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                .containsExactly(earlier, second.getId());
     }
 
     @Test

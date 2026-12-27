@@ -4,9 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.TriggeringCardMatches;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileUpToOneCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprintedCardPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -18,7 +19,8 @@ public class CemeteryGatekeeper extends Card {
 
     public CemeteryGatekeeper() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ExileUpToOneCardFromGraveyardEffect(true).withSource());
+                ExileCardsEffect.chosenWithSource(ChooseCardEffect.announced(
+                        Subjects.cardsInGraveyards(Subjects.eachPlayer(), null), "one card from a graveyard to exile")));
 
         CardSharesCardTypeWithImprintedCardPredicate sharedType =
                 new CardSharesCardTypeWithImprintedCardPredicate(true);

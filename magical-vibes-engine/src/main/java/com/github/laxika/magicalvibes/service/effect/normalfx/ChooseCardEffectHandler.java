@@ -447,9 +447,14 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
             }
             moved.add(gameData.boundToStay(new MovedCard(cardId, cardId, card.zone(), card.ownerId())));
         }
-        entry.recordStep(StepKind.CHOOSE, cardIds.isEmpty() ? StepOutcome.NONE
+        StepOutcome chose = cardIds.isEmpty() ? StepOutcome.NONE
                 : StepOutcome.ofObjects(cardIds, ownerIds, moved)
-                        .withChoices(choicesByOthers(entry, choose, chosen, chooserId)));
+                        .withChoices(choicesByOthers(entry, choose, chosen, chooserId));
+        if (choose.joined()) {
+            entry.addToStep(StepKind.CHOOSE, chose);
+        } else {
+            entry.recordStep(StepKind.CHOOSE, chose);
+        }
         if (choose.revealed() && !chosen.isEmpty()) {
             entry.recordStep(StepKind.REVEAL, StepOutcome.ofObjects(cardIds, ownerIds, moved));
             reveal(gameData, chooserId, chosen);

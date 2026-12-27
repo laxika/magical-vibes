@@ -12,12 +12,12 @@ import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileUpToOneCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
@@ -55,7 +55,8 @@ public class KayaSpiritsJustice extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 2,
-                List.of(new SurveilEffect(2), new ExileUpToOneCardFromGraveyardEffect(true)),
+                List.of(new SurveilEffect(2), ExileCardsEffect.chosen(ChooseCardEffect.announced(
+                        Subjects.cardsInGraveyards(Subjects.eachPlayer(), null), "one card from a graveyard to exile"))),
                 "+2: Surveil 2, then exile a card from a graveyard."));
 
         addActivatedAbility(new ActivatedAbility(

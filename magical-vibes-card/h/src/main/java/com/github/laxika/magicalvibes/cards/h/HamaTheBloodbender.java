@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileUpToOneCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -34,7 +35,8 @@ public class HamaTheBloodbender extends Card {
         ))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         new MillEffect(3, Subjects.targetPlayer()),
-                        ExileUpToOneCardFromGraveyardEffect.matching(noncreatureNonland).withSource()
-                                .from(Subjects.targetPlayer()));
+                        ExileCardsEffect.chosenWithSource(ChooseCardEffect.upTo(
+                                Subjects.cardsInGraveyards(Subjects.targetPlayerDeclaredElsewhere(), noncreatureNonland),
+                                1, "a noncreature, nonland card from that player's graveyard to exile")));
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import java.util.Objects;
@@ -333,6 +334,20 @@ public record ExileCardsEffect(
     public static ExileCardsEffect cardsWithSource(CardSubject cards) {
         return new ExileCardsEffect(0, GraveyardExileScope.CARDS, null, false, true, false, null, false,
                 false, false, false, false, false, cards);
+    }
+
+    /**
+     * "Exile a card from a graveyard", "you may exile a creature card from your graveyard": the cards {@code choice}
+     * chooses are exiled. "If you do" is a later step about {@code HappenedThisWay.exiled()}, "that card"
+     * {@code Subjects.cardsThisWay(StepKind.EXILE)}. Nothing is targeted.
+     */
+    public static SequenceEffect chosen(ChooseCardEffect choice) {
+        return SequenceEffect.of(choice, cards(Subjects.cardsThisWay(StepKind.CHOOSE)));
+    }
+
+    /** {@link #chosen(ChooseCardEffect)}, the cards tracked with the source permanent. */
+    public static SequenceEffect chosenWithSource(ChooseCardEffect choice) {
+        return SequenceEffect.of(choice, cardsWithSource(Subjects.cardsThisWay(StepKind.CHOOSE)));
     }
 
     /**
