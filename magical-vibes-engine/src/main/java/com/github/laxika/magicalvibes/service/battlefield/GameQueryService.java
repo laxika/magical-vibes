@@ -1636,8 +1636,7 @@ public class GameQueryService {
         if (!isLand(gameData, permanent)) {
             return Set.of();
         }
-        CharacteristicState state = LayerSystemService.activeStateFor(permanent.getId());
-        if (gameData.losesAllAbilitiesByEffect(permanent) || state != null && state.isLosesAllAbilities()) {
+        if (losesEveryAbility(gameData, permanent)) {
             return Set.of();
         }
         Set<ManaColor> colors = EnumSet.noneOf(ManaColor.class);
@@ -1655,6 +1654,15 @@ public class GameQueryService {
             }
         }
         return colors;
+    }
+
+    /**
+     * Whether an effect took every ability of {@code permanent} away, those of its basic land types included. Unlike
+     * {@link #hasLostAllAbilities}, a land whose land type was set hasn't: it lost only its printed abilities
+     * (CR 305.7).
+     */
+    private boolean losesEveryAbility(GameData gameData, Permanent permanent) {
+        return gameData.losesAllAbilitiesByEffect(permanent) || hasLayeredAllAbilitiesLost(gameData, permanent);
     }
 
     /**
@@ -13878,8 +13886,19 @@ public class GameQueryService {
      * Returns the mana colors corresponding to every basic land type a type-changing effect set
      * on this permanent (Evil Presence â†’ one color; Lush Growth â†’ red, green, and white), or an
      * empty list if no land-type-setting effect applies. Order follows the effect's subtype list.
+     *
+     * <p>Also empty when the land lost all its abilities (Imprisoned in the Moon): abilities are removed in layer 6
+     * (CR 613.1f), after the land types were set in layer 4 (CR 613.1d), so the land keeps the types but not the
+     * mana abilities they gave it.
      */
     public List<ManaColor> getOverriddenLandManaColors(GameData gameData, Permanent permanent) {
+        return withQueryScope(gameData, () -> overriddenLandManaColorsInScope(gameData, permanent));
+    }
+
+    private List<ManaColor> overriddenLandManaColorsInScope(GameData gameData, Permanent permanent) {
+        if (losesEveryAbility(gameData, permanent)) {
+            return List.of();
+        }
         List<CardSubtype> override = layerSystemService.landTypeOverrideFor(gameData, permanent.getId());
         if (override == null || override.isEmpty()) {
             return List.of();

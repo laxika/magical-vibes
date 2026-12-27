@@ -1181,7 +1181,8 @@ fingerprint), same build otherwise: steady state 433.9 → 753.0 sweeps/s, one t
   parent chain); condition and amount evaluation then take their recursion-safe branch instead of re-entering the pass.
 - **Basic land mana follows the layered land types**: `GameQueryService.intrinsicBasicLandManaColors` derives each
   colour from the effective basic land subtypes, so an added land type needs only `GrantSubtypeEffect`; a separate
-  `GrantActivatedAbilityEffect` would leave a stale mana ability after a later effect replaces the type.
+  `GrantActivatedAbilityEffect` would leave a stale mana ability after a later effect replaces the type. It and
+  `getOverriddenLandManaColors` are empty for a land that lost all its abilities, which keeps its types.
 - **Tests**: `SevenLayerTest` (100/100) and `LayerDependencyTest` are the spec; `testutil.PermanentGrants` gives and
   reads floating grants; a test ends a duration by emitting its event (`gd.rulesEvents.occur(...)`).
 - **History**: the per-step migration log (steps 1-20) is in `git show e59a9b3e0b:agent-docs/LAYER_SYSTEM.md`.

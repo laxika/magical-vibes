@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.e.EvilPresence;
 import com.github.laxika.magicalvibes.cards.f.FieldOfRuin;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -23,7 +24,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ImprisonedInTheMoon.class, FieldOfRuin.class, Forest.class, GrizzlyBears.class,
+@CardUsed({ImprisonedInTheMoon.class, EvilPresence.class, FieldOfRuin.class, Forest.class, GrizzlyBears.class,
         JaceBeleren.class, LightningBolt.class, Plains.class})
 class ImprisonedInTheMoonTest extends BaseCardTest {
 
@@ -247,5 +248,36 @@ class ImprisonedInTheMoonTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(gqs.hasEffectiveSubtype(gd, forest, CardSubtype.FOREST)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A land made a Swamp before it is imprisoned taps only for colorless")
+    void landTypeSetBeforeImprisonmentGivesNoMana() {
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.addToBattlefieldAndReturn(player2, new EvilPresence()).setAttachedTo(forest.getId());
+        harness.addToBattlefieldAndReturn(player2, new ImprisonedInTheMoon()).setAttachedTo(forest.getId());
+
+        assertSwampTapsOnlyForColorless(forest);
+    }
+
+    @Test
+    @DisplayName("A land made a Swamp after it is imprisoned taps only for colorless")
+    void landTypeSetAfterImprisonmentGivesNoMana() {
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.addToBattlefieldAndReturn(player2, new ImprisonedInTheMoon()).setAttachedTo(forest.getId());
+        harness.addToBattlefieldAndReturn(player2, new EvilPresence()).setAttachedTo(forest.getId());
+
+        assertSwampTapsOnlyForColorless(forest);
+    }
+
+    private void assertSwampTapsOnlyForColorless(Permanent land) {
+        assertThat(gqs.hasEffectiveSubtype(gd, land, CardSubtype.SWAMP)).isTrue();
+        assertThat(gqs.getOverriddenLandManaColors(gd, land)).isEmpty();
+
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(land.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
     }
 }

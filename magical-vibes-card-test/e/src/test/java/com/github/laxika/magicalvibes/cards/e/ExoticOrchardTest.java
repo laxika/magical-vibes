@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.a.AncientZiggurat;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.i.ImprisonedInTheMoon;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.r.ReliquaryTower;
 import com.github.laxika.magicalvibes.cards.r.RuptureSpire;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ExoticOrchard.class, Forest.class, Island.class, AncientZiggurat.class,
-        ReliquaryTower.class, RuptureSpire.class})
+        ReliquaryTower.class, RuptureSpire.class, EvilPresence.class, ImprisonedInTheMoon.class})
 class ExoticOrchardTest extends BaseCardTest {
 
     @Test
@@ -161,5 +163,32 @@ class ExoticOrchardTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLACK");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("An opposing Forest that lost its abilities gives no color")
+    void imprisonedForestGivesNoColor() {
+        harness.addToBattlefield(player1, new ExoticOrchard());
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+        harness.addToBattlefieldAndReturn(player1, new ImprisonedInTheMoon()).setAttachedTo(forest.getId());
+
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("An opposing land made a Swamp gives no color once it lost its abilities")
+    void imprisonedLandMadeASwampGivesNoColor() {
+        harness.addToBattlefield(player1, new ExoticOrchard());
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+        harness.addToBattlefieldAndReturn(player1, new EvilPresence()).setAttachedTo(forest.getId());
+        harness.addToBattlefieldAndReturn(player1, new ImprisonedInTheMoon()).setAttachedTo(forest.getId());
+
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }

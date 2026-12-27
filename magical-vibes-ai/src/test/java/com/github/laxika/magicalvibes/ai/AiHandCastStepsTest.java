@@ -27,12 +27,14 @@ import com.github.laxika.magicalvibes.cards.d.Drought;
 import com.github.laxika.magicalvibes.cards.e.EliminateTheCompetition;
 import com.github.laxika.magicalvibes.cards.e.Evangelize;
 import com.github.laxika.magicalvibes.cards.e.EvendoBrushrazer;
+import com.github.laxika.magicalvibes.cards.e.EvilPresence;
 import com.github.laxika.magicalvibes.cards.f.FamiliarsRuse;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GammaGrotesque;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.HulksThunderclap;
+import com.github.laxika.magicalvibes.cards.i.ImprisonedInTheMoon;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.l.LethalSting;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -781,5 +783,46 @@ class AiHandCastStepsTest {
             assertThat(entry.isBeholdCostPaid()).isTrue();
             assertThat(entry.getTargetIds()).hasSize(3).last().isEqualTo(ring.getId());
         });
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({HillGiant.class, Mountain.class, EvilPresence.class, ImprisonedInTheMoon.class})
+    @DisplayName("Pays with the colorless mana of a land made a Swamp that lost its abilities")
+    void paysWithImprisonedLandMadeASwamp(Difficulty difficulty) {
+        imprisonedSwamp();
+        lands(3, Mountain::new);
+        HillGiant giant = new HillGiant();
+        hand(giant);
+
+        castPlanned(difficulty);
+
+        cast(giant);
+        assertThat(tappedLands()).isEqualTo(4);
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({DeathPulse.class, Mountain.class, Swamp.class, EvilPresence.class, ImprisonedInTheMoon.class,
+            GrizzlyBears.class})
+    @DisplayName("Doesn't count on black mana from a land made a Swamp that lost its abilities")
+    void countsNoBlackManaFromImprisonedLandMadeASwamp(Difficulty difficulty) {
+        imprisonedSwamp();
+        lands(1, Swamp::new);
+        lands(2, Mountain::new);
+        put(player2, new GrizzlyBears());
+        hand(new DeathPulse());
+
+        act(difficulty);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(tappedLands()).isZero();
+    }
+
+    private void imprisonedSwamp() {
+        Permanent land = put(player1, new Mountain());
+        put(player2, new EvilPresence()).setAttachedTo(land.getId());
+        put(player2, new ImprisonedInTheMoon()).setAttachedTo(land.getId());
     }
 }

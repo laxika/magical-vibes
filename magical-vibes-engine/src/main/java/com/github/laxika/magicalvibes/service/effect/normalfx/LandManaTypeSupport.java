@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -22,7 +21,6 @@ import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaToChosenPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForManaEffect;
@@ -76,12 +74,12 @@ public class LandManaTypeSupport {
             abilities.addAll(land.getCard().getActivatedAbilities(Zone.BATTLEFIELD));
         }
         abilities.addAll(staticBonus.grantedActivatedAbilities());
-        Set<CardSubtype> basicLandTypes = gameQueryService.effectiveBasicLandTypes(gameData, land);
+        Set<ManaColor> basicLandColors = gameQueryService.intrinsicBasicLandManaColors(gameData, land);
         List<ManaColor> overriddenColors = gameQueryService.getOverriddenLandManaColors(gameData, land);
 
         boolean hasManaAbility = abilities.stream()
                 .anyMatch(ability -> ability.getEffects().stream().anyMatch(this::isManaEffect));
-        if (!hasManaAbility && basicLandTypes.isEmpty() && overriddenColors.isEmpty()) {
+        if (!hasManaAbility && basicLandColors.isEmpty() && overriddenColors.isEmpty()) {
             return Set.of();
         }
 
@@ -90,9 +88,7 @@ public class LandManaTypeSupport {
         if (!overriddenColors.isEmpty()) {
             types.addAll(overriddenColors);
         } else {
-            for (CardSubtype subtype : basicLandTypes) {
-                types.add(EnchantedPermanentBecomesTypeEffect.manaColorForLandSubtype(subtype));
-            }
+            types.addAll(basicLandColors);
             for (ActivatedAbility ability : abilities) {
                 addManaTypesFromEffects(gameData, ability.getEffects(), land, land.choicesFor(ability.getGainLink()), types,
                         visited);
