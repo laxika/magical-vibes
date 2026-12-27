@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -33,7 +34,7 @@ public class HandFreeCastOfferSupport {
     private final CastingCostService castingCostService;
     @Autowired
     @Lazy
-    private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    private FreeCastChecks freeCastChecks;
 
     /**
      * One offer: {@code card} is the hand card, or a runtime copy of it with its back face up; a split card is cast
@@ -59,7 +60,7 @@ public class HandFreeCastOfferSupport {
                 continue;
             }
             if (SplitCards.isSplitCard(card)) {
-                List<Integer> modes = exileFreeCastQueueSupport.splitModesMatching(gameData, card, playerId, qualifies);
+                List<Integer> modes = freeCastChecks.splitModesMatching(gameData, card, playerId, qualifies);
                 if (!modes.isEmpty()) {
                     offers.add(new HandOffer(card, modes, false));
                 }

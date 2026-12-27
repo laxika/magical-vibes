@@ -87,7 +87,6 @@ import com.github.laxika.magicalvibes.service.cast.ConvokePaymentSupport;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -1559,7 +1558,7 @@ public class CastCostQuestions {
                 ? castingCostService.buybackManaCost(gameData, playerId, face, buyback) : "")
                 + String.join("", request.repeatedAdditionalCosts()) + eitherOrMana(gameData, playerId, face, request)
                 + spliceMana(gameData, playerId, face, request)
-                + escalateMana(face, request) + ExileFreeCastQueueSupport.modeCostMana(cast.face().getCastingCosts(),
+                + escalateMana(face, request) + FreeCastChecks.modeCostMana(cast.face().getCastingCosts(),
                 chosenModes(gameData, playerId, cast)) + (perTargetMana == null ? "" : perTargetMana.repeat(furtherTargets))
                 + extraMana;
         List<UUID> targets = chosenTargets(request);

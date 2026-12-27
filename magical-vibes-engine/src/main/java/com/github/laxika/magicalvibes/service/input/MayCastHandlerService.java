@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -40,7 +41,6 @@ import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValueEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
@@ -79,7 +79,7 @@ public class MayCastHandlerService {
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.spell.CastPayability castPayability;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    private FreeCastChecks freeCastChecks;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
@@ -858,7 +858,7 @@ public class MayCastHandlerService {
                 ? resolutionPlayFaces.choose(gameData, player, ability, cardToPlay, Zone.GRAVEYARD, card ->
                         gameQueryService.canCastSpellFromZone(gameData, card, Zone.GRAVEYARD, player.getId())
                                 && !resolutionCastProhibited(gameData, player.getId(), card)
-                                && exileFreeCastQueueSupport.preparedCastCostsPayable(gameData, player.getId(), card))
+                                && freeCastChecks.preparedCastCostsPayable(gameData, player.getId(), card))
                 : cardToPlay;
         if (face == null) {
             return;
@@ -883,7 +883,7 @@ public class MayCastHandlerService {
         // and it must be paid (CR 601.2h): it is asked for after the targets, and a card whose cost can't be paid
         // that way stays where it is rather than being cast with the cost skipped.
         if (!face.hasType(CardType.LAND)
-                && !exileFreeCastQueueSupport.preparedCastCostsPayable(gameData, player.getId(), face)) {
+                && !freeCastChecks.preparedCastCostsPayable(gameData, player.getId(), face)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay,
                     " can't be cast without paying its additional cost."));
             inputCompletionService.finish(gameData);

@@ -1,4 +1,5 @@
 package com.github.laxika.magicalvibes.service.input;
+import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -104,7 +105,7 @@ class MayCastHandlerServiceTest {
     @Mock private com.github.laxika.magicalvibes.service.cast.CastingCostService castingCostService;
     @Mock private com.github.laxika.magicalvibes.service.cast.CastingPermissionService castingPermissionService;
     @Mock private com.github.laxika.magicalvibes.service.GameActionAvailabilityService gameActionAvailabilityService;
-    @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    @Mock private FreeCastChecks freeCastChecks;
     @Mock private com.github.laxika.magicalvibes.service.spell.CastPayability castPayability;
 
     @Mock private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
@@ -145,7 +146,7 @@ class MayCastHandlerServiceTest {
         gd.playerManaPools.put(PLAYER2_ID, new com.github.laxika.magicalvibes.model.ManaPool());
 
         org.springframework.test.util.ReflectionTestUtils.setField(
-                svc, "exileFreeCastQueueSupport", exileFreeCastQueueSupport);
+                svc, "freeCastChecks", freeCastChecks);
         org.springframework.test.util.ReflectionTestUtils.setField(
                 svc, "castPayability", castPayability);
         // The real target collector over the mocked legality checks: a spell those take as one target keeps its
@@ -1221,7 +1222,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.canCastSpellFromZone(gd, card, Zone.GRAVEYARD, PLAYER1_ID)).thenReturn(true);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-            when(exileFreeCastQueueSupport.preparedCastCostsPayable(gd, PLAYER1_ID, card)).thenReturn(true);
+            when(freeCastChecks.preparedCastCostsPayable(gd, PLAYER1_ID, card)).thenReturn(true);
 
             svc.handleCastFromSpecificGraveyardChoice(gd, player1, true, ability, PLAYER2_ID);
 
@@ -1245,7 +1246,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.canCastSpellFromZone(gd, card, Zone.GRAVEYARD, PLAYER1_ID)).thenReturn(true);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-            when(exileFreeCastQueueSupport.preparedCastCostsPayable(gd, PLAYER1_ID, card)).thenReturn(true);
+            when(freeCastChecks.preparedCastCostsPayable(gd, PLAYER1_ID, card)).thenReturn(true);
             when(additionalSpellCostService.satisfiableForGraveyardCast(gd, PLAYER1_ID, card)).thenReturn(false);
 
             svc.handleCastFromSpecificGraveyardChoice(gd, player1, true, ability, PLAYER2_ID);
@@ -1338,7 +1339,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.canCastSpellFromZone(gd, card, Zone.GRAVEYARD, PLAYER1_ID)).thenReturn(true);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER1_ID);
-            when(exileFreeCastQueueSupport.preparedCastCostsPayable(gd, PLAYER1_ID, card)).thenReturn(true);
+            when(freeCastChecks.preparedCastCostsPayable(gd, PLAYER1_ID, card)).thenReturn(true);
         }
 
         /** Another pending offer the accepted one withdraws once its spell is cast. */

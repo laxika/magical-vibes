@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -326,11 +327,11 @@ class LibraryChoiceHandlerServiceTest {
         }
 
         private void judgeSplitHalves(Card card, Card... halves) {
-            com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport queueSupport =
-                    mock(com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport.class);
+            FreeCastChecks freeCastChecks =
+                    mock(FreeCastChecks.class);
             org.springframework.test.util.ReflectionTestUtils.setField(
-                    service, "exileFreeCastQueueSupport", queueSupport);
-            when(queueSupport.splitModesMatching(eq(gd), eq(card), eq(player1Id), any()))
+                    service, "freeCastChecks", freeCastChecks);
+            when(freeCastChecks.splitModesMatching(eq(gd), eq(card), eq(player1Id), any()))
                     .thenAnswer(invocation -> {
                         java.util.function.Predicate<Card> test = invocation.getArgument(3);
                         return java.util.stream.IntStream.range(0, halves.length)

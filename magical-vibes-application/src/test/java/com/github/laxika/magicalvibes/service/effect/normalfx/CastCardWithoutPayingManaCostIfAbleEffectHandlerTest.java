@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
@@ -44,7 +45,7 @@ class CastCardWithoutPayingManaCostIfAbleEffectHandlerTest {
 
     @Mock private SubjectResolutionService subjectResolutionService;
     @Mock private ExileFreeCastSupport exileFreeCastSupport;
-    @Mock private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    @Mock private FreeCastChecks freeCastChecks;
     @Mock private GameLogService gameLogService;
     @Mock private PlayerInputService playerInputService;
     @Mock private SpellCastFinalizer spellCastFinalizer;

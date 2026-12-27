@@ -93,7 +93,6 @@ import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -147,7 +146,7 @@ public class CastAnnouncer {
     public static final String DONT_CHOOSE_TYPE = "Don't choose a creature type";
 
     @Autowired @Lazy private SpellCastingService spellCastingService;
-    @Autowired @Lazy private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    @Autowired @Lazy private FreeCastChecks freeCastChecks;
     @Autowired @Lazy private CastPayability castPayability;
     @Autowired @Lazy private CastTargetSupport castTargetSupport;
     @Autowired @Lazy private AdditionalSpellCostService additionalSpellCostService;
@@ -506,7 +505,7 @@ public class CastAnnouncer {
         for (int i = 0; i < every - 1; i++) {
             allButLast.add(i);
         }
-        boolean legal = exileFreeCastQueueSupport.legalNextModeIndices(gameData, face.createRuntimeCopy(), playerId,
+        boolean legal = freeCastChecks.legalNextModeIndices(gameData, face.createRuntimeCopy(), playerId,
                 castModal, allButLast, every, kicked).contains(every - 1);
         return legal ? Map.of(ENTWINE, ChoiceContext.CastStepChoice.ALL_MODES) : Map.of();
     }
@@ -641,9 +640,9 @@ public class CastAnnouncer {
 
     /**
      * The modes the cast from {@code source} may choose next after {@code chosen}, by label, and whether it may stop
-     * choosing: how many modes it chooses comes from {@code ExileFreeCastQueueSupport.modeCount}, and up to as many
+     * choosing: how many modes it chooses comes from {@code FreeCastChecks.modeCount}, and up to as many
      * more as {@code castModal}, the modal as the cast reads it ({@link #modalAsCast}), adds; which modes are legal
-     * from {@code ExileFreeCastQueueSupport.legalNextModeIndices} (each needs a legal target, CR 601.2c, and mana a mode
+     * from {@code FreeCastChecks.legalNextModeIndices} (each needs a legal target, CR 601.2c, and mana a mode
      * costs beside what the cast pays otherwise, naming the alternative cost {@code alternativeCostId} or none). A split
      * card's half is offered as {@link #splitHalfMayBeCast} judges it.
      */
@@ -651,18 +650,18 @@ public class CastAnnouncer {
                                       ChooseOneEffect modal, ChooseOneEffect castModal, List<Integer> chosen,
                                       boolean kicked, CastSource source, String alternativeCostId) {
         Zone zone = source == null ? gameData.castingSourceZone(playerId) : source.zone();
-        ExileFreeCastQueueSupport.ModeCount printed = exileFreeCastQueueSupport.modeCount(gameData, playerId, face,
+        FreeCastChecks.ModeCount printed = freeCastChecks.modeCount(gameData, playerId, face,
                 cardId, modal, kicked, zone);
         if (printed == null) {
             throw new IllegalStateException("The spell's modes can't be chosen");
         }
-        ExileFreeCastQueueSupport.ModeCount count = castModal == modal ? printed
-                : new ExileFreeCastQueueSupport.ModeCount(printed.modeChoice(), Math.min(modal.options().size(),
+        FreeCastChecks.ModeCount count = castModal == modal ? printed
+                : new FreeCastChecks.ModeCount(printed.modeChoice(), Math.min(modal.options().size(),
                 printed.maximumChoices() + castModal.choicesMax() - modal.choicesMax()), printed.requiredOrAllModes());
         EscalateCost escalate = escalateOf(face);
         if (escalate != null && escalate.kind() == EscalateCost.Kind.ENTWINE) {
             // Every mode is chosen only by the entwine answer (entwineAnswer, CR 702.42a).
-            count = new ExileFreeCastQueueSupport.ModeCount(count.modeChoice(),
+            count = new FreeCastChecks.ModeCount(count.modeChoice(),
                     count.modeChoice().choicesRequired(), false);
         } else if (escalate != null) {
             // A mode beyond the first only while its caster could pay one more escalate payment (CR 702.120a).
@@ -671,15 +670,15 @@ public class CastAnnouncer {
                     && escalatePayable(gameData, playerId, cardId, face, source, castModal, escalate, most + 1)) {
                 most++;
             }
-            count = new ExileFreeCastQueueSupport.ModeCount(count.modeChoice(), most, false);
+            count = new FreeCastChecks.ModeCount(count.modeChoice(), most, false);
         }
         Card copy = face.createRuntimeCopy();
         ChooseOneEffect modeChoice = count.modeChoice();
         int maximumChoices = count.maximumChoices();
-        List<Integer> legal = exileFreeCastQueueSupport.legalNextModeIndices(gameData, copy, playerId, modeChoice,
+        List<Integer> legal = freeCastChecks.legalNextModeIndices(gameData, copy, playerId, modeChoice,
                 chosen, maximumChoices, kicked, SplitCards.isSplitCard(face)
                         ? modeIndex -> splitHalfMayBeCast(gameData, playerId, face, modeIndex, source)
-                        : exileFreeCastQueueSupport.unfusedModes(gameData, copy, playerId), zone,
+                        : freeCastChecks.unfusedModes(gameData, copy, playerId), zone,
                 manaPaid(gameData, playerId, face, cardId, zone, source, true, alternativeCostId));
         Map<String, Integer> offered = new LinkedHashMap<>();
         for (int modeIndex : legal) {

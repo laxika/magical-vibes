@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.MovedCard;
@@ -181,6 +182,7 @@ public class LibraryChoiceHandlerService {
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    @Autowired @Lazy private FreeCastChecks freeCastChecks;
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.spell.CastTargetSupport castTargetSupport;
@@ -2710,7 +2712,7 @@ public class LibraryChoiceHandlerService {
         boolean chosenCardCastable = cardIndex == -1 || cardIndex < -1 || cardIndex >= searchCards.size()
                 || canCastWithoutPaying(gameData, player.getId(), searchCards.get(cardIndex), spellManaValueLimit)
                 || castByQueue && gameData.manaValueOf(searchCards.get(cardIndex)) <= spellManaValueLimit
-                && exileFreeCastQueueSupport.canCastMultiModeSpell(gameData, player.getId(),
+                && freeCastChecks.canCastMultiModeSpell(gameData, player.getId(),
                 searchCards.get(cardIndex));
         if (castByQueue && chosenCardCastable) {
             if (cardIndex == -1 && !canFailToFind) {
@@ -2995,7 +2997,7 @@ public class LibraryChoiceHandlerService {
                                         Integer maxManaValue) {
         if (maxManaValue == null) return false;
         if (SplitCards.isSplitCard(card)) {
-            return !exileFreeCastQueueSupport.splitModesMatching(gameData, card, playerId,
+            return !freeCastChecks.splitModesMatching(gameData, card, playerId,
                     half -> gameData.manaValueOf(half) <= maxManaValue
                             && ExileFreeCastSupport.hasCastableType(half, castableTypes)).isEmpty();
         }
@@ -3236,7 +3238,7 @@ public class LibraryChoiceHandlerService {
      * casts its front face and its second its back face, each judged by that face's mana value and by whether that
      * face may be cast from {@code sourceZone} (CR 712.8c, 601.3). The spell chooses as many modes as it specifies, or
      * more with its kicker, an escalate cost or an optional cost that chooses every mode announced
-     * ({@link ExileFreeCastQueueSupport#modeCount}); null when it isn't modal or has no legal first mode.
+     * ({@link FreeCastChecks#modeCount}); null when it isn't modal or has no legal first mode.
      */
     private LegalModalOptions legalModalOptions(GameData gameData, Card card, UUID controllerId,
                                                 int spellManaValueLimit, Set<SpellFace> faces, Zone sourceZone) {
@@ -3244,7 +3246,7 @@ public class LibraryChoiceHandlerService {
         if (modal == null) {
             return null;
         }
-        ExileFreeCastQueueSupport.ModeCount count = exileFreeCastQueueSupport.modeCount(gameData, controllerId, card,
+        FreeCastChecks.ModeCount count = freeCastChecks.modeCount(gameData, controllerId, card,
                 card.getId(), modal, false, sourceZone);
         if (count == null) {
             return null;
@@ -3260,7 +3262,7 @@ public class LibraryChoiceHandlerService {
 
     /**
      * The modes {@code card}, cast from {@code sourceZone}, may choose next after {@code chosenModes}
-     * ({@link ExileFreeCastQueueSupport#legalNextModeIndices}): no fused split mode (it isn't cast from a hand), no
+     * ({@link FreeCastChecks#legalNextModeIndices}): no fused split mode (it isn't cast from a hand), no
      * mode casting a face it may not be cast as, and a selection within {@code spellManaValueLimit} (a split card's
      * half judged alone, CR 709.3a) whose targets can all be chosen (CR 601.2c).
      */
@@ -3268,7 +3270,7 @@ public class LibraryChoiceHandlerService {
                                          List<Integer> chosenModes, int maximumChoices, int spellManaValueLimit,
                                          Set<SpellFace> faces, Zone sourceZone) {
         boolean doubleFaced = card.isModalDoubleFaced() && card.getBackFaceCard() != null;
-        return exileFreeCastQueueSupport.legalNextModeIndices(gameData, card, controllerId, modeChoice, chosenModes,
+        return freeCastChecks.legalNextModeIndices(gameData, card, controllerId, modeChoice, chosenModes,
                 maximumChoices,
                 modeIndex -> {
                     if (SplitCards.isFusedMode(card, modeIndex)
@@ -3286,7 +3288,7 @@ public class LibraryChoiceHandlerService {
                 },
                 sourceZone, "",
                 selection -> {
-                    ExileFreeCastQueueSupport.PreparedModalCast prepared = exileFreeCastQueueSupport.prepareModalCast(
+                    FreeCastChecks.PreparedModalCast prepared = freeCastChecks.prepareModalCast(
                             gameData, card, controllerId, modeChoice, selection, false, maximumChoices, false)
                             .orElse(null);
                     if (prepared == null) {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -46,7 +47,7 @@ public class ExileFreeCastSupport {
     @org.springframework.beans.factory.annotation.Autowired @Lazy
     private SpellCastingService spellCastingService;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
-    private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    private FreeCastChecks freeCastChecks;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
     private PredicateEvaluationService predicateEvaluationService;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
@@ -136,7 +137,7 @@ public class ExileFreeCastSupport {
     public boolean admitsSomeSpell(GameData gameData, UUID playerId, Card card,
                                    java.util.function.Predicate<Card> admits) {
         if (SplitCards.isSplitCard(card)) {
-            return !exileFreeCastQueueSupport.splitModesMatching(gameData, card, playerId, admits).isEmpty();
+            return !freeCastChecks.splitModesMatching(gameData, card, playerId, admits).isEmpty();
         }
         return !admittedSpellFaces(gameData, card, Integer.MAX_VALUE, admits).isEmpty();
     }

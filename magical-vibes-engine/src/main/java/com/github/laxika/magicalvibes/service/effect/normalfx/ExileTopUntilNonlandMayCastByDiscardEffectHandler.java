@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -27,7 +28,7 @@ import org.springframework.stereotype.Component;
 public class ExileTopUntilNonlandMayCastByDiscardEffectHandler implements NormalEffectHandlerBean {
 
     private final ExileService exileService;
-    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    private final FreeCastChecks freeCastChecks;
     private final GameLogService gameLogService;
 
     @Override
@@ -73,7 +74,7 @@ public class ExileTopUntilNonlandMayCastByDiscardEffectHandler implements Normal
             return;
         }
 
-        if (!exileFreeCastQueueSupport.someFaceHasLegalModeOrTarget(gameData, controllerId, hit)) {
+        if (!freeCastChecks.someFaceHasLegalModeOrTarget(gameData, controllerId, hit)) {
             gameLogService.append(gameData, GameLog.text(
                     playerName + " exiles cards until a nonland card is found, but " + hit.getName()
                             + " has no legal targets to cast it with."));
