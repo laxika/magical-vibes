@@ -22,6 +22,6 @@ public class ExileMatchingCardsFromGraveyardAndLibraryMayCastThisTurnEffectHandl
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var exileEffect = (ExileMatchingCardsFromGraveyardAndLibraryMayCastThisTurnEffect) effect;
-        support.begin(gameData, entry.getControllerId(), exileEffect.filter());
+        support.resolve(gameData, entry, exileEffect.filter());
     }
 }

@@ -641,6 +641,11 @@ public class GraveyardService {
 
     /** Exiles the given cards (chosen by the player) from that player's graveyard. */
     public void exileChosenCardsFromGraveyard(GameData gameData, UUID playerId, List<UUID> cardIds) {
+        exileChosenCardsFromGraveyard(gameData, playerId, cardIds, "");
+    }
+
+    /** As {@link #exileChosenCardsFromGraveyard(GameData, UUID, List)}, the log saying what for ({@code " to ..."}). */
+    public void exileChosenCardsFromGraveyard(GameData gameData, UUID playerId, List<UUID> cardIds, String purpose) {
         List<Card> graveyard = gameData.playerGraveyards.get(playerId);
         if (graveyard == null) return;
         List<Card> exiled = graveyard.stream().filter(card -> cardIds.contains(card.getId())).toList();
@@ -654,7 +659,7 @@ public class GraveyardService {
         });
         String playerName = gameData.playerIdToName.get(playerId);
         gameLogService.append(gameData, GameLog.text(playerName + " exiles " + exiled.size() + " card"
-                + (exiled.size() != 1 ? "s" : "") + " from their graveyard."));
+                + (exiled.size() != 1 ? "s" : "") + " from their graveyard" + purpose + "."));
     }
 
     /**

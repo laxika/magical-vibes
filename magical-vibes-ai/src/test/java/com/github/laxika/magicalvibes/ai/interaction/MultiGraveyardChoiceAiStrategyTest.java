@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.ai.interaction;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardPicks;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -11,7 +12,9 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.CollectEvidenceEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SeparateIntoPilesEffect;
@@ -195,13 +198,10 @@ class MultiGraveyardChoiceAiStrategyTest {
         Card cheap = cardWithManaValue(1);
         Card expensive = cardWithManaValue(5);
         gameData.playerHands.put(aiPlayerId, new ArrayList<>(List.of(expensive, cheap)));
-        resolvingCardChoiceOf(UUID.randomUUID());
-        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(),
-                UUID.randomUUID(), "Source", List.of(
+        resolving(UUID.randomUUID(), List.of(
                 ChooseCardEffect.upTo(Subjects.cardsInHands(Subjects.eachPlayer(), null), 3, "cards to discard")
                         .eachChooses(Subjects.eachPlayer()),
-                new DiscardCardsEffect(Subjects.cardsThisWay(StepKind.CHOOSE))), (UUID) null, (UUID) null);
-        gameData.pendingEffectResolutionEntry.setResolvingEffectIndex(0);
+                new DiscardCardsEffect(Subjects.cardsThisWay(StepKind.CHOOSE))));
 
         strategy.answer(new PendingInteraction.MultiGraveyardChoice(
                 aiPlayerId, List.of(expensive, cheap), 1, "Choose up to 1: cards to discard.", 0), context());
@@ -215,16 +215,12 @@ class MultiGraveyardChoiceAiStrategyTest {
         Card cheap = cardWithManaValue(1);
         Card expensive = cardWithManaValue(5);
         gameData.playerHands.put(aiPlayerId, new ArrayList<>(List.of(expensive, cheap)));
-        resolvingCardChoiceOf(UUID.randomUUID());
-        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(),
-                UUID.randomUUID(), "Source", List.of(
+        resolving(UUID.randomUUID(), List.of(
                 ChooseCardEffect.exactly(Subjects.cardsInHands(Subjects.targetPlayer(), null), 1, "cards")
                         .by(Subjects.targetPlayerDeclaredElsewhere()),
                 RevealCardsFromHandEffect.cards(Subjects.targetPlayerDeclaredElsewhere(),
                         Subjects.cardsThisWay(StepKind.CHOOSE)).seenOnlyBy(Subjects.you()),
-                CastCardsWithoutPayingManaCostEffect.upTo(1, Subjects.cardsThisWay(StepKind.CHOOSE))),
-                (UUID) null, (UUID) null);
-        gameData.pendingEffectResolutionEntry.setResolvingEffectIndex(0);
+                CastCardsWithoutPayingManaCostEffect.upTo(1, Subjects.cardsThisWay(StepKind.CHOOSE))));
 
         strategy.answer(new PendingInteraction.MultiGraveyardChoice(
                 aiPlayerId, List.of(expensive, cheap), 1, "Choose cards.", 1), context());
@@ -238,13 +234,9 @@ class MultiGraveyardChoiceAiStrategyTest {
         Card cheap = cardWithManaValue(1);
         Card expensive = cardWithManaValue(5);
         gameData.playerHands.put(aiPlayerId, new ArrayList<>(List.of(cheap, expensive)));
-        resolvingCardChoiceOf(aiPlayerId);
-        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(),
-                aiPlayerId, "Source", List.of(
+        resolving(aiPlayerId, List.of(
                 ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 1, "cards"),
-                CastCardsWithoutPayingManaCostEffect.upTo(1, Subjects.cardsThisWay(StepKind.CHOOSE))),
-                (UUID) null, (UUID) null);
-        gameData.pendingEffectResolutionEntry.setResolvingEffectIndex(0);
+                CastCardsWithoutPayingManaCostEffect.upTo(1, Subjects.cardsThisWay(StepKind.CHOOSE))));
 
         strategy.answer(new PendingInteraction.MultiGraveyardChoice(
                 aiPlayerId, List.of(cheap, expensive), 1, "Choose up to 1: cards.", 0), context());
@@ -257,14 +249,11 @@ class MultiGraveyardChoiceAiStrategyTest {
     void cardEnteringUnderItsControlIsMostValuable() throws Exception {
         Card cheap = cardWithManaValue(1);
         Card expensive = cardWithManaValue(5);
-        resolvingCardChoiceOf(UUID.randomUUID());
-        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(),
-                UUID.randomUUID(), "Source", List.of(
+        resolving(UUID.randomUUID(), List.of(
                 ChooseCardEffect.announced(Subjects.cardsThisWay(StepKind.EXILE), "one of the exiled cards")
                         .by(Subjects.triggeringPlayer()),
                 new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
-                        .underControlOf(Subjects.triggeringPlayer())), (UUID) null, (UUID) null);
-        gameData.pendingEffectResolutionEntry.setResolvingEffectIndex(0);
+                        .underControlOf(Subjects.triggeringPlayer())));
 
         strategy.answer(new PendingInteraction.MultiGraveyardChoice(
                 aiPlayerId, List.of(cheap, expensive), 1, "Choose one of the exiled cards.", 1), context());
@@ -320,11 +309,8 @@ class MultiGraveyardChoiceAiStrategyTest {
     void cardFromOwnGraveyardEnteringUnderItsControlIsMostValuable() throws Exception {
         Card cheap = cardWithManaValue(1);
         Card expensive = cardWithManaValue(5);
-        resolvingCardChoiceOf(UUID.randomUUID());
-        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(),
-                UUID.randomUUID(), "Source", PutCardsOntoBattlefieldEffect.fromGraveyardsOf(
-                        Subjects.eachPlayer(), 1, null, "a card").steps(), (UUID) null, (UUID) null);
-        gameData.pendingEffectResolutionEntry.setResolvingEffectIndex(0);
+        resolving(UUID.randomUUID(), PutCardsOntoBattlefieldEffect.fromGraveyardsOf(
+                        Subjects.eachPlayer(), 1, null, "a card").steps());
 
         strategy.answer(new PendingInteraction.MultiGraveyardChoice(
                 aiPlayerId, List.of(cheap, expensive), 1, "Choose a card.", 1), context());
@@ -339,12 +325,8 @@ class MultiGraveyardChoiceAiStrategyTest {
         Card three = cardWithManaValue(3);
         Card otherThree = cardWithManaValue(3);
         gameData.playerGraveyards.put(aiPlayerId, new ArrayList<>(List.of(one, three, otherThree)));
-        resolvingCardChoiceOf(aiPlayerId);
-        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(),
-                aiPlayerId, "Source", List.of(
-                ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(null), 3, "cards").withDifferentManaValues()),
-                (UUID) null, (UUID) null);
-        gameData.pendingEffectResolutionEntry.setResolvingEffectIndex(0);
+        resolving(aiPlayerId, List.of(
+                ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(null), 3, "cards").withDifferentManaValues()));
 
         strategy.answer(new PendingInteraction.MultiGraveyardChoice(
                 aiPlayerId, List.of(one, three, otherThree), 3, "Choose up to 3: cards.", 0), context());
@@ -352,11 +334,34 @@ class MultiGraveyardChoiceAiStrategyTest {
         assertChosen(three.getId(), one.getId());
     }
 
+    @Test
+    @DisplayName("Cards a resolving effect asks for that is no card choice step keep the order offered")
+    void anotherEffectsQuestionKeepsOfferedOrder() throws Exception {
+        Card cheap = new Card();
+        cheap.setManaCost("{1}");
+        Card expensive = new Card();
+        expensive.setManaCost("{5}");
+        gameData.playerGraveyards.put(aiPlayerId, new ArrayList<>(List.of(cheap, expensive)));
+        resolving(aiPlayerId, List.of(new CollectEvidenceEffect(1)));
+
+        strategy.answer(new PendingInteraction.MultiGraveyardChoice(
+                aiPlayerId, List.of(cheap, expensive), 1, "Collect evidence 1.", 1), context());
+
+        assertChosen(cheap.getId());
+    }
+
     private void resolvingCardChoiceOf(UUID controllerId) {
-        gameData.graveyardTargetOperation.effects = new ArrayList<>();
-        gameData.graveyardTargetOperation.chooseCardResume = true;
-        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), controllerId,
-                "Source", List.of(), (UUID) null, (UUID) null);
+        resolving(controllerId, List.of(ChooseCardEffect.oneOf(Subjects.cardsInYourGraveyard(null), "a card")));
+    }
+
+    /** The first of {@code effects} waits for the cards the player chooses. */
+    private void resolving(UUID controllerId, List<CardEffect> effects) {
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), controllerId, "Source", effects,
+                (UUID) null, (UUID) null);
+        entry.setResolvingEffectIndex(0);
+        entry.setProgress(CardPicks.asking(0));
+        gameData.pendingEffectResolutionEntry = entry;
+        gameData.pendingEffectResolutionIndex = 0;
     }
 
     private PendingInteraction.MultiGraveyardChoice choice(List<Card> cards) {

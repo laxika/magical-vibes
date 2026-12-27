@@ -697,7 +697,6 @@ public class ResolutionCostPaymentService {
                     yield Outcome.NOT_PAID;
                 }
                 List<Card> candidates = handlerCandidates(gameData, payerId, evidence, payment);
-                gameData.graveyardTargetOperation.resolutionTimeCollectEvidenceResume = true;
                 gameData.graveyardTargetOperation.collectEvidenceAsResolutionCost = true;
                 playerInputService.beginMultiGraveyardChoiceWithMinimumManaValue(gameData, payerId,
                         new ArrayList<>(candidates), candidates.size(), evidence.minimumManaValue(),

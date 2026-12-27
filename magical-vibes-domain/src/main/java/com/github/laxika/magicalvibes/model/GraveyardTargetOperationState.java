@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,17 +12,8 @@ public class GraveyardTargetOperationState {
     public int independentTargetGroupIndex = -1;
     public final java.util.List<UUID> independentTargetCardIds = new java.util.ArrayList<>();
     public final java.util.List<Integer> independentTargetGroupSizes = new java.util.ArrayList<>();
-    /** Whether a resolution-time collect-evidence choice is awaiting completion. */
-    public boolean resolutionTimeCollectEvidenceResume;
-    /**
-     * Whether that collect-evidence choice pays a cost a resolving effect asked for (an "unless" ransom), so its
-     * completion goes on with the asking effect itself rather than with the next one.
-     */
+    /** Whether a collect-evidence choice is open that pays a cost a resolving effect asked for (an "unless" ransom). */
     public boolean collectEvidenceAsResolutionCost;
-    /** Resolution-time choice of one targeted card to put onto the battlefield for a bargained spell. */
-    public boolean resolutionTimeBargainedReturnChoiceResume;
-    /** The targeted cards retained while the bargained battlefield replacement is being chosen. */
-    public List<UUID> resolutionTimeBargainedReturnTargetCardIds = List.of();
 
     public Card card;
     public UUID controllerId;
@@ -70,11 +60,6 @@ public class GraveyardTargetOperationState {
     public record ResolutionCostLibraryBottomContext(UUID payerId, int count) {
     }
 
-    /**
-     * The caster of {@code entry}, a spell cast without paying its mana cost, chooses the {@code count} cards of their
-     * graveyard its additional cost exiles: an "exile N cards from your graveyard" cost, or a forage when
-     * {@code forage} (CR 701.61a). The cast goes on once they are exiled.
-     */
     /**
      * A cast through the cast session waiting for the cards one of its costs takes, named for that cost's {@code key}:
      * the graveyard cards it exiles for delve when {@code step} is {@link CastStep#DELVE}, else the graveyard or hand
@@ -139,19 +124,6 @@ public class GraveyardTargetOperationState {
      * exiles the chosen cards. Set by {@code DamageSupport.applyImmortalCoilPrevention}.
      */
     public boolean resolutionTimeExileOwnGraveyardResume;
-    /** Resolution-time choice for Chandra, Heart of Fire's graveyard-and-library exile. */
-    public ExileMatchingCardsFromGraveyardAndLibraryContext resolutionTimeExileMatchingCardsResume;
-    public boolean resolutionTimePutOnBottomThenExileTopCardsResume;
-    public boolean resolutionTimePutOnBottomThenExileTopCardsChoiceMade;
-    public UUID resolutionTimePutOnBottomThenExileTopCardsChosenCardId;
-    /** Whether a card choice step ({@code ChooseCardEffect}) is awaiting its answer. */
-    public boolean chooseCardResume;
-    /** The answer of the card choice step's last prompt, empty for none chosen; {@code null} until it is answered. */
-    public List<UUID> chooseCardAnswer;
-    /** What the card choice step's earlier prompts chose. */
-    public List<UUID> chooseCardPicked = List.of();
-    /** Which of the card choice step's choices ("one of each") is pending. */
-    public int chooseCardIndex;
     /** Whether an optional graveyard exile with a follow-up is awaiting its answer. */
     public boolean resolutionTimeExileThenEffectResume;
     /** Whether the optional graveyard exile with a follow-up has been answered. */
@@ -186,7 +158,6 @@ public class GraveyardTargetOperationState {
     public AsEntersGraveyardExileContext asEntersExile;
     /** As-enters choice that moves two opponent-owned exiled cards to their owners' graveyards. */
     public AsEntersOpponentExileToGraveyardContext asEntersOpponentExileToGraveyard;
-    public MilledCreatureExileContext milledCreatureExile;
 
     /**
      * An as-enters graveyard exile choice asked before the permanent enters: the paused {@code entryRequest}, the
@@ -206,15 +177,4 @@ public class GraveyardTargetOperationState {
      */
     public record AsEntersOpponentExileToGraveyardContext(BattlefieldEntryRequest entryRequest, UUID controllerId,
                                                            int counterCount) {}
-
-    public record ExileMatchingCardsFromGraveyardAndLibraryContext(UUID controllerId, CardPredicate filter) {
-    }
-
-    public record MilledCreatureExileContext(List<UUID> eligibleCardIds, List<UUID> chosenCardIds) {
-        public MilledCreatureExileContext {
-            eligibleCardIds = List.copyOf(eligibleCardIds);
-            chosenCardIds = chosenCardIds == null ? null : List.copyOf(chosenCardIds);
-        }
-    }
-
 }

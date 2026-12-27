@@ -9,10 +9,10 @@ import java.util.Collections;
 import java.util.concurrent.ThreadLocalRandom;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
+import com.github.laxika.magicalvibes.model.CardPicks;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
@@ -93,31 +93,26 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
             candidates = candidates.stream().filter(located -> chooserId.equals(located.ownerId())).toList();
         }
         candidates = withoutBarredFromEntering(gameData, entry, choose, chooserId, candidates);
-        GraveyardTargetOperationState state = gameData.graveyardTargetOperation;
+        CardPicks answered = entry.takeCardPicks(entry.getResolvingEffectIndex());
         List<Choice> choices = choices(gameData, entry, choose, candidates, chooserId);
         List<UUID> picked = new ArrayList<>();
         int choice = 0;
-        if (state.chooseCardAnswer != null) {
-            picked.addAll(state.chooseCardPicked);
-            if (tooFewCardTypes(gameData, choose, candidates, state.chooseCardAnswer)
-                    || twoAlike(gameData, choose, candidates, state.chooseCardAnswer)) {
+        if (answered != null) {
+            picked.addAll(answered.picked());
+            if (tooFewCardTypes(gameData, choose, candidates, answered.answer())
+                    || twoAlike(gameData, choose, candidates, answered.answer())) {
                 // An answer short of the card types among them the choice needs, or with two cards alike in what they
                 // have to differ in, is no choice: it is asked again.
-                choice = state.chooseCardIndex;
+                choice = answered.choice();
             } else {
-                picked.addAll(state.chooseCardAnswer);
+                picked.addAll(answered.answer());
                 if (amongAll) {
-                    logChoice(gameData, choices.get(state.chooseCardIndex).chooserId(), candidates,
-                            state.chooseCardAnswer);
+                    logChoice(gameData, choices.get(answered.choice()).chooserId(), candidates, answered.answer());
                 }
                 // Cards picked in a hand are asked for one after another until the chooser stops.
-                choice = choose.pickedInHand() && choose.each().isEmpty() && !state.chooseCardAnswer.isEmpty()
-                        ? state.chooseCardIndex : state.chooseCardIndex + 1;
+                choice = choose.pickedInHand() && choose.each().isEmpty() && !answered.answer().isEmpty()
+                        ? answered.choice() : answered.choice() + 1;
             }
-            state.chooseCardAnswer = null;
-            state.chooseCardPicked = List.of();
-            state.chooseCardIndex = 0;
-            gameData.rerunCurrentEffectAfterInteraction = false;
         }
         for (; choice < choices.size(); choice++) {
             ChooseCardEffect.Each each = choices.get(choice).each();
@@ -173,9 +168,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
             }
             // The step records as it resolves again with the answer: until then the candidates are read as they are
             // now, and may be what the CHOOSE step before this one chose.
-            state.chooseCardPicked = List.copyOf(picked);
-            state.chooseCardIndex = choice;
-            gameData.rerunCurrentEffectAfterInteraction = true;
+            entry.setProgress(CardPicks.asking(entry.getResolvingEffectIndex(), choice, picked));
             String what = each != null ? each.label() : owner == null || owner.equals(asked) ? choose.label()
                     : choose.label() + " (" + gameData.playerIdToName.get(owner) + "'s)";
             String prompt = !choose.upTo() ? "Choose " + what + "."
@@ -185,7 +178,6 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
                 return;
             }
             List<Card> offeredCards = offered.stream().map(LocatedCard::card).toList();
-            state.chooseCardResume = true;
             if (maxTotal != null) {
                 // "With total power X or less": X is worked out as the step resolves, and the answer is held to it.
                 String capped = prompt.substring(0, prompt.length() - 1) + " with total "
@@ -304,7 +296,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
     @Override
     public Epilogue completeCards(GameData gameData, StackEntry entry, Player player, CardEffect effect,
                                   List<Card> cards) {
-        gameData.graveyardTargetOperation.chooseCardAnswer = cards.stream().map(Card::getId).toList();
+        gameData.answerCardPicks(cards.stream().map(Card::getId).toList());
         return Epilogue.FINISH;
     }
 

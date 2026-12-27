@@ -1180,7 +1180,7 @@ public class GameSimulator {
             case PendingInteraction.HandCardPick cc when ChosenCardUse.isCardChoiceStep(cc) ->
                     resolveHandCardChoice(gd, player, cc);
             case PendingInteraction.DiscardChoice cc -> resolveHandCardChoice(gd, player, cc);
-            case PendingInteraction.MultiGraveyardChoice choice when gd.graveyardTargetOperation.chooseCardResume ->
+            case PendingInteraction.MultiGraveyardChoice choice when ChosenCardUse.cardChoiceStep(gd) != null ->
                     gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardsChosen(
                             ChosenCardUse.chosenFromList(gd, choice, gameQueryService)));
             case PendingInteraction.ColorChoice ccCtx -> {

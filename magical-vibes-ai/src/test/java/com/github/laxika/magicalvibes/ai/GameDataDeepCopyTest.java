@@ -44,6 +44,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CardPicks;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -194,23 +195,22 @@ class GameDataDeepCopyTest {
     @DisplayName("Deep copy keeps a card choice step's answers and what a parked resolution chose")
     void deepCopyKeepsCardChoiceAndResolutionChoices() {
         UUID picked = UUID.randomUUID();
-        gd.graveyardTargetOperation.chooseCardResume = true;
-        gd.graveyardTargetOperation.chooseCardAnswer = List.of(picked);
-        gd.graveyardTargetOperation.chooseCardPicked = List.of(picked);
-        gd.graveyardTargetOperation.chooseCardIndex = 2;
+        UUID chosen = UUID.randomUUID();
         StackEntry parked = new StackEntry(
                 StackEntryType.SORCERY_SPELL, new GrizzlyBears(), player1.getId(), "Parked spell", List.of());
         parked.setChosenParity(com.github.laxika.magicalvibes.model.ManaValueParity.ODD);
         parked.setChosenCardName("Grizzly Bears");
         parked.setChosenCardType(com.github.laxika.magicalvibes.model.CardType.ARTIFACT);
+        parked.setProgress(CardPicks.asking(1, 2, List.of(picked)));
         gd.pendingEffectResolutionEntry = parked;
+        gd.pendingEffectResolutionIndex = 1;
 
         GameData copy = gd.simulationCopy();
 
-        assertThat(copy.graveyardTargetOperation.chooseCardResume).isTrue();
-        assertThat(copy.graveyardTargetOperation.chooseCardAnswer).containsExactly(picked);
-        assertThat(copy.graveyardTargetOperation.chooseCardPicked).containsExactly(picked);
-        assertThat(copy.graveyardTargetOperation.chooseCardIndex).isEqualTo(2);
+        assertThat(copy.openCardPicks()).isEqualTo(CardPicks.asking(1, 2, List.of(picked)));
+        copy.answerCardPicks(List.of(chosen));
+        assertThat(copy.pendingEffectResolutionEntry.cardPicks(1).answer()).containsExactly(chosen);
+        assertThat(gd.openCardPicks()).isNotNull();
         assertThat(copy.pendingEffectResolutionEntry.getChosenParity())
                 .isEqualTo(com.github.laxika.magicalvibes.model.ManaValueParity.ODD);
         assertThat(copy.pendingEffectResolutionEntry.getChosenCardName()).isEqualTo("Grizzly Bears");
@@ -2454,8 +2454,6 @@ class GameDataDeepCopyTest {
         op.independentTargetGroupSizes.add(2);
         op.spellXValueOverride = 3;
         op.chosenCreatureType = CardSubtype.ELF;
-        op.resolutionTimeExileMatchingCardsResume =
-                new GraveyardTargetOperationState.ExileMatchingCardsFromGraveyardAndLibraryContext(otherId, null);
         op.resolutionTimeExileOneOfEachCardTypeResume = true;
         op.resolutionTimeExileOneOfEachCardTypeChoiceMade = true;
         op.resolutionTimeExileOneOfEachCardTypeChosenCardIds = List.of(cardId);
@@ -2473,7 +2471,6 @@ class GameDataDeepCopyTest {
         assertThat(copied.independentTargetGroupSizes).containsExactly(2);
         assertThat(copied.spellXValueOverride).isEqualTo(3);
         assertThat(copied.chosenCreatureType).isEqualTo(CardSubtype.ELF);
-        assertThat(copied.resolutionTimeExileMatchingCardsResume).isEqualTo(op.resolutionTimeExileMatchingCardsResume);
         assertThat(copied.resolutionTimeExileOneOfEachCardTypeResume).isTrue();
         assertThat(copied.resolutionTimeExileOneOfEachCardTypeChoiceMade).isTrue();
         assertThat(copied.resolutionTimeExileOneOfEachCardTypeChosenCardIds).containsExactly(cardId);

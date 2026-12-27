@@ -1924,7 +1924,7 @@ public class StackEntry {
      */
     public void endProgress(int effectIndex) {
         if (progress != null && playersAsked(effectIndex) == null && unlessAnswer(effectIndex) == null
-                && divisionAsked(effectIndex) == null) {
+                && divisionAsked(effectIndex) == null && cardPicks(effectIndex) == null) {
             throw new IllegalStateException("The entry still waits for " + progress + ", not for effect " + effectIndex);
         }
         progress = null;
@@ -1954,6 +1954,24 @@ public class StackEntry {
         }
         endProgress(effectIndex);
         return asked.shares();
+    }
+
+    /** The cards the effect at {@code effectIndex} asks a player to choose, or {@code null} if it asks for none. */
+    public CardPicks cardPicks(int effectIndex) {
+        return progress instanceof CardPicks picks && picks.effectIndex() == effectIndex ? picks : null;
+    }
+
+    /**
+     * The answered choice of cards of the effect at {@code effectIndex}, or {@code null} before it asked. The effect,
+     * resolving again, takes it: it is gone from the entry, and the effect's next choice is kept anew.
+     */
+    public CardPicks takeCardPicks(int effectIndex) {
+        CardPicks picks = cardPicks(effectIndex);
+        if (picks == null || picks.open()) {
+            return null;
+        }
+        endProgress(effectIndex);
+        return picks;
     }
 
     /** The players the effect at {@code effectIndex} is asking one after another, or {@code null} if it asks none. */

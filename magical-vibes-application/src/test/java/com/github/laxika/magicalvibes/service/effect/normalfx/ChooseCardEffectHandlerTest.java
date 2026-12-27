@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardPicks;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -88,6 +89,14 @@ class ChooseCardEffectHandlerTest {
         gd.playerIdToName.put(activeId, "Player1");
         gd.playerIdToName.put(otherId, "Player2");
         entry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), otherId, "Source", List.of());
+        gd.pendingEffectResolutionEntry = entry;
+        gd.pendingEffectResolutionIndex = -1;
+    }
+
+    /** Answers the open choice, or a first choice the step asked for before. */
+    private void answer(List<UUID> cardIds) {
+        CardPicks open = entry.cardPicks(-1);
+        entry.setProgress((open == null ? CardPicks.asking(-1) : open).answered(cardIds));
     }
 
     private static Card card(String name) {
@@ -125,7 +134,7 @@ class ChooseCardEffectHandlerTest {
             verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(instant), 1, 0,
                     "You may choose an instant card.");
 
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(instant.getId());
+            answer(List.of(instant.getId()));
             handler.resolve(gd, entry, choose);
 
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
@@ -166,12 +175,12 @@ class ChooseCardEffectHandlerTest {
             verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(both, other), 1, 1,
                     "Choose a black card.");
 
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(both.getId());
+            answer(List.of(both.getId()));
             handler.resolve(gd, entry, choose);
             verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(both, other), 1, 1,
                     "Choose a red card.");
 
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(both.getId());
+            answer(List.of(both.getId()));
             handler.resolve(gd, entry, choose);
 
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
@@ -185,9 +194,9 @@ class ChooseCardEffectHandlerTest {
             candidates(choose);
 
             handler.resolve(gd, entry, choose);
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(both.getId());
+            answer(List.of(both.getId()));
             handler.resolve(gd, entry, choose);
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(other.getId());
+            answer(List.of(other.getId()));
             handler.resolve(gd, entry, choose);
 
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
@@ -201,7 +210,7 @@ class ChooseCardEffectHandlerTest {
             candidates(choose);
 
             handler.resolve(gd, entry, choose);
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(both.getId());
+            answer(List.of(both.getId()));
             handler.resolve(gd, entry, choose);
 
             verify(playerInputService, never()).beginMultiGraveyardChoice(gd, otherId, List.of(both, other), 1, 1,
@@ -225,7 +234,7 @@ class ChooseCardEffectHandlerTest {
             when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class),
                     eq(revealOne.cards()))).thenReturn(List.of(new LocatedCard(looked, Zone.LIBRARY, otherId)));
             when(subjectResolutionService.player(gd, entry, revealOne, revealOne.chooser())).thenReturn(otherId);
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(looked.getId());
+            answer(List.of(looked.getId()));
 
             handler.resolve(gd, entry, revealOne);
 
@@ -244,7 +253,7 @@ class ChooseCardEffectHandlerTest {
             when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class),
                     eq(revealOne.cards()))).thenReturn(List.of(new LocatedCard(looked, Zone.LIBRARY, otherId)));
             when(subjectResolutionService.player(gd, entry, revealOne, revealOne.chooser())).thenReturn(otherId);
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of();
+            answer(List.of());
 
             handler.resolve(gd, entry, revealOne);
 
@@ -337,7 +346,7 @@ class ChooseCardEffectHandlerTest {
             assertThat(pick.isFromOwnHand()).isTrue();
             assertThat(pick.validIndices()).containsExactly(0, 2);
             assertThat(pick.canDecline()).isTrue();
-            assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
+            assertThat(entry.cardPicks(-1).open()).isTrue();
             verifyNoInteractions(playerInputService);
 
             handler.completeCards(gd, entry, null, choose, List.of(creature));
@@ -604,18 +613,18 @@ class ChooseCardEffectHandlerTest {
 
             verify(playerInputService).beginMultiGraveyardChoice(gd, activeId, List.of(activeFirst, activeSecond),
                     2, 0, "Choose up to 2: cards to return.");
-            assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
+            assertThat(entry.cardPicks(-1).open()).isTrue();
 
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(activeSecond.getId());
+            answer(List.of(activeSecond.getId()));
             handler.resolve(gd, entry, returnUpToTwo);
 
             verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(otherCard),
                     1, 0, "You may choose cards to return.");
 
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(otherCard.getId());
+            answer(List.of(otherCard.getId()));
             handler.resolve(gd, entry, returnUpToTwo);
 
-            assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+            assertThat(entry.cardPicks(-1)).isNull();
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
                     .containsExactly(activeSecond.getId(), otherCard.getId());
         }
@@ -667,7 +676,7 @@ class ChooseCardEffectHandlerTest {
             verify(playerInputService).beginMultiGraveyardChoice(gd, activeId, List.of(activeCard),
                     1, 0, "You may choose cards to discard.");
 
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(activeCard.getId());
+            answer(List.of(activeCard.getId()));
             handler.resolve(gd, entry, discardAny);
 
             verify(gameLogService).append(eq(gd), any());
@@ -712,16 +721,16 @@ class ChooseCardEffectHandlerTest {
             verify(playerInputService).beginMultiGraveyardChoice(gd, activeId, List.of(first, second, third),
                     1, 1, "Choose a card that hasn't been chosen.");
 
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(second.getId());
+            answer(List.of(second.getId()));
             handler.resolve(gd, entry, chooseOne);
 
             verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(first, third),
                     1, 1, "Choose a card that hasn't been chosen.");
 
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(third.getId());
+            answer(List.of(third.getId()));
             handler.resolve(gd, entry, chooseOne);
 
-            assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+            assertThat(entry.cardPicks(-1)).isNull();
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
                     .containsExactlyInAnyOrder(second.getId(), third.getId());
         }
@@ -785,7 +794,7 @@ class ChooseCardEffectHandlerTest {
             verify(playerInputService, never()).beginMultiGraveyardChoice(any(), any(), any(), anyInt(), anyInt(),
                     anyString());
 
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(second.getId());
+            answer(List.of(second.getId()));
             handler.resolve(gd, entry, choose);
 
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
@@ -852,14 +861,14 @@ class ChooseCardEffectHandlerTest {
             candidates(List.of(land, otherLand, creature));
 
             handler.resolve(gd, entry, choose);
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(land.getId(), otherLand.getId());
+            answer(List.of(land.getId(), otherLand.getId()));
             handler.resolve(gd, entry, choose);
 
             verify(playerInputService, org.mockito.Mockito.times(2)).beginMultiGraveyardChoice(gd, otherId,
                     List.of(land, otherLand, creature), 3, 0, "Choose up to 3: cards.");
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds()).isEmpty();
 
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(land.getId(), creature.getId());
+            answer(List.of(land.getId(), creature.getId()));
             handler.resolve(gd, entry, choose);
 
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
@@ -922,13 +931,13 @@ class ChooseCardEffectHandlerTest {
         when(amountEvaluationService.evaluate(eq(gd), eq(choose.count()), any())).thenReturn(Integer.MAX_VALUE);
 
         handler.resolve(gd, entry, choose);
-        gd.graveyardTargetOperation.chooseCardAnswer = List.of(one.getId(), green.getId());
+        answer(List.of(one.getId(), green.getId()));
         handler.resolve(gd, entry, choose);
 
         verify(playerInputService, org.mockito.Mockito.times(2)).beginMultiGraveyardChoice(gd, otherId,
                 List.of(one, green, two), 2, 0, "Choose up to 2: cards.");
 
-        gd.graveyardTargetOperation.chooseCardAnswer = List.of(green.getId(), two.getId());
+        answer(List.of(green.getId(), two.getId()));
         handler.resolve(gd, entry, choose);
 
         assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
@@ -958,13 +967,13 @@ class ChooseCardEffectHandlerTest {
             candidates(List.of(bear, otherBear, elf));
 
             handler.resolve(gd, entry, choose);
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(bear.getId(), otherBear.getId());
+            answer(List.of(bear.getId(), otherBear.getId()));
             handler.resolve(gd, entry, choose);
 
             verify(playerInputService, org.mockito.Mockito.times(2)).beginMultiGraveyardChoice(gd, otherId,
                     List.of(bear, otherBear, elf), 2, 2, "Choose cards.");
 
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(otherBear.getId(), elf.getId());
+            answer(List.of(otherBear.getId(), elf.getId()));
             handler.resolve(gd, entry, choose);
 
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
@@ -1003,7 +1012,7 @@ class ChooseCardEffectHandlerTest {
         when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(choose.cards())))
                 .thenReturn(List.of(new LocatedCard(outside, Zone.OUTSIDE_GAME, otherId)));
         when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
-        gd.graveyardTargetOperation.chooseCardAnswer = List.of(outside.getId());
+        answer(List.of(outside.getId()));
 
         handler.resolve(gd, entry, choose);
 
@@ -1027,7 +1036,7 @@ class ChooseCardEffectHandlerTest {
                     .thenReturn(List.of(new LocatedCard(bear, Zone.GRAVEYARD, otherId),
                             new LocatedCard(forest, Zone.GRAVEYARD, otherId)));
             when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
-            gd.graveyardTargetOperation.chooseCardAnswer = List.of(bear.getId());
+            answer(List.of(bear.getId()));
 
             handler.resolve(gd, entry, choose);
 

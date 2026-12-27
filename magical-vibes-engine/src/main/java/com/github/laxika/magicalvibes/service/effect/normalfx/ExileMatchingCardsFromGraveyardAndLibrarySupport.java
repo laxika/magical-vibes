@@ -2,9 +2,10 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardPicks;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.ExileMatchingCardsFromGraveyardAndLibraryContext;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.SearchLimits;
@@ -39,7 +40,14 @@ public class ExileMatchingCardsFromGraveyardAndLibrarySupport {
     private final LibrarySearchSupport librarySearchSupport;
     private final GameLogService gameLogService;
 
-    public void begin(GameData gameData, UUID controllerId, CardPredicate filter) {
+    /** Asks which graveyard cards are exiled, and once {@code entry} has the answer exiles them and searches the library. */
+    public void resolve(GameData gameData, StackEntry entry, CardPredicate filter) {
+        UUID controllerId = entry.getControllerId();
+        CardPicks chosen = entry.takeCardPicks(entry.getResolvingEffectIndex());
+        if (chosen != null) {
+            exileThenSearch(gameData, controllerId, filter, chosen.answer());
+            return;
+        }
         List<Card> matchingGraveyardCards = gameData.playerGraveyards
                 .getOrDefault(controllerId, List.of()).stream()
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(
@@ -47,8 +55,7 @@ public class ExileMatchingCardsFromGraveyardAndLibrarySupport {
                 .toList();
 
         if (!matchingGraveyardCards.isEmpty()) {
-            gameData.graveyardTargetOperation.resolutionTimeExileMatchingCardsResume =
-                    new ExileMatchingCardsFromGraveyardAndLibraryContext(controllerId, filter);
+            entry.setProgress(CardPicks.asking(entry.getResolvingEffectIndex()));
             playerInputService.beginMultiGraveyardChoice(gameData, controllerId,
                     matchingGraveyardCards, matchingGraveyardCards.size(),
                     "Choose any number of matching cards from your graveyard to exile.");
@@ -58,8 +65,7 @@ public class ExileMatchingCardsFromGraveyardAndLibrarySupport {
         beginLibrarySearch(gameData, controllerId, filter);
     }
 
-    public boolean completeGraveyardChoice(GameData gameData, UUID controllerId, CardPredicate filter,
-                                           List<UUID> cardIds) {
+    private void exileThenSearch(GameData gameData, UUID controllerId, CardPredicate filter, List<UUID> cardIds) {
         // The cards the library search that follows finds are exiled in the same event.
         gameData.openExileBatch();
         for (UUID cardId : cardIds) {
@@ -74,13 +80,12 @@ public class ExileMatchingCardsFromGraveyardAndLibrarySupport {
                     gameData.playerIdToName.get(controllerId) + " exiles ", card, " from their graveyard."));
         }
 
-        boolean searching = beginLibrarySearch(gameData, controllerId, filter);
-        if (!searching) {
+        if (!beginLibrarySearch(gameData, controllerId, filter)) {
             gameData.closeExileBatch();
         }
-        return searching;
     }
 
+    /** Whether the search is waiting for its searcher to choose. */
     private boolean beginLibrarySearch(GameData gameData, UUID controllerId, CardPredicate filter) {
         LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
         if (begun == null) {

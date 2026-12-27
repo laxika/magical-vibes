@@ -54,7 +54,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CollectEvidenceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.DredgeSupport;
@@ -109,8 +108,6 @@ public class GraveyardChoiceHandlerService {
     private final InputCompletionService inputCompletionService;
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
     private final GraveyardTargetingService graveyardTargetingService;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.ExileMatchingCardsFromGraveyardAndLibrarySupport
-            exileMatchingCardsSupport;
     private final DestructionSupport destructionSupport;
     private final DredgeSupport dredgeSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport equipSupport;
@@ -702,11 +699,9 @@ public class GraveyardChoiceHandlerService {
                     + multiGraveyardChoice.maxTotalManaValue() + " limit");
         }
 
-        if (gameData.graveyardTargetOperation.resolutionTimeCollectEvidenceResume
-                && gameData.graveyardTargetOperation.collectEvidenceAsResolutionCost) {
+        if (gameData.graveyardTargetOperation.collectEvidenceAsResolutionCost) {
             // Evidence collected to pay a cost a resolving effect asked for (an "unless" ransom): the asking effect
             // resumes with the choice to pay made (CR 118.12).
-            gameData.graveyardTargetOperation.resolutionTimeCollectEvidenceResume = false;
             gameData.graveyardTargetOperation.collectEvidenceAsResolutionCost = false;
             gameData.interaction.clearAwaitingInput();
             resolutionCostPaymentService.completeCollectEvidence(gameData, player, cardIds.stream()
@@ -717,32 +712,10 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        if (gameData.graveyardTargetOperation.resolutionTimeCollectEvidenceResume) {
-            // A CollectEvidenceEffect step's answer (CR 701.59a): the cards are exiled and the step records them before
-            // the resolution goes on with its next step.
-            gameData.graveyardTargetOperation.resolutionTimeCollectEvidenceResume = false;
-            gameData.rerunCurrentEffectAfterInteraction = false;
+        if (gameData.openCardPicks() != null) {
+            // The parked effect asked for these cards: it is resolved again with them.
             gameData.interaction.clearAwaitingInput();
-
-            List<Card> exiledCards = cardIds.stream()
-                    .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
-                    .filter(java.util.Objects::nonNull)
-                    .toList();
-            List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
-            if (graveyard != null) {
-                graveyard.removeAll(exiledCards);
-                graveyardService.notifyCardsExiledFromGraveyard(gameData, player.getId(), exiledCards);
-                gameData.runAsSingleCardExileBatch(() -> {
-                    for (Card card : exiledCards) {
-                        exileService.exileCard(gameData, player.getId(), card);
-                    }
-                });
-                gameLogService.append(gameData, GameLog.text(player.getUsername() + " exiles "
-                        + exiledCards.size() + " cards from their graveyard to collect evidence."));
-            }
-            CollectEvidenceEffectHandler.recordCollected(gameData, gameData.pendingEffectResolutionEntry,
-                    player.getId(), exiledCards.stream().map(Card::getId).toList());
-            gameData.pendingEffectResolutionIndex++;
+            gameData.answerCardPicks(cardIds);
             inputCompletionService.finish(gameData);
             return;
         }
@@ -826,16 +799,6 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        if (gameData.graveyardTargetOperation.milledCreatureExile != null) {
-            var context = gameData.graveyardTargetOperation.milledCreatureExile;
-            gameData.interaction.clearAwaitingInput();
-            gameData.graveyardTargetOperation.milledCreatureExile =
-                    new GraveyardTargetOperationState.MilledCreatureExileContext(
-                            context.eligibleCardIds(), List.copyOf(cardIds));
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
         if (gameData.cloneOperation.graveyardCopyChoicePending) {
             Card selectedCard = gameQueryService.findCardInGraveyardById(gameData, cardIds.getFirst());
             UUID graveyardOwnerId = selectedCard == null
@@ -848,43 +811,6 @@ public class GraveyardChoiceHandlerService {
 
             gameData.interaction.clearAwaitingInput();
             cloneService.completeCloneEntryFromGraveyardChoice(gameData, selectedCard);
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
-        if (gameData.graveyardTargetOperation.resolutionTimeBargainedReturnChoiceResume) {
-            StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-            if (pendingEntry == null) {
-                throw new IllegalStateException("Missing paused bargained graveyard return resolution");
-            }
-            gameData.graveyardTargetOperation.resolutionTimeBargainedReturnChoiceResume = false;
-            List<UUID> targetCardIds = gameData.graveyardTargetOperation
-                    .resolutionTimeBargainedReturnTargetCardIds;
-            gameData.graveyardTargetOperation.resolutionTimeBargainedReturnTargetCardIds = List.of();
-            gameData.interaction.clearAwaitingInput();
-            Set<UUID> battlefieldCardIds = new HashSet<>(cardIds);
-            graveyardReturnSupport.processTargetedGraveyardTargets(
-                    gameData, pendingEntry, targetCardIds,
-                    (graveyard, card) -> {
-                        if (battlefieldCardIds.contains(card.getId())) {
-                            graveyardReturnSupport.putCardOntoBattlefield(
-                                    gameData, player.getId(), card);
-                        } else {
-                            permanentRemovalService.addCardToHandFromGraveyard(
-                                    gameData, player.getId(), player.getId(), card);
-                        }
-                    },
-                    " returns ", " from graveyard.");
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
-        if (gameData.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsResume) {
-            gameData.interaction.clearAwaitingInput();
-            gameData.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsResume = false;
-            gameData.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsChoiceMade = true;
-            gameData.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsChosenCardId =
-                    cardIds.isEmpty() ? null : cardIds.getFirst();
             inputCompletionService.finish(gameData);
             return;
         }
@@ -1009,18 +935,6 @@ public class GraveyardChoiceHandlerService {
             cardIds = List.copyOf(gameData.graveyardTargetOperation.independentTargetCardIds);
         }
 
-        var exileMatchingContext = gameData.graveyardTargetOperation.resolutionTimeExileMatchingCardsResume;
-        if (exileMatchingContext != null) {
-            gameData.graveyardTargetOperation.resolutionTimeExileMatchingCardsResume = null;
-            gameData.interaction.clearAwaitingInput();
-            boolean librarySearchStarted = exileMatchingCardsSupport.completeGraveyardChoice(gameData,
-                    exileMatchingContext.controllerId(), exileMatchingContext.filter(), cardIds);
-            if (!librarySearchStarted && !gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.finish(gameData);
-            }
-            return;
-        }
-
         // As-enters graveyard exile, asked before the permanent enters: exile the chosen cards tracked with it, then
         // resume its entry so it enters with its counters and its ETB triggers see the exiled cards.
         if (gameData.graveyardTargetOperation.asEntersExile != null) {
@@ -1042,14 +956,6 @@ public class GraveyardChoiceHandlerService {
                 }
             });
             preEntryChoiceSupport.completeGraveyardExile(gameData, context, toExile.size());
-            return;
-        }
-
-        if (gameData.graveyardTargetOperation.chooseCardResume) {
-            gameData.interaction.clearAwaitingInput();
-            gameData.graveyardTargetOperation.chooseCardResume = false;
-            gameData.graveyardTargetOperation.chooseCardAnswer = List.copyOf(cardIds);
-            inputCompletionService.finish(gameData);
             return;
         }
 

@@ -45,6 +45,16 @@ public final class ChosenCardUse {
                 && pick.context() instanceof CardChoiceContext.ForEffect(ChooseCardEffect ignored);
     }
 
+    /**
+     * The {@link ChooseCardEffect} that waits for the cards the open list choice asks for, or {@code null} when that
+     * choice is another effect's or no resolving effect's.
+     */
+    public static ChooseCardEffect cardChoiceStep(GameData gameData) {
+        return gameData.openCardPicks() != null
+                && gameData.pendingEffectResolutionEntry.getEffectsToResolve()
+                .get(gameData.pendingEffectResolutionIndex) instanceof ChooseCardEffect choose ? choose : null;
+    }
+
     /** Whether the player answering {@code choice} gets the most from choosing their best card. */
     public static boolean wantsBestCard(GameData gameData, PendingInteraction.HandChoice choice) {
         return isCardChoiceStep(choice) && !givesUpChosen(gameData.pendingEffectResolutionEntry, choice.playerId());

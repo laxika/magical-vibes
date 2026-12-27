@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardPicks;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceEffect;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
@@ -19,8 +21,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Collects evidence (CR 701.59a) as a {@link StepKind#COLLECT_EVIDENCE} step: it records nothing as it begins, and the
- * graveyard choice's answer records the exiled cards before the next step resolves; evidence 0 is collected unasked.
+ * Collects evidence (CR 701.59a) as a {@link StepKind#COLLECT_EVIDENCE} step: it records nothing as it begins, asks for
+ * the cards and, resolving again with them, exiles and records them; evidence 0 is collected unasked.
  * A player who can't exile enough mana value can't collect evidence (CR 701.59b), so the step stays empty.
  */
 @Component
@@ -30,6 +32,7 @@ public class CollectEvidenceEffectHandler implements NormalEffectHandlerBean {
     private final PlayerInputService playerInputService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PredicateEvaluationService predicateEvaluationService;
+    private final GraveyardService graveyardService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -40,6 +43,13 @@ public class CollectEvidenceEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         CollectEvidenceEffect collectEvidence = (CollectEvidenceEffect) effect;
         UUID controllerId = entry.getControllerId();
+        CardPicks chosen = entry.takeCardPicks(entry.getResolvingEffectIndex());
+        if (chosen != null) {
+            graveyardService.exileChosenCardsFromGraveyard(gameData, controllerId, chosen.answer(),
+                    " to collect evidence");
+            recordCollected(gameData, entry, controllerId, chosen.answer());
+            return;
+        }
         entry.recordStep(StepKind.COLLECT_EVIDENCE, StepOutcome.NONE);
         List<Card> evidence = evidencePool(gameData, entry, collectEvidence);
         int available = evidence.stream().mapToInt(gameData::manaValueOf).sum();
@@ -65,8 +75,7 @@ public class CollectEvidenceEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        gameData.graveyardTargetOperation.resolutionTimeCollectEvidenceResume = true;
-        gameData.rerunCurrentEffectAfterInteraction = true;
+        entry.setProgress(CardPicks.asking(entry.getResolvingEffectIndex()));
         playerInputService.beginMultiGraveyardChoiceWithMinimumManaValue(
                 gameData, controllerId, evidence, evidence.size(), minimumManaValue,
                 entry.getCard().getName() + " — Collect evidence " + minimumManaValue
@@ -77,11 +86,9 @@ public class CollectEvidenceEffectHandler implements NormalEffectHandlerBean {
      * The step's result once the evidence is exiled: the cards exiled as evidence and the collector, and the "whenever
      * you collect evidence" event.
      */
-    public static void recordCollected(GameData gameData, StackEntry entry, UUID collectorId, List<UUID> exiledCardIds) {
-        if (entry != null) {
-            entry.recordStep(StepKind.COLLECT_EVIDENCE,
-                    new StepOutcome(1, List.copyOf(exiledCardIds), List.of(collectorId)));
-        }
+    private static void recordCollected(GameData gameData, StackEntry entry, UUID collectorId, List<UUID> exiledCardIds) {
+        entry.recordStep(StepKind.COLLECT_EVIDENCE,
+                new StepOutcome(1, List.copyOf(exiledCardIds), List.of(collectorId)));
         ActionEvents.evidenceCollected(gameData, collectorId);
     }
 

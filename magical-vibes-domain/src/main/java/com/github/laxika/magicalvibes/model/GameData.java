@@ -972,6 +972,26 @@ public class GameData {
                 && pendingEffectResolutionEntry.answerNumber(pendingEffectResolutionIndex, playerId, number);
     }
 
+    /** The choice of cards the parked effect is waiting for, or {@code null} when it waits for none. */
+    public CardPicks openCardPicks() {
+        CardPicks picks = pendingEffectResolutionEntry == null ? null
+                : pendingEffectResolutionEntry.cardPicks(pendingEffectResolutionIndex);
+        return picks != null && picks.open() ? picks : null;
+    }
+
+    /**
+     * Keeps {@code cardIds} for the parked effect, which asked for cards and is resolved again with them.
+     *
+     * @throws IllegalStateException when no parked effect waits for cards
+     */
+    public void answerCardPicks(List<UUID> cardIds) {
+        CardPicks picks = openCardPicks();
+        if (picks == null) {
+            throw new IllegalStateException("No parked effect waits for chosen cards");
+        }
+        pendingEffectResolutionEntry.setProgress(picks.answered(cardIds));
+    }
+
     /**
      * The card whose cast in progress is made through its own "as though it had flash if you pay {N} more"
      * ({@link FlashSurchargeCast}), so its total cost includes that {N} (CR 601.2f); null otherwise.

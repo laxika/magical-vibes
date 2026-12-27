@@ -148,7 +148,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                                          AiInteractionContext ctx) {
         GameData gameData = ctx.gameData();
         StackEntry resolving = gameData.pendingEffectResolutionEntry;
-        if (!gameData.graveyardTargetOperation.chooseCardResume || resolving == null) {
+        if (ChosenCardUse.cardChoiceStep(gameData) == null) {
             return validIds;
         }
         Set<UUID> ownHand = new HashSet<>();
@@ -183,11 +183,8 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
     private static List<UUID> allDifferent(List<UUID> cardIds, PendingInteraction.MultiGraveyardChoice interaction,
                                            AiInteractionContext ctx) {
         GameData gameData = ctx.gameData();
-        StackEntry resolving = gameData.pendingEffectResolutionEntry;
-        if (!gameData.graveyardTargetOperation.chooseCardResume || resolving == null
-                || resolving.getResolvingEffectIndex() < 0
-                || !(resolving.getEffectsToResolve().get(resolving.getResolvingEffectIndex())
-                        instanceof ChooseCardEffect choose) || choose.different() == null) {
+        ChooseCardEffect choose = ChosenCardUse.cardChoiceStep(gameData);
+        if (choose == null || choose.different() == null) {
             return cardIds;
         }
         List<Card> chosen = new ArrayList<>();
