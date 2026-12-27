@@ -118,10 +118,11 @@ three-player game, the third player can target a hexproof creature of Nowhere to
 
 **Found:** 2026-11-29, library-search choke point refactor (refactors-to-do.md entry 1, stage 2)
 
-**Problem.** Threats Undetected, Gifts Ungiven and Turtles Forever return when no opponent is left to choose
-(`ChoosePlayerEffectHandler.onlyOpponent` is null), before or without ending the search. Their library is then not
-searched, recorded or shuffled, though each says "search your library ..., then shuffle". `onlyOpponent` is null only
-when every opponent has left the game, which needs the player-elimination model of entry 1.
+**Problem.** Turtles Forever returns when no opponent is left to choose (`ChoosePlayerEffectHandler.onlyOpponent` is
+null), before or without ending the search. Its controller's library is then not searched, recorded or shuffled, though it
+says "search your library ..., then shuffle". `onlyOpponent` is null only when every opponent has left the game, which
+needs the player-elimination model of entry 1. (Threats Undetected and Gifts Ungiven search and shuffle in ordinary steps
+now, whoever is left.)
 
 **Needs.** Begin the search (`LibrarySearchSupport.beginSearch`) before choosing the opponent, and end it with `endSearch`
 (shuffled) when no opponent can be chosen. Test: once players can leave (entry 1), a search resolving after every
@@ -167,37 +168,6 @@ and then all of the actions happen at once (CR 101.4). With one opponent nothing
 **Needs.** Let `.payingTogether()` take an `AnyOfCost` whose alternatives are each payable together (a discard and a
 sacrifice), keeping the chosen alternative and its pick on the `UnlessAnswer`, and use it on both cards. Test: in a
 three-player game, the second opponent answers while the first opponent's chosen permanent is still on the battlefield.
-
-## 13. Distant Memories asks only the first other player
-
-**Found:** 2026-12-03, refactors-to-do.md entry 16 step C22 (re-check of `DistantMemoriesEffect`)
-
-**Problem.** "Any opponent may have you put that card into your hand. If no player does, you draw three cards."
-`DistantMemoriesEffect` asks only the first other seat. Its ruling has the opponents decide in turn order (until one
-does). With one opponent nothing differs.
-
-**Needs.** A may asked of each opponent in turn order that stops at the first yes (no `MayChoicePlayer` names an
-opponent, and `EachPlayerMayEffect` asks every opponent), then fold `DistantMemoriesEffect` and its payload
-`OpponentMayReturnExiledCardOrDrawEffect` onto `SearchLibraryEffect(null, EXILE)` + `cardsThisWay(SEARCH)` + that may.
-Test: in a three-player game, the second opponent isn't asked once the first says yes. (The record's blocked line moved
-here from refactors-to-do.md entry 16 on 2026-12-05, step C99: its only remaining block is this multiplayer may. Its payload's line, `OpponentMayReturnExiledCardOrDrawEffect`, followed on 2026-12-07, step C118.)
-
-## 14. Boldwyr Heavyweights' later opponents' searches are dropped
-
-**Found:** 2026-12-04, refactors-to-do.md entry 16 step R4 (audit of plain nested `resolveEffects` calls)
-
-**Problem.** `EachOpponentMaySearchLibraryForCreatureToBattlefieldEffectHandler` resolves each opponent's turn as a
-derived entry (the may search, then the same effect for the opponents left) with a plain `resolveEffects` inside the
-resolving trigger. When the first opponent's may stops that entry for an answer, the trigger's own effect loop parks
-itself in its place, so the entry's second step, the next opponent's search, never resolves. With one opponent nothing
-follows the may.
-
-**Needs.** Resolve the derived entry with `EffectResolutionService.resolveNestedInCurrentResolution`, so the trigger
-resumes only after every opponent has answered. Test: in a three-player game, both opponents are asked in APNAP order and
-the trigger then leaves the stack. Folding `EachOpponentMaySearchLibraryForCreatureToBattlefieldEffect` onto shared steps
-also needs each opponent asked before seeing their library, free to search and find nothing (CR 701.23b), before the next
-is asked; the search queue knows a searcher only by a card taken. (Its blocked line moved here from refactors-to-do.md
-entry 16 on 2026-12-05, step C99.)
 
 ## 15. Fortunate Few's later choosers follow you, not the active player
 
