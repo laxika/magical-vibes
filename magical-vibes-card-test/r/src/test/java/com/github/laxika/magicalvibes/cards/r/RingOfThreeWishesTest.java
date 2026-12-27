@@ -52,7 +52,6 @@ class RingOfThreeWishesTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 gameData.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
-        assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isFalse();
 
         String chosenName = search.params().cards().getFirst().getName();

@@ -38,7 +38,6 @@ class FiremindsForesightTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(Card::getName).containsExactly("Cancel");
         assertThat(search.params().prompt()).contains("into your hand");
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
     }
 

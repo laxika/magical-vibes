@@ -31,7 +31,6 @@ class IgniteTheBeaconTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactlyInAnyOrder(ajani, gideon);
-        assertThat(search.params().reveals()).isTrue();
 
         int ajaniIndex = search.params().cards().indexOf(ajani);
         assertThat(ajaniIndex).isGreaterThanOrEqualTo(0);

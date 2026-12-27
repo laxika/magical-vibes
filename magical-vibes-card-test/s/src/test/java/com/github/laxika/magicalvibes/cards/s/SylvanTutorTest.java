@@ -41,8 +41,6 @@ class SylvanTutorTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         String chosenName = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
                 .params().cards().getFirst().getName();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals())
-                .isTrue();
 
         harness.handleCardChosen(player1, 0);
 

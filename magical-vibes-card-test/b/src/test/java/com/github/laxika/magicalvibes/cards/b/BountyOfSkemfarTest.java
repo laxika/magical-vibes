@@ -34,8 +34,8 @@ class BountyOfSkemfarTest extends BaseCardTest {
         PendingInteraction.LibrarySearch choice =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice.params().cards()).containsExactly(forest, secondForest);
-        assertThat(choice.params().destination()).isEqualTo(
-                com.github.laxika.magicalvibes.model.LibrarySearchDestination.BATTLEFIELD_TAPPED);
+        assertThat(choice.params().prompt())
+                .isEqualTo("You may reveal a land card from among them and put it onto the battlefield.");
     }
 
     @Test

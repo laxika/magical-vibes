@@ -62,7 +62,6 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactlyInAnyOrder(land, creature);
-        assertThat(search.params().reveals()).isTrue();
         harness.handleCardChosen(player1, search.params().cards().indexOf(land));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(sacrificed.getCard());

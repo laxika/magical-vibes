@@ -157,8 +157,10 @@ class SquadronHawkTest extends BaseCardTest {
         harness.passBothPriorities(); // Resolve creature → ETB MayEffect on stack
         harness.passBothPriorities(); // Resolve MayEffect from stack → may prompt
         harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals()).isTrue();
+        assertThat(gd.gameLog.stream().map(entry -> entry.plainText()))
+                .anyMatch(line -> line.contains("reveals Squadron Hawk"));
     }
 
     @Test

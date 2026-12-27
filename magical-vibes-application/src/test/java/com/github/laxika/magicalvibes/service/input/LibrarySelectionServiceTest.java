@@ -163,25 +163,14 @@ class LibrarySelectionServiceTest {
     }
 
     @Test
-    @DisplayName("A search that reveals its finds names none of them itself: the reveal is the step behind it")
-    void revealingSearchLeavesTheRevealToTheNextStep() {
-        LibrarySearchParams params = search(1, List.of(first)).params().toBuilder().reveals(true).build();
-
-        service.answer(gd, searcher, new PendingInteraction.LibrarySearch(params, "Search", true), 1);
-
-        assertThat(loggedLines()).noneMatch(line -> line.contains("First") || line.contains("Second"));
-        assertThat(searching.getResolutionResults().outcome(StepKind.REVEAL).happened()).isFalse();
-        assertThat(searching.getResolutionResults().outcome(StepKind.SEARCH).objectIds())
-                .containsExactly(first.getId(), second.getId());
-    }
-
-    @Test
-    @DisplayName("A search that doesn't reveal its finds names none of them to the other players")
+    @DisplayName("A search names none of its finds itself: revealing them is a step behind it")
     void hiddenFindsAreNotNamed() {
         service.answer(gd, searcher, search(1, List.of(first)), 1);
 
         assertThat(loggedLines()).noneMatch(line -> line.contains("First") || line.contains("Second"));
         assertThat(searching.getResolutionResults().outcome(StepKind.REVEAL).happened()).isFalse();
+        assertThat(searching.getResolutionResults().outcome(StepKind.SEARCH).objectIds())
+                .containsExactly(first.getId(), second.getId());
     }
 
     @Test

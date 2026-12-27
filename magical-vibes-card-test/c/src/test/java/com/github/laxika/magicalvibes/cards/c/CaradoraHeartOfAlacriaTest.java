@@ -100,7 +100,6 @@ class CaradoraHeartOfAlacriaTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(vehicle);
-        assertThat(search.params().reveals()).isTrue();
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(vehicle);

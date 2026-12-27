@@ -51,7 +51,6 @@ class DeadeyeQuartermasterTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .allMatch(c -> c.getSubtypes().contains(CardSubtype.EQUIPMENT)
                         || c.getSubtypes().contains(CardSubtype.VEHICLE));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals()).isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().canFailToFind()).isTrue();
     }
 

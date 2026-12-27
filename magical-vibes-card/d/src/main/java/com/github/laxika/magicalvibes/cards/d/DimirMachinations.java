@@ -6,11 +6,15 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.SourceCardManaValue;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaValueBound;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetLibraryAction;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -24,7 +28,14 @@ public class DimirMachinations extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"
-        )).addSpellEffect(new LookAtTopCardsOfTargetLibraryEffect(3, TargetLibraryAction.MAY_EXILE_ANY_NUMBER));
+        )).addSpellEffect(LookAtTopCardsOfTargetLibraryEffect.lookingAt(3, Subjects.targetPlayerDeclaredElsewhere()))
+                .addSpellEffect(ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.LOOK),
+                                3, "any number of those cards")
+                        .pickingInSearchWindow("You may exile any number of these cards, one at a time. "
+                                + "The rest will be put on top of the library."))
+                .addSpellEffect(ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)))
+                .addSpellEffect(PutCardsIntoLibraryEffect.onTop(Subjects.theRest(StepKind.LOOK))
+                        .arrangedBy(Subjects.you()));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,

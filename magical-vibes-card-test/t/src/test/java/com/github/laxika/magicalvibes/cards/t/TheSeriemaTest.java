@@ -46,7 +46,6 @@ class TheSeriemaTest extends BaseCardTest {
                 gameData.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactly(legendaryCreature);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
 
         harness.handleCardChosen(player1, 0);

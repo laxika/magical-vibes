@@ -57,8 +57,6 @@ class HowlingWolfTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .hasSize(2)
                 .allMatch(card -> card.getName().equals("Howling Wolf"));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals())
-                .isTrue();
     }
 
     @Test

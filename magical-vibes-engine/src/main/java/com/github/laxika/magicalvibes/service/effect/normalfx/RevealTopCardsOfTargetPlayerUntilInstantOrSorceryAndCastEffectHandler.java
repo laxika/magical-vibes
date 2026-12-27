@@ -73,7 +73,6 @@ public class RevealTopCardsOfTargetPlayerUntilInstantOrSorceryAndCastEffectHandl
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
                 LibrarySearchParams.builder(controllerId, List.of(hit))
                         .targetPlayerId(targetPlayerId)
-                        .reveals(true)
                         .canFailToFind(true)
                         .sourceCards(exiled)
                         .restToExile(true)

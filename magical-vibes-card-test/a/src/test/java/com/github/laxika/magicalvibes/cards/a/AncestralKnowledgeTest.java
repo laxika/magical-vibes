@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.cards.l.LaeliaTheBladeReforged;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -18,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AncestralKnowledge.class, Abeyance.class, Alms.class, Abjure.class, Abduction.class,
+@CardUsed({OppositionAgent.class, AncestralKnowledge.class, Abeyance.class, Alms.class, Abjure.class, Abduction.class,
         AuraOfSilence.class, LaeliaTheBladeReforged.class})
 class AncestralKnowledgeTest extends BaseCardTest {
 
@@ -330,5 +331,22 @@ class AncestralKnowledgeTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(knowledge.getCounterCount(CounterType.AGE)).isZero();
         harness.assertOnBattlefield(player1, "Ancestral Knowledge");
+    }
+
+    @Test
+    @DisplayName("A look is no search: an opponent's Opposition Agent takes neither the first choice nor a later one")
+    void oppositionAgentDoesNotTakeTheLook() {
+        harness.addToBattlefield(player2, new OppositionAgent());
+        List<Card> cards = castAndLookAtFourCards();
+
+        for (int pick = 0; pick < 2; pick++) {
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).decidingPlayerId())
+                    .isEqualTo(player1.getId());
+            harness.handleCardChosen(player1, 0);
+        }
+        harness.handleCardChosen(player1, -1);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(cards.get(0), cards.get(1));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
     }
 }

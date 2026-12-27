@@ -54,7 +54,6 @@ class SkyshroudSentinelTest extends BaseCardTest {
         assertThat(search.params().cards()).hasSize(3)
                 .allMatch(card -> card.getName().equals("Skyshroud Sentinel"));
         assertThat(search.params().remainingCount()).isEqualTo(3);
-        assertThat(search.params().reveals()).isTrue();
     }
 
     @Test

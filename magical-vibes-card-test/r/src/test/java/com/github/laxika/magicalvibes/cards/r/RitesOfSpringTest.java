@@ -39,7 +39,6 @@ class RitesOfSpringTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactlyInAnyOrder(forest, island);
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);

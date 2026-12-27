@@ -32,7 +32,6 @@ class DigUpTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(forest);
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
 
@@ -57,7 +56,6 @@ class DigUpTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(bears, forest);
-        assertThat(search.params().reveals()).isFalse();
 
         harness.handleCardChosen(player1, 0);
 

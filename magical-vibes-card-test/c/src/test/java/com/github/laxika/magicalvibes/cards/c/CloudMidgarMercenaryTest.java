@@ -36,7 +36,6 @@ class CloudMidgarMercenaryTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactly("Leonin Scimitar");
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
 

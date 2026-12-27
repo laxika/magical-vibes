@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.UnlockControlledRoomDoorEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.VentureIntoDungeonEffectHandler;
-import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -38,23 +37,20 @@ public class EffectStepChoiceContinuation implements ListChoiceContinuation<Choi
     private final TurnProgressionService turnProgressionService;
     private final UnlockControlledRoomDoorEffectHandler unlockControlledRoomDoorEffectHandler;
     private final ObjectProvider<VentureIntoDungeonEffectHandler> ventureHandler;
-    private final ObjectProvider<LibraryChoiceHandlerService> libraryChoiceHandlerService;
 
-    /** The venture handler and the library choices are looked up when an answer comes: they depend on the input. */
+    /** The venture handler is looked up when an answer comes: it depends on the input. */
     public EffectStepChoiceContinuation(GameLogService gameLogService, TurnProgressionService turnProgressionService,
                                         UnlockControlledRoomDoorEffectHandler unlockControlledRoomDoorEffectHandler,
-                                        ObjectProvider<VentureIntoDungeonEffectHandler> ventureHandler,
-                                        ObjectProvider<LibraryChoiceHandlerService> libraryChoiceHandlerService) {
+                                        ObjectProvider<VentureIntoDungeonEffectHandler> ventureHandler) {
         this.gameLogService = gameLogService;
         this.turnProgressionService = turnProgressionService;
         this.unlockControlledRoomDoorEffectHandler = unlockControlledRoomDoorEffectHandler;
         this.ventureHandler = ventureHandler;
-        this.libraryChoiceHandlerService = libraryChoiceHandlerService;
     }
 
     @Override
     public Set<Class<? extends ChoiceContext>> contextTypes() {
-        return Set.of(ChoiceContext.HeldCardsZoneChoice.class, ChoiceContext.VentureChoice.class,
+        return Set.of(ChoiceContext.VentureChoice.class,
                 ChoiceContext.UnlockRoomDoorChoice.class, ChoiceContext.StorageMatrixUntapChoice.class);
     }
 
@@ -72,11 +68,6 @@ public class EffectStepChoiceContinuation implements ListChoiceContinuation<Choi
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext context, ListAnswer answer) {
         return switch (context) {
-            case ChoiceContext.HeldCardsZoneChoice held -> {
-                libraryChoiceHandlerService.getObject().completeHeldCardsZoneChoice(gameData, player, held,
-                        answer.key());
-                yield Epilogue.NONE;
-            }
             case ChoiceContext.VentureChoice venture -> {
                 ventureHandler.getObject().completeChoice(gameData, venture, answer.key());
                 yield Epilogue.FINISH;

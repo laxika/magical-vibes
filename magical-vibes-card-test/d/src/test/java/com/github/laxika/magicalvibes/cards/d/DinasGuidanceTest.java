@@ -30,7 +30,6 @@ class DinasGuidanceTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).hasSize(2).allMatch(card -> card.hasType(CardType.CREATURE));
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
     }
 

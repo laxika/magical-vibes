@@ -95,8 +95,6 @@ class TheMastersOfEvilTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals())
-                .isTrue();
         harness.handleCardChosen(player1, 0);
         harness.assertInHand(player1, "Construct a Cosmic Cube");
     }

@@ -35,7 +35,6 @@ class JaradsOrdersTest extends BaseCardTest {
         assertThat(search.params().cards()).hasSize(2);
         assertThat(search.params().cards()).allMatch(c -> c.getName().equals("Drudge Beetle"));
         assertThat(search.params().prompt()).contains("into your hand");
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
         assertThat(search.params().laterParts()).hasSize(1);
     }
@@ -55,7 +54,6 @@ class JaradsOrdersTest extends BaseCardTest {
 
         var second = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(second.params().prompt()).contains("into your graveyard");
-        assertThat(second.params().reveals()).isTrue();
         assertThat(second.params().canFailToFind()).isTrue();
         assertThat(second.params().cards()).hasSize(1);
 

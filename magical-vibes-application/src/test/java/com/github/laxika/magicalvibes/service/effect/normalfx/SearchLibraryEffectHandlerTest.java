@@ -357,7 +357,6 @@ class SearchLibraryEffectHandlerTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params();
         assertThat(params.prompt()).endsWith("and put it onto the battlefield tapped");
         assertThat(params.remainingCount()).isEqualTo(1);
-        assertThat(params.reveals()).isTrue();
         assertThat(params.laterParts()).singleElement().satisfies(hand -> {
             assertThat(hand.prompt()).endsWith("to reveal and put into your hand");
             assertThat(hand.count()).isEqualTo(1);

@@ -29,7 +29,6 @@ class GoblinMatronTest extends BaseCardTest {
         assertThat(search.params().cards())
                 .containsExactly(gd.playerDecks.get(player1.getId()).get(0),
                         gd.playerDecks.get(player1.getId()).get(1));
-        assertThat(search.params().reveals()).isTrue();
     }
 
     @Test

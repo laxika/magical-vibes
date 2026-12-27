@@ -38,10 +38,10 @@ class SlimefootsSurveyTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         PendingInteraction.LibrarySearch topCards = activeLibrarySearch();
-        assertThat(topCards.params().sourceCards()).hasSize(2);
-        Card chosen = topCards.params().sourceCards().getFirst();
-        Card unchosen = topCards.params().sourceCards().get(1);
-        Card unlooked = gd.playerDecks.get(player1.getId()).getFirst();
+        assertThat(topCards.params().cards()).hasSize(2);
+        Card chosen = topCards.params().cards().getFirst();
+        Card unchosen = topCards.params().cards().get(1);
+        Card unlooked = gd.playerDecks.get(player1.getId()).get(2);
         int chosenIndex = topCards.params().cards().indexOf(chosen);
         harness.handleCardChosen(player1, chosenIndex);
 
@@ -69,7 +69,7 @@ class SlimefootsSurveyTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         PendingInteraction.LibrarySearch topCards = activeLibrarySearch();
-        assertThat(topCards.params().sourceCards()).hasSize(2);
+        assertThat(topCards.params().cards()).hasSize(2);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == forest)
                 .anyMatch(permanent -> permanent.getCard() == islet);
@@ -127,7 +127,7 @@ class SlimefootsSurveyTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, -1);
 
-        assertThat(activeLibrarySearch().params().sourceCards()).hasSize(1);
+        assertThat(activeLibrarySearch().params().cards()).hasSize(1);
         harness.handleCardChosen(player1, -1);
 
         assertThat(findPermanent(player1, forest.getName()).isTapped()).isTrue();

@@ -47,7 +47,6 @@ class FaerieHarbingerTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
         assertThat(search.params().cards())
                 .isNotEmpty()

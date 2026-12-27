@@ -31,12 +31,9 @@ public class WinotaJoinerOfForces extends Card {
             new CardSubtypePredicate(CardSubtype.HUMAN)));
 
     public WinotaJoinerOfForces() {
-        CardEffect ability = new LookAtTopCardsEffect(
-                new Fixed(6), new Fixed(1), HUMAN_CREATURE,
-                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
-                LibrarySearchDestination.BATTLEFIELD_TAPPED, true,
-                false, null, false, 0,
-                false, false, false, false, 0, LibrarySelectionFollowUp.enteringAttacking(
+        CardEffect ability = new LookAtTopCardsEffect(new Fixed(6), new Fixed(1), HUMAN_CREATURE,
+                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.BATTLEFIELD_TAPPED, true)
+                .withFollowUp(LibrarySelectionFollowUp.enteringAttacking(
                         new GrantKeywordToChosenCreatureUntilEndOfTurnEffect(Keyword.INDESTRUCTIBLE, null, true)));
         addTrigger(Triggers.creatureYouControlAttacks()
                         .withFilter(new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.HUMAN))),

@@ -68,7 +68,8 @@ public class PutCardsIntoHandEffectHandler implements NormalEffectHandlerBean {
                 if (library != null && library.remove(card)) {
                     gameData.addCardToHand(located.ownerId(), card);
                     String ownerName = gameData.playerIdToName.get(located.ownerId());
-                    // A card a search found without revealing it goes from one hidden zone to another unseen (CR 400.2).
+                    // A card a search found or a player looked at without revealing it goes from one hidden zone to
+                    // another unseen (CR 400.2).
                     gameLogService.append(gameData, foundUnrevealed(entry, card)
                             ? GameLog.text(ownerName + " puts a card into their hand.")
                             : GameLog.textCardText(ownerName + " puts ", card, " into their hand."));
@@ -141,9 +142,10 @@ public class PutCardsIntoHandEffectHandler implements NormalEffectHandlerBean {
         return entry.getResolutionResults().outcome(StepKind.REVEAL).objectIds().contains(card.getId());
     }
 
-    /** Whether the resolution's library search found {@code card} and no reveal step of it showed it. */
+    /** Whether the resolution's library search found {@code card}, or a look saw it, and no reveal step showed it. */
     private static boolean foundUnrevealed(StackEntry entry, Card card) {
-        return entry.getResolutionResults().outcome(StepKind.SEARCH).objectIds().contains(card.getId())
+        return (entry.getResolutionResults().outcome(StepKind.SEARCH).objectIds().contains(card.getId())
+                || entry.getResolutionResults().outcome(StepKind.LOOK).objectIds().contains(card.getId()))
                 && !entry.getResolutionResults().outcome(StepKind.REVEAL).objectIds().contains(card.getId());
     }
 

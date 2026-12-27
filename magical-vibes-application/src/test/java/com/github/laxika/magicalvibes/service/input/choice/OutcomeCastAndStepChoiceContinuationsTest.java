@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.VentureIntoDungeon
 import com.github.laxika.magicalvibes.service.effect.normalfx.VoteEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.VotingSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ZndrsplatsJudgmentEffectHandler;
-import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.MultiPermanentChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -518,7 +517,6 @@ class OutcomeCastAndStepChoiceContinuationsTest {
         private TurnProgressionService turnProgressionService;
         private UnlockControlledRoomDoorEffectHandler roomDoors;
         private VentureIntoDungeonEffectHandler venture;
-        private LibraryChoiceHandlerService libraryChoiceHandlerService;
         private EffectStepChoiceContinuation continuation;
 
         @BeforeEach
@@ -526,9 +524,8 @@ class OutcomeCastAndStepChoiceContinuationsTest {
             turnProgressionService = mock(TurnProgressionService.class);
             roomDoors = mock(UnlockControlledRoomDoorEffectHandler.class);
             venture = mock(VentureIntoDungeonEffectHandler.class);
-            libraryChoiceHandlerService = mock(LibraryChoiceHandlerService.class);
             continuation = new EffectStepChoiceContinuation(gameLogService, turnProgressionService, roomDoors,
-                    provider(venture), provider(libraryChoiceHandlerService));
+                    provider(venture));
         }
 
         @Test
@@ -566,19 +563,6 @@ class OutcomeCastAndStepChoiceContinuationsTest {
             verify(venture).completeChoice(eq(gameData), any(ChoiceContext.VentureChoice.class),
                     eq("Tomb of Annihilation"));
             assertThat(ending).isEqualTo(Epilogue.FINISH);
-        }
-
-        @Test
-        @DisplayName("Held-out cards go where the controller chose and the resolution resumes itself")
-        void heldCardsResume() {
-            var context = new ChoiceContext.HeldCardsZoneChoice(alice.getId(), List.of(card("Bear")));
-
-            Epilogue ending = continuation.apply(gameData, alice, context,
-                    answer(context, LibraryChoiceHandlerService.HELD_TO_HAND));
-
-            verify(libraryChoiceHandlerService).completeHeldCardsZoneChoice(gameData, alice, context,
-                    LibraryChoiceHandlerService.HELD_TO_HAND);
-            assertThat(ending).isEqualTo(Epilogue.NONE);
         }
     }
 

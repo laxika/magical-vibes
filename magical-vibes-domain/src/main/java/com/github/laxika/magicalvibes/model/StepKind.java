@@ -49,8 +49,9 @@ package com.github.laxika.magicalvibes.model;
  *   <li>{@link #CHOOSE}: the number of cards chosen without moving them ({@code ChooseCardEffect}, a revealed-hand
  *       choice that keeps the card in the hand), those cards, their owners, each one's {@link StepOutcome#movedCards()}
  *       entry naming the zone and stay it was chosen in; or of the cards a look-and-choose ({@code LookAtTopCardsEffect},
- *       begun as nothing) put into a hand, unasked or as its pick is answered, each one's entry naming that hand ("if
- *       you didn't put a card into your hand this way", "if it's legendary"); or of a player chosen at random
+ *       begun as nothing) chose, unasked or as its pick is answered ("if you didn't put a card into your hand this way",
+ *       "if it's legendary"), each one's entry naming the library, or for those chosen in a list the hand it was put
+ *       into; or of a player chosen at random
  *       ({@code ChoosePlayerAtRandomEffect}) or by the controller ({@code ChoosePlayerEffect}), that player; or of
  *       permanents ({@code ChoosePermanentsEffect}): the number chosen, those permanents, their controllers, and
  *       for several choices made one after another who chose what ({@link StepOutcome#choices()}), each made for a
@@ -105,8 +106,8 @@ package com.github.laxika.magicalvibes.model;
  *       entry naming the library it went to, so "then they put it onto the battlefield" finds it there while it is
  *       still in that library (by its identity: a card that left it is not named, CR 400.7);</li>
  *   <li>{@link #LOOK}: the number of cards a player looked at in libraries
- *       ({@code LookAtTopCardsOfTargetLibraryEffect.lookingAt}, CR 701.20e), those cards, the players whose libraries
- *       they are in, each one's {@link StepOutcome#movedCards()} entry naming that library, which looking doesn't make
+ *       ({@code LookAtTopCardsOfTargetLibraryEffect.lookingAt}, {@code LookAtTopCardsEffect}, CR 701.20e), those cards,
+ *       the players whose libraries they are in, each one's {@link StepOutcome#movedCards()} entry naming that library, which looking doesn't make
  *       it leave (CR 701.20b): "you may put that card on the bottom of that player's library". Only the looker saw
  *       them.</li>
  *   <li>{@link #NOTE}: the number noted ({@code NoteAmountEffect}: "note its power", "note that excess damage"),

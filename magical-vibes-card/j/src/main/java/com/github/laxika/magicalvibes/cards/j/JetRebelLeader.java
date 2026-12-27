@@ -25,23 +25,8 @@ public class JetRebelLeader extends Card {
             new CardMaxManaValuePredicate(3)));
 
     public JetRebelLeader() {
-        addTrigger(Triggers.attacks(), new LookAtTopCardsEffect(
-                new Fixed(5),
-                new Fixed(1),
-                ELIGIBLE_CREATURE,
-                LookDestination.BOTTOM_OF_LIBRARY_RANDOM,
-                false,
-                LibrarySearchDestination.BATTLEFIELD_TAPPED,
-                true,
-                false,
-                null,
-                false,
-                0,
-                false,
-                false,
-                false,
-                false,
-                0,
-                LibrarySelectionFollowUp.enteringAttacking(null)));
+        addTrigger(Triggers.attacks(), new LookAtTopCardsEffect(new Fixed(5), new Fixed(1), ELIGIBLE_CREATURE,
+                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.BATTLEFIELD_TAPPED, true)
+                .withFollowUp(LibrarySelectionFollowUp.enteringAttacking(null)));
     }
 }

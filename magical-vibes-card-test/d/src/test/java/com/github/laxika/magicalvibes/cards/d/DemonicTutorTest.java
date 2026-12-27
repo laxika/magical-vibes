@@ -31,7 +31,6 @@ class DemonicTutorTest extends BaseCardTest {
         assertThat(search.params().cards()).containsExactlyInAnyOrderElementsOf(
                 gd.playerDecks.get(player1.getId()));
         assertThat(search.params().canFailToFind()).isFalse();
-        assertThat(search.params().reveals()).isFalse();
 
         int chosenIndex = search.params().cards().indexOf(chosenCard);
         harness.handleCardChosen(player1, chosenIndex);

@@ -43,7 +43,6 @@ class BraidwoodSextantTest extends BaseCardTest {
                 .hasSize(3)
                 .allMatch(card -> card.hasType(CardType.LAND)
                         && card.getSupertypes().contains(CardSupertype.BASIC));
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
 
         Card chosen = search.params().cards().getFirst();

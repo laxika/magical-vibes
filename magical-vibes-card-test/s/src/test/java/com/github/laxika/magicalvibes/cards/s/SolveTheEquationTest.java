@@ -33,7 +33,6 @@ class SolveTheEquationTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Opt", "Divination");
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
 
         int optIndex = search.params().cards().stream()

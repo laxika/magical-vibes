@@ -24,11 +24,10 @@ public class TurntimberSymbiosis extends Card {
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption("Turntimber Symbiosis", List.of(
-                        new LookAtTopCardsEffect(
-                                new Fixed(7), new Fixed(1), new CardTypePredicate(CardType.CREATURE),
-                                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
-                                LibrarySearchDestination.BATTLEFIELD, true, false, null,
-                                new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(3),
+                        new LookAtTopCardsEffect(new Fixed(7), new Fixed(1),
+                                new CardTypePredicate(CardType.CREATURE), LookDestination.BOTTOM_OF_LIBRARY_RANDOM,
+                                false, LibrarySearchDestination.BATTLEFIELD, true)
+                                .withEntryReplacement(new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(3),
                                         new CardMaxManaValuePredicate(3))))),
                 new ChooseOneEffect.ChooseOneOption("Turntimber, Serpentine Wood", List.of())
         )));

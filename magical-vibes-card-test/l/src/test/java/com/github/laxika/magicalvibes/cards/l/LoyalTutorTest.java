@@ -31,7 +31,6 @@ class LoyalTutorTest extends BaseCardTest {
         assertThat(search.params().cards())
                 .containsExactly(deck.getLast())
                 .allMatch(c -> c.hasType(CardType.PLANESWALKER));
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
 
         Card found = takeFirstOffered(player1);

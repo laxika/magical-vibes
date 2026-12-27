@@ -130,7 +130,6 @@ public class CascadeEffectHandler implements NormalEffectHandlerBean {
                 : exiled;
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
                 LibrarySearchParams.builder(controllerId, List.of(hit))
-                        .reveals(true)
                         .canFailToFind(true)
                         .sourceCards(new ArrayList<>(remainingExiled))
                         .reorderRemainingToBottom(true)

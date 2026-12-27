@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.LibrarySearchParams;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -46,7 +44,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -131,8 +128,7 @@ class LookAtTopCardsEffectHandlerTest {
                 .thenAnswer(inv -> inv.getArgument(3));
         handler = new LookAtTopCardsEffectHandler(gameLogService, libraryRevealSupport, auraAttachmentService, gameQueryService,
                 predicateEvaluationService, amountEvaluationService, interactionHandlerRegistry, lifeSupport,
-                subjectResolutionService, exileService,
-                cardRevealService);
+                subjectResolutionService, cardRevealService);
         ReflectionTestUtils.setField(handler, "graveyardService", graveyardService);
     }
 
@@ -438,96 +434,6 @@ class LookAtTopCardsEffectHandlerTest {
         }
 
         @Test
-        @DisplayName("No matching cards reorders remaining to bottom")
-        void noMatchesReordersToBottom() {
-            stubCardViewFactory();
-            gd.playerDecks.get(player1Id).add(createCard("Lightning Bolt"));
-            gd.playerDecks.get(player1Id).add(createCard("Giant Growth"));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(false);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayRevealOneToHandRestOnBottom(
-                    3, new CardTypePredicate(CardType.CREATURE));
-            handler.resolve(gd, entryFor("Commune with Nature", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
-        }
-
-        @Test
-        @DisplayName("Single non-matching card goes back on the bottom without a reorder prompt")
-        void singleNonMatchGoesToBottom() {
-            gd.playerDecks.get(player1Id).add(createCard("Lightning Bolt"));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(false);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayRevealOneToHandRestOnBottom(
-                    3, new CardTypePredicate(CardType.CREATURE));
-            handler.resolve(gd, entryFor("Commune with Nature", effect), effect);
-
-            assertThat(gd.playerDecks.get(player1Id)).hasSize(1);
-            assertThat(gd.interaction.activeInteraction()).isNull();
-        }
-
-        @Test
-        @DisplayName("Single-pick 'may reveal one' enters LIBRARY_SEARCH")
-        void singlePickEntersLibrarySearch() {
-            stubCardViewFactory();
-            Card bears = createCard("Grizzly Bears");
-            gd.playerDecks.get(player1Id).add(bears);
-            gd.playerDecks.get(player1Id).add(createCard("Lightning Bolt"));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenAnswer(inv -> inv.getArgument(0) == bears);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayRevealOneToHandRestOnBottom(
-                    3, new CardTypePredicate(CardType.CREATURE));
-            handler.resolve(gd, entryFor("Commune with Nature", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-            PendingInteraction.LibrarySearch search =
-                    gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-            assertThat(search.params().canFailToFind()).isTrue();
-            verifyNoInteractions(sessionManager);
-        }
-
-        @Test
-        @DisplayName("Public may-reveal one to hand rest to graveyard enters LIBRARY_SEARCH with restToGraveyard")
-        void mayRevealOneRestToGraveyard() {
-            stubCardViewFactory();
-            Card bears = createCard("Grizzly Bears");
-            gd.playerDecks.get(player1Id).add(bears);
-            gd.playerDecks.get(player1Id).add(createCard("Lightning Bolt"));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenAnswer(inv -> inv.getArgument(0) == bears);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayRevealOneToHandRestToGraveyard(
-                    5, new CardTypePredicate(CardType.CREATURE));
-            handler.resolve(gd, entryFor("Grisly Salvage", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-            PendingInteraction.LibrarySearch search =
-                    gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-            assertThat(search.params().canFailToFind()).isTrue();
-            assertThat(search.params().restToGraveyard()).isTrue();
-            assertThat(search.params().reorderRemainingToBottom()).isFalse();
-            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
-                    logEntry.plainText().contains("reveals")));
-        }
-
-        @Test
-        @DisplayName("Public may-reveal with no matches bins everything to the graveyard")
-        void mayRevealOneRestToGraveyardNoMatches() {
-            gd.playerDecks.get(player1Id).add(createCard("Lightning Bolt"));
-            gd.playerDecks.get(player1Id).add(createCard("Giant Growth"));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(false);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayRevealOneToHandRestToGraveyard(
-                    5, new CardTypePredicate(CardType.CREATURE));
-            handler.resolve(gd, entryFor("Grisly Salvage", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction()).isNull();
-            assertThat(gd.playerGraveyards.get(player1Id)).hasSize(2);
-            assertThat(gd.playerDecks.get(player1Id)).isEmpty();
-        }
-
-        @Test
         @DisplayName("Any-number 'may reveal' enters LIBRARY_REVEAL_CHOICE")
         void anyNumberEntersRevealChoice() {
             stubCardViewFactory();
@@ -584,46 +490,6 @@ class LookAtTopCardsEffectHandlerTest {
 
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
                     logEntry.plainText().contains("library is empty")));
-        }
-
-        @Test
-        @DisplayName("No matching cards reorders remaining to bottom")
-        void noMatchesReordersToBottom() {
-            stubCardViewFactory();
-            gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
-            gd.playerDecks.get(player1Id).add(createCard("Llanowar Elves"));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenAnswer(delegatesTo(new PredicateEvaluationService(gameQueryService)));
-
-            // No permanents on the battlefield share a name with the looked-at cards.
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayPutMatchingOntoBattlefield(
-                    4, new CardSharesNameWithAPermanentPredicate());
-            handler.resolve(gd, entryFor("Mitotic Manipulation", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
-        }
-
-        @Test
-        @DisplayName("Matching permanent name enters LIBRARY_SEARCH with battlefield destination")
-        void matchingNameEntersSearchState() {
-            stubCardViewFactory();
-            Card bfCard = createCard("Grizzly Bears");
-            gd.playerBattlefields.get(player1Id).add(new Permanent(bfCard));
-            gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
-            gd.playerDecks.get(player1Id).add(createCard("Lightning Bolt"));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenAnswer(call -> call.getArgument(1) instanceof CardSharesNameWithAPermanentPredicate
-                            && call.<Card>getArgument(0).hasName(bfCard.getName()));
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayPutMatchingOntoBattlefield(
-                    4, new CardSharesNameWithAPermanentPredicate());
-            handler.resolve(gd, entryFor("Mitotic Manipulation", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-            PendingInteraction.LibrarySearch search =
-                    gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-            assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
-            verifyNoInteractions(sessionManager);
         }
 
         @Test
@@ -720,182 +586,6 @@ class LookAtTopCardsEffectHandlerTest {
             assertThat(choice.reorderRemainingToBottom()).isFalse();
             assertThat(choice.randomRemainingToBottom()).isFalse();
         }
-
-        @Test
-        @DisplayName("Mandatory battlefield pick sends the other revealed cards to the graveyard")
-        void mandatoryBattlefieldPickRestToGraveyard() {
-            stubCardViewFactory();
-            Card land = createCard("Forest");
-            Card spell = createCard("Lightning Bolt");
-            gd.playerDecks.get(player1Id).add(land);
-            gd.playerDecks.get(player1Id).add(spell);
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenAnswer(inv -> inv.getArgument(0) == land);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.putOneMatchingOntoBattlefieldRestToGraveyard(
-                    2, new CardTypePredicate(CardType.LAND));
-            handler.resolve(gd, entryFor("Cavalier of Thorns", effect), effect);
-
-            PendingInteraction.LibrarySearch search =
-                    gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-            assertThat(search).isNotNull();
-            assertThat(search.params().cards()).containsExactly(land);
-            assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
-            assertThat(search.params().canFailToFind()).isFalse();
-            assertThat(search.params().restToGraveyard()).isTrue();
-            assertThat(search.params().reorderRemainingToBottom()).isFalse();
-            assertThat(search.params().sourceCards()).containsExactly(land, spell);
-        }
-    }
-
-    // =========================================================================
-    // Put one on top, rest on the bottom (Cream of the Crop)
-    // =========================================================================
-
-    @Nested
-    class PutOneOnTop {
-
-        @Test
-        @DisplayName("Single looked-at card goes back on top without a prompt")
-        void singleCardGoesBackOnTop() {
-            Card single = createCard("Grizzly Bears");
-            gd.playerDecks.get(player1Id).add(single);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.putOneOnTopRestOnBottom(3);
-            handler.resolve(gd, entryFor("Cream of the Crop", effect), effect);
-
-            assertThat(gd.playerDecks.get(player1Id)).containsExactly(single);
-            assertThat(gd.interaction.activeInteraction()).isNull();
-            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
-                    logEntry.plainText().contains("on top of their library")));
-        }
-
-        @Test
-        @DisplayName("Multiple cards enter LIBRARY_SEARCH with top-of-library destination")
-        void multipleCardsEnterLibrarySearch() {
-            stubCardViewFactory();
-            gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
-            gd.playerDecks.get(player1Id).add(createCard("Llanowar Elves"));
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.putOneOnTopRestOnBottom(3);
-            handler.resolve(gd, entryFor("Cream of the Crop", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-            PendingInteraction.LibrarySearch search =
-                    gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-            assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.TOP_OF_LIBRARY);
-            assertThat(search.params().reorderRemainingToBottom()).isTrue();
-        }
-
-        @Test
-        @DisplayName("Optional top-card pick can send the rest to the graveyard")
-        void optionalTopPickRestToGraveyard() {
-            stubCardViewFactory();
-            Card first = createCard("Forest");
-            Card second = createCard("Shock");
-            Card third = createCard("Llanowar Elves");
-            gd.playerDecks.get(player1Id).addAll(List.of(first, second, third));
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayPutOneOnTopRestToGraveyard(3);
-            handler.resolve(gd, entryFor("Gutless Plunderer", effect), effect);
-
-            PendingInteraction.LibrarySearch search =
-                    gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-            assertThat(search).isNotNull();
-            assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.TOP_OF_LIBRARY);
-            assertThat(search.params().canFailToFind()).isTrue();
-            assertThat(search.params().restToGraveyard()).isTrue();
-            assertThat(search.params().reorderRemainingToBottom()).isFalse();
-            assertThat(search.params().sourceCards()).containsExactly(first, second, third);
-        }
-
-        @Test
-        @DisplayName("Optional filtered top pick offers only matching cards and randomizes the rest")
-        void optionalFilteredTopPickRandomizesRest() {
-            stubCardViewFactory();
-            Card land = createCard("Forest");
-            Card spell = createCard("Shock");
-            Card creature = createCard("Llanowar Elves");
-            gd.playerDecks.get(player1Id).addAll(List.of(land, spell, creature));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenAnswer(inv -> inv.getArgument(0) == land);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayPutMatchingOnTopRestOnBottomRandom(
-                    3, new CardTypePredicate(CardType.LAND));
-            handler.resolve(gd, entryFor("Silhana Wayfinder", effect), effect);
-
-            PendingInteraction.LibrarySearch search =
-                    gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-            assertThat(search).isNotNull();
-            assertThat(search.params().cards()).containsExactly(land);
-            assertThat(search.params().sourceCards()).containsExactly(land, spell, creature);
-            assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.TOP_OF_LIBRARY);
-            assertThat(search.params().canFailToFind()).isTrue();
-            assertThat(search.params().reveals()).isTrue();
-            assertThat(search.params().followUp().secondBoundedPick().randomRest()).isTrue();
-        }
-
-        @Test
-        @DisplayName("Optional filtered top pick bottoms all cards randomly when nothing matches")
-        void optionalFilteredTopPickNoMatchBottomsAllRandomly() {
-            Card first = createCard("Shock");
-            Card second = createCard("Giant Growth");
-            gd.playerDecks.get(player1Id).addAll(List.of(first, second));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenReturn(false);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayPutMatchingOnTopRestOnBottomRandom(
-                    2, new CardTypePredicate(CardType.CREATURE));
-            handler.resolve(gd, entryFor("Silhana Wayfinder", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction()).isNull();
-            assertThat(gd.playerDecks.get(player1Id)).containsExactlyInAnyOrder(first, second);
-        }
-    }
-
-    @Nested
-    @DisplayName("May exile one matching card, the rest into hand")
-    class MayExileOneRestToHand {
-
-        @Test
-        @DisplayName("Offers only the matching looked-at cards for an optional exile, the rest going to hand")
-        void offersMatchingCardsForExileWithRestToHand() {
-            stubCardViewFactory();
-            Card forest = createCard("Forest");
-            Card bears = createCard("Grizzly Bears");
-            gd.playerDecks.get(player1Id).addAll(List.of(forest, bears));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenAnswer(inv -> inv.getArgument(0) == bears);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayExileOneMatchingRestToHand(
-                    3, new CardTypePredicate(CardType.CREATURE));
-            handler.resolve(gd, entryFor("Make Your Own Luck", effect), effect);
-
-            LibrarySearchParams params = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params();
-            assertThat(params.cards()).containsExactly(bears);
-            assertThat(params.sourceCards()).containsExactly(forest, bears);
-            assertThat(params.destination()).isEqualTo(LibrarySearchDestination.EXILE);
-            assertThat(params.restToHand()).isTrue();
-            assertThat(params.canFailToFind()).isTrue();
-            assertThat(gd.playerDecks.get(player1Id)).isEmpty();
-        }
-
-        @Test
-        @DisplayName("With no matching card, puts every looked-at card into hand without a prompt")
-        void noMatchPutsAllIntoHand() {
-            Card forest = createCard("Forest");
-            Card island = createCard("Island");
-            gd.playerDecks.get(player1Id).addAll(List.of(forest, island));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenReturn(false);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayExileOneMatchingRestToHand(
-                    3, new CardTypePredicate(CardType.CREATURE));
-            handler.resolve(gd, entryFor("Make Your Own Luck", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction()).isNull();
-            assertThat(gd.playerHands.get(player1Id)).containsExactly(forest, island);
-        }
     }
 
     @Nested
@@ -943,97 +633,6 @@ class LookAtTopCardsEffectHandlerTest {
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class).recordsChoice())
                     .isTrue();
-        }
-
-        @Test
-        @DisplayName("A single to-hand pick is marked to record its answer")
-        void singlePickRecordsItsAnswer() {
-            stubCardViewFactory();
-            gd.playerDecks.get(player1Id).addAll(List.of(createCard("Grizzly Bears"), createCard("Forest")));
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseOneToHandRestOnTop(2);
-
-            handler.resolve(gd, entryFor("Diabolic Vision", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params()
-                    .recordsChoice()).isTrue();
-        }
-    }
-
-    @Nested
-    @DisplayName("Exile one looked-at card, the rest on the bottom")
-    class ExileOneRestOnBottom {
-
-        @Test
-        @DisplayName("An optional exile offers the matching cards and puts the rest on the bottom in a random order")
-        void optionalExileRandomBottom() {
-            stubCardViewFactory();
-            Card forest = createCard("Forest");
-            Card bears = createCard("Grizzly Bears");
-            gd.playerDecks.get(player1Id).addAll(List.of(forest, bears));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenAnswer(inv -> inv.getArgument(0) == bears);
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayExileOneRestOnBottomRandom(
-                    new Fixed(5), new CardTypePredicate(CardType.CREATURE));
-            StackEntry entry = entryFor("Feral Encounter", effect);
-            entry.recordStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(UUID.randomUUID()), List.of(player1Id)));
-
-            handler.resolve(gd, entry, effect);
-
-            LibrarySearchParams params = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params();
-            assertThat(params.cards()).containsExactly(bears);
-            assertThat(params.destination()).isEqualTo(LibrarySearchDestination.EXILE);
-            assertThat(params.canFailToFind()).isTrue();
-            assertThat(params.restToHand()).isFalse();
-            assertThat(params.followUp().secondBoundedPick().randomRest()).isTrue();
-            assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).amount()).isZero();
-        }
-
-        @Test
-        @DisplayName("With nothing to exile every looked-at card goes to the bottom without a prompt")
-        void noMatchBottomsEverything() {
-            Card forest = createCard("Forest");
-            Card island = createCard("Island");
-            gd.playerDecks.get(player1Id).addAll(List.of(forest, island));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenReturn(false);
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayExileOneRestOnBottomRandom(
-                    new Fixed(5), new CardTypePredicate(CardType.CREATURE));
-
-            handler.resolve(gd, entryFor("Feral Encounter", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction()).isNull();
-            assertThat(gd.playerDecks.get(player1Id)).containsExactlyInAnyOrder(forest, island);
-        }
-
-        @Test
-        @DisplayName("A face-down exile of the only looked-at card takes it unasked, lets its exiler look at it, and records it")
-        void faceDownSingleCardExiledUnasked() {
-            Card only = createCard("Grizzly Bears");
-            gd.playerDecks.get(player1Id).add(only);
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.exileOneFaceDownRestOnBottom(3);
-            StackEntry entry = entryFor("The Dragon-Kami Reborn", effect);
-
-            handler.resolve(gd, entry, effect);
-
-            verify(exileService).exileCardFaceDown(gd, player1Id, only, null, player1Id);
-            assertThat(gd.interaction.activeInteraction()).isNull();
-            assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds()).containsExactly(only.getId());
-        }
-
-        @Test
-        @DisplayName("A face-down exile among several looked-at cards asks which, the rest in any order")
-        void faceDownExileAsks() {
-            stubCardViewFactory();
-            gd.playerDecks.get(player1Id).addAll(List.of(createCard("Grizzly Bears"), createCard("Forest")));
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.exileOneFaceDownRestOnBottom(3);
-
-            handler.resolve(gd, entryFor("The Dragon-Kami Reborn", effect), effect);
-
-            LibrarySearchParams params = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params();
-            assertThat(params.destination()).isEqualTo(LibrarySearchDestination.EXILE_FACE_DOWN);
-            assertThat(params.canFailToFind()).isFalse();
-            assertThat(params.reorderRemainingToBottom()).isTrue();
-            assertThat(params.followUp().secondBoundedPick()).isNull();
         }
     }
 }

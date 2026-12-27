@@ -36,7 +36,6 @@ class SproutingGoblinTest extends BaseCardTest {
                 .anyMatch(MoltenTributary.class::isInstance)
                 .anyMatch(Forest.class::isInstance)
                 .noneMatch(NishobaBrawler.class::isInstance);
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
 

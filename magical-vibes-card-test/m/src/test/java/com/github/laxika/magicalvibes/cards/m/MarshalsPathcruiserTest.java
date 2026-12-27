@@ -41,7 +41,6 @@ class MarshalsPathcruiserTest extends BaseCardTest {
         assertThat(search.params().cards())
                 .allMatch(card -> card.hasType(CardType.LAND)
                         && card.getSupertypes().contains(CardSupertype.BASIC));
-        assertThat(search.params().reveals()).isTrue();
 
         Card chosen = search.params().cards().getFirst();
         harness.handleCardChosen(player1, 0);

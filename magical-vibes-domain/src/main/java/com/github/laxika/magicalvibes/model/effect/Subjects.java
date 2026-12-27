@@ -469,6 +469,15 @@ public final class Subjects {
         return cardsThisWay(StepKind.SEARCH);
     }
 
+    /**
+     * "The rest", "the other": the cards the last step of {@code kind} looked at, revealed or exiled, but those the last
+     * choice of cards chose. It names them where they are, so it is right before the step that moves the chosen cards
+     * and after it.
+     */
+    public static CardSubject theRest(StepKind kind) {
+        return except(cardsThisWay(kind), cardsThisWay(StepKind.CHOOSE));
+    }
+
     /** "All cards revealed this way": those still where the last reveal step showed them. */
     public static CardSubject revealedThisWay() {
         return cardsThisWay(StepKind.REVEAL);

@@ -35,7 +35,6 @@ class TitheTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).hasSize(2);
         assertThat(search.params().cards()).containsExactly(library.get(0), library.get(1));
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().remainingCount()).isEqualTo(2);
 
         harness.handleCardChosen(player1, 0);

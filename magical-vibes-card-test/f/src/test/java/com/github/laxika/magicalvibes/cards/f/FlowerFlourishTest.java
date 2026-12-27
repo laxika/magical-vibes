@@ -38,7 +38,6 @@ class FlowerFlourishTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactlyInAnyOrder(forest, plains);
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, search.params().cards().indexOf(forest));
 

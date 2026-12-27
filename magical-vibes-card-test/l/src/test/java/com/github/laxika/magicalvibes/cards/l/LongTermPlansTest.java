@@ -35,7 +35,6 @@ class LongTermPlansTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
-        assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isFalse();
 
         int chosenIndex = search.params().cards().indexOf(chosenCard);

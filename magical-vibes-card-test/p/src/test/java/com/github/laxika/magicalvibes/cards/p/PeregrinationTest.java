@@ -40,7 +40,6 @@ class PeregrinationTest extends BaseCardTest {
                 .allMatch(card -> card.hasType(CardType.LAND)
                         && card.getSupertypes().contains(CardSupertype.BASIC));
         assertThat(search.params().prompt()).contains("onto the battlefield tapped");
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);

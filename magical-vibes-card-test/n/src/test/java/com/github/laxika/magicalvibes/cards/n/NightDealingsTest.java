@@ -93,8 +93,6 @@ class NightDealingsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .extracting(Card::getName)
                 .containsExactly("Nezumi Cutthroat");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals())
-                .isTrue();
     }
 
     @Test
@@ -128,8 +126,6 @@ class NightDealingsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .extracting(Card::getName)
                 .containsExactly("Orochi Hatchery");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals())
-                .isTrue();
 
         harness.handleCardChosen(player1, 0);
 

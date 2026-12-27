@@ -28,7 +28,6 @@ class LoyalInventorTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().cards()).containsExactly(artifact);
 
         harness.handleCardChosen(player1, 0);
@@ -49,7 +48,6 @@ class LoyalInventorTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().cards()).containsExactly(artifact);
 
         harness.handleCardChosen(player1, 0);

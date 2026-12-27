@@ -35,7 +35,6 @@ class SproutingVinesTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards())
                 .containsExactlyInAnyOrder(plains, forest, island);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
 
         harness.handleCardChosen(player1, 0);

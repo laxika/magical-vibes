@@ -57,7 +57,6 @@ class DjeruAndHazoretTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(yargle);
-        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(yargle);

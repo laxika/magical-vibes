@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction.LibrarySearch;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -35,10 +34,7 @@ class EarthsMightiestHeroesTest extends BaseCardTest {
 
         LibrarySearch search = gd.interaction.activeInteraction(LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(first, second);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
         assertThat(search.params().canFailToFind()).isTrue();
-        assertThat(search.params().restToGraveyard()).isTrue();
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
 

@@ -44,7 +44,6 @@ class TrophyMageTest extends BaseCardTest {
                 harness.getGameData().interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(card -> card.getName()).containsExactly("Implement of Examination");
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
     }
 

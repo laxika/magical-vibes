@@ -29,7 +29,9 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -64,6 +66,8 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
         Map<UUID, List<Card>> byOwner = new LinkedHashMap<>();
         Map<UUID, Boolean> publiclyKnown = new LinkedHashMap<>();
         List<UUID> movedIds = new ArrayList<>();
+        // The libraries whose cards were only looked at there.
+        Set<UUID> backOnTop = new HashSet<>();
         List<UUID> revealedIds = entry.getResolutionResults().outcome(StepKind.REVEAL).objectIds();
         List<UUID> searchedIds = entry.getResolutionResults().outcome(StepKind.SEARCH).objectIds();
         List<UUID> lookedAtIds = entry.getResolutionResults().outcome(StepKind.LOOK).objectIds();
@@ -114,6 +118,9 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
                     continue;
                 }
                 byOwner.computeIfAbsent(located.ownerId(), ignored -> new ArrayList<>()).add(card);
+                if (located.zone() == Zone.LIBRARY && lookedAtIds.contains(card.getId())) {
+                    backOnTop.add(located.ownerId());
+                }
                 publiclyKnown.merge(located.ownerId(), seen, Boolean::logicalAnd);
                 movedIds.add(card.getId());
             }
@@ -140,31 +147,43 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
             case 2 -> " third from the top of";
             default -> " " + (put.cardsAbove() + 1) + "th from the top of";
         };
+        UUID arrangerId = put.arrangedBy() == null ? null
+                : subjectResolutionService.player(gameData, entry, put, put.arrangedBy());
         boolean asked = !planarCards.isEmpty() && intoPlanarDeck(gameData, entry, put, planarCards, position);
         for (Map.Entry<UUID, List<Card>> group : byOwner.entrySet()) {
             UUID ownerId = group.getKey();
             List<Card> cards = group.getValue();
-            String ownerName = gameData.playerIdToName.get(ownerId);
+            UUID putterId = arrangerId == null ? ownerId : arrangerId;
+            String putter = gameData.playerIdToName.get(putterId);
+            String library = putterId.equals(ownerId) ? " their library"
+                    : " " + gameData.playerIdToName.get(ownerId) + "'s library";
             if (cards.size() == 1 && publiclyKnown.get(ownerId)) {
-                gameLogService.append(gameData, GameLog.textCardText(ownerName + " puts ", cards.getFirst(),
-                        position + " their library."));
+                gameLogService.append(gameData, GameLog.textCardText(putter + " puts ", cards.getFirst(),
+                        position + library + "."));
             } else {
-                gameLogService.append(gameData, GameLog.text(ownerName + " puts " + cards.size() + " card(s)"
-                        + position + " their library" + (put.randomOrder() ? " in a random order." : ".")));
+                gameLogService.append(gameData, GameLog.text(putter + " puts " + cards.size() + " card(s)"
+                        + position + library + (put.randomOrder() ? " in a random order." : ".")));
             }
-            if (cards.size() == 1 || put.randomOrder()) {
-                Collections.shuffle(cards, ThreadLocalRandom.current());
-                List<Card> library = gameData.playerDecks.get(ownerId);
+            if (cards.size() == 1 || put.randomOrder() || put.asPicked()) {
+                if (put.asPicked()) {
+                    Collections.reverse(cards);
+                } else {
+                    Collections.shuffle(cards, ThreadLocalRandom.current());
+                }
+                List<Card> deck = gameData.playerDecks.get(ownerId);
                 // On the bottom when the library has too few cards for the position (CR 401.7).
-                library.addAll(put.onTop() ? Math.min(put.cardsAbove(), library.size()) : library.size(), cards);
+                deck.addAll(put.onTop() ? Math.min(put.cardsAbove(), deck.size()) : deck.size(), cards);
                 continue;
             }
-            String prompt = put.onTop()
-                    ? "Put these cards on top of your library in any order (first chosen will be on top)."
-                    : "Put these cards on the bottom of your library in any order (first chosen will be closest to "
-                    + "the top).";
+            String where = putterId.equals(ownerId) ? "your library" : library.strip();
+            String prompt = !put.onTop()
+                    ? "Put these cards on the bottom of " + where + " in any order (first chosen will be closest to "
+                    + "the top)."
+                    : backOnTop.contains(ownerId)
+                    ? "Put these cards back on top of " + where + " in any order (top to bottom)."
+                    : "Put these cards on top of " + where + " in any order (first chosen will be on top).";
             var reorder = new PendingInteraction.LibraryReorder(
-                    ownerId, new ArrayList<>(cards), !put.onTop(), ownerId, prompt);
+                    putterId, new ArrayList<>(cards), !put.onTop(), ownerId, prompt);
             if (!asked) {
                 asked = true;
                 interactionHandlerRegistry.begin(gameData, reorder);

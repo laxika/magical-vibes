@@ -34,8 +34,6 @@ class ThreeVisitsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .isNotEmpty()
                 .allMatch(c -> c.getSubtypes().contains(CardSubtype.FOREST));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals())
-                .isFalse();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().canFailToFind())
                 .isTrue();
 

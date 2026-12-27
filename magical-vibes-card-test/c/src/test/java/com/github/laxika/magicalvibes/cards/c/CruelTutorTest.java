@@ -76,7 +76,6 @@ class CruelTutorTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isFalse();
 
         Card found = takeFirstOffered(player1);

@@ -2,8 +2,12 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetLibraryAction;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -20,6 +24,11 @@ public class WuSpy extends Card {
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new LookAtTopCardsOfTargetLibraryEffect(2, TargetLibraryAction.PUT_ONE_INTO_GRAVEYARD));
+                LookAtTopCardsOfTargetLibraryEffect.lookingAt(2, Subjects.targetPlayerDeclaredElsewhere()),
+                ChooseCardEffect.announced(Subjects.cardsThisWay(StepKind.LOOK), "one of those cards")
+                        .pickingInSearchWindow("Choose 1 of these cards to put into that player's graveyard. "
+                                + "The rest will be put on top of the library in any order."),
+                new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
+                PutCardsIntoLibraryEffect.onTop(Subjects.theRest(StepKind.LOOK)).arrangedBy(Subjects.you()));
     }
 }

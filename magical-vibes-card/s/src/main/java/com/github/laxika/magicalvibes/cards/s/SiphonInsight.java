@@ -3,8 +3,13 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetLibraryAction;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -19,8 +24,15 @@ public class SiphonInsight extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addSpellEffect(new LookAtTopCardsOfTargetLibraryEffect(2,
-                        TargetLibraryAction.EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM_RANDOM));
+        )).addSpellEffect(LookAtTopCardsOfTargetLibraryEffect.lookingAt(2, Subjects.targetPlayerDeclaredElsewhere()))
+                .addSpellEffect(ChooseCardEffect.announced(Subjects.cardsThisWay(StepKind.LOOK), "one of those cards")
+                        .pickingInSearchWindow("Exile one card face down. "
+                                + "Put the rest on the bottom of that library in a random order."))
+                .addSpellEffect(ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE))
+                        .exiledFaceDown(ExileCardsEffect.FaceDown.YOU_MAY_LOOK))
+                .addSpellEffect(AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE))
+                        .withManaAsThoughAnyColor())
+                .addSpellEffect(PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.theRest(StepKind.LOOK)));
         addCastingOption(new FlashbackCast("{1}{U}{B}"));
     }
 }

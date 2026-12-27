@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -113,7 +112,7 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
                     card -> findable(gameData, card, cardName, Zone.LIBRARY), "cards named " + cardName,
                     GameText.plain("Find a card named " + cardName + " in your graveyard or library."), true,
                     LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PERMANENT,
-                    LibrarySearchFollowUp.NONE, host.getId());
+                    host.getId());
             var pending = gameData.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
             if (pending != null) {
                 matches.addAll(pending.params().cards());
@@ -164,7 +163,7 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
                 GameText.builder().text("Search your library for a card named " + cardName
                                 + " and put it onto the battlefield attached to ")
                         .ref(FaceDownVisibility.ref(gameData, host)).text(".").build(),
-                true, LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PERMANENT, LibrarySearchFollowUp.NONE,
+                true, LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PERMANENT,
                 host.getId());
     }
 

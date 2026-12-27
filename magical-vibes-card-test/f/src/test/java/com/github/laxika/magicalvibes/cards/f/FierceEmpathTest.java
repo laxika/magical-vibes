@@ -31,8 +31,6 @@ class FierceEmpathTest extends BaseCardTest {
                 .params().cards())
                 .extracting(Card::getName)
                 .containsExactly("Elvish Aberration");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals())
-                .isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().canFailToFind())
                 .isTrue();
     }

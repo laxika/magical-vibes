@@ -331,14 +331,17 @@ public class SubjectResolutionService {
     public List<LocatedCard> locatedCards(GameData gameData, StackEntry entry, CardEffect effect,
                                           CardSubject subject) {
         return switch (subject) {
-            case CardSubject.CardsThisWay thisWay -> thisWay.filter() == null
-                    ? cardsThisWay(gameData, entry, thisWay.kind())
-                    : cardsThisWay(gameData, entry, thisWay.kind()).stream()
-                    .filter(located -> cardMatches(gameData, entry, located.zone() == Zone.EXILE
-                                    && gameData.isExiledFaceDown(located.card().getId())
-                                    ? Card.namedRuntimePlaceholder("") : located.card(),
-                            located.ownerId(), thisWay.filter()))
-                    .toList();
+            case CardSubject.CardsThisWay thisWay when thisWay.filter() == null ->
+                    cardsThisWay(gameData, entry, thisWay.kind());
+            case CardSubject.CardsThisWay thisWay -> {
+                CardPredicate filter = bindCardSubjects(gameData, entry, effect, thisWay.filter());
+                yield cardsThisWay(gameData, entry, thisWay.kind()).stream()
+                        .filter(located -> cardMatches(gameData, entry, located.zone() == Zone.EXILE
+                                        && gameData.isExiledFaceDown(located.card().getId())
+                                        ? Card.namedRuntimePlaceholder("") : located.card(),
+                                located.ownerId(), filter))
+                        .toList();
+            }
             case CardSubject.TargetCard target -> targetCard(gameData, entry, target);
             case CardSubject.TargetGraveyardCards targets -> targetGraveyardCards(gameData, entry, effect, targets);
             case CardSubject.TriggeringCards triggering -> triggering.asLastKnown()

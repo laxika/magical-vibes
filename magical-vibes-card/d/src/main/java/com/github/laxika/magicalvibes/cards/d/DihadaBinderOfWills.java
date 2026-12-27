@@ -60,17 +60,9 @@ public class DihadaBinderOfWills extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -3,
                 List.of(
-                        new LookAtTopCardsEffect(
-                                new Fixed(4),
-                                new Fixed(4),
-                                new CardSupertypePredicate(CardSupertype.LEGENDARY),
-                                LookDestination.GRAVEYARD,
-                                true,
-                                LibrarySearchDestination.HAND,
-                                true,
-                                false,
-                                null,
-                                false).withRecordGraveyardCount(),
+                        new LookAtTopCardsEffect(new Fixed(4), new Fixed(4),
+                                new CardSupertypePredicate(CardSupertype.LEGENDARY), LookDestination.GRAVEYARD,
+                                true, LibrarySearchDestination.HAND, true).withRecordGraveyardCount(),
                         CreateTokenEffect.ofTreasureToken(new EventValue())),
                 "−3: Reveal the top four cards of your library. Put any number of legendary cards from among them into your hand and the rest into your graveyard. Create a Treasure token for each card put into your graveyard this way."));
 

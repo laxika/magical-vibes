@@ -59,7 +59,6 @@ class RowansGrimSearchTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(secondChoice.params().cards())
                 .containsExactly(library.get(0), library.get(2), library.get(3));
-        assertThat(secondChoice.params().remainingCount()).isEqualTo(1);
         harness.handleCardChosen(player1, 2);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(library.get(1), library.get(3));

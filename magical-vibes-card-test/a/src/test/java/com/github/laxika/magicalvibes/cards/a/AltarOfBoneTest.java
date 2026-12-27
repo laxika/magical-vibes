@@ -75,7 +75,6 @@ class AltarOfBoneTest extends BaseCardTest {
                 .anyMatch(BalduvianBears.class::isInstance)
                 .anyMatch(Aurochs.class::isInstance)
                 .noneMatch(Plains.class::isInstance);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
     }
 

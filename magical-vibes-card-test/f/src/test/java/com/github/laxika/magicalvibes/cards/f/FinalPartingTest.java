@@ -226,15 +226,17 @@ class FinalPartingTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("First pick does not reveal (unrestricted search)")
-    void firstPickDoesNotReveal() {
+    @DisplayName("Neither found card is revealed (unrestricted search)")
+    void findsAreNotRevealed() {
         setupAndCast();
         setupLibrary();
 
         harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
 
-        GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals()).isFalse();
+        assertThat(harness.getGameData().gameLog.stream().map(entry -> entry.plainText()))
+                .noneMatch(line -> line.contains("reveals"));
     }
 
     @Test
@@ -285,8 +287,6 @@ class FinalPartingTest extends BaseCardTest {
         harness.handleCardChosen(player1, findCardIndex(gd, "Plains"));
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals())
-                .isFalse();
         harness.handleCardChosen(player1, findCardIndex(gd, "Baloth Gorger"));
 
         harness.assertInHand(player1, "Plains");

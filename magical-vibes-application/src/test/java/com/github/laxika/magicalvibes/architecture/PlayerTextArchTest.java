@@ -130,8 +130,6 @@ class PlayerTextArchTest {
             entry("MaySearchLibraryChoice#searchPrompt", FIXED + "; else " + SEARCHED_NAME),
             entry("RevealedHandChoice#prompt", FIXED),
             entry("SearchLibraryAndOrGraveyardChoice#cardLabel", FIXED),
-            entry("PredicatePick#prompt", FIXED),
-            entry("SecondBoundedPick#prompt", FIXED),
             entry("SearchPart#prompt", FIXED + "; else " + SEARCHED_NAME),
             entry("LibrarySearchParams#prompt", FIXED + ", or a GameText rendered with renderPublic() "
                     + "(LibrarySearchSupport)"),

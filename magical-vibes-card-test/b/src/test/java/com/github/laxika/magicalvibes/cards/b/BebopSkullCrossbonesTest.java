@@ -40,7 +40,6 @@ class BebopSkullCrossbonesTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().playerId()).isEqualTo(player2.getId());
         assertThat(search.params().targetPlayerId()).isEqualTo(player2.getId());
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactly("Rocksteady, Mutant Marauder");
 

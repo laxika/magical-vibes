@@ -28,7 +28,6 @@ class GaeasBountyTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactly(library.get(0), library.get(1));
-        assertThat(search.params().reveals()).isTrue();
     }
 
     @Test

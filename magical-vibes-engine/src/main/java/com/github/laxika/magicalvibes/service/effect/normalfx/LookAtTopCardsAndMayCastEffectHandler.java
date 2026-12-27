@@ -141,7 +141,6 @@ public class LookAtTopCardsAndMayCastEffectHandler implements NormalEffectHandle
                 + " without paying its mana cost.";
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
                 LibrarySearchParams.builder(controllerId, offered)
-                        .reveals(look.reveals())
                         .canFailToFind(true)
                         .sourceCards(topCards)
                         .reorderRemainingToBottom(look.restOnBottom())

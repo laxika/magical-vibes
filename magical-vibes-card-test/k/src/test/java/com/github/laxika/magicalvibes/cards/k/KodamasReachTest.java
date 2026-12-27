@@ -41,7 +41,6 @@ class KodamasReachTest extends BaseCardTest {
         assertThat(search.params().cards())
                 .allMatch(c -> c.hasType(CardType.LAND) && c.getSupertypes().contains(CardSupertype.BASIC));
         assertThat(search.params().prompt()).contains("onto the battlefield tapped");
-        assertThat(search.params().reveals()).isTrue();
     }
 
     @Test

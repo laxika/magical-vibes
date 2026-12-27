@@ -34,7 +34,6 @@ class ThreeDreamsTest extends BaseCardTest {
         assertThat(search.params().remainingCount()).isEqualTo(3);
         assertThat(search.params().limits().together())
                 .isEqualTo(SearchLimits.Together.DIFFERENT_NAMES);
-        assertThat(search.params().reveals()).isTrue();
     }
 
     @Test

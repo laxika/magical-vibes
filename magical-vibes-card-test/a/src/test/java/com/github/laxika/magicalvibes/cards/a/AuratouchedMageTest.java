@@ -55,10 +55,6 @@ class AuratouchedMageTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, mage));
         harness.passBothPriorities();
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().reveals()).isTrue();
-
         harness.handleCardChosen(player1, 0);
 
         harness.assertInHand(player1, "Moldervine Cloak");

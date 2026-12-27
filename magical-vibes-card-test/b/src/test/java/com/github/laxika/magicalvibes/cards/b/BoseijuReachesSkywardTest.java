@@ -35,7 +35,6 @@ class BoseijuReachesSkywardTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(firstForest, secondForest);
         assertThat(search.params().remainingCount()).isEqualTo(2);
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);

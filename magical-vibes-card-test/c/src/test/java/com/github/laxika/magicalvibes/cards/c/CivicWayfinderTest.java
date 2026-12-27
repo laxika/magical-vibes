@@ -57,7 +57,6 @@ class CivicWayfinderTest extends BaseCardTest {
         assertThat(search.params().cards()).hasSize(3);
         assertThat(search.params().cards())
                 .allMatch(c -> c.hasType(CardType.LAND) && c.getSupertypes().contains(CardSupertype.BASIC));
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
     }
 

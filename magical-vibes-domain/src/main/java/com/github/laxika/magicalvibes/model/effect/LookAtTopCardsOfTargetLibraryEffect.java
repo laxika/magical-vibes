@@ -3,51 +3,51 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 
+import java.util.Objects;
+
 /**
- * Look at the top {@code count} cards of target player's library, then apply {@code action}
- * (see {@link TargetLibraryAction}). Collapses the target-library look family: the pure peek
- * (Dewdrop Spy count 1, Orcish Spy count 3, Moonring Island), may-exile-one (Psychic Surgery,
- * Puresight Merrow), may-shuffle (Visions) and put-one-into-graveyard (Cruel Fate, Wu Spy).
+ * "Look at the top N cards of target player's library", "of your library", "of each player's library": the cards stay
+ * where they are, in their order (CR 701.20e), and the step records {@code StepKind.LOOK}, so what is done with them is
+ * the next steps: {@code ChooseCardEffect} among {@code Subjects.cardsThisWay(LOOK)}, the chosen ones moved, and
+ * {@code Subjects.theRest(LOOK)} put where the text says (Gonti, Lord of Luxury; Cruel Fate). "You may put that card on
+ * the bottom of that player's library" is {@code ConditionalEffect(new HappenedThisWay(LOOK), new
+ * MayEffect(PutCardsIntoLibraryEffect.onBottom(Subjects.cardsThisWay(LOOK)), ...))} (Jace, the Mind Sculptor).
  *
- * <p>The target player is the stack entry's {@code targetId}; cards declare the player target via
- * {@code target(...)} / activated-ability player filters. {@code MAY_SHUFFLE} and
- * {@code KEEP_ONE_ON_TOP_EXILE_REST} carry a {@link TargetSpec} of their own; the other actions keep the record
- * targeting-neutral. Eye Spy / Wand of Denial's "look at top card, may put it into the graveyard
- * with a cost" stays a separate record ({@link LookAtTargetPlayerTopCardMayGraveyardEffect}) —
- * it re-pushes itself as a costed may-ability, a different mechanism.
+ * <p>{@link #lookingAt} names the libraries, looked at in APNAP order. Only the player who looks is shown the cards; to
+ * everyone else a hidden card stays "a card". Nothing pops up when the next step has them choose in the search window,
+ * which shows the cards itself.
  *
- * @param count  how many cards to look at from the top of the target player's library; any
- *               {@link DynamicAmount} — {@link Fixed} for a printed number, {@code XValue} for an
- *               {@code {X}} spell (Sealed Fate)
- * @param action what the controller does with the looked-at cards
- * <p>{@link #lookingAt} names the libraries instead ("look at the top card of your library", "of each player's
- * library", "of that player's library" after another step declared the player target): a {@code LOOK_ONLY} look
- * at each named player's library in APNAP order, private to the controller (CR 701.20e's look; a hidden card stays
- * "a card" to everyone else), with no prompt and no rearranging. It records {@code StepKind.LOOK}, the looked-at cards
- * still in their libraries: "you may put that card on the bottom of that player's library" is
- * {@code ConditionalEffect(new HappenedThisWay(LOOK), new MayEffect(PutCardsIntoLibraryEffect.onBottom(
- * Subjects.cardsThisWay(LOOK)), ...))} (Jace, the Mind Sculptor; Coral Fighters over {@code defendingPlayer()}).
+ * <p>Without named libraries the look is at the library of the entry's target, else the controller's: the pure peek
+ * (Dewdrop Spy, Orcish Spy), where a single card is shown in a window its player closes, and Visions, the one with a
+ * {@link TargetLibraryAction} of its own. Eye Spy / Wand of Denial's "look at top card, may put it into the graveyard
+ * with a cost" is {@link LookAtTargetPlayerTopCardMayGraveyardEffect}.
  *
- * @param graveyardCount number of cards chosen together for the graveyard actions (defaults to one)
- * @param libraries      whose libraries a {@code LOOK_ONLY} look is at, or {@code null} for the entry's target (else
- *                       its controller)
+ * @param count     how many cards to look at; any {@link DynamicAmount}: {@link Fixed} for a printed number,
+ *                  {@code XValue} for an {@code {X}} spell (Sealed Fate)
+ * @param action    whether the controller may also have the player shuffle
+ * @param libraries whose libraries the look is at, or {@code null} for the entry's target (else its controller)
+ * @param looker    who looks, {@code null} for the controller ({@link #by})
  */
 public record LookAtTopCardsOfTargetLibraryEffect(DynamicAmount count, TargetLibraryAction action,
-                                                  int graveyardCount, PlayerSubject libraries)
+                                                  PlayerSubject libraries, PlayerSubject looker)
         implements CardEffect {
 
     public LookAtTopCardsOfTargetLibraryEffect {
         if (libraries != null && action != TargetLibraryAction.LOOK_ONLY) {
             throw new IllegalArgumentException("Only a LOOK_ONLY look names its libraries: " + action);
         }
-    }
-
-    public LookAtTopCardsOfTargetLibraryEffect(DynamicAmount count, TargetLibraryAction action, int graveyardCount) {
-        this(count, action, graveyardCount, null);
+        if (looker != null && (libraries == null || looker.declaresTarget())) {
+            throw new IllegalArgumentException("Another player looks only at named libraries, and is no target of "
+                    + "this step: " + looker);
+        }
     }
 
     public LookAtTopCardsOfTargetLibraryEffect(DynamicAmount count, TargetLibraryAction action) {
-        this(count, action, 1);
+        this(count, action, null, null);
+    }
+
+    public LookAtTopCardsOfTargetLibraryEffect(int count, TargetLibraryAction action) {
+        this(new Fixed(count), action);
     }
 
     /**
@@ -63,16 +63,14 @@ public record LookAtTopCardsOfTargetLibraryEffect(DynamicAmount count, TargetLib
      * as the look resolves.
      */
     public static LookAtTopCardsOfTargetLibraryEffect lookingAt(DynamicAmount count, PlayerSubject libraries) {
-        return new LookAtTopCardsOfTargetLibraryEffect(count, TargetLibraryAction.LOOK_ONLY, 1,
-                java.util.Objects.requireNonNull(libraries, "libraries"));
+        return new LookAtTopCardsOfTargetLibraryEffect(count, TargetLibraryAction.LOOK_ONLY,
+                Objects.requireNonNull(libraries, "libraries"), null);
     }
 
-    public LookAtTopCardsOfTargetLibraryEffect(int count, TargetLibraryAction action) {
-        this(new Fixed(count), action);
-    }
-
-    public LookAtTopCardsOfTargetLibraryEffect(int count, TargetLibraryAction action, int graveyardCount) {
-        this(new Fixed(count), action, graveyardCount);
+    /** "Target player looks at the top three cards of their library" (Ashnod's Cylix): {@code player} looks. */
+    public LookAtTopCardsOfTargetLibraryEffect by(PlayerSubject player) {
+        return new LookAtTopCardsOfTargetLibraryEffect(count, action, libraries,
+                Objects.requireNonNull(player, "player"));
     }
 
     @Override
@@ -80,16 +78,7 @@ public record LookAtTopCardsOfTargetLibraryEffect(DynamicAmount count, TargetLib
         if (libraries != null) {
             return libraries.declaresTarget() ? TargetSpec.benign(TargetPredicates.player()) : TargetSpec.NONE;
         }
-        return switch (action) {
-            case MAY_SHUFFLE -> TargetSpec.benign(TargetPredicates.player());
-            case KEEP_ONE_ON_TOP_EXILE_REST, KEEP_ONE_ON_TOP_REST_TO_GRAVEYARD,
-                    EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM_RANDOM,
-                    EXILE_ONE_FACE_DOWN_CAST_ONLY_REST_TO_BOTTOM_RANDOM,
-                    EXILE_TWO_FACE_DOWN_REST_TO_BOTTOM_RANDOM,
-                    EXILE_ONE_FACE_DOWN_REST_TO_GRAVEYARD,
-                    MAY_PUT_NONLAND_PERMANENT_WITH_MANA_VALUE_X_ONTO_BATTLEFIELD ->
-                    TargetSpec.harmful(TargetPredicates.player());
-            default -> CardEffect.super.targetSpec();
-        };
+        return action == TargetLibraryAction.MAY_SHUFFLE ? TargetSpec.benign(TargetPredicates.player())
+                : CardEffect.super.targetSpec();
     }
 }

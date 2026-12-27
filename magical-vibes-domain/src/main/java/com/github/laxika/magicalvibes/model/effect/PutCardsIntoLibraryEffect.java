@@ -31,9 +31,16 @@ import java.util.Objects;
  *                       it; {@code null} for none
  * @param cardsAbove     when put on top, how many of the library's cards stay above it ("third from the top": 2); on the
  *                       bottom of a library with fewer (CR 401.7)
+ * @param arrangedBy     who puts them there and orders several of them, "look at the top five cards of target opponent's
+ *                       library ... and the rest on top of their library in any order" ({@link #arrangedBy(PlayerSubject)});
+ *                       {@code null} for each owner (CR 401.4)
+ * @param asPicked       in the order the cards were picked, one after another, each on top of the one before, without
+ *                       asking for an order ({@link #asTheyWerePicked()})
  */
 public record PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolean randomOrder, boolean shuffled,
-                                        PlayerSubject alwaysShuffled, int cardsAbove) implements CardEffect {
+                                        PlayerSubject alwaysShuffled, int cardsAbove, PlayerSubject arrangedBy,
+                                        boolean asPicked)
+        implements CardEffect {
 
     public PutCardsIntoLibraryEffect {
         Objects.requireNonNull(cards, "cards");
@@ -47,11 +54,18 @@ public record PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolea
         if (cardsAbove < 0 || cardsAbove > 0 && !onTop) {
             throw new IllegalArgumentException("Only cards put on top go below others: " + cardsAbove);
         }
+        if (asPicked && (!onTop || randomOrder || shuffled)) {
+            throw new IllegalArgumentException("Only cards put on top in any order keep the order they were picked in");
+        }
+        if (arrangedBy != null && (shuffled || arrangedBy.declaresTarget())) {
+            throw new IllegalArgumentException("Only cards put in a position are arranged, by no target of this step: "
+                    + arrangedBy);
+        }
     }
 
     /** Put in a position: on top or on the bottom, in any or a random order. */
     public PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolean randomOrder) {
-        this(cards, onTop, randomOrder, false, null, 0);
+        this(cards, onTop, randomOrder, false, null, 0, null, false);
     }
 
     /** "On the bottom of its owner's library", "in any order". */
@@ -71,12 +85,12 @@ public record PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolea
 
     /** "Put that card third from the top" ({@code n} is 3): one card with {@code n - 1} cards above it. */
     public static PutCardsIntoLibraryEffect nthFromTop(CardSubject card, int n) {
-        return new PutCardsIntoLibraryEffect(card, true, false, false, null, n - 1);
+        return new PutCardsIntoLibraryEffect(card, true, false, false, null, n - 1, null, false);
     }
 
     /** "Their owners shuffle those cards into their libraries": only libraries a card went into are shuffled. */
     public static PutCardsIntoLibraryEffect shuffledIn(CardSubject cards) {
-        return new PutCardsIntoLibraryEffect(cards, false, false, true, null, 0);
+        return new PutCardsIntoLibraryEffect(cards, false, false, true, null, 0, null, false);
     }
 
     /**
@@ -84,7 +98,26 @@ public record PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolea
      * the library of each player {@code players} names, when none of the cards went into it (CR 701.24c, 701.24d).
      */
     public PutCardsIntoLibraryEffect alwaysShuffling(PlayerSubject players) {
-        return new PutCardsIntoLibraryEffect(cards, false, false, true, Objects.requireNonNull(players, "players"), 0);
+        return new PutCardsIntoLibraryEffect(cards, false, false, true, Objects.requireNonNull(players, "players"), 0,
+                null, false);
+    }
+
+    /**
+     * "You ... put the rest back on top of that player's library in any order": {@code player}, who looked at the cards,
+     * puts them there in the order they choose, whoever owns them.
+     */
+    public PutCardsIntoLibraryEffect arrangedBy(PlayerSubject player) {
+        return new PutCardsIntoLibraryEffect(cards, onTop, randomOrder, shuffled, alwaysShuffled, cardsAbove,
+                Objects.requireNonNull(player, "player"), asPicked);
+    }
+
+    /**
+     * "Put up to two of them on top of your library in any order", where the player picked them one after another
+     * ({@link ChooseCardEffect#pickingInSearchWindow}): the last card picked goes on top.
+     */
+    public PutCardsIntoLibraryEffect asTheyWerePicked() {
+        return new PutCardsIntoLibraryEffect(cards, onTop, randomOrder, shuffled, alwaysShuffled, cardsAbove,
+                arrangedBy, true);
     }
 
     @Override

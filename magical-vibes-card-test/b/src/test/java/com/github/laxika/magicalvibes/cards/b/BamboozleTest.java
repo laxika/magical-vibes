@@ -42,7 +42,6 @@ class BamboozleTest extends BaseCardTest {
         assertThat(firstChoice.params().playerId()).isEqualTo(player1.getId());
         assertThat(firstChoice.params().targetPlayerId()).isEqualTo(player2.getId());
         assertThat(firstChoice.params().cards()).containsExactly(first, second, third, fourth);
-        assertThat(firstChoice.params().reveals()).isTrue();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .anyMatch(log -> log.contains("reveals") && log.contains(first.getName())
                         && log.contains(second.getName()) && log.contains(third.getName())

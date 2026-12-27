@@ -41,7 +41,6 @@ class RemembranceTest extends BaseCardTest {
         assertThat(search.params().cards())
                 .extracting(Card::getId)
                 .containsExactly(found.getId());
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
 

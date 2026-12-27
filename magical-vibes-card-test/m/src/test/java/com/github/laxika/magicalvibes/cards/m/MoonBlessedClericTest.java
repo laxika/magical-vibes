@@ -25,7 +25,6 @@ class MoonBlessedClericTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().cards()).containsExactly(enchantment);
 
         harness.handleCardChosen(player1, 0);

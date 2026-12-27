@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.n.NyxWeaver;
 import com.github.laxika.magicalvibes.cards.z.ZetalpaPrimalDawn;
 import com.github.laxika.magicalvibes.cards.v.VampireNighthawk;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -39,8 +38,9 @@ class SelectiveAdaptationTest extends BaseCardTest {
         chooseLibraryCard(deathtouchPick, vampireNighthawk);
 
         PendingInteraction.LibrarySearch battlefieldPick = activeLibrarySearch();
-        assertThat(battlefieldPick.params().destination())
-                .isEqualTo(LibrarySearchDestination.BATTLEFIELD_ONE_AND_PUT_REST_INTO_HAND);
+        assertThat(battlefieldPick.params().prompt())
+                .isEqualTo("Choose one of the selected cards to put onto the battlefield; "
+                        + "put the rest into your hand.");
         assertThat(battlefieldPick.params().cards()).containsExactly(serraAngel, vampireNighthawk);
         chooseLibraryCard(battlefieldPick, vampireNighthawk);
 
@@ -114,8 +114,9 @@ class SelectiveAdaptationTest extends BaseCardTest {
         castAndResolve(List.of(nighthawk, forest));
 
         chooseLibraryCard(activeLibrarySearch(), nighthawk);
-        assertThat(activeLibrarySearch().params().destination())
-                .isEqualTo(LibrarySearchDestination.BATTLEFIELD_ONE_AND_PUT_REST_INTO_HAND);
+        assertThat(activeLibrarySearch().params().prompt())
+                .isEqualTo("Choose one of the selected cards to put onto the battlefield; "
+                        + "put the rest into your hand.");
         chooseLibraryCard(activeLibrarySearch(), nighthawk);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -191,8 +192,9 @@ class SelectiveAdaptationTest extends BaseCardTest {
         for (Card copy : copies) {
             chooseLibraryCard(activeLibrarySearch(), copy);
         }
-        assertThat(activeLibrarySearch().params().destination())
-                .isEqualTo(LibrarySearchDestination.BATTLEFIELD_ONE_AND_PUT_REST_INTO_HAND);
+        assertThat(activeLibrarySearch().params().prompt())
+                .isEqualTo("Choose one of the selected cards to put onto the battlefield; "
+                        + "put the rest into your hand.");
         assertThat(activeLibrarySearch().params().cards()).containsExactlyElementsOf(copies);
         chooseLibraryCard(activeLibrarySearch(), copies.getFirst());
 

@@ -248,7 +248,6 @@ class CitanulFluteTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
 

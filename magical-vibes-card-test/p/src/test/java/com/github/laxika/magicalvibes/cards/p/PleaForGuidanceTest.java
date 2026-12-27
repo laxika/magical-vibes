@@ -30,7 +30,6 @@ class PleaForGuidanceTest extends BaseCardTest {
         assertThat(search.params().cards()).hasSize(3)
                 .allMatch(card -> card.hasType(CardType.ENCHANTMENT));
         assertThat(search.params().remainingCount()).isEqualTo(2);
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);

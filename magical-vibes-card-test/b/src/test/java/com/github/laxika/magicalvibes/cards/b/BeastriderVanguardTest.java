@@ -83,7 +83,7 @@ class BeastriderVanguardTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(land).doesNotContain(instant);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(instant);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("reveals Plains and puts it into their hand")).isTrue();
+        assertThat(gameLogContains("reveals Plains")).isTrue();
     }
 
     @Test

@@ -37,7 +37,6 @@ class GertAndOldLaceRunawaysTest extends BaseCardTest {
                 .hasSize(2)
                 .allMatch(card -> card.hasType(CardType.LAND)
                         && card.getSupertypes().contains(CardSupertype.BASIC));
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
 

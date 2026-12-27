@@ -94,7 +94,6 @@ public class DiscoverEffectHandler implements NormalEffectHandlerBean {
                 + " without paying its mana cost or put it into your hand.";
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
                 LibrarySearchParams.builder(controllerId, List.of(hit))
-                        .reveals(true)
                         .canFailToFind(true)
                         .sourceCards(new ArrayList<>(revealed))
                         .reorderRemainingToBottom(true)

@@ -65,7 +65,6 @@ class SaguWildlingTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 (PendingInteraction.LibrarySearch) gd.interaction.activeInteraction();
         assertThat(search.params().cards()).containsExactly(forest);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(wildling);
 
         harness.handleCardChosen(player1, 0);

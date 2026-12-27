@@ -49,7 +49,6 @@ class MonumentToPerfectionTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Forest", "Glimmerpost", "The Seedcore", "Cloudpost");
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, search.params().cards().indexOf(glimmerpost));
 

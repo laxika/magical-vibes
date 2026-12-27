@@ -29,7 +29,6 @@ class NissasTriumphTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search = librarySearch();
         assertThat(search.params().remainingCount()).isEqualTo(2);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactly("Forest");
     }
@@ -44,7 +43,6 @@ class NissasTriumphTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search = librarySearch();
         assertThat(search.params().remainingCount()).isEqualTo(3);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Forest", "Island", "Gateway Plaza", "Plains");
     }

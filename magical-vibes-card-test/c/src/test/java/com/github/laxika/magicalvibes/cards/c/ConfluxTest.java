@@ -41,7 +41,6 @@ class ConfluxTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(Card::getName).containsExactly("Aven Squire");
         assertThat(search.params().prompt()).contains("into your hand");
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
         assertThat(search.params().laterParts())
                 .extracting(SearchPart::prompt)

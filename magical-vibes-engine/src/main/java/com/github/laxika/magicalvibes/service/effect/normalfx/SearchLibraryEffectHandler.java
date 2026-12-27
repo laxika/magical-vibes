@@ -167,7 +167,6 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
                 .builder(searcherId, List.of())
                 // With no library to search nobody else controls the searcher while they look through the other zones.
                 .decisionPlayerId(begun == null ? searcherId : null)
-                .reveals(search.reveals())
                 .destination(LibrarySearchDestination.KEEP_IN_LIBRARY)
                 .topLibraryCardLimit(topLibraryCardLimit)
                 .laterParts(parts)

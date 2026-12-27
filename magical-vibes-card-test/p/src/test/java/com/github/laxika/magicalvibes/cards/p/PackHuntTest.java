@@ -34,7 +34,6 @@ class PackHuntTest extends BaseCardTest {
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactly("Mossdog", "Mossdog", "Mossdog");
         assertThat(search.params().remainingCount()).isEqualTo(3);
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);

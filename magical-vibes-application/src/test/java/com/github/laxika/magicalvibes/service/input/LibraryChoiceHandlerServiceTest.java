@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
-import com.github.laxika.magicalvibes.testutil.PermanentGrants;
-import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -13,23 +11,15 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.BecomeForetoldEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueLessThanXPredicate;
-import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.networking.SessionManager;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
@@ -213,59 +203,6 @@ class LibraryChoiceHandlerServiceTest {
 
             assertThat(parked.getResolutionResults().outcome(StepKind.CHOOSE).amount()).isZero();
         }
-
-        @Test
-        @DisplayName("A recording single pick adds the card it puts into the hand to the parked entry's CHOOSE step")
-        void singlePickRecordsChosenCard() {
-            Card chosen = createCard("Chosen");
-            Card rest = createCard("Rest");
-            StackEntry parked = TestStackDoor.triggered(createCard("Source", CardType.CREATURE), player1Id, "Look",
-                    List.of());
-            gd.pendingEffectResolutionEntry = parked;
-            gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
-                    LibrarySearchParams.builder(player1Id, List.of(chosen, rest))
-                            .sourceCards(new ArrayList<>(List.of(chosen, rest)))
-                            .reorderRemainingToTop(true)
-                            .shuffleAfterSelection(false)
-                            .destination(LibrarySearchDestination.HAND)
-                            .recordsChoice(true)
-                            .build(),
-                    "Choose one", false));
-
-            service.handleLibraryCardChosen(gd, player1, 0);
-
-            assertThat(gd.playerHands.get(player1Id)).containsExactly(chosen);
-            assertThat(parked.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
-                    .containsExactly(chosen.getId());
-        }
-    }
-
-    @Test
-    @DisplayName("A face-down exile of a looked-at card lets its exiler look at it and records the exile step")
-    void faceDownLookedAtExileRecordsExileStep() {
-        Card chosen = createCard("Chosen");
-        Card rest = createCard("Rest");
-        StackEntry parked = TestStackDoor.triggered(createCard("Source", CardType.CREATURE), player1Id, "Look",
-                List.of());
-        gd.pendingEffectResolutionEntry = parked;
-        doAnswer(inv -> {
-            gd.addToExile(player1Id, chosen);
-            return null;
-        }).when(exileService).exileCardFaceDown(gd, player1Id, chosen, null, player1Id);
-        gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
-                LibrarySearchParams.builder(player1Id, List.of(chosen, rest))
-                        .sourceCards(new ArrayList<>(List.of(chosen, rest)))
-                        .reorderRemainingToBottom(true)
-                        .shuffleAfterSelection(false)
-                        .destination(LibrarySearchDestination.EXILE_FACE_DOWN)
-                        .build(),
-                "Choose one", false));
-
-        service.handleLibraryCardChosen(gd, player1, 0);
-
-        verify(exileService).exileCardFaceDown(gd, player1Id, chosen, null, player1Id);
-        assertThat(gd.mayLookAtExiledCard(chosen.getId(), player1Id)).isTrue();
-        assertThat(parked.getResolutionResults().outcome(StepKind.EXILE).objectIds()).containsExactly(chosen.getId());
     }
 
     @Nested
@@ -433,10 +370,6 @@ class LibraryChoiceHandlerServiceTest {
                 .containsExactly(entered.getValue().getId());
     }
 
-    // =========================================================================
-    // Helpers
-    // =========================================================================
-
     private static Card createCard(String name) {
         Card card = new Card();
         card.setName(name);
@@ -447,151 +380,6 @@ class LibraryChoiceHandlerServiceTest {
         Card card = createCard(name);
         card.setType(type);
         return card;
-    }
-
-    @Test
-    @DisplayName("Adds a persistent controller end-step return trigger to the found creature")
-    void addsPersistentControllerEndStepReturnTrigger() {
-        Card creature = createCard("Creature", CardType.CREATURE);
-        gd.playerDecks.get(player1Id).add(creature);
-        LibrarySearchParams params = LibrarySearchParams.builder(player1Id, List.of(creature))
-                .canFailToFind(true)
-                .sourceCards(new ArrayList<>(List.of(creature)))
-                .reorderRemainingToBottom(true)
-                .shuffleAfterSelection(false)
-                .destination(LibrarySearchDestination.BATTLEFIELD)
-                .returnToHandAtEndStep(true)
-                .returnToHandAtControllerEndStepId(player1Id)
-                .build();
-        gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
-                params, "Choose a creature", true));
-
-        service.handleLibraryCardChosen(gd, player1, 0);
-
-        ArgumentCaptor<Permanent> entered = ArgumentCaptor.forClass(Permanent.class);
-        verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(player1Id),
-                entered.capture(), any(Set.class), any(List.class), isNull());
-        assertThat(PermanentGrants.grantedTriggerEffects(gd, entered.getValue(), Triggers.endStep(ActivePlayer.YOU)))
-                .singleElement().isInstanceOf(ReturnToHandEffect.class);
-        assertThat(DelayedPermanentMoves.waiting(gd)).isEmpty();
-    }
-
-    @Test
-    @DisplayName("Face-down exile search puts the unchosen cards into the target player's graveyard")
-    void faceDownExileSearchPutsRestIntoTargetGraveyard() {
-        Card first = createCard("First");
-        Card chosen = createCard("Chosen");
-        Card third = createCard("Third");
-        List<Card> sourceCards = new ArrayList<>(List.of(first, chosen, third));
-        UUID sourcePermanentId = UUID.randomUUID();
-        LibrarySearchParams params = LibrarySearchParams.builder(player1Id, List.of(first, chosen, third))
-                .canFailToFind(false)
-                .targetPlayerId(player2Id)
-                .sourceCards(sourceCards)
-                .restToGraveyard(true)
-                .destination(LibrarySearchDestination.EXILE_ONE_FACE_DOWN_REST_TO_GRAVEYARD)
-                .sourcePermanentId(sourcePermanentId)
-                .build();
-        gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(params, "Choose one", false));
-
-        service.handleLibraryCardChosen(gd, player1, 1);
-
-        verify(exileService).exileCardFaceDown(gd, player2Id, chosen, sourcePermanentId, player1Id);
-        verify(graveyardService).addCardsFromLibraryToGraveyard(gd, player2Id, List.of(first, third));
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(chosen.getId(), player1Id);
-        verify(inputCompletionService).finish(gd);
-    }
-
-    @Test
-    @DisplayName("Bounded face-down exile search takes two cards before bottoming the rest")
-    void boundedFaceDownExileSearchTakesTwoCards() {
-        Card first = createCard("First");
-        Card second = createCard("Second");
-        Card third = createCard("Third");
-        List<Card> sourceCards = new ArrayList<>(List.of(first, second, third));
-        UUID sourcePermanentId = UUID.randomUUID();
-        LibrarySearchParams params = LibrarySearchParams.builder(player1Id, new ArrayList<>(sourceCards))
-                .canFailToFind(false)
-                .targetPlayerId(player2Id)
-                .remainingCount(2)
-                .sourceCards(sourceCards)
-                .reorderRemainingToBottom(true)
-                .shuffleAfterSelection(false)
-                .destination(LibrarySearchDestination.EXILE_TWO_FACE_DOWN_REST_TO_BOTTOM_RANDOM)
-                .sourcePermanentId(sourcePermanentId)
-                .build();
-        gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(params, "Choose two", false));
-
-        service.handleLibraryCardChosen(gd, player1, 0);
-
-        PendingInteraction.LibrarySearch next =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(next.params().cards()).containsExactly(second, third);
-        assertThat(next.params().remainingCount()).isEqualTo(1);
-
-        service.handleLibraryCardChosen(gd, player1, 0);
-
-        verify(exileService).exileCardFaceDown(gd, player2Id, first, sourcePermanentId, player1Id);
-        verify(exileService).exileCardFaceDown(gd, player2Id, second, sourcePermanentId, player1Id);
-        assertThat(gd.playerDecks.get(player2Id)).containsExactly(third);
-    }
-
-    @Test
-    @DisplayName("Bounded top-of-library search takes two cards before graveyarding the rest")
-    void boundedTopOfLibrarySearchTakesTwoCards() {
-        Card first = createCard("First");
-        Card second = createCard("Second");
-        Card third = createCard("Third");
-        List<Card> sourceCards = new ArrayList<>(List.of(first, second, third));
-        LibrarySearchParams params = LibrarySearchParams.builder(player1Id, new ArrayList<>(sourceCards))
-                .canFailToFind(true)
-                .remainingCount(2)
-                .sourceCards(sourceCards)
-                .restToGraveyard(true)
-                .shuffleAfterSelection(false)
-                .destination(LibrarySearchDestination.TOP_OF_LIBRARY)
-                .build();
-        gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(params, "Choose up to two", true));
-
-        service.handleLibraryCardChosen(gd, player1, 0);
-
-        PendingInteraction.LibrarySearch next =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(next.params().cards()).containsExactly(second, third);
-        assertThat(next.params().remainingCount()).isEqualTo(1);
-        assertThat(gd.playerDecks.get(player1Id)).containsExactly(first);
-
-        service.handleLibraryCardChosen(gd, player1, 0);
-
-        assertThat(gd.playerDecks.get(player1Id)).containsExactly(second, first);
-        verify(graveyardService).addCardsFromLibraryToGraveyard(gd, player1Id, List.of(third));
-        verify(inputCompletionService).finish(gd);
-    }
-
-    @Test
-    @DisplayName("Face-down exile search can leave casting permission to a source static effect")
-    void faceDownExileSearchCanSkipSeparateCastPermission() {
-        Card first = createCard("First");
-        Card chosen = createCard("Chosen");
-        Card third = createCard("Third");
-        UUID sourcePermanentId = UUID.randomUUID();
-        LibrarySearchParams params = LibrarySearchParams.builder(player1Id, List.of(first, chosen, third))
-                .canFailToFind(false)
-                .sourceCards(new ArrayList<>(List.of(first, chosen, third)))
-                .reorderRemainingToBottom(true)
-                .destination(LibrarySearchDestination.EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM_RANDOM)
-                .sourcePermanentId(sourcePermanentId)
-                .grantExilePlayPermission(false)
-                .allowAnyManaType(false)
-                .build();
-        gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(params, "Choose one", false));
-
-        service.handleLibraryCardChosen(gd, player1, 1);
-
-        verify(exileService).exileCardFaceDown(gd, player1Id, chosen, sourcePermanentId, player1Id);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(chosen.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(chosen.getId());
-        verify(inputCompletionService).finish(gd);
     }
 
     private static Card createBasicLand(String name) {
@@ -620,65 +408,15 @@ class LibraryChoiceHandlerServiceTest {
                                 .toList().equals(List.of(cards))));
     }
 
-    /**
-     * Sets up a look at the top of a player's library for a basic land to put onto the battlefield (a pick that moves
-     * the card itself).
-     */
-    private void beginBasicLandBattlefieldLook(UUID playerId, List<Card> searchCards) {
-        beginBasicLandBattlefieldLook(playerId, searchCards, LibrarySearchFollowUp.NONE);
+    /** Sets up a search that exiles any number of cards one after another, one of the few that move what they find. */
+    private void beginExilingSearch(UUID playerId, List<Card> searchCards) {
+        gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
+                LibrarySearchParams.builder(playerId, searchCards)
+                        .canFailToFind(true)
+                        .destination(LibrarySearchDestination.EXILE_PLAYABLE_ANY_NUMBER)
+                        .build(),
+                "Search your library for any number of cards and exile them.", true));
     }
-
-    private void beginBasicLandBattlefieldLook(UUID playerId, List<Card> searchCards, LibrarySearchFollowUp followUp) {
-        LibrarySearchParams params = LibrarySearchParams.builder(playerId, searchCards)
-                .reveals(false)
-                .canFailToFind(true)
-                .sourceCards(new ArrayList<>(searchCards))
-                .reorderRemainingToBottom(true)
-                .shuffleAfterSelection(false)
-                .destination(LibrarySearchDestination.BATTLEFIELD)
-                .followUp(followUp)
-                .build();
-        gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(params, "Search your library for a basic land card and put it onto the battlefield.", true));
-    }
-
-    @Nested
-    @DisplayName("handleLibraryCardChosen with no follow-up queue")
-    class HandleLibraryCardChosenWithoutQueue {
-
-        @Test
-        @DisplayName("After last player in queue completes, resolves auto-pass")
-        void lastPlayerCompletesResolvesAutoPass() {
-            // Player2 is searching; follow-up remainder is empty
-            Card forest = createBasicLand("Forest");
-            gd.playerDecks.get(player2Id).add(forest);
-            beginBasicLandBattlefieldLook(player2Id, List.of(forest));
-
-            service.handleLibraryCardChosen(gd, player2, 0);
-
-            // Should resolve auto-pass since no searcher remains
-            verify(inputCompletionService).finish(gd);
-        }
-
-        @Test
-        @DisplayName("Queue is not processed when it is empty")
-        void emptyQueueDoesNothing() {
-            // Player1 searches with no follow-up remainder
-            Card plains = createBasicLand("Plains");
-            gd.playerDecks.get(player1Id).add(plains);
-            beginBasicLandBattlefieldLook(player1Id, List.of(plains));
-
-
-            service.handleLibraryCardChosen(gd, player1, 0);
-
-            // No further library search, just auto-pass
-            verify(inputCompletionService).finish(gd);
-        }
-
-    }
-
-    // =========================================================================
-    // handleLibraryCardChosen — resumes trailing spell effects (Exploding Borders)
-    // =========================================================================
 
     @Nested
     @DisplayName("handleLibraryCardChosen resumes remaining effects on the paused spell")
@@ -697,7 +435,7 @@ class LibraryChoiceHandlerServiceTest {
             stubCardViewFactory();
             Card plains = createBasicLand("Plains");
             gd.playerDecks.get(player1Id).add(plains);
-            beginBasicLandBattlefieldLook(player1Id, List.of(plains));
+            beginExilingSearch(player1Id, List.of(plains));
 
             StackEntry paused = pausedEntryWithTrailingEffect();
             gd.pendingEffectResolutionEntry = paused;
@@ -705,6 +443,7 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
+            verify(exileService).exileCard(gd, player1Id, plains);
             verify(inputCompletionService).finish(gd);
         }
 
@@ -714,7 +453,7 @@ class LibraryChoiceHandlerServiceTest {
             stubCardViewFactory();
             Card plains = createBasicLand("Plains");
             gd.playerDecks.get(player1Id).add(plains);
-            beginBasicLandBattlefieldLook(player1Id, List.of(plains));
+            beginExilingSearch(player1Id, List.of(plains));
 
             StackEntry paused = pausedEntryWithTrailingEffect();
             gd.pendingEffectResolutionEntry = paused;
@@ -724,75 +463,7 @@ class LibraryChoiceHandlerServiceTest {
 
             verify(inputCompletionService).finish(gd);
         }
-
-        @Test
-        @DisplayName("Passes the paused entry's X value to a selected-card follow-up predicate")
-        void selectedCardFollowUpReceivesPausedEntryXValue() {
-            Card found = createCard("Found");
-            CardEffect followUpEffect = new DrawCardEffect(1);
-            gd.playerDecks.get(player1Id).add(found);
-            gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
-                    LibrarySearchParams.builder(player1Id, List.of(found))
-                            .canFailToFind(true)
-                            .sourceCards(new ArrayList<>(List.of(found)))
-                            .reorderRemainingToBottom(true)
-                            .shuffleAfterSelection(false)
-                            .destination(LibrarySearchDestination.HAND)
-                            .followUp(LibrarySearchFollowUp.forSelectedCard(
-                                    new CardManaValueLessThanXPredicate(), followUpEffect))
-                            .build(),
-                    "Choose a card", true));
-
-            StackEntry paused = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Source"),
-                    player1Id, "Source", List.of(), 3);
-            gd.pendingEffectResolutionEntry = paused;
-            gd.pendingEffectResolutionIndex = 0;
-            when(predicateEvaluationService.matchesCardPredicate(eq(found),
-                    any(CardManaValueLessThanXPredicate.class), isNull(), eq(gd), eq(player1Id),
-                    isNull(), isNull(), eq(3))).thenReturn(true);
-
-            service.handleLibraryCardChosen(gd, player1, 0);
-
-            verify(predicateEvaluationService, atLeastOnce()).matchesCardPredicate(eq(found),
-                    any(CardManaValueLessThanXPredicate.class), isNull(), eq(gd), eq(player1Id),
-                    isNull(), isNull(), eq(3));
-            assertThat(paused.getEffectsToResolve()).containsExactly(followUpEffect);
-        }
-
-        @Test
-        void selectedCardFollowUpIsInsertedUnchangedWithTheChosenCardOnTheEntry() {
-            Card found = createCard("Found", CardType.CREATURE);
-            gd.playerDecks.get(player1Id).add(found);
-            gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
-                    LibrarySearchParams.builder(player1Id, List.of(found))
-                            .canFailToFind(true)
-                            .sourceCards(new ArrayList<>(List.of(found)))
-                            .reorderRemainingToBottom(true)
-                            .shuffleAfterSelection(false)
-                            .destination(LibrarySearchDestination.HAND)
-                            .followUp(LibrarySearchFollowUp.forSelectedCard(new CardTypePredicate(CardType.CREATURE),
-                                    new BecomeForetoldEffect(Subjects.cardsThisWay(StepKind.EXILE), 2)))
-                            .build(), "Choose a card", true));
-            StackEntry paused = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Source"),
-                    player1Id, "Source", List.of());
-            gd.pendingEffectResolutionEntry = paused;
-            gd.pendingEffectResolutionIndex = 0;
-            when(predicateEvaluationService.matchesCardPredicate(eq(found),
-                    any(CardTypePredicate.class), isNull(), eq(gd), eq(player1Id),
-                    isNull(), isNull(), eq(0))).thenReturn(true);
-
-            service.handleLibraryCardChosen(gd, player1, 0);
-
-            assertThat(gd.playerHands.get(player1Id)).containsExactly(found);
-            assertThat(paused.getEffectsToResolve())
-                    .containsExactly(new BecomeForetoldEffect(Subjects.cardsThisWay(StepKind.EXILE), 2));
-            assertThat(paused.getChosenObjectCard()).isSameAs(found);
-        }
     }
-
-    // =========================================================================
-    // handleLibraryRevealChoice — randomRemainingToBottom
-    // =========================================================================
 
     @Nested
     @DisplayName("handleLibraryRevealChoice with randomRemainingToBottom")
@@ -901,141 +572,6 @@ class LibraryChoiceHandlerServiceTest {
                 logEntry.plainText().contains("Library is shuffled")));
     }
 
-    // =========================================================================
-    // handleLibraryCardChosen — resuming effects queued after the search
-    // =========================================================================
-
-    @Nested
-    @DisplayName("handleLibraryCardChosen exiling one looked-at card with the rest into hand")
-    class ExileOneRestToHand {
-
-        private void beginExileOneRestToHand(Card eligible, List<Card> lookedAt) {
-            gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
-                    LibrarySearchParams.builder(player1Id, List.of(eligible))
-                            .canFailToFind(true)
-                            .sourceCards(new ArrayList<>(lookedAt))
-                            .restToHand(true)
-                            .shuffleAfterSelection(false)
-                            .destination(LibrarySearchDestination.EXILE)
-                            .build(),
-                    "You may exile a card. Put the rest into your hand.", true));
-            gd.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL,
-                    createCard("Look source"), player1Id, "Look source", List.of(new DrawCardEffect(1)));
-            gd.pendingEffectResolutionIndex = 1;
-        }
-
-        @Test
-        @DisplayName("Exiles the chosen card as the EXILE step and puts the rest into hand")
-        void exilesChosenCardAndPutsRestIntoHand() {
-            Card chosen = createCard("Chosen", CardType.CREATURE);
-            Card firstRest = createCard("First rest", CardType.LAND);
-            Card secondRest = createCard("Second rest", CardType.LAND);
-            beginExileOneRestToHand(chosen, List.of(firstRest, chosen, secondRest));
-            StackEntry entry = gd.pendingEffectResolutionEntry;
-
-            service.handleLibraryCardChosen(gd, player1, 0);
-
-            verify(exileService).exileCard(gd, player1Id, chosen);
-            assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds())
-                    .containsExactly(chosen.getId());
-            assertThat(gd.playerHands.get(player1Id)).containsExactly(firstRest, secondRest);
-            verify(inputCompletionService).finish(gd);
-        }
-
-        @Test
-        @DisplayName("Declining exiles nothing and puts every looked-at card into hand")
-        void decliningPutsEveryCardIntoHand() {
-            Card eligible = createCard("Eligible", CardType.CREATURE);
-            Card rest = createCard("Rest", CardType.LAND);
-            beginExileOneRestToHand(eligible, List.of(eligible, rest));
-            StackEntry entry = gd.pendingEffectResolutionEntry;
-
-            service.handleLibraryCardChosen(gd, player1, -1);
-
-            verify(exileService, never()).exileCard(any(), any(), any(Card.class));
-            assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds()).isEmpty();
-            assertThat(gd.playerHands.get(player1Id)).containsExactly(eligible, rest);
-        }
-    }
-
-    @Nested
-    @DisplayName("handleLibraryCardChosen resuming effects after the search")
-    class HandleLibraryCardChosenResumesRemainingEffects {
-
-        private StackEntry entryWithTwoEffects() {
-            List<CardEffect> effects = List.of(new DrawCardEffect(1), new DrawCardEffect(1));
-            return new StackEntry(StackEntryType.ACTIVATED_ABILITY, createCard("Shefet Monitor"),
-                    player1Id, "Shefet Monitor's ability", effects);
-        }
-
-        @Test
-        @DisplayName("Resumes the effect after the search when one is queued (search-then-draw)")
-        void resumesEffectQueuedAfterSearch() {
-            stubCardViewFactory();
-            when(battlefieldEntryService.snapshotEnterTappedTypes(gd)).thenReturn(Set.of());
-
-            Card plains = createBasicLand("Plains");
-            gd.playerDecks.get(player1Id).add(plains);
-            beginBasicLandBattlefieldLook(player1Id, List.of(plains));
-
-            // The reflexive land search is index 0 of the effect list; the cycling draw at index 1
-            // has not resolved yet — the search interrupted resolution here.
-            StackEntry entry = entryWithTwoEffects();
-            gd.pendingEffectResolutionEntry = entry;
-            gd.pendingEffectResolutionIndex = 1;
-
-            service.handleLibraryCardChosen(gd, player1, 0);
-
-            verify(inputCompletionService).finish(gd);
-        }
-
-        @Test
-        @DisplayName("Search as the last effect still hands the parked entry over to be resumed")
-        void searchAsLastEffectStillDrainsParkedEntry() {
-            stubCardViewFactory();
-            when(battlefieldEntryService.snapshotEnterTappedTypes(gd)).thenReturn(Set.of());
-
-            Card plains = createBasicLand("Plains");
-            gd.playerDecks.get(player1Id).add(plains);
-            beginBasicLandBattlefieldLook(player1Id, List.of(plains));
-
-            // Resume index is past the end of the (two-effect) list. The past-the-end drain of the
-            // resume is what clears the parked entry and releases the deferred player-loss check —
-            // skipping it leaves the entry dangling (fuzz invariant).
-            StackEntry entry = entryWithTwoEffects();
-            gd.pendingEffectResolutionEntry = entry;
-            gd.pendingEffectResolutionIndex = 2;
-
-            service.handleLibraryCardChosen(gd, player1, 0);
-
-            verify(inputCompletionService).finish(gd);
-        }
-
-        @Test
-        @DisplayName("Keeping a looked-at card on top resumes the parked entry's trailing effects")
-        void cardKeptOnTopResumesParkedEntry() {
-            Card plains = createBasicLand("Plains");
-            gd.playerDecks.get(player1Id).add(plains);
-            LibrarySearchParams params = LibrarySearchParams.builder(player1Id, List.of(plains))
-                    .canFailToFind(true)
-                    .sourceCards(new ArrayList<>(List.of(plains)))
-                    .reorderRemainingToBottom(true)
-                    .shuffleAfterSelection(false)
-                    .destination(LibrarySearchDestination.TOP_OF_LIBRARY)
-                    .build();
-            gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
-                    params, "Put one of these cards on top of your library.", true));
-
-            // Cruel Tutor shape: the trailing "you lose 2 life" waits at index 1.
-            StackEntry entry = entryWithTwoEffects();
-            gd.pendingEffectResolutionEntry = entry;
-            gd.pendingEffectResolutionIndex = 1;
-
-            service.handleLibraryCardChosen(gd, player1, 0);
-
-            verify(inputCompletionService).finish(gd);
-        }
-    }
     @Nested
     @DisplayName("A library cast for generic mana rather than the card's mana cost")
     class PaidLibraryCast {

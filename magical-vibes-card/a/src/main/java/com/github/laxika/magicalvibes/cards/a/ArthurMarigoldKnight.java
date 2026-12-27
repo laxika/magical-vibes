@@ -20,24 +20,10 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ArthurMarigoldKnight extends Card {
 
     public ArthurMarigoldKnight() {
-        CardEffect ability = new LookAtTopCardsEffect(
-                new Fixed(6),
-                new Fixed(1),
-                new CardTypePredicate(CardType.CREATURE),
-                LookDestination.BOTTOM_OF_LIBRARY_RANDOM,
-                false,
-                LibrarySearchDestination.BATTLEFIELD_TAPPED,
-                true,
-                false,
-                null,
-                false,
-                0,
-                false,
-                false,
-                false,
-                false,
-                0,
-                LibrarySelectionFollowUp.enteringAttacking(
+        CardEffect ability = new LookAtTopCardsEffect(new Fixed(6), new Fixed(1),
+                new CardTypePredicate(CardType.CREATURE), LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
+                LibrarySearchDestination.BATTLEFIELD_TAPPED, true)
+                .withFollowUp(LibrarySelectionFollowUp.enteringAttacking(
                         new ReturnTargetPermanentToHandAtEndOfCombatEffect(Subjects.searched())));
         addTrigger(Triggers.attacks(), TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(2)),
                 ability);

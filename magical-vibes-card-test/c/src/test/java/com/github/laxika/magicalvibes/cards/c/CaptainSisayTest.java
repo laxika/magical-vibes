@@ -35,7 +35,6 @@ class CaptainSisayTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(card -> card.getName())
                 .containsExactly("Crosis, the Purger");
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
 

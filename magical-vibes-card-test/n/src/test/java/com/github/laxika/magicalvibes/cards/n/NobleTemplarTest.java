@@ -35,7 +35,6 @@ class NobleTemplarTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(plains);
-        assertThat(search.params().reveals()).isTrue();
         harness.assertInGraveyard(player1, "Noble Templar");
 
         harness.handleCardChosen(player1, 0);

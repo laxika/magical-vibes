@@ -33,7 +33,6 @@ class UnmarkedGraveTest extends BaseCardTest {
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactly("Dusk Imp", "Plains", "Swamp");
-        assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isTrue();
 
         harness.handleCardChosen(player1, 0);

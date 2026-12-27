@@ -59,6 +59,14 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
     }
 
     /**
+     * Whether this subject names cards of a library an earlier step looked at, which its player may be told to move
+     * (CR 701.20e): "put one of them into your hand and the rest into your graveyard".
+     */
+    default boolean lookedAt() {
+        return false;
+    }
+
+    /**
      * The cards an earlier step of the same resolution moved: for {@link StepKind#EXILE} the cards it exiled, in exile;
      * for {@link StepKind#DESTROY} and {@link StepKind#SACRIFICE} the cards the permanents it removed became in the
      * zone they went to (a token, which ceases to exist, becomes none); for {@link StepKind#DISCARD} the discarded
@@ -121,6 +129,11 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         public boolean inHiddenZone() {
             return kind == StepKind.SEEK || kind == StepKind.DRAW || kind == StepKind.PUT_INTO_LIBRARY
                     || kind == StepKind.SHUFFLE_INTO_LIBRARY || kind == StepKind.LOOK;
+        }
+
+        @Override
+        public boolean lookedAt() {
+            return kind == StepKind.LOOK;
         }
     }
 
@@ -515,6 +528,11 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         @Override
         public boolean inHiddenZone() {
             return cards.inHiddenZone();
+        }
+
+        @Override
+        public boolean lookedAt() {
+            return cards.lookedAt();
         }
     }
 

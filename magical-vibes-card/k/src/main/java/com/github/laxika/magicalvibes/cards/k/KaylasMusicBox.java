@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileOneFromTopCardsFaceDownWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
@@ -17,7 +19,10 @@ public class KaylasMusicBox extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{W}",
-                List.of(new ExileOneFromTopCardsFaceDownWithSourceEffect(1)),
+                List.of(
+                        LookAtTopCardsOfTargetLibraryEffect.lookingAt(1, Subjects.you()),
+                        ExileCardsEffect.cardsWithSource(Subjects.cardsThisWay(StepKind.LOOK))
+                                .exiledFaceDown(ExileCardsEffect.FaceDown.YOU_MAY_LOOK)),
                 "{W}, {T}: Look at the top card of your library, then exile it face down."
         ));
         addActivatedAbility(new ActivatedAbility(

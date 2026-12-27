@@ -31,7 +31,6 @@ class ImperialRecruiterTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards())
                 .containsExactlyInAnyOrder(library.get(0), library.get(1));
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
     }
 

@@ -111,7 +111,6 @@ class RuneScarredDemonTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals()).isFalse();
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(1));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(artifact);

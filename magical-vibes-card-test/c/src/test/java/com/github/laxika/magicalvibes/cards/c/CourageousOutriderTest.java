@@ -107,8 +107,7 @@ class CourageousOutriderTest extends BaseCardTest {
                 .containsExactly(firstHuman, secondHuman);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(1));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(secondHuman);
-        assertThat(gd.gameLog).anyMatch(log -> log.plainText()
-                .contains("reveals Courageous Outrider and puts it into their hand"));
+        assertThat(gd.gameLog).anyMatch(log -> log.plainText().contains("reveals Courageous Outrider"));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class).cards())
                 .containsExactly(firstHuman, firstForest, secondForest);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(2, 0, 1)));

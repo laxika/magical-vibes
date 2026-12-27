@@ -83,8 +83,6 @@ class WretchedThrongTest extends BaseCardTest {
                 .allMatch(c -> c.getName().equals("Wretched Throng"));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .hasSize(2);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals())
-                .isTrue();
     }
 
     @Test

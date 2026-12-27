@@ -34,11 +34,10 @@ public class SmeltingVat extends Card {
                         new SacrificePermanentCost(
                                 new PermanentIsArtifactPredicate(), "another artifact", true,
                                 false, true, false),
-                        new LookAtTopCardsEffect(
-                                new Fixed(8), new Fixed(2), noncreatureArtifact,
+                        new LookAtTopCardsEffect(new Fixed(8), new Fixed(2), noncreatureArtifact,
                                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
-                                LibrarySearchDestination.BATTLEFIELD, true, false, null, false, 0, false, false, false, false, 0, null,
-                                false, null, new XValue())
+                                LibrarySearchDestination.BATTLEFIELD, true)
+                                .withTotalManaValueAtMost(new XValue())
                 ),
                 "{1}, {T}, Sacrifice another artifact: Reveal the top eight cards of your library. "
                         + "Put up to two noncreature artifact cards with total mana value less than "

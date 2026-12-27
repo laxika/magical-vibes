@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.Zone;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.concurrent.ThreadLocalRandom;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.CardPicks;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
@@ -23,9 +25,11 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -52,8 +56,9 @@ import java.util.stream.IntStream;
 
 /**
  * Asks which of the named cards are chosen and resolves again with each answer, before anything changed: the answer
- * is recorded by {@code GraveyardChoiceHandlerService.handleMultipleCardsChosen}, or by {@link #completeCards} for a
- * card picked in the chooser's own hand. Records {@link StepKind#CHOOSE} after the last answer.
+ * is recorded by {@code GraveyardChoiceHandlerService.handleMultipleCardsChosen}, by {@link #completeCards} for a card
+ * picked in the chooser's own hand, or by {@code LibraryChoiceHandlerService} for one picked in the search window. Records
+ * {@link StepKind#CHOOSE} after the last answer.
  */
 @Component
 @RequiredArgsConstructor
@@ -89,8 +94,9 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
                 : subjectResolutionService.player(gameData, entry, effect, choose.chooser());
         if (choose.choosers() == null && chooserId == null) {
             candidates = List.of();
-        } else if (hidden && chooserId != null) {
-            // A player chooses among, and is shown, only their own hand (CR 402.3).
+        } else if (hidden && chooserId != null && !choose.pickedInSearchWindow()) {
+            // A player chooses among, and is shown, only their own hand (CR 402.3); the search window shows the cards of
+            // any library its player looks at.
             candidates = candidates.stream().filter(located -> chooserId.equals(located.ownerId())).toList();
         }
         candidates = withoutBarredFromEntering(gameData, entry, choose, chooserId, candidates);
@@ -110,8 +116,8 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
                 if (amongAll) {
                     logChoice(gameData, choices.get(answered.choice()).chooserId(), candidates, answered.answer());
                 }
-                // Cards picked in a hand are asked for one after another until the chooser stops.
-                choice = choose.pickedInHand() && choose.each().isEmpty() && !answered.answer().isEmpty()
+                // Cards picked in a hand or the search window are asked for one after another until the chooser stops.
+                choice = choose.asking().oneByOne() && choose.each().isEmpty() && !answered.answer().isEmpty()
                         ? answered.choice() : answered.choice() + 1;
             }
         }
@@ -123,7 +129,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
                     // One card may stand for each of its qualities (choosing it again where none has to be chosen is
                     // choosing none), unless the cards leave those chosen among; where each player chooses a different
                     // one, a card an earlier chooser chose is no option.
-                    .filter(located -> !choose.offeredOnce() && !amongAll && !(choose.pickedInHand() && each == null)
+                    .filter(located -> !choose.offeredOnce() && !amongAll && !(choose.asking().oneByOne() && each == null)
                             || !picked.contains(located.card().getId()))
                     .filter(located -> each == null || matches(gameData, entry, located, each))
                     .filter(located -> owner == null || owner.equals(located.ownerId()))
@@ -132,7 +138,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
                     AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot()));
             int pickedBefore = 0;
             int limit = 0;
-            if (choose.pickedInHand() && each == null) {
+            if (choose.asking().oneByOne() && each == null) {
                 pickedBefore = (int) candidates.stream().filter(located -> picked.contains(located.card().getId())
                         && (owner == null || owner.equals(located.ownerId()))).count();
                 // How many may be picked matters to the chooser only where they could pick more.
@@ -172,10 +178,23 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
             entry.setProgress(CardPicks.asking(entry.getResolvingEffectIndex(), choice, picked));
             String what = each != null ? each.label() : owner == null || owner.equals(asked) ? choose.label()
                     : choose.label() + " (" + gameData.playerIdToName.get(owner) + "'s)";
-            String prompt = !choose.upTo() ? "Choose " + what + "."
+            boolean mayChooseNone = choose.upTo() && !(choose.atLeastOne() && picked.isEmpty()
+                    && noneToChooseLater(gameData, entry, candidates, choices.subList(choice + 1, choices.size())));
+            String prompt = !mayChooseNone ? "Choose " + what + "."
                     : most == 1 ? "You may choose " + what + "." : "Choose up to " + most + ": " + what + ".";
-            if (choose.pickedInHand() && beginHandCardPick(gameData, choose, asked, offered,
-                    withPickCount(prompt, limit, pickedBefore))) {
+            if (choose.pickedInSearchWindow()) {
+                String asks = choose.asking().prompt(each != null ? choose.each().indexOf(each) : pickedBefore)
+                        .replace("{owner}", gameData.playerIdToName.getOrDefault(offered.getFirst().ownerId(), ""))
+                        .replace("{x}", String.valueOf(entry.getXValue()));
+                interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
+                        LibrarySearchParams.choosing(asked, offered.getFirst().ownerId(),
+                                offered.stream().map(LocatedCard::card).toList(),
+                                shownWith(gameData, entry, choose, picked), mayChooseNone, asks),
+                        asks, mayChooseNone));
+                return;
+            }
+            if (choose.asking().where() == ChooseCardEffect.Asking.Where.HAND && beginHandCardPick(gameData, choose,
+                    asked, offered, withPickCount(prompt, limit, pickedBefore), mayChooseNone)) {
                 return;
             }
             List<Card> offeredCards = offered.stream().map(LocatedCard::card).toList();
@@ -194,11 +213,71 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
                 return;
             }
             playerInputService.beginMultiGraveyardChoice(gameData, asked, offeredCards, most,
-                    choose.upTo() ? 0 : most, prompt);
+                    mayChooseNone ? 0 : most, prompt);
             return;
         }
-        record(gameData, entry, choose, candidates.stream()
-                .filter(located -> picked.contains(located.card().getId())).toList(), chooserId, hidden);
+        List<LocatedCard> chosen = candidates.stream()
+                .filter(located -> picked.contains(located.card().getId())).toList();
+        record(gameData, entry, choose, choose.pickedInSearchWindow()
+                ? chosen.stream().sorted(Comparator.comparingInt(located -> picked.indexOf(located.card().getId())))
+                        .toList() : chosen, chooserId, hidden);
+        if (choose.pickedInSearchWindow()) {
+            if (answered == null) {
+                showWhatNoPromptShows(gameData, entry, choose, chooserId);
+            } else if (picked.isEmpty()) {
+                gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(chooserId)
+                        + " chooses none of those cards."));
+            }
+        }
+    }
+
+    /** Whether no card has a quality of one of the choices {@code later}. */
+    private boolean noneToChooseLater(GameData gameData, StackEntry entry, List<LocatedCard> candidates,
+                                      List<Choice> later) {
+        return later.stream().noneMatch(choice -> candidates.stream()
+                .anyMatch(located -> matches(gameData, entry, located, choice.each())));
+    }
+
+    /**
+     * The cards the search window shows: all those of the step {@code choose} chooses among, whatever may be chosen
+     * (CR 701.20e), but the ones already {@code picked}.
+     */
+    private List<Card> shownWith(GameData gameData, StackEntry entry, ChooseCardEffect choose, List<UUID> picked) {
+        CardSubject among = choose.cards() instanceof CardSubject.CardsThisWay thisWay
+                ? Subjects.cardsThisWay(thisWay.kind()) : choose.cards();
+        return subjectResolutionService.locatedCards(gameData, entry, choose, among).stream().map(LocatedCard::card)
+                .filter(card -> !picked.contains(card.getId())).toList();
+    }
+
+    /**
+     * Shows {@code chooserId} the cards they looked at when the search window didn't open, as none of them could be chosen
+     * or the only one had to be, and a later step puts them back into the library without asking for their order, or
+     * exiles the one face down (CR 701.20e). A prompt for the order, a public zone or the player's hand shows them anyway.
+     */
+    private void showWhatNoPromptShows(GameData gameData, StackEntry entry, ChooseCardEffect choose, UUID chooserId) {
+        List<LocatedCard> looked = subjectResolutionService.locatedCards(gameData, entry, choose,
+                Subjects.cardsThisWay(StepKind.LOOK));
+        if (chooserId == null || looked.isEmpty()) {
+            return;
+        }
+        List<CardEffect> effects = entry.getEffectsToResolve();
+        for (CardEffect later : effects.subList(entry.getResolvingEffectIndex() + 1, effects.size())) {
+            if (later instanceof ChooseCardEffect) {
+                return;
+            }
+            if (later instanceof ExileCardsEffect exile && exile.faceDown() != null) {
+                cardRevealService.revealToPlayer(gameData, looked.getFirst().ownerId(),
+                        GameEventFact.RevealZone.LIBRARY, looked.stream().map(LocatedCard::card).toList(), chooserId);
+                return;
+            }
+            if (later instanceof PutCardsIntoLibraryEffect put && (put.randomOrder() || looked.size() == 1)
+                    && subjectResolutionService.locatedCards(gameData, entry, put, put.cards()).stream()
+                    .anyMatch(looked::contains)) {
+                cardRevealService.revealToPlayer(gameData, looked.getFirst().ownerId(),
+                        GameEventFact.RevealZone.LIBRARY, looked.stream().map(LocatedCard::card).toList(), chooserId);
+                return;
+            }
+        }
     }
 
     /**
@@ -281,7 +360,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
      * {@code false}, asking nothing, for any other cards.
      */
     private boolean beginHandCardPick(GameData gameData, ChooseCardEffect choose, UUID asked,
-                                      List<LocatedCard> offered, String prompt) {
+                                      List<LocatedCard> offered, String prompt, boolean mayChooseNone) {
         if (!offered.stream().allMatch(located -> located.zone() == Zone.HAND && asked.equals(located.ownerId()))) {
             return false;
         }
@@ -290,7 +369,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
         List<Integer> indices = IntStream.range(0, hand.size())
                 .filter(index -> offeredIds.contains(hand.get(index).getId())).boxed().toList();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.HandCardPick(asked, asked, indices,
-                choose.upTo(), GameText.plain(prompt), new CardChoiceContext.ForEffect(choose)));
+                mayChooseNone, GameText.plain(prompt), new CardChoiceContext.ForEffect(choose)));
         return true;
     }
 
@@ -479,7 +558,10 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
             case LIBRARY, OUTSIDE_GAME -> hidden;
             default -> false;
         }).toList();
-        logHiddenChoice(gameData, choose, unseen);
+        if (!choose.pickedInSearchWindow()) {
+            // What is done with a card picked among those looked at says as much of it as the players learn.
+            logHiddenChoice(gameData, choose, unseen);
+        }
         for (LocatedCard card : chosen) {
             if (unseen.contains(card)) {
                 continue;

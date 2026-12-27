@@ -55,7 +55,6 @@ class KrosanTuskerTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(forest);
-        assertThat(search.params().reveals()).isTrue();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(takeFirstOffered(player1));
     }

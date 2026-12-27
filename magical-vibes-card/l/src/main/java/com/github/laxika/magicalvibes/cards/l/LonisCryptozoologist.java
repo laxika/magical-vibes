@@ -4,11 +4,21 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
-import com.github.laxika.magicalvibes.model.effect.TargetLibraryAction;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardMaxManaValueXPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -31,9 +41,17 @@ public class LonisCryptozoologist extends Card {
                 null,
                 List.of(
                         SacrificePermanentCost.x(new PermanentHasSubtypePredicate(CardSubtype.CLUE)),
-                        new LookAtTopCardsOfTargetLibraryEffect(
-                                new XValue(),
-                                TargetLibraryAction.MAY_PUT_NONLAND_PERMANENT_WITH_MANA_VALUE_X_ONTO_BATTLEFIELD)
+                        RevealTopCardOfLibraryEffect.topCards(Subjects.targetPlayerDeclaredElsewhere(), new XValue()),
+                        ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.REVEAL, new CardAllOfPredicate(List.of(
+                                        new CardIsPermanentPredicate(),
+                                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
+                                        new CardMaxManaValueXPredicate()))), 1, "a nonland permanent card")
+                                .pickingInSearchWindow("You may put a nonland permanent card with mana value {x} or "
+                                        + "less onto the battlefield under your control. The rest go on the bottom of "
+                                        + "{owner}'s library in a random order."),
+                        new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
+                                .underControlOf(Subjects.you()),
+                        PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.theRest(StepKind.REVEAL))
                 ),
                 "{T}, Sacrifice X Clues: Target opponent reveals the top X cards of their library. You may "
                         + "put a nonland permanent card with mana value X or less from among them onto the "

@@ -36,7 +36,6 @@ class GuidelightPathmakerTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 harness.getGameData().interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactlyInAnyOrder(lowManaValue, highManaValue);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
     }
 

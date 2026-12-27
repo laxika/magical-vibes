@@ -49,7 +49,6 @@ class TransitMageTest extends BaseCardTest {
                 harness.getGameData().interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactlyInAnyOrder(flute, simulacrum);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
     }
 

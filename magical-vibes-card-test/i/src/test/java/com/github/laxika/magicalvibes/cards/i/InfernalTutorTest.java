@@ -34,7 +34,6 @@ class InfernalTutorTest extends BaseCardTest {
                 harness.getGameData().interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactly("Aethermage's Touch");
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
 
@@ -56,7 +55,6 @@ class InfernalTutorTest extends BaseCardTest {
                 harness.getGameData().interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactly("Aethermage's Touch");
-        assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isFalse();
 
         harness.handleCardChosen(player1, 0);
@@ -146,7 +144,6 @@ class InfernalTutorTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).extracting(Card::getName).containsExactly("Azorius Herald");
-        assertThat(search.params().reveals()).isTrue();
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)

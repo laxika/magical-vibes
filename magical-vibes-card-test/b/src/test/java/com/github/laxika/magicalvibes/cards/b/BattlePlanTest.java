@@ -96,7 +96,6 @@ class BattlePlanTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(forest, mountain);
-        assertThat(search.params().reveals()).isTrue();
         harness.handleCardChosen(player1, 0);
 
         harness.assertInGraveyard(player1, "Battle Plan");

@@ -178,7 +178,6 @@ class TheCavesOfAndrozaniTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(doctor);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.handleCardChosen(player1, 0);
 

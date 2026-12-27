@@ -200,7 +200,6 @@ class NobleBenefactorTest extends BaseCardTest {
 
         killBenefactor();
         harness.handleMayAbilityChosen(player2, true);
-        assertThat(activeSearch().params().reveals()).isFalse();
         harness.handleCardChosen(player2, 0);
 
         harness.assertInHand(player2, "Mind Stone");

@@ -42,7 +42,10 @@ import java.util.Objects;
  *
  * <p>The player choosing sees the cards offered, so {@code cards} names only cards that player may look at. Of a hand
  * ({@code Subjects.cardsInHands}) only their own cards are offered, the prompt is theirs alone and no line names the
- * card (CR 402.3); a library's are only chosen at random.
+ * card (CR 402.3); a library's are only chosen at random, but for those the player looked at or was shown
+ * ({@code Subjects.cardsThisWay(StepKind.LOOK)}, {@code REVEAL}): "exile one of them", "you may put a land card from among
+ * them onto the battlefield". Such a choice is no search (CR 701.23a), and the cards stay in the library until a later
+ * step moves them, "the rest" being {@code Subjects.theRest(StepKind.LOOK)}.
  *
  * @param cards       among which cards
  * @param label       what the prompt calls them ("an instant or sorcery card exiled this way")
@@ -79,18 +82,20 @@ import java.util.Objects;
  * @param secret      "secretly choose a card in your graveyard": no line names the chosen cards, even of a public zone;
  *                    the log says only that the chooser secretly chose ({@link #secretly}). Only of one player's
  *                    choice that reveals nothing
- * @param pickedInHand whether the cards are picked in the chooser's hand, one after another up to the count or until the
- *                    chooser stops, rather than all at once in a list ({@link #pickingInHand()}): only how the choice
- *                    is asked, all of them are still one choice. Only of cards in each chooser's own hand
+ * @param asking      how the player choosing is asked ({@link Asking}): only that, it is the same choice whichever way.
+ *                    Cards picked one after another, in a hand ({@link #pickingInHand()}) or in the window a library is
+ *                    searched through ({@link #pickingInSearchWindow}), are all still one choice
  * @param joined      "you choose a card from it, then choose a card from their graveyard. Exile the chosen cards": the
  *                    chosen cards join those the choice before this one chose ({@link #joiningEarlierChoice()})
  *                    rather than taking their place
+ * @param atLeastOne  "choose a creature card and/or a land card": of the qualities {@code each} names any may go without
+ *                    a card, but not all of them ({@link #choosingAtLeastOne()})
  */
 public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                                boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
                                boolean fromEach, Choosers choosers, TotalAtMost totalAtMost, boolean revealed,
-                               int minCardTypes, Different different, boolean secret, boolean pickedInHand,
-                               boolean joined)
+                               int minCardTypes, Different different, boolean secret, Asking asking,
+                               boolean joined, boolean atLeastOne)
         implements CardEffect {
 
     /** The most the chosen cards' powers, or mana values, may add up to, worked out as the step resolves. */
@@ -120,6 +125,48 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
 
         public Choosers {
             Objects.requireNonNull(first, "first");
+        }
+    }
+
+    /**
+     * How a player is asked for the cards.
+     *
+     * @param where   where the cards are shown
+     * @param prompts what the search window asks for: for each quality its own, else for each card in turn, the last one
+     *                again for those after it, "{owner}" standing for the name of the player whose cards they are and
+     *                "{x}" for the value of X; empty where the prompt is made of the label
+     */
+    public record Asking(Where where, List<String> prompts) {
+
+        /** Where the cards offered are shown. */
+        public enum Where {
+            /** All at once, in a list. */
+            LIST,
+            /** In the chooser's hand, one after another. */
+            HAND,
+            /** In the window a library search uses, one after another. */
+            SEARCH_WINDOW
+        }
+
+        public static final Asking IN_A_LIST = new Asking(Where.LIST, List.of());
+        public static final Asking IN_HAND = new Asking(Where.HAND, List.of());
+
+        public Asking {
+            Objects.requireNonNull(where, "where");
+            prompts = List.copyOf(prompts);
+            if (prompts.isEmpty() == (where == Where.SEARCH_WINDOW)) {
+                throw new IllegalArgumentException("The search window, and only it, has prompts of its own: " + prompts);
+            }
+        }
+
+        /** Whether several cards are picked one after another, up to the count or until the chooser stops. */
+        public boolean oneByOne() {
+            return where != Where.LIST;
+        }
+
+        /** What the search window asks for its pick number {@code pick}, counted from 0. */
+        public String prompt(int pick) {
+            return prompts.get(Math.min(pick, prompts.size() - 1));
         }
     }
 
@@ -203,11 +250,15 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         if (secret && (chooser == null || choosers != null || revealed)) {
             throw new IllegalArgumentException("A secret choice is one player's, revealing nothing");
         }
-        if (pickedInHand && (fromEach || chooser == null || totalAtMost != null || minCardTypes > 0
-                || different != null
-                || !cards.inHiddenZone())) {
-            throw new IllegalArgumentException("Cards are picked in a hand only by its owner, whatever they are "
-                    + "together: " + cards);
+        Objects.requireNonNull(asking, "asking");
+        if (asking.oneByOne() && (fromEach || chooser == null || totalAtMost != null || minCardTypes > 0
+                || different != null || asking.where() == Asking.Where.HAND && !cards.inHiddenZone())) {
+            throw new IllegalArgumentException("Cards are picked one after another only by one who sees them, "
+                    + "whatever they are together: " + cards);
+        }
+        if (atLeastOne && (each.isEmpty() || !upTo || choosers != null)) {
+            throw new IllegalArgumentException("At least one card is chosen only of one player's optional choices for "
+                    + "several qualities");
         }
     }
 
@@ -217,7 +268,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect joiningEarlierChoice() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, totalAtMost, revealed, minCardTypes, different, secret, pickedInHand, true);
+                choosers, totalAtMost, revealed, minCardTypes, different, secret, asking, true, atLeastOne);
     }
 
     /**
@@ -227,7 +278,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect secretly() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, totalAtMost, revealed, minCardTypes, different, true, pickedInHand, joined);
+                choosers, totalAtMost, revealed, minCardTypes, different, true, asking, joined, atLeastOne);
     }
 
     /**
@@ -255,7 +306,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
 
     private ChooseCardEffect with(Different quality) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, totalAtMost, revealed, minCardTypes, quality, secret, pickedInHand, joined);
+                choosers, totalAtMost, revealed, minCardTypes, quality, secret, asking, joined, atLeastOne);
     }
 
     /**
@@ -278,7 +329,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     private ChooseCardEffect withTotalAtMost(TotalAtMost total) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
                 choosers, total, revealed, minCardTypes, different,
-                secret, pickedInHand, joined);
+                secret, asking, joined, atLeastOne);
     }
 
     /**
@@ -288,7 +339,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect withCardTypesAmongThemAtLeast(int min) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, totalAtMost, revealed, min, different, secret, pickedInHand, joined);
+                choosers, totalAtMost, revealed, min, different, secret, asking, joined, atLeastOne);
     }
 
     /**
@@ -297,7 +348,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect fromEachOwner() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, true, choosers,
-                totalAtMost, revealed, minCardTypes, different, secret, pickedInHand, joined);
+                totalAtMost, revealed, minCardTypes, different, secret, asking, joined, atLeastOne);
     }
 
     /**
@@ -309,7 +360,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each,
                 Objects.requireNonNull(players, "players"), offeredOnce, fromEach,
                 new Choosers(false, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER), totalAtMost, revealed,
-                minCardTypes, different, secret, pickedInHand, joined);
+                minCardTypes, different, secret, asking, joined, atLeastOne);
     }
 
     /**
@@ -322,7 +373,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each,
                 Objects.requireNonNull(players, "players"), offeredOnce, fromEach,
                 new Choosers(true, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER), totalAtMost, revealed,
-                minCardTypes, different, secret, pickedInHand, joined);
+                minCardTypes, different, secret, asking, joined, atLeastOne);
     }
 
     /** The same choice by each player, the first being {@code first} ("starting with the next opponent in turn order"). */
@@ -332,7 +383,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         }
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
                 new Choosers(choosers.amongAll(), first), totalAtMost, revealed, minCardTypes, different,
-                secret, pickedInHand, joined);
+                secret, asking, joined, atLeastOne);
     }
 
     /** Whether each player {@code chooser} names chooses among their own cards ({@link #eachChooses}). */
@@ -343,26 +394,35 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     /** This choice, not offering a card again once it is chosen for one of the qualities. */
     public ChooseCardEffect offeringEachOnce() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, true, fromEach, choosers,
-                totalAtMost, revealed, minCardTypes, different, secret, pickedInHand, joined);
+                totalAtMost, revealed, minCardTypes, different, secret, asking, joined, atLeastOne);
+    }
+
+    /**
+     * "Choose a creature card and/or a land card from among them": one card for one of the qualities at least, as long as
+     * some card has one, so the last choice there is a card for can't be declined before anything is chosen.
+     */
+    public ChooseCardEffect choosingAtLeastOne() {
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
+                choosers, totalAtMost, revealed, minCardTypes, different, secret, asking, joined, true);
     }
 
     /** The controller's choice. */
     public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                             boolean upTo, List<Each> each) {
         this(cards, label, alwaysAsked, count, upTo, each, Subjects.you(), false, false, null, null, false, 0, null,
-                false, false, false);
+                false, Asking.IN_A_LIST, false, false);
     }
 
     /** "Choose a creature card at random from target opponent's graveyard", "a random instant card". */
     public static ChooseCardEffect atRandom(CardSubject cards, String label) {
         return new ChooseCardEffect(cards, label, false, new Fixed(1), false, List.of(), null, false, false, null, null,
-                false, 0, null, false, false, false);
+                false, 0, null, false, Asking.IN_A_LIST, false, false);
     }
 
     /** "Its controller may put ... from their hand": this choice made by the player {@code player} names. */
     public ChooseCardEffect by(PlayerSubject player) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, player, offeredOnce, fromEach,
-                choosers, totalAtMost, revealed, minCardTypes, different, secret, pickedInHand, joined);
+                choosers, totalAtMost, revealed, minCardTypes, different, secret, asking, joined, atLeastOne);
     }
 
     /**
@@ -371,7 +431,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect revealing() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, totalAtMost, true, minCardTypes, different, secret, pickedInHand, joined);
+                choosers, totalAtMost, true, minCardTypes, different, secret, asking, joined, atLeastOne);
     }
 
     /**
@@ -381,7 +441,24 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect pickingInHand() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, totalAtMost, revealed, minCardTypes, different, secret, true, joined);
+                choosers, totalAtMost, revealed, minCardTypes, different, secret, Asking.IN_HAND, joined, atLeastOne);
+    }
+
+    /**
+     * "Look at the top five cards of your library. You may put a creature card from among them onto the battlefield": this
+     * choice made in the window a library search uses, which shows the cards that may be chosen, several of them one after
+     * another. It is still no search. {@code prompts} is what the window asks, for each quality or each card in turn
+     * ({@link Asking#prompts()}).
+     */
+    public ChooseCardEffect pickingInSearchWindow(String... prompts) {
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
+                choosers, totalAtMost, revealed, minCardTypes, different, secret,
+                new Asking(Asking.Where.SEARCH_WINDOW, List.of(prompts)), joined, atLeastOne);
+    }
+
+    /** Whether this choice is made in the window a library search uses ({@link #pickingInSearchWindow}). */
+    public boolean pickedInSearchWindow() {
+        return asking.where() == Asking.Where.SEARCH_WINDOW;
     }
 
     /** The player whose cards are chosen among, where that is a target. */

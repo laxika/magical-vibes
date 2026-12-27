@@ -353,4 +353,22 @@ class HowltoothHollowTest extends BaseCardTest {
         assertThat(harness.getGameData().stack.getLast().getCard().getName()).isEqualTo("Reactor Raid");
         assertThat(harness.getGameData().stack.getLast().getPhysicalCard()).isSameAs(midgar);
     }
+
+    @Test
+    @DisplayName("The player who exiled the card may go on looking at it once Howltooth Hollow has left the battlefield")
+    void exilerMayLookAfterTheSourceLeft() {
+        Plains hidden = new Plains();
+        harness.setLibrary(player1, List.of(hidden));
+        harness.setHand(player1, List.of(new HowltoothHollow()));
+        harness.forceActivePlayer(player1);
+        harness.playLand(player1, 0);
+        harness.passBothPriorities();
+        assertThat(FaceDownVisibility.mayLookAtExiledCard(gd, hidden.getId(), player1.getId())).isTrue();
+
+        gd.playerBattlefields.get(player1.getId()).remove(findPermanent(player1, "Howltooth Hollow"));
+
+        assertThat(gd.isExiledFaceDown(hidden.getId())).isTrue();
+        assertThat(FaceDownVisibility.mayLookAtExiledCard(gd, hidden.getId(), player1.getId())).isTrue();
+        assertThat(FaceDownVisibility.mayLookAtExiledCard(gd, hidden.getId(), player2.getId())).isFalse();
+    }
 }

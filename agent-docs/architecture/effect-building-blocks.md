@@ -248,6 +248,18 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `SearchLibraryEffect.followingSteps()` adds as the search begins (a put step, then the shuffle) move them together. One
   search for several cards goes through its `SearchPart`s (`LibrarySearchParams.laterParts`, `LibrarySearchSupport.atNextPart`):
   a part skips what the parts before it found, and one SEARCH step names what all of them found.
+- A look at the top cards of a library is no search (CR 701.23a): it records LOOK (REVEAL when every player sees the cards) and
+  its choice CHOOSE, and what applies to searching doesn't apply. The cards stay in the library until a step moves them. A plain
+  one is `LookAtTopCardsEffect` (a hideaway one `HideawayEffect`), which adds its steps as it resolves (`followingSteps()`); one
+  with something of its own writes them: `LookAtTopCardsOfTargetLibraryEffect.lookingAt(n, player)` (`.by(player)`: another player
+  looks), a `ChooseCardEffect` over `cardsThisWay(LOOK[, filter])`, what happens to `cardsThisWay(CHOOSE)`, and what happens to
+  "the rest", `theRest(LOOK)`: the looked-at cards but the chosen ones that are still where they were seen, so it is right whether
+  the chosen cards have moved or not. `PutCardsIntoLibraryEffect...arrangedBy(player)` has another player than the owner order them,
+  `.asTheyWerePicked()` keeps the order of the picks.
+- How such a choice is asked is `ChooseCardEffect.pickingInSearchWindow(prompts...)`: through `PendingInteraction.LibrarySearch`,
+  the window of a search, with `LibrarySearchParams.choosing(...)`, which only answers the step (`onlyChooses()`). One prompt for each
+  quality or each card in turn; `{owner}` in it is the name of the cards' owner and `{x}` the value of X. "A creature card and/or a
+  land card" that has to be one at least is `.choosingAtLeastOne()`.
 - A choice one ability makes for its linked ability to read ("the chosen creature", "the creature put onto the battlefield with
   this") is `Permanent.setLinkedChoice` / `getLinkedChoice`, kept per `LinkedChoice` pair and `LinkedScope` (copy effect, gain
   link), so a pair never reads another pair's choice, a copy only its own (CR 607.1, 707.7) and a gained ability only its gain's
@@ -404,6 +416,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - Reveals of a choice among looked-at cards (entry 16 C117): "look at the top six cards ... you may reveal a creature card from among
   them" is `lookingAt(6, you())` + `ChooseCardEffect.upTo(cardsThisWay(LOOK, creature), 1, ...).revealing()`: the chosen cards are
   revealed to every player and recorded as `REVEAL` too, and stay where they are for the following steps (Break Out).
+  `theRest(LOOK)` is then what the last step moves; a card chosen for the battlefield has to be one that can enter (CR 608.2d), which
+  the choice reads off the step that puts it there.
 - Piles of exiled cards (entry 16 C117): `SeparateIntoPilesEffect.cards` takes cards in a graveyard or in exile, so "exile up to five
   target cards ... An opponent separates those cards into two piles" is `ExileCardsEffect.cards(targetGraveyardCards(...))` +
   `ChoosePlayerEffect.opponent()` + `.cards(cardsThisWay(EXILE), you(), label).separatedBy(playersThisWay(CHOOSE))`, then the verbs over
@@ -648,7 +662,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   keyword actions `BeholdEffect`, `CollectEvidenceEffect`, `ForageEffect` record as their choice is answered, nothing when the player
   can't act; "you may [act]. If you do / When you do" is `MayEffect(action)` then `ConditionalEffect(HappenedThisWay.beheld() /
   collectedEvidence() / foraged(), rider)`, a "when you do" rider a `QueueReflexiveAbilityEffect`; evidence 0 counts; entry 16 C29), the
-  look-and-choose `LookAtTopCardsEffect` (a CHOOSE step begun as nothing, the cards it puts into a hand recorded unasked or as its
+  look-and-choose `LookAtTopCardsEffect` (a CHOOSE step begun as nothing, the chosen cards recorded unasked or as its
   pick is answered: "if you didn't put a card into your hand this way" is `NotCondition(new HappenedThisWay(StepKind.CHOOSE))`, "if
   it's legendary" `HappenedThisWay.toACard(CHOOSE, filter)`; its exile forms an EXILE step for `AllowPlayCardsFromExileEffect` or
   `PutCounterOnExiledCardsEffect` over `cardsThisWay(EXILE)`; entry 16 C30), LOOK (`LookAtTopCardsOfTargetLibraryEffect.lookingAt`: the

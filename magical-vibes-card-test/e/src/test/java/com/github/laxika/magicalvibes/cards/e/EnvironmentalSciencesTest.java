@@ -57,13 +57,10 @@ class EnvironmentalSciencesTest extends BaseCardTest {
         Plains opponentsLand = new Plains();
         harness.setLibrary(player2, List.of(opponentsLand));
         castEnvironmentalSciences();
-
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().reveals()).isTrue();
-
         harness.handleCardChosen(player1, 1);
 
+        assertThat(gd.gameLog.stream().map(entry -> entry.plainText()))
+                .anyMatch(line -> line.contains("reveals Forest"));
         harness.assertInHand(player1, "Forest");
         assertThat(gd.playerDecks.get(player1.getId()))
                 .extracting(card -> card.getName())

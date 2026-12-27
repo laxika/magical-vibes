@@ -765,7 +765,7 @@ class ChooseCardEffectHandlerTest {
         assertThatThrownBy(() -> new ChooseCardEffect(Subjects.cardsInHands(Subjects.eachPlayer(), null), "cards",
                 false, new Fixed(1), false, List.of(), null, false, false,
                 new ChooseCardEffect.Choosers(false, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER), null,
-                false, 0, null, false, false, false))
+                false, 0, null, false, ChooseCardEffect.Asking.IN_A_LIST, false, false))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

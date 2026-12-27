@@ -43,8 +43,6 @@ class NestingWurmTest extends BaseCardTest {
                 .allMatch(card -> card.getName().equals("Nesting Wurm"));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .hasSize(4);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals())
-                .isTrue();
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         harness.handleCardChosen(player1, 0);

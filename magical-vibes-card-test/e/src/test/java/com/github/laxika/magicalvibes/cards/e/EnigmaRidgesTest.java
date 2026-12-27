@@ -60,7 +60,6 @@ class EnigmaRidgesTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search = activeSearch();
         assertThat(search.params().playerId()).isEqualTo(player1.getId());
         assertThat(search.params().remainingCount()).isEqualTo(2);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().cards()).containsExactly(firstLand, secondLand);
 
         harness.handleCardChosen(player1, 0);

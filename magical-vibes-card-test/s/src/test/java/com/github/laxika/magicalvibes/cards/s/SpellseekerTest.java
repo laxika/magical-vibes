@@ -36,7 +36,6 @@ class SpellseekerTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Negate", "Shock");
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(takeFirstOffered(player1));

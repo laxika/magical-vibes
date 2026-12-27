@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.LibrarySearchScope;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -451,7 +450,6 @@ public class LibrarySearchSupport {
             GameText prompt,
             boolean canFailToFind,
             LibrarySearchDestination destination,
-            LibrarySearchFollowUp followUp,
             UUID attachToPermanentId) {
         BegunSearch begun = beginSearch(gameData, controllerId, true);
         if (begun == null) return false;
@@ -480,7 +478,6 @@ public class LibrarySearchSupport {
                 .canFailToFind(canFailToFind)
                 .prompt(prompt.renderPublic())
                 .destination(destination)
-                .followUp(followUp)
                 .attachToPermanentId(attachToPermanentId)
                 .build(), prompt, canFailToFind);
 

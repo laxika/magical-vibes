@@ -42,7 +42,6 @@ class DuneMoverTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().cards()).containsExactly(forest, island);
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));

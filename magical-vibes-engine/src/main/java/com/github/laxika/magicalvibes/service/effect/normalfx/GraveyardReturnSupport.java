@@ -3002,7 +3002,6 @@ public class GraveyardReturnSupport {
         String prompt = "You may cast a spell from the other pile without paying its mana cost.";
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
                 LibrarySearchParams.builder(controllerId, castableCards)
-                        .reveals(false)
                         .canFailToFind(true)
                         .sourceCards(otherCards)
                         .reorderRemainingToBottom(true)

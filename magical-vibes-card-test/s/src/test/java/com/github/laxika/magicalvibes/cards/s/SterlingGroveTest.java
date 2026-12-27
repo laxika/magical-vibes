@@ -53,7 +53,6 @@ class SterlingGroveTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).hasSize(1);
         assertThat(search.params().cards()).allMatch(card -> card.hasType(CardType.ENCHANTMENT));
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
 
         Card chosen = search.params().cards().getFirst();

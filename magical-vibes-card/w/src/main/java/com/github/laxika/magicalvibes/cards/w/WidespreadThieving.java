@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.cards.w;
 
-import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ImprintFromTopCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.HideawayEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayImprintedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsMulticoloredPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class WidespreadThieving extends Card {
 
     public WidespreadThieving() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new ImprintFromTopCardsEffect(5, true));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new HideawayEffect(5));
         addTrigger(Triggers.youCastSpell().withFilter(new CardIsMulticoloredPredicate()),
                 CreateTokenEffect.ofTreasureToken(1),
                 UnlessPaysEffect.youMayPay("{W}{U}{B}{R}{G}", new PlayImprintedCardWithoutPayingManaCostEffect())

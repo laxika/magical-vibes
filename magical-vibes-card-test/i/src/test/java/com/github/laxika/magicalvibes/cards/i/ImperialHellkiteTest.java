@@ -43,7 +43,6 @@ class ImperialHellkiteTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
         assertThat(search.params().cards())
                 .hasSize(2)

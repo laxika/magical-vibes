@@ -34,7 +34,6 @@ class IllicitShipmentTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().canFailToFind()).isFalse();
-        assertThat(search.params().reveals()).isFalse();
 
         harness.handleCardChosen(player1, search.params().cards().indexOf(chosenCard));
 

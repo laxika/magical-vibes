@@ -34,7 +34,6 @@ class RecklessHandlingTest extends BaseCardTest {
                 gameData.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).hasSize(1);
         assertThat(search.params().cards().getFirst().getName()).isEqualTo("Fountain of Youth");
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
 

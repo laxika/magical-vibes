@@ -91,7 +91,6 @@ public class LookAtTopCardsMayCastExiledNonlandCardEffectHandler implements Norm
         String prompt = "You may exile a nonland card from among them.";
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
                 LibrarySearchParams.builder(controllerId, nonlandCards)
-                        .reveals(false)
                         .canFailToFind(true)
                         .sourceCards(new ArrayList<>(topCards))
                         .reorderRemainingToBottom(true)

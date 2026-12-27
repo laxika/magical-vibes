@@ -39,7 +39,6 @@ class VampiricTutorTest extends BaseCardTest {
         assertThat(search.params().cards()).hasSize(3);
         assertThat(search.params().cards().stream().map(Card::getId).toList())
                 .containsExactlyElementsOf(gd.playerDecks.get(player1.getId()).stream().map(Card::getId).toList());
-        assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isFalse();
     }
 

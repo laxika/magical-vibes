@@ -323,7 +323,6 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
                 LibrarySearchParams.builder(casterId, offered)
                         .targetPlayerId(libraryOwnerId.equals(casterId) ? null : libraryOwnerId)
-                        .reveals(true)
                         .canFailToFind(true)
                         .sourceCards(new ArrayList<>(offered))
                         .reorderRemainingToBottom(false)

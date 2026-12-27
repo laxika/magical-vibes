@@ -199,16 +199,6 @@ public sealed interface ChoiceContext {
      */
     record MadnessCostChoice(UUID ownerId, Card card, String nativeCost, String grantedCost) implements ChoiceContext {}
 
-    /**
-     * The controller picks whether cards held out of every zone by a library look all go onto the
-     * battlefield or all into hand (Green Sun's Twilight).
-     */
-    record HeldCardsZoneChoice(UUID controllerId, List<Card> cards) implements ChoiceContext {
-        public HeldCardsZoneChoice {
-            cards = List.copyOf(cards);
-        }
-    }
-
     /** Divides one source's shared combat-damage prevention among its recipients. */
     record CombatSharedDamagePreventionChoice(UUID preventionSourceId, UUID damageSourceId,
                                              UUID controllerId, int remaining,

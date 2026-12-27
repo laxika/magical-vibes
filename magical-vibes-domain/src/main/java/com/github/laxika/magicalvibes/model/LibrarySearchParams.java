@@ -1,7 +1,5 @@
 package com.github.laxika.magicalvibes.model;
 
-import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 import java.util.List;
 import java.util.Map;
@@ -16,7 +14,6 @@ public record LibrarySearchParams(
         UUID playerId,
         UUID decisionPlayerId,
         List<Card> cards,
-        boolean reveals,
         boolean canFailToFind,
         UUID targetPlayerId,
         int remainingCount,
@@ -26,9 +23,7 @@ public record LibrarySearchParams(
         List<Card> sourceCards,
         boolean reorderRemainingToBottom,
         boolean reorderRemainingToTop,
-        boolean restToGraveyard,
         boolean restToExile,
-        boolean restToHand,
         boolean shuffleAfterSelection,
         String prompt,
         LibrarySearchDestination destination,
@@ -36,30 +31,15 @@ public record LibrarySearchParams(
         Integer discoverValue,
         Set<CardType> filterCardTypes,
         UUID attachToPermanentId,
-        UUID battlefieldControllerId,
-        UUID sourcePermanentId,
-        LibrarySearchFollowUp followUp,
         boolean grantHaste,
         boolean sacrificeAtEndStep,
-        boolean returnToHandAtEndStep,
-        EnterWithCountersEffect enterWithCounters,
-        boolean repeatUntilDecline,
-        boolean placeBattlefieldCardsSimultaneously,
         boolean allowCastFromLibraryWhileSearching,
-        boolean grantExilePlayPermission,
-        AnyManaSpending exileManaSpending,
-        CardPredicate exilePlayPermissionFilter,
         Integer mayCastManaValueAtMost,
-        UUID returnToHandAtControllerEndStepId,
         Set<UUID> castOnlyCardIds,
         Map<UUID, Set<SpellFace>> offeredFaces,
-        boolean recordsChoice,
         int castBaseGenericCost
 ) {
     public LibrarySearchParams {
-        if (followUp == null) {
-            followUp = LibrarySearchFollowUp.NONE;
-        }
         if (limits == null) {
             limits = SearchLimits.NONE;
         }
@@ -78,6 +58,30 @@ public record LibrarySearchParams(
      */
     public boolean onlySelects() {
         return destination == LibrarySearchDestination.KEEP_IN_LIBRARY;
+    }
+
+    /**
+     * Whether nothing is searched: the resolving effect only asks which of these cards its player chooses, and is resolved
+     * again with the answer ({@link GameData#answerCardPicks}).
+     */
+    public boolean onlyChooses() {
+        return destination == LibrarySearchDestination.CHOOSE_FOR_STEP;
+    }
+
+    /**
+     * What asks {@code playerId} which of {@code cards}, of {@code libraryOwnerId}'s library, they choose, for a resolving
+     * effect that waits for the answer; {@code mayChooseNone} lets them choose none.
+     */
+    public static LibrarySearchParams choosing(UUID playerId, UUID libraryOwnerId, List<Card> cards,
+                                               List<Card> lookedAt, boolean mayChooseNone, String prompt) {
+        return builder(playerId, cards)
+                .canFailToFind(mayChooseNone)
+                .targetPlayerId(libraryOwnerId)
+                .sourceCards(lookedAt)
+                .shuffleAfterSelection(false)
+                .prompt(prompt)
+                .destination(LibrarySearchDestination.CHOOSE_FOR_STEP)
+                .build();
     }
 
     /** What the searcher is asked as this part of the search begins. */
@@ -114,11 +118,6 @@ public record LibrarySearchParams(
         return toBuilder().canFailToFind(mayFindNothing).build();
     }
 
-    /** Continues the same search with updated follow-up state and unchanged search permissions. */
-    public LibrarySearchParams withFollowUp(LibrarySearchFollowUp updatedFollowUp) {
-        return toBuilder().followUp(updatedFollowUp).build();
-    }
-
     /** Marks cards offered only to be cast during the search; choosing one casts it instead of finding it. */
     public LibrarySearchParams withCastOnlyCardIds(Set<UUID> ids) {
         return toBuilder().castOnlyCardIds(ids).build();
@@ -136,7 +135,6 @@ public record LibrarySearchParams(
         private final UUID playerId;
         private UUID decisionPlayerId;
         private List<Card> cards;
-        private boolean reveals;
         private boolean canFailToFind;
         private UUID targetPlayerId;
         private int remainingCount;
@@ -146,9 +144,7 @@ public record LibrarySearchParams(
         private List<Card> sourceCards;
         private boolean reorderRemainingToBottom;
         private boolean reorderRemainingToTop;
-        private boolean restToGraveyard;
         private boolean restToExile;
-        private boolean restToHand;
         private boolean shuffleAfterSelection = true;
         private String prompt;
         private LibrarySearchDestination destination = LibrarySearchDestination.HAND;
@@ -156,24 +152,12 @@ public record LibrarySearchParams(
         private Integer discoverValue;
         private Set<CardType> filterCardTypes;
         private UUID attachToPermanentId;
-        private UUID battlefieldControllerId;
-        private UUID sourcePermanentId;
-        private LibrarySearchFollowUp followUp = LibrarySearchFollowUp.NONE;
         private boolean grantHaste;
         private boolean sacrificeAtEndStep;
-        private boolean returnToHandAtEndStep;
-        private EnterWithCountersEffect enterWithCounters;
-        private boolean repeatUntilDecline;
-        private boolean placeBattlefieldCardsSimultaneously;
         private boolean allowCastFromLibraryWhileSearching;
-        private boolean grantExilePlayPermission = true;
-        private AnyManaSpending exileManaSpending = AnyManaSpending.ANY_TYPE;
-        private CardPredicate exilePlayPermissionFilter;
         private Integer mayCastManaValueAtMost;
-        private UUID returnToHandAtControllerEndStepId;
         private Set<UUID> castOnlyCardIds = Set.of();
         private Map<UUID, Set<SpellFace>> offeredFaces = Map.of();
-        private boolean recordsChoice;
         private int castBaseGenericCost;
 
         private Builder(UUID playerId, List<Card> cards) {
@@ -185,7 +169,6 @@ public record LibrarySearchParams(
             this.playerId = params.playerId;
             this.decisionPlayerId = params.decisionPlayerId;
             this.cards = params.cards;
-            this.reveals = params.reveals;
             this.canFailToFind = params.canFailToFind;
             this.targetPlayerId = params.targetPlayerId;
             this.remainingCount = params.remainingCount;
@@ -195,9 +178,7 @@ public record LibrarySearchParams(
             this.sourceCards = params.sourceCards;
             this.reorderRemainingToBottom = params.reorderRemainingToBottom;
             this.reorderRemainingToTop = params.reorderRemainingToTop;
-            this.restToGraveyard = params.restToGraveyard;
             this.restToExile = params.restToExile;
-            this.restToHand = params.restToHand;
             this.shuffleAfterSelection = params.shuffleAfterSelection;
             this.prompt = params.prompt;
             this.destination = params.destination;
@@ -205,24 +186,12 @@ public record LibrarySearchParams(
             this.discoverValue = params.discoverValue;
             this.filterCardTypes = params.filterCardTypes;
             this.attachToPermanentId = params.attachToPermanentId;
-            this.battlefieldControllerId = params.battlefieldControllerId;
-            this.sourcePermanentId = params.sourcePermanentId;
-            this.followUp = params.followUp;
             this.grantHaste = params.grantHaste;
             this.sacrificeAtEndStep = params.sacrificeAtEndStep;
-            this.returnToHandAtEndStep = params.returnToHandAtEndStep;
-            this.enterWithCounters = params.enterWithCounters;
-            this.repeatUntilDecline = params.repeatUntilDecline;
-            this.placeBattlefieldCardsSimultaneously = params.placeBattlefieldCardsSimultaneously;
             this.allowCastFromLibraryWhileSearching = params.allowCastFromLibraryWhileSearching;
-            this.grantExilePlayPermission = params.grantExilePlayPermission;
-            this.exileManaSpending = params.exileManaSpending;
-            this.exilePlayPermissionFilter = params.exilePlayPermissionFilter;
             this.mayCastManaValueAtMost = params.mayCastManaValueAtMost;
-            this.returnToHandAtControllerEndStepId = params.returnToHandAtControllerEndStepId;
             this.castOnlyCardIds = params.castOnlyCardIds;
             this.offeredFaces = params.offeredFaces;
-            this.recordsChoice = params.recordsChoice;
             this.castBaseGenericCost = params.castBaseGenericCost;
         }
 
@@ -250,11 +219,6 @@ public record LibrarySearchParams(
 
         public Builder castOnlyCardIds(Set<UUID> castOnlyCardIds) {
             this.castOnlyCardIds = castOnlyCardIds;
-            return this;
-        }
-
-        public Builder reveals(boolean reveals) {
-            this.reveals = reveals;
             return this;
         }
 
@@ -293,19 +257,8 @@ public record LibrarySearchParams(
             return this;
         }
 
-        public Builder restToGraveyard(boolean restToGraveyard) {
-            this.restToGraveyard = restToGraveyard;
-            return this;
-        }
-
         public Builder restToExile(boolean restToExile) {
             this.restToExile = restToExile;
-            return this;
-        }
-
-        /** Puts the looked-at {@code sourceCards} left after the pick into the searcher's hand ("put the rest into your hand"). */
-        public Builder restToHand(boolean restToHand) {
-            this.restToHand = restToHand;
             return this;
         }
 
@@ -344,21 +297,6 @@ public record LibrarySearchParams(
             return this;
         }
 
-        public Builder battlefieldControllerId(UUID battlefieldControllerId) {
-            this.battlefieldControllerId = battlefieldControllerId;
-            return this;
-        }
-
-        public Builder sourcePermanentId(UUID sourcePermanentId) {
-            this.sourcePermanentId = sourcePermanentId;
-            return this;
-        }
-
-        public Builder followUp(LibrarySearchFollowUp followUp) {
-            this.followUp = followUp;
-            return this;
-        }
-
         public Builder grantHaste(boolean grantHaste) {
             this.grantHaste = grantHaste;
             return this;
@@ -369,60 +307,13 @@ public record LibrarySearchParams(
             return this;
         }
 
-        public Builder returnToHandAtEndStep(boolean returnToHandAtEndStep) {
-            this.returnToHandAtEndStep = returnToHandAtEndStep;
-            return this;
-        }
-
-        public Builder enterWithCounters(EnterWithCountersEffect enterWithCounters) {
-            this.enterWithCounters = enterWithCounters;
-            return this;
-        }
-
-        public Builder repeatUntilDecline(boolean repeatUntilDecline) {
-            this.repeatUntilDecline = repeatUntilDecline;
-            return this;
-        }
-
         public Builder allowCastFromLibraryWhileSearching(boolean allowCastFromLibraryWhileSearching) {
             this.allowCastFromLibraryWhileSearching = allowCastFromLibraryWhileSearching;
             return this;
         }
 
-        /** Holds selected battlefield cards until a bounded multi-pick flow completes. */
-        public Builder placeBattlefieldCardsSimultaneously(boolean placeBattlefieldCardsSimultaneously) {
-            this.placeBattlefieldCardsSimultaneously = placeBattlefieldCardsSimultaneously;
-            return this;
-        }
-
-        public Builder grantExilePlayPermission(boolean grantExilePlayPermission) {
-            this.grantExilePlayPermission = grantExilePlayPermission;
-            return this;
-        }
-
-        /** Whether a granted exile play permission lets mana of any type be spent (the default) or none. */
-        public Builder allowAnyManaType(boolean allowAnyManaType) {
-            return exileManaSpending(allowAnyManaType ? AnyManaSpending.ANY_TYPE : AnyManaSpending.NONE);
-        }
-
-        /** How a granted exile play permission lets mana be spent to cast the card. */
-        public Builder exileManaSpending(AnyManaSpending exileManaSpending) {
-            this.exileManaSpending = exileManaSpending;
-            return this;
-        }
-
-        public Builder exilePlayPermissionFilter(CardPredicate exilePlayPermissionFilter) {
-            this.exilePlayPermissionFilter = exilePlayPermissionFilter;
-            return this;
-        }
-
         public Builder mayCastManaValueAtMost(Integer mayCastManaValueAtMost) {
             this.mayCastManaValueAtMost = mayCastManaValueAtMost;
-            return this;
-        }
-
-        public Builder returnToHandAtControllerEndStepId(UUID returnToHandAtControllerEndStepId) {
-            this.returnToHandAtControllerEndStepId = returnToHandAtControllerEndStepId;
             return this;
         }
 
@@ -433,15 +324,6 @@ public record LibrarySearchParams(
          */
         public Builder offeredFaces(Map<UUID, Set<SpellFace>> offeredFaces) {
             this.offeredFaces = offeredFaces;
-            return this;
-        }
-
-        /**
-         * Marks the to-hand pick of a {@code LookAtTopCardsEffect} step: the card it puts into the hand is added to the
-         * parked entry's {@code StepKind.CHOOSE} step as the pick is answered.
-         */
-        public Builder recordsChoice(boolean recordsChoice) {
-            this.recordsChoice = recordsChoice;
             return this;
         }
 
@@ -457,16 +339,12 @@ public record LibrarySearchParams(
 
         public LibrarySearchParams build() {
             return new LibrarySearchParams(
-                    playerId, decisionPlayerId, cards, reveals, canFailToFind, targetPlayerId, remainingCount,
+                    playerId, decisionPlayerId, cards, canFailToFind, targetPlayerId, remainingCount,
                     limits, found, laterParts, sourceCards, reorderRemainingToBottom, reorderRemainingToTop,
-                    restToGraveyard, restToExile, restToHand, shuffleAfterSelection, prompt, destination,
-                    topLibraryCardLimit, discoverValue, filterCardTypes, attachToPermanentId,
-                    battlefieldControllerId, sourcePermanentId, followUp, grantHaste, sacrificeAtEndStep,
-                    returnToHandAtEndStep, enterWithCounters, repeatUntilDecline,
-                    placeBattlefieldCardsSimultaneously,
-                    allowCastFromLibraryWhileSearching, grantExilePlayPermission, exileManaSpending,
-                    exilePlayPermissionFilter, mayCastManaValueAtMost, returnToHandAtControllerEndStepId,
-                    castOnlyCardIds, offeredFaces, recordsChoice, castBaseGenericCost);
+                    restToExile, shuffleAfterSelection, prompt, destination, topLibraryCardLimit, discoverValue,
+                    filterCardTypes, attachToPermanentId, grantHaste, sacrificeAtEndStep,
+                    allowCastFromLibraryWhileSearching, mayCastManaValueAtMost, castOnlyCardIds, offeredFaces,
+                    castBaseGenericCost);
         }
     }
 }

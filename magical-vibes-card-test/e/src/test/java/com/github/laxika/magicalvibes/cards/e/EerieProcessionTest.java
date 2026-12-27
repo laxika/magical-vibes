@@ -28,7 +28,6 @@ class EerieProcessionTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).hasSize(1);
         assertThat(search.params().cards()).allMatch(c -> c.getSubtypes().contains(CardSubtype.ARCANE));
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
     }
 

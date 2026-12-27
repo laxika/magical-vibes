@@ -27,7 +27,6 @@ class TrapmakersSnareTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactly("Archive Trap", "Archive Trap");
-        assertThat(search.params().reveals()).isTrue();
     }
 
     @Test

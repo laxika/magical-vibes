@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
-import com.github.laxika.magicalvibes.model.effect.ImprintFromTopCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.HideawayEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayImprintedCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -23,7 +23,7 @@ public class ShelldockIsle extends Card {
 
     public ShelldockIsle() {
         // Hideaway 4 — when this enters, look at the top four cards, exile one face down, rest on bottom.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new ImprintFromTopCardsEffect(4, true));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new HideawayEffect(4));
         // This land enters tapped.
         addStaticEffect(new EntersTappedEffect());
         // {U}, {T}: You may play the exiled card without paying its mana cost if a library has twenty or fewer cards in it.

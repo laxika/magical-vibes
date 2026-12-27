@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.RevealCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
@@ -143,8 +144,7 @@ class SearchTargetLibraryEffectHandlerTest {
 
         handler.resolve(gd, entry, effect);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals())
-                .isFalse();
+        assertThat(entry.getEffectsToResolve()).noneMatch(RevealCardsEffect.class::isInstance);
     }
 
     @Test
@@ -162,8 +162,7 @@ class SearchTargetLibraryEffectHandlerTest {
 
         handler.resolve(gd, entry, effect);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().reveals())
-                .isTrue();
+        assertThat(entry.getEffectsToResolve()).anyMatch(RevealCardsEffect.class::isInstance);
     }
 
     @Test

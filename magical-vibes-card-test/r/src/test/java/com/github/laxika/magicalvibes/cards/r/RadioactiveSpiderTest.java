@@ -38,7 +38,6 @@ class RadioactiveSpiderTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(card -> card.getName())
                 .containsExactly("Arachne, Psionic Weaver", "Spectacular Spider-Man");
-        assertThat(search.params().reveals()).isTrue();
     }
 
     @Test

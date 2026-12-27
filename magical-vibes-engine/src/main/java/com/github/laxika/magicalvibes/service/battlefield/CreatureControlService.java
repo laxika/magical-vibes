@@ -328,9 +328,7 @@ public class CreatureControlService {
                         .ExileTopCardsToSourceEffect exile && exile.faceDown()
                         && exile.mayLookAtFaceDownCards() && !exile.toGraveyardOnControlLoss()
                         || effect instanceof com.github.laxika.magicalvibes.model.effect
-                        .ImprintFromTopCardsEffect imprint && imprint.hideaway()
-                        || effect instanceof com.github.laxika.magicalvibes.model.effect
-                        .ExileOneFromTopCardsFaceDownWithSourceEffect exile && exile.hideaway());
+                        .HideawayEffect);
         if (!permanent.isFaceDown() && !gameQueryService.hasLostAllAbilities(gameData, permanent)
                 && retainsFaceDownExileAccess) {
             // Who may look at a face-down card exiled with it (CR 406.3): information, not a linked reading.

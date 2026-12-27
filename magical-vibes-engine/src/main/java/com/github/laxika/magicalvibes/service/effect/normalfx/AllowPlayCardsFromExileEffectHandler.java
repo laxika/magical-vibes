@@ -132,7 +132,8 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
             if (permission.castOnly()) {
                 // A land card's Adventure may be cast, or the card face down; the land isn't played (CR 305.9, 601.3e).
                 gameData.updateExilePlayPermission(cardId,
-                        granted -> CastingPermissionService.castOnly(located.card(), granted));
+                        granted -> CastingPermissionService.castOnly(located.card(),
+                                granted.withSpellFilter(permission.spellFilter())));
             }
         }
         UUID groupId = null;

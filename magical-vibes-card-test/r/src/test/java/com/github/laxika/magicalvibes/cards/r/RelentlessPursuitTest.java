@@ -87,7 +87,7 @@ class RelentlessPursuitTest extends BaseCardTest {
         resolvePursuit();
 
         assertThat(harness.getGameData().gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(log -> log.contains("reveals") && log.contains("Relentless Pursuit"));
+                .anyMatch(log -> log.contains("reveals Grizzly Bears, Forest, Shock, Shock"));
     }
 
     @Test

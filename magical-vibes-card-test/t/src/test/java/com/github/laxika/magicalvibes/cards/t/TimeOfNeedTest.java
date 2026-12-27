@@ -33,7 +33,6 @@ class TimeOfNeedTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactly(expectedCard);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(takeFirstOffered(player1));

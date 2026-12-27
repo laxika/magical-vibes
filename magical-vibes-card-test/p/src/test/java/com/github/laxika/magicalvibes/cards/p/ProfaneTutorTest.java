@@ -48,7 +48,6 @@ class ProfaneTutorTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactlyElementsOf(gd.playerDecks.get(player1.getId()));
         assertThat(search.params().canFailToFind()).isFalse();
-        assertThat(search.params().reveals()).isFalse();
 
         harness.handleCardChosen(player1, search.params().cards().indexOf(chosenCard));
 

@@ -93,7 +93,6 @@ class AxgardArmoryTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch auraSearch = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(auraSearch.params().cards()).extracting(Card::getId).containsExactly(aura.getId());
-        assertThat(auraSearch.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
 

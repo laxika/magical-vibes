@@ -90,8 +90,7 @@ class TappingAtTheWindowTest extends BaseCardTest {
         chooseCard(0);
 
         assertThat(gd.gameLog).extracting(GameLogEntry::plainText)
-                .anyMatch(message -> message.contains("reveals " + creature.getName())
-                        && message.contains("puts it into their hand"));
+                .anyMatch(message -> message.contains("reveals " + creature.getName()));
     }
 
     @Test

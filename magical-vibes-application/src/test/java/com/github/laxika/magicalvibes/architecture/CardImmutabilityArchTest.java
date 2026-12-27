@@ -85,7 +85,7 @@ class CardImmutabilityArchTest {
             "LibraryChoiceHandlerService", // marks a fresh runtime copy for end-step sacrifice before casting
             "ExileRandomCardFromEachOpponentGraveyardMayCastFreeEffectHandler", // stamps owner on a fresh runtime copy when missing
             "HandCastCardCharacteristicsService", // assembles a fresh hand-casting face and adventure copy
-            "CreateModalDoubleFacedCardFromTopTwoEffectHandler", // combines two fresh runtime copies
+            "PutCardsBackToBackEffectHandler", // combines two fresh runtime copies
             "DestroyTargetArtifactsThenConjurePerpetualCopiesIntoHandEffectHandler", // decorates a conjured copy
             "SeekLibraryAndConjureDuplicatesInGraveyardEffectHandler", // stamps newly conjured copies
             "UnspecializeLukaminaEffectHandler", // restores a fresh runtime copy of the base face

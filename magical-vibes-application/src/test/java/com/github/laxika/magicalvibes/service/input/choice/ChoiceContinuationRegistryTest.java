@@ -81,7 +81,7 @@ class ChoiceContinuationRegistryTest {
         void answersOnlyRegisteredContextTypes() {
             RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.FINISH);
             registry.register(continuation);
-            var unregistered = listChoice(new ChoiceContext.HeldCardsZoneChoice(alice.getId(), List.of()),
+            var unregistered = listChoice(new ChoiceContext.TurnFaceUpCostChoice(UUID.randomUUID()),
                     List.of("NATIVE", "GRANTED"), List.of());
             gameData.interaction.beginInteraction(unregistered);
 

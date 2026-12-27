@@ -35,7 +35,6 @@ class FertileThicketTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(forest, plains);
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 1);
 
@@ -153,5 +152,20 @@ class FertileThicketTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.playLand(player, 0);
+    }
+
+    @Test
+    @DisplayName("The basic land put on top is revealed to every player")
+    void chosenLandIsRevealed() {
+        harness.setLibrary(player1, List.of(new Forest(), new GrizzlyBears(), new Plains()));
+
+        playFertileThicket(player1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 1);
+
+        assertThat(gd.gameLog.stream().map(entry -> entry.plainText()))
+                .anyMatch(line -> line.contains("reveals") && line.contains("Plains"))
+                .noneMatch(line -> line.contains("Forest"));
     }
 }

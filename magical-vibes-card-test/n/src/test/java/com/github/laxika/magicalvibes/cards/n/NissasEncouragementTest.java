@@ -42,7 +42,6 @@ class NissasEncouragementTest extends BaseCardTest {
             var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
             assertThat(search).isNotNull();
             assertThat(search.params().prompt()).contains("into your hand");
-            assertThat(search.params().reveals()).isTrue();
             assertThat(search.params().canFailToFind()).isTrue();
             harness.handleCardChosen(player1, 0);
         }

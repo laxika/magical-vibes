@@ -31,7 +31,6 @@ class MastermindsAcquisitionTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
-        assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isFalse();
         assertThat(search.params().cards()).hasSize(2);
         assertThat(search.params().cards()).contains(searched);

@@ -34,7 +34,6 @@ class DeepReconnaissanceTest extends BaseCardTest {
         assertThat(search.params().cards()).hasSize(3);
         assertThat(search.params().cards())
                 .allMatch(c -> c.hasType(CardType.LAND) && c.getSupertypes().contains(CardSupertype.BASIC));
-        assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isTrue();
 
         Card found = takeFirstOffered(player1);

@@ -9,7 +9,7 @@ import java.util.Objects;
 /**
  * "Put that card into your hand", "return it to its owner's hand": each card {@link #cards()} names that is in a
  * graveyard ("a permanent card from among the cards milled this way", "that card" of a dies trigger), in exile, in the
- * command zone ("put your commander into your hand from the command zone"), revealed in a library ("then puts it
+ * command zone ("put your commander into your hand from the command zone"), revealed or looked at in a library ("then puts it
  * into their hand": {@code Subjects.cardsThisWay(StepKind.REVEAL)}, Duskmantle Seer), or outside the game ("you put
  * that card into your hand" of cards revealed from outside the game, Extrapolate the Impossible), is put into its
  * owner's hand (CR 400.3). It follows a step that exiled the cards and, usually, a step that may have moved them on, read as
@@ -29,7 +29,7 @@ public record PutCardsIntoHandEffect(CardSubject cards) implements CardEffect {
 
     public PutCardsIntoHandEffect {
         Objects.requireNonNull(cards, "cards");
-        if (cards.inHiddenZone()) {
+        if (cards.inHiddenZone() && !cards.lookedAt()) {
             throw new IllegalArgumentException("The step names cards in a public zone or revealed ones: " + cards);
         }
     }

@@ -33,7 +33,6 @@ class MysticalTeachingsTest extends BaseCardTest {
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactlyInAnyOrder(instant, flashCreature);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(takeFirstOffered(player1));

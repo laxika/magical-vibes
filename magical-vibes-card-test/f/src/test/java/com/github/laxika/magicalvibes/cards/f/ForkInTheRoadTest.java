@@ -33,7 +33,6 @@ class ForkInTheRoadTest extends BaseCardTest {
         PendingInteraction.LibrarySearch firstSearch = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(firstSearch.params().cards()).containsExactly(plains, island, swamp);
         assertThat(firstSearch.params().prompt()).contains("into your hand");
-        assertThat(firstSearch.params().reveals()).isTrue();
         assertThat(firstSearch.params().canFailToFind()).isTrue();
 
         pickFromLibrary(plains);
@@ -41,7 +40,6 @@ class ForkInTheRoadTest extends BaseCardTest {
         PendingInteraction.LibrarySearch secondSearch = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(secondSearch.params().cards()).containsExactly(island, swamp);
         assertThat(secondSearch.params().prompt()).contains("into your graveyard");
-        assertThat(secondSearch.params().reveals()).isTrue();
 
         pickFromLibrary(island);
 

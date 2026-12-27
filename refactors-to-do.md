@@ -52,38 +52,29 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 82. Library searches and hand-card choices are flag records read by giant interpreters
+## 82. Free casts from a library still go through library search parameters
 
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (choices)
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (choices). Searches, hand choices and looks whose card is
+picked in the search window are steps by now (`SearchLibraryEffect`, `ChooseCardEffect`, `LookAtTopCardsEffect.followingSteps`).
 
-**Problem.** `LibrarySearchParams` (603 lines) is a record with about 59 components, 25 of them booleans:
-`restToGraveyard`, `restToExile`, `restToHand`, `reorderRemainingToTop/Bottom`, `finalCardToHand`, `grantHaste`,
-`sacrificeAtEndStep`, `exileAtEndStep`, `returnToHandAtEndStep`, `battlefieldIfOpponentControlsMoreLands`, …. It has 8+
-hand-written `withX` constructors that re-list every field. Its interpreter, `LibraryChoiceHandlerService.handleLibraryCardChosen`,
-is one method of about 1,900 lines (lines 239–2144) with 235 `if`s and 87 early `return`s.
-`PendingInteraction.HandCardChoice` has the same shape (about 36 components: `enterAttacking`, `faceDown*`,
-`drawAndRepeat*`, `thenEffect`, `untapSourceIf…`), interpreted by `CardChoiceHandlerService.handleHandCardChosen`.
+**Problem.** A free cast of a card looked at, revealed or exiled from a library is still a `LibrarySearchParams` with a destination
+that means "cast it": `CAST_WITHOUT_PAYING`, `DISCOVER`, `CAST_ONE_AND_PUT_REST_INTO_HAND`, `EXILE_AND_MAY_CAST_WITHOUT_PAYING`,
+`EXILE_FACE_DOWN_AND_MAY_CAST_OR_PUT_INTO_HAND`, each with its own handler in `LibraryChoiceHandlerService`. Only they use
+`sourceCards` as cards held out of the library, `reorderRemainingToTop/Bottom`, `restToExile`, `grantHaste`,
+`sacrificeAtEndStep`, `discoverValue`, `filterCardTypes`, `mayCastManaValueAtMost`, `offeredFaces` and `castBaseGenericCost`.
+Users: `LookAtTopCardsAndMayCastEffect`, `LookAtTopCardsMayCastExiledNonlandCardEffect`, cascade, discover, Discover the
+Impossible, `CastCardEffectHandler`'s library cast, `GraveyardReturnSupport` and
+`RevealTopCardsOfTargetPlayerUntilInstantOrSorceryAndCastEffect`.
 
-**Why it matters.** Every new card adds a flag, and combinations of flags are interpreted by whatever order the branches
-happen to be in. The "rest of the cards", "then" and delayed riders re-implement what the resolution scratchpad and
-following effects already do. No broken combination has been confirmed yet.
+**Proposed direction.** Look or exile, `CastCardEffect` / `CastCardsWithoutPayingManaCostEffect` over the cards that step named, then the
+rest as a following step (`Subjects.theRest`); a spell that isn't cast stays among the rest. What the player is shown stays the same.
 
-**Proposed direction.** A search becomes a pure selection step (filter, count, distinct name or power, mana value bounds)
-that records the chosen cards in the resolution scratchpad ("cards found this way"). The destination, "the rest go to …"
-and the delayed riders become ordinary following effects that read `thisWay`. Do the same for `HandCardChoice`.
-Estimated 1,500–2,500 lines removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 82: turn library searches into a selection step plus ordinary following effects. Read
-AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md (the scratchpad) and
-effect-building-blocks.md. Group LibrarySearchParams' components into selection (filter, count, distinctness, bounds),
-destination, "rest" handling and riders, and count the cards using each. Propose the selection step and which existing
-effects express each destination and rider over thisWay; show me before changing code. Migrate the components one group
-per run (destinations first), rewriting the affected cards and deleting each flag and its branch in
-handleLibraryCardChosen. Run the affected card tests by FQCN. Don't commit.
-```
+**Also open.**
+- Searches of "your library and/or graveyard" (`AndOrSearchZonesChoice`, `BATTLEFIELD_ATTACHED_TO_PERMANENT`) and the search that exiles
+  any number of cards one by one (`EXILE_PLAYABLE_ANY_NUMBER`) still move what they find (`finishMovingSearch`); the first waits for
+  the owner's decision about its prompts.
+- Looks whose cards are picked in a list (`PendingInteraction.LibraryRevealChoice`, about 30 components) are flag records of the same
+  kind. File them as an entry of their own when the free casts are done.
 
 ---
 

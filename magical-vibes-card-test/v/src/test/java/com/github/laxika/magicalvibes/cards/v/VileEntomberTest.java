@@ -33,7 +33,6 @@ class VileEntomberTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(creature, island, plains);
-        assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isFalse();
 
         harness.handleCardChosen(player1, 0);

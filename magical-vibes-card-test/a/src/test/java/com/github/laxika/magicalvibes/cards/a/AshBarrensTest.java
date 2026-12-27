@@ -45,7 +45,6 @@ class AshBarrensTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Ash Barrens");
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).extracting(Card::getName).containsExactly("Forest");
-        assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
 

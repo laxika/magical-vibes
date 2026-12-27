@@ -239,6 +239,22 @@ class AllowPlayCardsFromExileEffectHandlerTest {
                 .contains(new CardNotPredicate(new CardTypePredicate(CardType.LAND)));
     }
 
+    @Test
+    @DisplayName("A permission for creature spells lets the card be cast only as one")
+    void castOnlyKeepsToTheGivenSpells() {
+        Card creature = card("Creature", CardType.CREATURE);
+        exile(creature);
+        CardTypePredicate creatures = new CardTypePredicate(CardType.CREATURE);
+        var effect = AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE))
+                .mayOnlyCast(creatures);
+        locate(effect, new LocatedCard(creature, Zone.EXILE, opponentId));
+
+        handler.resolve(gd, entry(effect), effect);
+
+        assertThat(gd.exilePlayPermission(creature.getId()).map(ExilePlayPermissionEffect::spellFilter))
+                .contains(creatures);
+    }
+
     private void locate(AllowPlayCardsFromExileEffect effect, LocatedCard... cards) {
         when(subjectResolutionService.locatedCards(eq(gd), any(), eq(effect), any())).thenReturn(List.of(cards));
     }

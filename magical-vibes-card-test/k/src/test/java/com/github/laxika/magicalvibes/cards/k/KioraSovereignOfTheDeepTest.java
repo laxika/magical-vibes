@@ -40,7 +40,6 @@ class KioraSovereignOfTheDeepTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactly(bears);
-        assertThat(search.params().reveals()).isFalse();
         // Looking at cards doesn't move them (CR 701.20b, 701.20e).
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(5);
     }

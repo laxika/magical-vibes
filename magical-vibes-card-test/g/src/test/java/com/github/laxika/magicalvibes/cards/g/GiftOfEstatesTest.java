@@ -40,7 +40,6 @@ class GiftOfEstatesTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
         assertThat(search.params().remainingCount()).isEqualTo(3);
         assertThat(search.params().cards()).extracting(c -> c.getName()).containsExactly("Plains");

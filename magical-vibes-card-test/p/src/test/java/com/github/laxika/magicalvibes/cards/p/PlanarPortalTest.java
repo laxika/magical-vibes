@@ -48,7 +48,6 @@ class PlanarPortalTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().playerId()).isEqualTo(player1.getId());
         assertThat(search.params().cards()).hasSize(3);
-        assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isFalse();
     }
 

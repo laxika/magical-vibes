@@ -31,7 +31,6 @@ class WirewoodHeraldTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactly(elf);
-        assertThat(search.params().reveals()).isTrue();
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
         harness.handleCardChosen(player1, 0);

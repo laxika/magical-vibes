@@ -103,7 +103,6 @@ class SubwayTrainTest extends BaseCardTest {
 
         var search = (PendingInteraction.LibrarySearch) gd.interaction.activeInteraction();
         assertThat(search.params().cards()).allMatch(card -> card instanceof Forest);
-        assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
         harness.handleCardChosen(player1, -1);
 

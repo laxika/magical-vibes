@@ -10,6 +10,12 @@ public enum LibrarySearchDestination {
      * them: neither revealed nor moved nor shuffled in by the search.
      */
     KEEP_IN_LIBRARY,
+    /**
+     * No search at all: a step of the resolution that chooses among cards its player looked at or was shown asks through
+     * the search window ({@code ChooseCardEffect.pickingInSearchWindow}, {@link LibrarySearchParams#onlyChooses()}).
+     * Nothing moves, and what applies to searching a library doesn't apply.
+     */
+    CHOOSE_FOR_STEP,
     BATTLEFIELD,
     BATTLEFIELD_TAPPED,
     EXILE_IMPRINT,
@@ -18,19 +24,11 @@ public enum LibrarySearchDestination {
     EXILE_WITH_SOURCE,
     /** Exile any number of matching cards and grant permission to cast each until end of turn. */
     EXILE_PLAYABLE_ANY_NUMBER,
-    /** Exile one card face down with a source while returning a preselected remainder to the bottom randomly. */
-    EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM_RANDOM,
-    /** Exile two cards face down with a source while returning a preselected remainder to the bottom randomly. */
-    EXILE_TWO_FACE_DOWN_REST_TO_BOTTOM_RANDOM,
-    /** Exile one card face down with a source while putting a preselected remainder on the bottom in any order. */
-    EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM,
     /**
-     * Exile the chosen looked-at card face down, its exiler free to go on looking at it (CR 406.3), as the parked
-     * entry's {@code StepKind.EXILE} step; the rest go where the look puts them ({@code LookAtTopCardsEffect}).
+     * Exile the chosen looked-at card face down, its exiler free to go on looking at it (CR 406.3); the rest go where
+     * the look puts them ({@code LookAtTopCardsEffect}).
      */
     EXILE_FACE_DOWN,
-    /** Exile one card face down with a source while putting a preselected remainder into the target player's graveyard. */
-    EXILE_ONE_FACE_DOWN_REST_TO_GRAVEYARD,
     TOP_OF_LIBRARY,
     GRAVEYARD,
     /** Put the chosen card (an Aura) onto the battlefield attached to a specific permanent named by
@@ -41,17 +39,6 @@ public enum LibrarySearchDestination {
     DISCOVER,
     /** Cast one eligible card from a held-out pile for free, then put every other card into hand. */
     CAST_ONE_AND_PUT_REST_INTO_HAND,
-    /** Hold selected cards out of every zone until the bounded-pick follow-up completes. */
-    HOLD_OUT,
-    /**
-     * Hold each chosen card out of every zone, a pick being mandatory only while nothing has been
-     * chosen yet ("choose a creature card and/or a land card"), then put the held cards into hand.
-     */
-    HOLD_OUT_THEN_HAND,
-    /** As {@link #HOLD_OUT_THEN_HAND}, but the controller then picks battlefield or hand for all held cards. */
-    HOLD_OUT_THEN_BATTLEFIELD_OR_HAND,
-    /** Put one selected held-out card onto the battlefield and the rest into hand. */
-    BATTLEFIELD_ONE_AND_PUT_REST_INTO_HAND,
     /** Exile one chosen card, then offer it for casting without paying its mana cost. */
     EXILE_AND_MAY_CAST_WITHOUT_PAYING,
     /** Exile one chosen card face down and offer an eligible card for a free cast or its owner's hand. */

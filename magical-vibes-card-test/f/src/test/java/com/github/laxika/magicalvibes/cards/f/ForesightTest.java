@@ -128,7 +128,6 @@ class ForesightTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().playerId()).isEqualTo(player1.getId());
         assertThat(search.params().remainingCount()).isEqualTo(3);
-        assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isFalse();
 
         Card found = takeFirstOffered(player1);
