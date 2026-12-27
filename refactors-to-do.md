@@ -150,15 +150,15 @@ other changes (a counter threshold with a grant to its own source reads no keywo
 
 ---
 
-## 125. A few effects still keep how far they have come in loose `GameData.pending...` fields
+## 125. Free casts still keep how far they have come in loose `GameData.pending...` fields
 
-**Found:** 2026-12-26, last stage of refactors entry 81 (progress of a resolving effect leaves `GameData`)
+**Found:** 2026-12-26, last stage of refactors entry 81 (progress of a resolving effect leaves `GameData`); all other families are done since 2026-12-27.
 
-**Problem.** The `*State` holders are gone, but the same thing is still done with loose fields. They are listed in `ResolutionProgressArchTest.PENDING` under "still the progress of one kind of effect": the draw-up-to trio (`pendingEachPlayerDrawUpToQueue / Choices / InitialCounts`, 5 cards: Truce, Temporary Truce, Diminishing Returns, Indentured Djinn, Shah of Naar Isle), `pendingEachPlayerPutContinuation` (Hypergenesis), `pendingExileTopCardRepeat` (Primal Surge), `pendingAuctionNext`, `pendingConnive`, the "each player returns up to N cards" queue and batch, the attacking-token-copy choices, `pendingReverseMiracleSearch` and the `pendingFreeCast*` / `pendingExileFreeCast*` family. `GraveyardTargetOperationState` stays for targets chosen before there is an entry, but its `chooseCard*`, `resolutionTime...Resume` and `...ChoiceMade` fields are questions of a resolving effect.
+**Problem.** Twelve fields are left, listed in `ResolutionProgressArchTest` under "still the progress of one kind of effect": the `pendingFreeCast*` queue with its limits, face sets, copies and land plays, and the three `pendingExileFreeCastRemainder...` lists. `ExileFreeCastQueueSupport` (about 1,100 lines) and seven callers read them.
 
 **Why it matters.** Read from code, no wrong play was found. A resolution nested in another of the same kind would overwrite the outer one's fields, and one that is cut off leaves them set.
 
-**Proposed direction.** The draw-up-to trio is what `PlayersAsked` with `Number` answers does; the others are ordinary steps (`RepeatEffect`, a spliced next step) or a kind of `EntryProgress`. Take one family per run and delete its line in the test.
+**Proposed direction.** `CastCardsWithoutPayingManaCostEffect` already offers cards of a graveyard or hand one round at a time: exiled cards use the same rounds, with the total and per-spell mana value limits and the castable faces worked out each round. Copies that are cast (imprint, card copies) need a card subject in place of `pendingFreeCastAsCopyIds`; "play lands from among them" (Brilliant Ultimatum) a play-or-cast option in the round. The remainder lists become a following "put the rest" step, the life losses a step that reads what was cast. `CastSessionService.continueAfterSessionCast` then resumes the entry, not the queue, and the mode and cost helpers that `CastAnnouncer` shares move to a class of their own.
 
 ---
 
@@ -199,6 +199,21 @@ effects and their handlers go.
 
 **Likely fix.** One evaluator class per condition family first, with only the services it uses; the front class keeps the choice of the family and what all of them share. The conditions are the
 smaller step, the predicates follow if it reads better. No new layer of interfaces, and `tools/cpucost`-style measurements before and after: the AI's search asks both all the time.
+
+---
+
+## 130. Questions a resolving effect asks about graveyard cards keep their answers on `GraveyardTargetOperationState`
+
+**Found:** 2026-12-27, while moving the loose `pending...` progress fields onto the entry.
+
+`GraveyardTargetOperationState` is meant for targets chosen before there is a stack entry, but a dozen of its fields are
+the progress of one resolving effect: `chooseCardResume` / `chooseCardAnswer` / `chooseCardPicked` / `chooseCardIndex`
+(`ChooseCardEffect`), and the `resolutionTime...` / `...ChosenCardId` fields of exile-then-effect, one-of-each-card-type,
+put-on-bottom-then-exile, Wake to Slaughter, Scrounge, collect evidence and the defending player's choice. The architecture
+test lets the whole class pass with one reason, so it does not see them.
+
+**Likely fix:** an `EntryProgress` kind for `ChooseCardEffect`'s picks (place in the entry, picks so far, the open answer);
+write the one-card effects among the rest as `ChooseCardEffect` + action steps; then the class holds only cast-time state.
 
 ---
 
