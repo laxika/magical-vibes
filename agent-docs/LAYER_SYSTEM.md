@@ -545,7 +545,8 @@ grant older than a removal is gone and a newer one stays; a rules restriction ad
 or another permanent's static rule about it, Zilortha) is never removed by a loss on
 the permanent it applies to; a static one ends as its source loses its abilities (CR 613.8a). A resolution's rule that
 changes no characteristic ("it can't be sacrificed this turn", "it can't be blocked this turn except by Walls") is in no
-layer: `ApplyRuleToPermanentEffect` floats the static effect bare on the permanent and its reader asks for it there.
+layer: `ApplyRuleToPermanentEffect` floats the static effect bare on the permanent and its reader asks for it there
+(only a `TargetingRestrictionEffect` is wrapped, since targeting reads the layered state).
 "Can't have [keyword]" (`CantHaveOrGainKeywordEffect`) is such a stated quality (CR 113.12), however it is granted: it takes the keyword
 away and blocks every grant of it in the pass, older or newer, even after the permanent loses all abilities (CR 113.11).
 A resolving effect gives a permanent only what it can gain (`GainableAbilities`, asked by every handler that creates a keyword

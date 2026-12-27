@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.PlayersFixedWhenFloatedEffect
 import com.github.laxika.magicalvibes.model.effect.RuleOverSetEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellsWithChosenNameCantBeCastEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
@@ -28,8 +29,8 @@ import java.util.UUID;
  * has no stack entry to read later (CR 608.2h): the amounts of an {@link AmountsFixedWhenFloatedEffect}, the players
  * of a {@link PlayersFixedWhenFloatedEffect} that read the entry ("target opponent"), the values this resolution chose
  * in the filters of a {@link PermanentFiltersFixedWhenFloatedEffect}, the name a
- * {@link SpellsWithChosenNameCantBeCastEffect} is about, what a {@link MustAttackEffect} has to be attacked, and what a
- * {@link RuleOverSetEffect}'s set reads.
+ * {@link SpellsWithChosenNameCantBeCastEffect} is about, what a {@link MustAttackEffect} has to be attacked, what a
+ * {@link RuleOverSetEffect}'s set reads, and whose opponents a {@link TargetingRestrictionEffect} is about.
  */
 @Service
 @RequiredArgsConstructor
@@ -86,6 +87,10 @@ public class FloatedRuleFixingService {
         }
         if (fixed instanceof SpellsWithChosenNameCantBeCastEffect named) {
             return entry.getChosenCardName() == null ? null : named.about(entry.getChosenCardName());
+        }
+        // "Your opponents" are those of this effect's controller, also on a creature another player controls.
+        if (fixed instanceof TargetingRestrictionEffect restriction && restriction.opponentOnly()) {
+            return restriction.withOpponentsOf(entry.getControllerId());
         }
         return fixed instanceof MustAttackEffect attack ? withAttackTarget(gameData, entry, effect, attack, affected) : fixed;
     }

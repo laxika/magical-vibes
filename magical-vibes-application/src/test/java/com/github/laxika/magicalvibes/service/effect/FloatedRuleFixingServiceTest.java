@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.RuleOverSetEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -29,6 +31,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -157,6 +160,16 @@ class FloatedRuleFixingServiceTest {
 
         assertThat(service.fixed(gd, entry, rule, rule))
                 .isEqualTo(new CantAttackEffect(Subjects.controlledBy(Subjects.eachPlayer(), fixed)));
+    }
+
+    @Test
+    @DisplayName("The opponents of a targeting restriction are those of the effect's controller; one about everyone stays as it is")
+    void fixesWhoseOpponentsCannotTarget() {
+        var opponents = TargetingRestrictionEffect.opponentSpellsAndAbilities();
+        var everyone = TargetingRestrictionEffect.fromSpellColors(Set.of(CardColor.BLACK));
+
+        assertThat(service.fixed(gd, entry, opponents, opponents)).isEqualTo(opponents.withOpponentsOf(playerId));
+        assertThat(service.fixed(gd, entry, everyone, everyone)).isEqualTo(everyone);
     }
 
     @Test

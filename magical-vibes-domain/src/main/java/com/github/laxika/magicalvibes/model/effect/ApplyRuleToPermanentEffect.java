@@ -12,10 +12,12 @@ import java.util.Objects;
  * can't be sacrificed'") is a grant instead ({@link GrantEffectToTargetEffect}). "Those creatures", the ones an earlier
  * step acted on, are named one by one. A rule over a set covers permanents arriving later (CR 611.2c), so a set subject
  * is refused unless {@code lockedIn}; {@link GrantStaticEffectToPlayerEffect} floats such a rule, the set in its payload.
+ * Only what can target the permanents ({@link TargetingRestrictionEffect}: "creatures you control can't be the targets
+ * of blue or black spells this turn") is a rule of the set here, applied with the abilities to whatever is in it.
  *
  * @param rule           the static effect that applies to the permanents
- * @param subject        the permanents: the target, {@link Subjects#source()}, {@link Subjects#triggering()}, or those
- *                       an earlier step of the resolution acted on
+ * @param subject        the permanents: the target, {@link Subjects#source()}, {@link Subjects#triggering()}, those
+ *                       an earlier step of the resolution acted on, or the set a targeting restriction protects
  * @param duration       how long the rule lasts
  * @param declaredTarget what the target may be when {@code subject} declares one; {@code null} when it declares none
  * @param harmful        whether the target is harmed ({@link TargetSpec#harmful()}); never without a target
@@ -32,7 +34,9 @@ public record ApplyRuleToPermanentEffect(CardEffect rule, PermanentSubject subje
         Objects.requireNonNull(rule, "rule");
         Objects.requireNonNull(subject, "subject");
         Objects.requireNonNull(duration, "duration");
-        if (subject.isSet() != lockedIn || subject.declaresPlayerTarget()) {
+        boolean ruleOfSet = rule instanceof TargetingRestrictionEffect
+                && subject instanceof PermanentSubject.ControlledBy && !lockedIn;
+        if (subject.isSet() != lockedIn && !ruleOfSet || subject.declaresPlayerTarget()) {
             throw new IllegalArgumentException("A rule over a set isn't locked to its members (CR 611.2c) unless the "
                     + "card says so: " + subject);
         }

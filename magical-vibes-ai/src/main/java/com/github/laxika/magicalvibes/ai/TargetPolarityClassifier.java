@@ -13,9 +13,9 @@ import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileFaceDownPileEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantTargetingRestrictionToTargetUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithPermanentsPredicate;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.AbilityEffects;
@@ -643,8 +643,8 @@ public class TargetPolarityClassifier {
                     ? TargetPolarity.HARMFUL : TargetPolarity.BENEFICIAL;
         }
 
-        if (effect instanceof GrantTargetingRestrictionToTargetUntilEndOfTurnEffect grant) {
-            return grant.subject().declaresTarget() ? TargetPolarity.BENEFICIAL : null;
+        if (effect instanceof TargetingRestrictionEffect) {
+            return TargetPolarity.BENEFICIAL;
         }
         if (effect instanceof RedirectTargetCreatureDamageFromChosenSourceToTargetEffect redirect) {
             return redirect.redirectTo().declaresTarget() ? TargetPolarity.BENEFICIAL : null;

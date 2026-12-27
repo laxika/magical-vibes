@@ -67,7 +67,8 @@ class FloatedRuleReaderTest {
     private static final Map<String, String> READ_ANOTHER_WAY = Map.of(
             "IncreaseSpellCostEffect", "CastingCostService's snapshot takes every float with a cost handler",
             "ReduceCastCostForMatchingSpellsEffect",
-            "CastingCostService's snapshot takes every float with a cost handler");
+            "CastingCostService's snapshot takes every float with a cost handler",
+            "TargetingRestrictionEffect", "floats as a GrantNonAbilityEffectEffect, which the layered pass applies");
 
     private static final String GAME_DATA = internalName(GameData.class);
     private static final String FLOATING = internalName(FloatingContinuousEffect.class);

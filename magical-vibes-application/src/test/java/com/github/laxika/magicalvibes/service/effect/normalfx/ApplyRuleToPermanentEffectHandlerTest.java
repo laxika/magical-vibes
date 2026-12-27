@@ -11,13 +11,17 @@ import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffec
 import com.github.laxika.magicalvibes.model.effect.CantBeRegeneratedEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantNonAbilityEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
+import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByPlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByPlayersPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -104,6 +108,45 @@ class ApplyRuleToPermanentEffectHandlerTest {
 
         assertThat(gd.floatingEffectsOfTypes(GrantAdditionalBlockEffect.class)).isEmpty();
         verify(gameLogService, never()).append(any(), any());
+    }
+
+    @Test
+    @DisplayName("What can't target a permanent floats as a rule the layered pass applies, no ability of it")
+    void wrapsATargetingRestriction() {
+        var restriction = TargetingRestrictionEffect.opponentSpellsAndAbilities();
+        var apply = ApplyRuleToPermanentEffect.untilEndOfTurn(restriction, Subjects.target());
+        StackEntry entry = entry(apply);
+        Permanent creature = permanent();
+        when(subjectResolutionService.permanents(gd, entry, apply, Subjects.target())).thenReturn(List.of(creature));
+
+        handler.resolve(gd, entry, apply);
+
+        assertThat(gd.floatingEffectsOnPermanent(creature.getId(), GrantNonAbilityEffectEffect.class))
+                .extracting(FloatingContinuousEffect::effect)
+                .containsExactly(new GrantNonAbilityEffectEffect(
+                        restriction.withOpponentsOf(playerId), Subjects.target()));
+    }
+
+    @Test
+    @DisplayName("A targeting restriction over a set is one rule of the set as its words fix it now; without a player, none")
+    void floatsATargetingRestrictionOverTheSet() {
+        var set = (PermanentSubject.ControlledBy) Subjects.creaturesYouControl();
+        var restriction = TargetingRestrictionEffect.spells();
+        var apply = ApplyRuleToPermanentEffect.untilEndOfTurn(restriction, set);
+        StackEntry entry = entry(apply);
+        var members = new PermanentControlledByPlayerPredicate(playerId);
+        when(subjectResolutionService.lastingRule(gd, entry, apply, set)).thenReturn(members, (PermanentPredicate) null);
+
+        handler.resolve(gd, entry, apply);
+        handler.resolve(gd, entry, apply);
+
+        assertThat(gd.floatingEffects).singleElement().satisfies(floating -> {
+            assertThat(floating.effect()).isEqualTo(new GrantNonAbilityEffectEffect(restriction, Subjects.target()));
+            assertThat(floating.scope()).isEqualTo(members);
+            assertThat(floating.affectedPermanentId()).isNull();
+            assertThat(floating.duration()).isEqualTo(Duration.UNTIL_END_OF_TURN);
+        });
+        assertThat(apply.targetSpec()).isEqualTo(TargetSpec.NONE);
     }
 
     @Test

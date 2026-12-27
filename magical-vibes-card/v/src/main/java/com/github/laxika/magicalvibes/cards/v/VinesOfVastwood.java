@@ -3,10 +3,11 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantTargetingRestrictionToTargetUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -18,8 +19,8 @@ public class VinesOfVastwood extends Card {
         addStaticEffect(new KickerEffect("{G}"));
 
         target(TargetFilters.creature())
-                .addSpellEffect(new GrantTargetingRestrictionToTargetUntilEndOfTurnEffect(
-                        TargetingRestrictionEffect.opponentSpellsAndAbilities()))
+                .addSpellEffect(ApplyRuleToPermanentEffect.untilEndOfTurn(
+                        TargetingRestrictionEffect.opponentSpellsAndAbilities(), Subjects.target()))
                 .addSpellEffect(new ConditionalEffect(
                         new Kicked(), BoostEffect.target(4, 4)));
     }

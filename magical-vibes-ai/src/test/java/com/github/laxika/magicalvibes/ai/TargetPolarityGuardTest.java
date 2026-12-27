@@ -76,6 +76,7 @@ import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
 import com.github.laxika.magicalvibes.model.amount.TargetManaValue;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
+import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.ThenEffectRecipient;
 import com.github.laxika.magicalvibes.model.effect.DiscoverEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleTargetPermanentIntoLibraryEffect;
@@ -599,6 +600,11 @@ class TargetPolarityGuardTest {
         UUID aiPlayerId = harness.getPlayer2().getId();
         TargetPolarityClassifier classifier = createClassifier(harness);
 
+        assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(
+                TargetingRestrictionEffect.opponentSpellsAndAbilities(), Subjects.target()), aiPlayerId))
+                .isEqualTo(TargetPolarity.BENEFICIAL);
+        assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(
+                TargetingRestrictionEffect.opponentSpellsAndAbilities(), Subjects.creaturesYouControl()), aiPlayerId)).isNull();
         assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBeRegeneratedEffect(),
                 Subjects.target()).asHarmful(), aiPlayerId)).isEqualTo(TargetPolarity.HARMFUL);
         assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfCombat(new MustAttackEffect(),

@@ -3,6 +3,12 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.model.effect.GrantNonAbilityEffectEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -30,12 +36,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Resolves {@link ApplyRuleToPermanentEffect}: the rule floats as it is on each permanent the subject names that is
  * still on the battlefield, for the effect's duration (CR 611.2a). What this resolution fixes is written into the rule
  * first ({@link FloatedRuleFixingService}); "creatures that player controls" then covers whatever that player controls
- * when the rule is read (CR 611.2c).
+ * when the rule is read (CR 611.2c). What can target a permanent is asked of its layered state, so such a restriction
+ * floats as a {@link GrantNonAbilityEffectEffect}, over a set by the float's scope.
  */
 @Component
 @RequiredArgsConstructor
@@ -54,6 +62,10 @@ public class ApplyRuleToPermanentEffectHandler implements NormalEffectHandlerBea
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var apply = (ApplyRuleToPermanentEffect) effect;
+        if (apply.subject() instanceof PermanentSubject.ControlledBy set && !apply.lockedIn()) {
+            floatOverSet(gameData, entry, apply, set);
+            return;
+        }
         List<Permanent> permanents = subjectResolutionService.permanents(gameData, entry, effect, apply.subject());
         if (permanents.isEmpty()) {
             return;
@@ -63,9 +75,28 @@ public class ApplyRuleToPermanentEffectHandler implements NormalEffectHandlerBea
             if (rule == null) {
                 continue;
             }
-            gameData.addEffectOnPermanent(entry, rule, permanent.getId(), apply.duration());
+            gameData.addEffectOnPermanent(entry, payload(rule), permanent.getId(), apply.duration());
             gameLogService.append(gameData, line(gameData, entry, rule, permanent, durationText(apply.duration())));
         }
+    }
+
+    private void floatOverSet(GameData gameData, StackEntry entry, ApplyRuleToPermanentEffect apply,
+                              PermanentSubject.ControlledBy set) {
+        PermanentPredicate scope = subjectResolutionService.lastingRule(gameData, entry, apply, set);
+        if (scope == null) {
+            return;
+        }
+        CardEffect rule = floatedRuleFixingService.fixed(gameData, entry, apply, apply.rule());
+        gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), entry.getCard().getName(), null,
+                entry.getControllerId(), payload(rule), null, null, scope, apply.duration(), 0));
+        gameLogService.append(gameData, GameLog.builder().card(entry.getCard())
+                .text(" affects " + (Subjects.permanentsYouControl().equals(set) ? "permanents" : "creatures")
+                        + " its controller controls" + durationText(apply.duration()) + ".").build());
+    }
+
+    private static CardEffect payload(CardEffect rule) {
+        return rule instanceof TargetingRestrictionEffect
+                ? new GrantNonAbilityEffectEffect(rule, Subjects.target()) : rule;
     }
 
     /** What the log says the permanent can or can't do, or only what affects it. */

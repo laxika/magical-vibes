@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({VeilstoneAmulet.class, GrizzlyBears.class, GiantGrowth.class, RoyalAssassin.class, TurnToFrog.class})
+@CardUsed({VeilstoneAmulet.class, GrizzlyBears.class, GiantGrowth.class, RoyalAssassin.class, TurnToFrog.class,
+        ActOfTreason.class})
 class VeilstoneAmuletTest extends BaseCardTest {
 
     @Test
@@ -100,6 +103,28 @@ class VeilstoneAmuletTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, laterCreature.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A creature you gain control of later in the turn can't be targeted by the player who lost it")
+    void protectsACreatureWhoseControlYouGainLater() {
+        harness.addToBattlefield(player1, new VeilstoneAmulet());
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castSorcery(player1, 0, stolen.getId());
+        harness.passBothPriorities();
+        harness.setHand(player2, List.of(new GiantGrowth(), new GiantGrowth()));
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.castInstant(player2, 0, stolen.getId());
+        harness.passBothPriorities();
+        assertThat(PermanentGrants.powerBoostOf(gd, stolen)).isEqualTo(3);
+
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+
+        assertThatThrownBy(() -> harness.castInstant(player2, 0, stolen.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
