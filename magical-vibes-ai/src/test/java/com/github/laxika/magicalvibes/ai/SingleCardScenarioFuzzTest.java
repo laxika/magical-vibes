@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -76,6 +77,7 @@ class SingleCardScenarioFuzzTest {
     private static List<CardPrinting> spellPool;
 
     @Test
+    @DisplayName("Casting and resolving a card on random boards throws nothing and keeps the board consistent")
     void scenarioFuzz() {
         String cardFilter = System.getProperty("scenarioCard");
         Integer iterationsOverride = Integer.getInteger("scenarioIterations");
@@ -314,11 +316,13 @@ class SingleCardScenarioFuzzTest {
             return;
         }
         int count = rng.nextInt(GRAVEYARD_MAX_PER_SIDE + 1);
-        List<Card> graveyard = harness.getGameData().playerGraveyards.get(p.getId());
+        List<Card> graveyard = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             CardPrinting printing = spellPool.get(rng.nextInt(spellPool.size()));
             graveyard.add(printing.createCard());
         }
+        // Set as a whole: cards that were always there trigger nothing.
+        harness.setGraveyard(p, graveyard);
     }
 
     /**
