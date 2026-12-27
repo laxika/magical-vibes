@@ -7,5 +7,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * value is {@link FilterContext#eventValue()}, never the ability's X; where the context has none (a spell, an
  * activated ability, a preview) it matches nothing. A face-down permanent has mana value 0.
  */
-public record PermanentManaValueAtMostEventValuePredicate() implements PermanentPredicate {
+public record PermanentManaValueAtMostEventValuePredicate() implements PermanentManaValuePredicate {
 }

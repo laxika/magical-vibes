@@ -13,5 +13,5 @@ import com.github.laxika.magicalvibes.model.CounterType;
  * @param counterType the counter type counted on the source permanent
  */
 public record PermanentManaValueEqualsSourceCountersPredicate(CounterType counterType)
-        implements PermanentPredicate {
+        implements PermanentManaValuePredicate {
 }

@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * controller. Multiple creatures can match if tied for least power.
  * Requires game data to evaluate.
  */
-public record PermanentHasLeastPowerAmongControllerCreaturesPredicate() implements PermanentPredicate {
+public record PermanentHasLeastPowerAmongControllerCreaturesPredicate() implements PermanentPowerToughnessPredicate {
 }

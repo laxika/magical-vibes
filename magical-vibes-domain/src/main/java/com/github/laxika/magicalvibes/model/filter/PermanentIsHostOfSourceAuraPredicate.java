@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * Needs game data and the source card id to evaluate. Wrap in {@link PermanentNotPredicate} for
  * the common "target creature other than enchanted creature" restriction (Kjeldoran Pride).
  */
-public record PermanentIsHostOfSourceAuraPredicate() implements PermanentPredicate {
+public record PermanentIsHostOfSourceAuraPredicate() implements PermanentStatePredicate {
 }

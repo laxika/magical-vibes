@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * permanent": Aura Graft, Simic Guildmage). Requires game data to evaluate because the permanent it is attached to
  * must be looked up.
  */
-public record PermanentIsAuraAttachedToPermanentPredicate() implements PermanentPredicate {
+public record PermanentIsAuraAttachedToPermanentPredicate() implements PermanentStatePredicate {
 }

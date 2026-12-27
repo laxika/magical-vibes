@@ -13,7 +13,7 @@ import java.util.Objects;
  * PermanentPredicate)}). Unbound, or with no creature type named, it matches nothing.
  */
 public record PermanentSharesCreatureTypeWithPermanentsPredicate(PermanentSubject permanents)
-        implements PermanentPredicate {
+        implements PermanentRelationPredicate {
 
     public PermanentSharesCreatureTypeWithPermanentsPredicate {
         Objects.requireNonNull(permanents, "permanents");

@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.filter;
  *
  * @param of which of the permanent's numbers has that parity
  */
-public record PermanentHasChosenParityPredicate(Quality of) implements PermanentPredicate {
+public record PermanentHasChosenParityPredicate(Quality of) implements PermanentCharacteristicPredicate {
 
     public enum Quality {
         MANA_VALUE,

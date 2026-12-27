@@ -1,4 +1,4 @@
 package com.github.laxika.magicalvibes.model.filter;
 
-public record PermanentIsAttackingAlonePredicate() implements PermanentPredicate {
+public record PermanentIsAttackingAlonePredicate() implements PermanentCombatPredicate {
 }

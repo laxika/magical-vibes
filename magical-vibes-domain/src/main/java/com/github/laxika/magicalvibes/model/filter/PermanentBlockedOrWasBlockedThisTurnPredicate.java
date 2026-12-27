@@ -6,5 +6,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * are turn-scoped rather than combat-scoped, so the creature
  * still matches in a later combat phase or after combat has ended. Used by Heat Stroke.
  */
-public record PermanentBlockedOrWasBlockedThisTurnPredicate() implements PermanentPredicate {
+public record PermanentBlockedOrWasBlockedThisTurnPredicate() implements PermanentHistoryPredicate {
 }

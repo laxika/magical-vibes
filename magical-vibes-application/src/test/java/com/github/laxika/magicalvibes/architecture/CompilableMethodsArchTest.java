@@ -43,11 +43,6 @@ class CompilableMethodsArchTest {
 
     private static final int LIMIT = 8_000;
 
-    /** The methods over the limit, and why each may be. */
-    private static final Map<String, String> ALLOWED = Map.of(
-            "PredicateEvaluationService.matchesPermanentPredicate",
-            "its bare cases alone come near the limit: it needs a switch for each kind of predicate");
-
     /** A class of every module read. A module that isn't built can't be named here, so none is skipped unnoticed. */
     private static final Map<String, Class<?>> MODULES = Map.of(
             "magical-vibes-domain", Card.class,
@@ -67,27 +62,15 @@ class CompilableMethodsArchTest {
     private static final Pattern INCLUDED_MODULE = Pattern.compile("(?m)^include\\(\"([^\"]+)\"\\)");
 
     @Test
-    @DisplayName("No method is longer than HotSpot compiles, but for those named here")
+    @DisplayName("No method is longer than HotSpot compiles")
     void everyMethodIsCompiled() {
         Map<String, Integer> tooLong = methodsOverTheLimit();
-        tooLong.keySet().removeAll(ALLOWED.keySet());
 
         assertThat(tooLong)
                 .withFailMessage(() -> "HotSpot never compiles a method of more than " + LIMIT + " bytes of bytecode, it "
                         + "stays interpreted. Move the longest bodies of its cases into methods of their own (javap -c "
                         + "shows their length); a switch whose bare cases fill the limit is split by the kind of type "
                         + "it switches over. Found, with their bytes: " + tooLong)
-                .isEmpty();
-    }
-
-    @Test
-    @DisplayName("Every method named here as longer than HotSpot compiles still is")
-    void noExceptionIsStale() {
-        Set<String> stale = new TreeSet<>(ALLOWED.keySet());
-        stale.removeAll(methodsOverTheLimit().keySet());
-
-        assertThat(stale)
-                .withFailMessage(() -> "Shorter now, renamed or gone: take it out of ALLOWED: " + stale)
                 .isEmpty();
     }
 

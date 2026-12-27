@@ -9,7 +9,7 @@ import java.util.Objects;
  * layer system, for a card type with no predicate of its own ("an instant or sorcery card leaves your graveyard",
  * Murktide Regent).
  */
-public record PermanentHasCardTypePredicate(CardType cardType) implements PermanentPredicate {
+public record PermanentHasCardTypePredicate(CardType cardType) implements PermanentCharacteristicPredicate {
 
     public PermanentHasCardTypePredicate {
         Objects.requireNonNull(cardType, "cardType");

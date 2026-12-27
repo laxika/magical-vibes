@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * Evaluated against the source controller of the filter context, so it reads player state rather
  * than the permanent being checked.
  */
-public record ControllerActivatedArtifactAbilityThisTurnPredicate() implements PermanentPredicate {
+public record ControllerActivatedArtifactAbilityThisTurnPredicate() implements PermanentRelationPredicate {
 }

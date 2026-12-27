@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * {@link FilterContext#xValue()} at evaluation time. Used for abilities like
  * "Destroy target creature with power X or less" (Aryel, Knight of Windgrace).
  */
-public record PermanentPowerAtMostXPredicate() implements PermanentPredicate {
+public record PermanentPowerAtMostXPredicate() implements PermanentPowerToughnessPredicate {
 }

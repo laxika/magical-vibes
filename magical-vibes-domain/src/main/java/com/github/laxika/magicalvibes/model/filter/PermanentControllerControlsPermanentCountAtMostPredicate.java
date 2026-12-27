@@ -9,5 +9,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * long as that player controls three or fewer lands".
  */
 public record PermanentControllerControlsPermanentCountAtMostPredicate(
-        int maxCount, PermanentPredicate countFilter) implements PermanentPredicate {
+        int maxCount, PermanentPredicate countFilter) implements PermanentRelationPredicate {
 }

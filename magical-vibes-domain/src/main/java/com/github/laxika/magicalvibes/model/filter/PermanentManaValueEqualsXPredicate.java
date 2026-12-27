@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * {@link FilterContext#xValue()} at evaluation time. Used for spells like
  * "Gain control of target creature with mana value X" (Entrancing Melody).
  */
-public record PermanentManaValueEqualsXPredicate() implements PermanentPredicate {
+public record PermanentManaValueEqualsXPredicate() implements PermanentManaValuePredicate {
 }

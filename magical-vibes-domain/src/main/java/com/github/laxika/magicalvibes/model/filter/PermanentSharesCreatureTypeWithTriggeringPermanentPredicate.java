@@ -9,5 +9,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * bounced before the ability resolved; CR 603.10a, 608.2h). The triggering permanent shares a type with itself when it
  * has one. Changeling counts as every creature type; with no triggering permanent it matches nothing.
  */
-public record PermanentSharesCreatureTypeWithTriggeringPermanentPredicate() implements PermanentPredicate {
+public record PermanentSharesCreatureTypeWithTriggeringPermanentPredicate() implements PermanentRelationPredicate {
 }

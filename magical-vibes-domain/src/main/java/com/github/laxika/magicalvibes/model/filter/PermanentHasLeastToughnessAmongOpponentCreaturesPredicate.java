@@ -18,7 +18,8 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
  *
  * @param scope {@code OPPONENTS}, {@code CONTROLLER} or {@code ANY_PLAYER}
  */
-public record PermanentHasLeastToughnessAmongOpponentCreaturesPredicate(CountScope scope) implements PermanentPredicate {
+public record PermanentHasLeastToughnessAmongOpponentCreaturesPredicate(CountScope scope)
+        implements PermanentPowerToughnessPredicate {
 
     public PermanentHasLeastToughnessAmongOpponentCreaturesPredicate {
         if (scope != CountScope.OPPONENTS && scope != CountScope.CONTROLLER && scope != CountScope.ANY_PLAYER) {

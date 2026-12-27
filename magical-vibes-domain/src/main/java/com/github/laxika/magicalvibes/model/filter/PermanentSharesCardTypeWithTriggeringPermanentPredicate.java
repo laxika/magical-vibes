@@ -12,7 +12,7 @@ package com.github.laxika.magicalvibes.model.filter;
  *                           shared kindred type alone isn't enough
  */
 public record PermanentSharesCardTypeWithTriggeringPermanentPredicate(boolean permanentTypesOnly)
-        implements PermanentPredicate {
+        implements PermanentRelationPredicate {
 
     /** "Shares a card type with it". */
     public PermanentSharesCardTypeWithTriggeringPermanentPredicate() {

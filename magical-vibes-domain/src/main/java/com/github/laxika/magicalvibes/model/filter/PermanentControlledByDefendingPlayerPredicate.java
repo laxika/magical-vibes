@@ -7,5 +7,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * attacker has left combat (CR 506.2). Matches nothing outside the combat phase. Used by Yare's
  * "target creature defending player controls".
  */
-public record PermanentControlledByDefendingPlayerPredicate() implements PermanentPredicate {
+public record PermanentControlledByDefendingPlayerPredicate() implements PermanentRelationPredicate {
 }

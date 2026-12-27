@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * controller or with a creature card in that controller's graveyard.
  */
 public record PermanentSharesNameWithControlledCreatureOrGraveyardCreaturePredicate()
-        implements PermanentPredicate {
+        implements PermanentRelationPredicate {
 }

@@ -6,5 +6,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * cleared by reading the turn-scoped attacker-only block set and the source's recorded combat
  * opponent IDs.
  */
-public record PermanentBlockedBySourceThisTurnPredicate() implements PermanentPredicate {
+public record PermanentBlockedBySourceThisTurnPredicate() implements PermanentHistoryPredicate {
 }

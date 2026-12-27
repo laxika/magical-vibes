@@ -8,5 +8,5 @@ import java.util.UUID;
  *
  * @param permanentId the id of the only matching permanent
  */
-public record PermanentIsSpecificPermanentPredicate(UUID permanentId) implements PermanentPredicate {
+public record PermanentIsSpecificPermanentPredicate(UUID permanentId) implements PermanentRelationPredicate {
 }

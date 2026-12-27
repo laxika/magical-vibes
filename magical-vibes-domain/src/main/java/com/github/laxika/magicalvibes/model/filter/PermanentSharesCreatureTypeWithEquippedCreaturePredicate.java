@@ -6,5 +6,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * with no creature types shares none. Never matches while the Equipment is unattached. Needs game
  * data and the source's identity to evaluate.
  */
-public record PermanentSharesCreatureTypeWithEquippedCreaturePredicate() implements PermanentPredicate {
+public record PermanentSharesCreatureTypeWithEquippedCreaturePredicate() implements PermanentRelationPredicate {
 }

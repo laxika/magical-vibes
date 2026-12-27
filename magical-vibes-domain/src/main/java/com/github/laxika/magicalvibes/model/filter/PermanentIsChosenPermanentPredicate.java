@@ -11,7 +11,7 @@ import java.util.Objects;
  *
  * @param link which of the source's linked choices
  */
-public record PermanentIsChosenPermanentPredicate(LinkedChoice link) implements PermanentPredicate {
+public record PermanentIsChosenPermanentPredicate(LinkedChoice link) implements PermanentRelationPredicate {
 
     public PermanentIsChosenPermanentPredicate {
         Objects.requireNonNull(link, "link");

@@ -6,5 +6,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * for the "each <b>other</b> …" wording. Requires the evaluating call site to supply the source via
  * {@link FilterContext#withSourcePermanentSnapshot(com.github.laxika.magicalvibes.model.Permanent)}.
  */
-public record PermanentIsSourcePermanentPredicate() implements PermanentPredicate {
+public record PermanentIsSourcePermanentPredicate() implements PermanentRelationPredicate {
 }

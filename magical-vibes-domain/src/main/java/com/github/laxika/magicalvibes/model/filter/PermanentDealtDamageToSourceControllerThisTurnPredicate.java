@@ -7,5 +7,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * <p>Evaluated against the turn's damage history ({@code DamageHistory}): whether the candidate permanent dealt
  * damage to the source controller.
  */
-public record PermanentDealtDamageToSourceControllerThisTurnPredicate() implements PermanentPredicate {
+public record PermanentDealtDamageToSourceControllerThisTurnPredicate() implements PermanentHistoryPredicate {
 }

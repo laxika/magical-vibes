@@ -6,5 +6,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * colours) and multicoloured permanents (two or more colours) do not match. Used by "a monocolored
  * creature" filters (Defiler of Souls).
  */
-public record PermanentIsMonocoloredPredicate() implements PermanentPredicate {
+public record PermanentIsMonocoloredPredicate() implements PermanentCharacteristicPredicate {
 }

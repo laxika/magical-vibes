@@ -416,13 +416,13 @@ Then do all of:
 
 1. **Create predicate record** in `magical-vibes-domain/src/main/java/.../model/filter/`:
    ```java
-   public record YourNewPredicate() implements PermanentPredicate {
+   public record YourNewPredicate() implements PermanentStatePredicate {
    }
    ```
    Add constructor parameters only if the predicate needs static values (e.g. `(int maxPower)`). Dynamic predicates that read game state at evaluation time typically have no parameters.
-   The base interfaces (`PermanentPredicate`, `CardPredicate`, `StackEntryPredicate`, `PlayerPredicate`, `TargetFilter`) are **sealed** — add your new record to the `permits` clause of the interface it implements.
+   The base interfaces (`PermanentPredicate`, `CardPredicate`, `StackEntryPredicate`, `PlayerPredicate`, `TargetFilter`) are **sealed** — add your new record to the `permits` clause of the interface it implements. A permanent predicate implements the family of what it looks at (`PREDICATES_REFERENCE.md`, "Families of permanent predicates"), not `PermanentPredicate` itself.
 
-2. **Add evaluation logic** in `PredicateEvaluationService.matchesPermanentPredicate()` (in `magical-vibes-engine/.../service/filter/PredicateEvaluationService.java`):
+2. **Add evaluation logic** in the switch of its family (`matchesStatePredicate`, ...), which `PredicateEvaluationService.matchesPermanentPredicate()` calls (in `magical-vibes-engine/.../service/filter/PredicateEvaluationService.java`):
    - The switch is exhaustive over the sealed hierarchy, so after step 1 the file **fails to compile until you add a case** — a missing evaluation is a compile error, never a silent `false`
    - Add a new `case YourNewPredicate p ->` arm (search for `case PermanentPowerAtMostPredicate` to see examples)
    - Use `filterContext.gameData()`, `filterContext.sourceControllerId()`, `filterContext.sourceCardId()`, `filterContext.xValue()` as needed

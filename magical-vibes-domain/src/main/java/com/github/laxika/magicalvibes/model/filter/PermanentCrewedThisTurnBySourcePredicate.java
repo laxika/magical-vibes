@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * "whenever a Vehicle crewed by Balthier and Fran this turn attacks". The inverse of
  * {@link PermanentCrewedBySourceThisTurnPredicate}, which matches the creatures that crewed the source.
  */
-public record PermanentCrewedThisTurnBySourcePredicate() implements PermanentPredicate {
+public record PermanentCrewedThisTurnBySourcePredicate() implements PermanentHistoryPredicate {
 }

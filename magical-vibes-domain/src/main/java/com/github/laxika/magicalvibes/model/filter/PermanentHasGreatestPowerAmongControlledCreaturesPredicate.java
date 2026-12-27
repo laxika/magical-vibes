@@ -6,5 +6,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * Multiple creatures can match if tied for greatest power.
  * Requires {@link FilterContext} with gameData and sourceControllerId.
  */
-public record PermanentHasGreatestPowerAmongControlledCreaturesPredicate() implements PermanentPredicate {
+public record PermanentHasGreatestPowerAmongControlledCreaturesPredicate() implements PermanentPowerToughnessPredicate {
 }

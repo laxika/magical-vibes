@@ -7,5 +7,5 @@ import com.github.laxika.magicalvibes.model.CounterType;
  * evaluating source permanent.
  */
 public record PermanentManaValueAtMostSourceCountersPredicate(CounterType counterType)
-        implements PermanentPredicate {
+        implements PermanentManaValuePredicate {
 }

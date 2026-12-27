@@ -6,5 +6,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * never matches a colorless permanent or a colorless equipped creature — sharing a color requires
  * both sides to have one. Needs game data and the source's identity to evaluate.
  */
-public record PermanentSharesColorWithEquippedCreaturePredicate() implements PermanentPredicate {
+public record PermanentSharesColorWithEquippedCreaturePredicate() implements PermanentRelationPredicate {
 }

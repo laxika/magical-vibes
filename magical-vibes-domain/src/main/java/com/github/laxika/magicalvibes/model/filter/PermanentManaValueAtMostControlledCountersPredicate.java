@@ -7,5 +7,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * Pizzasaur ("destroy up to one target creature with mana value less than or equal to the number of
  * counters among permanents you control").
  */
-public record PermanentManaValueAtMostControlledCountersPredicate() implements PermanentPredicate {
+public record PermanentManaValueAtMostControlledCountersPredicate() implements PermanentManaValuePredicate {
 }

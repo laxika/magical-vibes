@@ -6,5 +6,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * as a cost and whose power is snapshotted into X at payment ("creatures you control with power
  * less than this creature's power" — Lena, Selfless Champion).
  */
-public record PermanentPowerLessThanXPredicate() implements PermanentPredicate {
+public record PermanentPowerLessThanXPredicate() implements PermanentPowerToughnessPredicate {
 }

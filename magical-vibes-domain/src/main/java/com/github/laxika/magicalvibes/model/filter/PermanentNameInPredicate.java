@@ -10,5 +10,5 @@ import java.util.Set;
  * roster of names rather than a single one — Apocalypse Chime's "a name originally printed in the
  * Homelands expansion".
  */
-public record PermanentNameInPredicate(Set<String> cardNames) implements PermanentPredicate {
+public record PermanentNameInPredicate(Set<String> cardNames) implements PermanentCharacteristicPredicate {
 }

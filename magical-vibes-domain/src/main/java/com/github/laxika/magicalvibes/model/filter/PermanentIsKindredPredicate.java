@@ -1,4 +1,4 @@
 package com.github.laxika.magicalvibes.model.filter;
 
-public record PermanentIsKindredPredicate() implements PermanentPredicate {
+public record PermanentIsKindredPredicate() implements PermanentCharacteristicPredicate {
 }

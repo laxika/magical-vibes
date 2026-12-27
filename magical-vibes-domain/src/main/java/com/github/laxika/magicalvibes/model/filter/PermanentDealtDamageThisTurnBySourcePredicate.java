@@ -10,5 +10,5 @@ import java.util.UUID;
  * source ("whenever a creature dealt damage this way dies this turn", Reckless Blaze; "dealt damage by that creature",
  * Touch of Moonglove).
  */
-public record PermanentDealtDamageThisTurnBySourcePredicate(UUID sourceId) implements PermanentPredicate {
+public record PermanentDealtDamageThisTurnBySourcePredicate(UUID sourceId) implements PermanentHistoryPredicate {
 }

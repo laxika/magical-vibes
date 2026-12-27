@@ -7,7 +7,8 @@ package com.github.laxika.magicalvibes.model.filter;
  *
  * @param byItsController whether the color is the one the permanent's controller chose
  */
-public record PermanentHasChosenSpellColorPredicate(boolean byItsController) implements PermanentPredicate {
+public record PermanentHasChosenSpellColorPredicate(boolean byItsController)
+        implements PermanentCharacteristicPredicate {
 
     /** "Of the chosen color". */
     public PermanentHasChosenSpellColorPredicate() {

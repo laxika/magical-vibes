@@ -51,6 +51,23 @@ filter directly rather than reusing a factory whose wording does not match.
 
 ## PermanentPredicate compositions
 
+### Families of permanent predicates
+
+A new `PermanentPredicate` implements the family of what it looks at and gets its case in that family's switch in
+`PredicateEvaluationService`. Where two fit, the first in the table is it: "power less than the source's power" is a
+`PermanentPowerToughnessPredicate`.
+
+| Family | Looks at |
+|---|---|
+| `CombinedPermanentPredicate` | other predicates: all of, any of, not, true |
+| `PermanentPowerToughnessPredicate` | its power or toughness, compared with whatever |
+| `PermanentManaValuePredicate` | its mana value, likewise |
+| `PermanentRelationPredicate` | who controls, owns or protects it and that player; whether it is the source, the target, a chosen permanent; what it shares with something |
+| `PermanentHistoryPredicate` | what it did or what happened to it before, how it entered |
+| `PermanentCombatPredicate` | attacking, blocking, blocked now |
+| `PermanentStatePredicate` | tapped, face down, damaged, paired, counters, what is attached to what |
+| `PermanentCharacteristicPredicate` | types, colors, name, keywords, abilities |
+
 ### Basic type/state predicates
 
 | Predicate | Constructor | Matches |

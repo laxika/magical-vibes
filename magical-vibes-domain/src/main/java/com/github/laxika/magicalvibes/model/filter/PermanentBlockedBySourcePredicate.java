@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * Narrower than {@link PermanentInCombatWithSourcePredicate}, which also matches creatures that
  * are blocking the source.
  */
-public record PermanentBlockedBySourcePredicate() implements PermanentPredicate {
+public record PermanentBlockedBySourcePredicate() implements PermanentCombatPredicate {
 }

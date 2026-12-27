@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * turn to pay for its abilities", Vodalian War Machine).
  * The source is the permanent on the battlefield, or as it last existed there for a "when this dies" ability.
  */
-public record PermanentTappedForSourceAbilitiesThisTurnPredicate() implements PermanentPredicate {
+public record PermanentTappedForSourceAbilitiesThisTurnPredicate() implements PermanentHistoryPredicate {
 }

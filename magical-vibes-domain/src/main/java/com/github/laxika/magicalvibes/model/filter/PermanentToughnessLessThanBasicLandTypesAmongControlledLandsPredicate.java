@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * types among lands controlled by the source's controller.
  */
 public record PermanentToughnessLessThanBasicLandTypesAmongControlledLandsPredicate()
-        implements PermanentPredicate {
+        implements PermanentPowerToughnessPredicate {
 }

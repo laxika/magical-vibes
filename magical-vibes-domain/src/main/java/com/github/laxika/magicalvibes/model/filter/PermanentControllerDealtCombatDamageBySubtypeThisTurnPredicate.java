@@ -13,5 +13,5 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
  * @param minimumSources how many different such creatures dealt the player combat damage
  */
 public record PermanentControllerDealtCombatDamageBySubtypeThisTurnPredicate(CardSubtype subtype, int minimumSources)
-        implements PermanentPredicate {
+        implements PermanentRelationPredicate {
 }

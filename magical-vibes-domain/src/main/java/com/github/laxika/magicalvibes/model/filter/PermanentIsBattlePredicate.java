@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * "any target" admits). Layer-aware when the evaluation carries game data, like
  * {@link PermanentIsPlaneswalkerPredicate}.
  */
-public record PermanentIsBattlePredicate() implements PermanentPredicate {
+public record PermanentIsBattlePredicate() implements PermanentCharacteristicPredicate {
 }

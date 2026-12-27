@@ -7,5 +7,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * @param countFilter filter for the permanents counted on the source controller's battlefield
  */
 public record PermanentManaValueAtMostControlledCountPredicate(PermanentPredicate countFilter)
-        implements PermanentPredicate {
+        implements PermanentManaValuePredicate {
 }

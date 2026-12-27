@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.model.filter;
 
 /** Matches permanents that currently have at least one effective non-mana activated ability. */
-public record PermanentHasNonManaActivatedAbilityPredicate(boolean levelUpOnly) implements PermanentPredicate {
+public record PermanentHasNonManaActivatedAbilityPredicate(boolean levelUpOnly)
+        implements PermanentCharacteristicPredicate {
 
     public PermanentHasNonManaActivatedAbilityPredicate() {
         this(false);

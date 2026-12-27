@@ -7,5 +7,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * chosen with the event's player as the ability goes on the stack (CR 603.3d) and checked against the entry's
  * triggering player as it resolves. Matches nothing without one.
  */
-public record PermanentControlledByTriggeringPlayerPredicate() implements PermanentPredicate {
+public record PermanentControlledByTriggeringPlayerPredicate() implements PermanentRelationPredicate {
 }

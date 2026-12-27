@@ -6,5 +6,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * "if it wasn't put onto the battlefield with this ability" (Kodama of the East Tree), a fact of the entering
  * permanent that can't change, so a trigger filter says it.
  */
-public record PermanentPutOntoBattlefieldBySourcePredicate() implements PermanentPredicate {
+public record PermanentPutOntoBattlefieldBySourcePredicate() implements PermanentHistoryPredicate {
 }

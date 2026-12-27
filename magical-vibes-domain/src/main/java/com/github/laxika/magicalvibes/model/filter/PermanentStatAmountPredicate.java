@@ -19,7 +19,7 @@ import java.util.Objects;
  * @param amount     the amount it is compared with
  */
 public record PermanentStatAmountPredicate(Stat stat, Comparison comparison, DynamicAmount amount)
-        implements PermanentPredicate {
+        implements PermanentPowerToughnessPredicate {
 
     /** What of the permanent {@link PermanentStatAmountPredicate} compares. */
     public enum Stat {

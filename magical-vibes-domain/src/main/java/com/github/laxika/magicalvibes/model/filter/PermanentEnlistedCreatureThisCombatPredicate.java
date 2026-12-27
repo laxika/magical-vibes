@@ -8,5 +8,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * that combat whatever happens to the enlisted creature, and for a permanent that left the battlefield, judged as it
  * last existed.
  */
-public record PermanentEnlistedCreatureThisCombatPredicate() implements PermanentPredicate {
+public record PermanentEnlistedCreatureThisCombatPredicate() implements PermanentHistoryPredicate {
 }

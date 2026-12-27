@@ -7,5 +7,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * and {@link PermanentIsMulticoloredPredicate}. Used by "target colorless creature" filters
  * (Infernal Reckoning).
  */
-public record PermanentIsColorlessPredicate() implements PermanentPredicate {
+public record PermanentIsColorlessPredicate() implements PermanentCharacteristicPredicate {
 }

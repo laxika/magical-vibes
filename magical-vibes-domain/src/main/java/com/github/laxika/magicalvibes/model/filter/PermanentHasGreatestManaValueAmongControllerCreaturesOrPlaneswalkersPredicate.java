@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * controlled by the candidate permanent's controller.
  */
 public record PermanentHasGreatestManaValueAmongControllerCreaturesOrPlaneswalkersPredicate()
-        implements PermanentPredicate {
+        implements PermanentManaValuePredicate {
 }

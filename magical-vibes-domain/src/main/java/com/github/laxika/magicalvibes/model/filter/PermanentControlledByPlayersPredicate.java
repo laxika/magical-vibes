@@ -11,7 +11,7 @@ import java.util.Objects;
  * CR 608.2h); the bound rule then covers whatever those players control whenever it is checked (CR 611.2c). Unbound it
  * matches nothing.
  */
-public record PermanentControlledByPlayersPredicate(PlayerSubject players) implements PermanentPredicate {
+public record PermanentControlledByPlayersPredicate(PlayerSubject players) implements PermanentRelationPredicate {
 
     public PermanentControlledByPlayersPredicate {
         Objects.requireNonNull(players, "players");

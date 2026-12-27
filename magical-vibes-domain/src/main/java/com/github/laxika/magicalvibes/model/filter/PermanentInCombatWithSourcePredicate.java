@@ -9,7 +9,7 @@ package com.github.laxika.magicalvibes.model.filter;
  *        combat relationships when the activated ability resolves.
  */
 public record PermanentInCombatWithSourcePredicate(boolean lastKnownCombatForActivatedAbility)
-        implements PermanentPredicate {
+        implements PermanentCombatPredicate {
 
     public PermanentInCombatWithSourcePredicate() {
         this(false);

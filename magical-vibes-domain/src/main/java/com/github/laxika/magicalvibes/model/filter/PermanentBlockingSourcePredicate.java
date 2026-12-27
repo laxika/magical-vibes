@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
  *
  * @param blocked {@link Subjects#source()} or {@link Subjects#triggering()}
  */
-public record PermanentBlockingSourcePredicate(PermanentSubject blocked) implements PermanentPredicate {
+public record PermanentBlockingSourcePredicate(PermanentSubject blocked) implements PermanentCombatPredicate {
 
     public PermanentBlockingSourcePredicate {
         if (!(blocked instanceof PermanentSubject.Source) && !(blocked instanceof PermanentSubject.Triggering)) {

@@ -10,7 +10,7 @@ package com.github.laxika.magicalvibes.model.filter;
  * @param among which of the controller's permanents are compared; {@code null} for all of them
  */
 public record PermanentHasGreatestManaValueAmongControllerPermanentsPredicate(PermanentPredicate among)
-        implements PermanentPredicate {
+        implements PermanentManaValuePredicate {
 
     /** Among all the permanents its controller controls. */
     public PermanentHasGreatestManaValueAmongControllerPermanentsPredicate() {

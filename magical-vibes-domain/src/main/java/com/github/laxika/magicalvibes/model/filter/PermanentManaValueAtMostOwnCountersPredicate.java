@@ -8,5 +8,5 @@ import com.github.laxika.magicalvibes.model.CounterType;
  * less than or equal to the number of rust counters on it").
  */
 public record PermanentManaValueAtMostOwnCountersPredicate(CounterType counterType)
-        implements PermanentPredicate {
+        implements PermanentManaValuePredicate {
 }

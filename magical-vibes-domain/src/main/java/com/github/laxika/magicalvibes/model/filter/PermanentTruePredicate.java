@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * Use this when an effect applies to all permanents regardless of type,
  * color, or other characteristics (e.g. "sacrifice a permanent").
  */
-public record PermanentTruePredicate() implements PermanentPredicate {
+public record PermanentTruePredicate() implements CombinedPermanentPredicate {
 }

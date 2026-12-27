@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * {@link FilterContext#xValue()} at evaluation time. Used for effects like
  * "Destroy each nonland permanent with mana value X or less" (Gaze of Granite).
  */
-public record PermanentManaValueAtMostXPredicate() implements PermanentPredicate {
+public record PermanentManaValueAtMostXPredicate() implements PermanentManaValuePredicate {
 }

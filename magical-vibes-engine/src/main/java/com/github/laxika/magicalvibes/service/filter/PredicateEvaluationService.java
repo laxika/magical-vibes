@@ -2,6 +2,13 @@ package com.github.laxika.magicalvibes.service.filter;
 
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.filter.CardColorCountEqualsAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CombinedPermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentCharacteristicPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentCombatPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHistoryPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentManaValuePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPowerToughnessPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithActivationManaPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithImprintedCardPredicate;
 import com.github.laxika.magicalvibes.model.rules.CombatHistory;
@@ -262,6 +269,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentSharesNameWithPerman
 import com.github.laxika.magicalvibes.model.filter.PermanentDealtNoncombatDamageThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentEnteredBattlefieldThisOrLastTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentEnteredBattlefieldThisTurnPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentStatePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTurnedFaceUpThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentFoughtThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAdventurePredicate;
@@ -567,8 +575,9 @@ import com.github.laxika.magicalvibes.model.text.GameText;
  * ({@link CardPredicate}, {@link PermanentPredicate}, {@link StackEntryPredicate},
  * {@link TargetFilter}).
  *
- * <p>Each family is dispatched with a switch that is exhaustive over its sealed hierarchy â€”
- * adding a predicate without an evaluation is a compile error, never a silent {@code false}.
+ * <p>Each hierarchy is dispatched with a switch that is exhaustive over it, the permanent predicates with one for each
+ * of their families, as a single one would be too long for HotSpot to compile. Adding a predicate without an evaluation
+ * is a compile error, never a silent {@code false}.
  * Predicates are pure data in the domain; anything that needs engine-computed state (effective
  * power/toughness with static bonuses, changeling-aware subtype checks, animation-aware
  * creature checks) delegates to {@link GameQueryService}.</p>
@@ -1821,97 +1830,51 @@ public class PredicateEvaluationService {
                                              PermanentPredicate predicate,
                                              FilterContext filterContext) {
         if (predicate == null) return false;
+        // The family most often asked about comes first, as a switch tries its cases in order.
+        return switch (predicate) {
+            case PermanentCharacteristicPredicate p -> matchesCharacteristicPredicate(permanent, p, filterContext);
+            case CombinedPermanentPredicate p -> matchesCombinedPredicate(permanent, p, filterContext);
+            case PermanentRelationPredicate p -> matchesRelationPredicate(permanent, p, filterContext);
+            case PermanentStatePredicate p -> matchesStatePredicate(permanent, p, filterContext);
+            case PermanentCombatPredicate p -> matchesCombatPredicate(permanent, p, filterContext);
+            case PermanentPowerToughnessPredicate p -> matchesPowerToughnessPredicate(permanent, p, filterContext);
+            case PermanentManaValuePredicate p -> matchesManaValuePredicate(permanent, p, filterContext);
+            case PermanentHistoryPredicate p -> matchesHistoryPredicate(permanent, p, filterContext);
+        };
+    }
+
+    private boolean matchesCombinedPredicate(Permanent permanent, CombinedPermanentPredicate predicate,
+                                             FilterContext filterContext) {
+        return switch (predicate) {
+            case PermanentAnyOfPredicate anyOfPredicate -> {
+                for (PermanentPredicate nested : anyOfPredicate.predicates()) {
+                    if (matchesPermanentPredicate(permanent, nested, filterContext)) {
+                        yield true;
+                    }
+                }
+                yield false;
+            }
+            case PermanentAllOfPredicate allOfPredicate -> {
+                for (PermanentPredicate nested : allOfPredicate.predicates()) {
+                    if (!matchesPermanentPredicate(permanent, nested, filterContext)) {
+                        yield false;
+                    }
+                }
+                yield true;
+            }
+            case PermanentNotPredicate notPredicate ->
+                    !matchesPermanentPredicate(permanent, notPredicate.predicate(), filterContext);
+            case PermanentTruePredicate ignored ->
+                    true;
+        };
+    }
+
+    private boolean matchesPowerToughnessPredicate(Permanent permanent, PermanentPowerToughnessPredicate predicate,
+                                                   FilterContext filterContext) {
         GameData gameData = filterContext != null ? filterContext.gameData() : null;
         UUID sourceCardId = filterContext != null ? filterContext.sourceCardId() : null;
         UUID sourceControllerId = filterContext != null ? filterContext.sourceControllerId() : null;
-
         return switch (predicate) {
-            case PermanentActivatedThisTurnPredicate ignored ->
-                    gameData != null && ActivationHistory.activations(gameData.turnHistory())
-                            .anyMatch(ActivationHistory.ofPermanent(permanent.getId()));
-            case ControllerActivatedArtifactAbilityThisTurnPredicate ignored ->
-                    gameData != null && sourceControllerId != null
-                            && ActivationHistory.activatedBy(gameData.turnHistory(), sourceControllerId,
-                            ActivationHistory.ofArtifact());
-            case PermanentHasKeywordPredicate hasKeywordPredicate -> {
-                if (hasKeywordPredicate.printedOnly()) {
-                    yield hasPrintedKeyword(permanent, hasKeywordPredicate.keyword());
-                }
-                if (gameData == null) {
-                    yield permanent.hasKeyword(hasKeywordPredicate.keyword());
-                }
-                Keyword checkedKeyword = hasKeywordPredicate.keyword();
-                if (gameQueryService.hasKeyword(gameData, permanent, checkedKeyword)) {
-                    yield true;
-                }
-                // Last-known information of a permanent that already left the battlefield: the layered
-                // board no longer knows its keyword counters, so read them off the snapshot itself.
-                if (gameQueryService.findPermanentById(gameData, permanent.getId()) != null) {
-                    yield false;
-                }
-                yield (permanent.hasKeyword(checkedKeyword)
-                        && !gameQueryService.computeStaticBonus(gameData, permanent).removedKeywords().contains(checkedKeyword))
-                        || keywordGrantedByAttachment(gameData, permanent, checkedKeyword);
-            }
-            case PermanentHasProtectionFromColorPredicate hasProtectionPredicate -> {
-                if (gameData == null) {
-                    yield hasRecursionSafeProtectionFrom(permanent, hasProtectionPredicate.color());
-                }
-                yield gameQueryService.hasProtectionFrom(gameData, permanent, hasProtectionPredicate.color());
-            }
-            case PermanentHasSubtypePredicate hasSubtypePredicate -> {
-                // While a CR 613 layered pass is active, subtype questions are answered from the
-                // layer-4-corrected characteristic state (types decided in layer 4 are visible
-                // to layer 5-7 filters and to CDA amount counts).
-                CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
-                if (layered != null) {
-                    yield matchesPermanentPredicate(layered, permanent, hasSubtypePredicate, filterContext);
-                }
-                if (gameData != null && !GameQueryService.isStaticEvaluationActive()) {
-                    yield gameQueryService.hasEffectiveSubtype(gameData, permanent, hasSubtypePredicate.subtype());
-                }
-                boolean creatureSubtype = gameQueryService.isCreatureSubtype(hasSubtypePredicate.subtype());
-                if (gameData != null && BASIC_LAND_SUBTYPES.contains(hasSubtypePredicate.subtype())) {
-                    yield gameQueryService.effectiveBasicLandTypes(gameData, permanent)
-                            .contains(hasSubtypePredicate.subtype());
-                }
-                if (gameData != null && !creatureSubtype && !GameQueryService.isStaticEvaluationActive()) {
-                    yield gameQueryService.hasEffectiveSubtype(gameData, permanent, hasSubtypePredicate.subtype());
-                }
-                if (gameData != null && creatureSubtype) {
-                    yield gameQueryService.effectiveCreatureSubtypes(gameData, permanent)
-                            .contains(hasSubtypePredicate.subtype());
-                }
-                if (gameData != null) {
-                    yield gameQueryService.computeStaticBonus(gameData, permanent).grantedSubtypes()
-                            .contains(hasSubtypePredicate.subtype())
-                            || permanent.getCard().getSubtypes().contains(hasSubtypePredicate.subtype());
-                }
-                yield permanent.getCard().getSubtypes().contains(hasSubtypePredicate.subtype())
-                        || (creatureSubtype && permanent.hasKeyword(Keyword.CHANGELING));
-            }
-            case PermanentHasAnySubtypePredicate hasAnySubtypePredicate -> {
-                CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
-                if (layered != null) {
-                    yield matchesPermanentPredicate(layered, permanent, hasAnySubtypePredicate, filterContext);
-                }
-                if (gameData != null && !GameQueryService.isStaticEvaluationActive()) {
-                    // Answer from the layered characteristics so floating "loses all creature types"
-                    // style effects (Amoeboid Changeling) are honored, like the single-subtype case.
-                    yield hasAnySubtypePredicate.subtypes().stream()
-                            .anyMatch(subtype -> gameQueryService.hasEffectiveSubtype(gameData, permanent, subtype));
-                }
-                Set<CardSubtype> wanted = hasAnySubtypePredicate.subtypes();
-                if (gameData == null) {
-                    yield !permanent.isFaceDown() && wanted.stream()
-                            .anyMatch(subtype -> GameQueryService.permanentHasSubtype(permanent, subtype));
-                }
-                yield !java.util.Collections.disjoint(gameQueryService.effectiveCreatureSubtypes(gameData, permanent), wanted)
-                        || !permanent.isFaceDown() && permanent.getCard().getSubtypes().stream()
-                        .anyMatch(subtype -> !gameQueryService.isCreatureSubtype(subtype) && wanted.contains(subtype));
-            }
-            case PermanentHasAdventurePredicate ignored ->
-                    permanent.getCard().getCastingOption(AdventureCast.class).isPresent();
             case PermanentBasePowerAtMostPredicate basePowerAtMostPredicate -> {
                 CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
                 int basePower;
@@ -1956,470 +1919,6 @@ public class PredicateEvaluationService {
                             ? bonus.baseToughnessOverride() : permanent.getBaseToughness();
                 }
                 yield baseToughness <= baseToughnessAtMostPredicate.maxToughness();
-            }
-            case PermanentHasAttachedPermanentPredicate p -> {
-                if (gameData == null || p.predicate() == null) {
-                    yield false;
-                }
-                yield gameData.anyPermanentMatches(attached -> attached.isAttached()
-                        && permanent.getId().equals(attached.getAttachedTo())
-                        && matchesPermanentPredicate(attached, p.predicate(), filterContext));
-            }
-            case PermanentHasNonManaActivatedAbilityPredicate hasNonManaAbilityPredicate ->
-                    hasNonManaActivatedAbility(gameData, permanent, hasNonManaAbilityPredicate.levelUpOnly());
-            case PermanentHasExhaustAbilityPredicate ignored ->
-                    hasExhaustActivatedAbility(gameData, permanent);
-            case PermanentHasTapActivatedAbilityPredicate ignored ->
-                    hasTapActivatedAbility(gameData, permanent);
-            case PermanentHasManaAbilityPredicate ignored ->
-                    hasManaAbility(gameData, permanent);
-            case PermanentHasStaticEffectPredicate hasStatic ->
-                    gameData == null
-                            ? permanent.getCard().getStaticEffects().contains(hasStatic.effect())
-                            : gameQueryService.getActiveStaticEffects(gameData, permanent).contains(hasStatic.effect())
-                            || gameQueryService.computeStaticBonus(gameData, permanent).grantedEffects()
-                            .contains(hasStatic.effect());
-            case PermanentHasActivatedAbilityWithEffectsPredicate withEffects ->
-                    effectiveActivatedAbilities(gameData, permanent).stream()
-                            .anyMatch(ability -> ability.getEffects().equals(withEffects.effects()));
-            case PermanentCouldProduceManaPredicate couldProduceMana ->
-                    gameData != null
-                            && landManaTypeSupport.manaTypesCouldProduce(gameData, permanent)
-                            .contains(couldProduceMana.manaColor());
-            case PermanentHasCyclingPredicate ignored ->
-                    !permanent.isFaceDown() && hasCyclingAbility(permanent.getCard())
-                            && (gameData == null
-                            || !gameQueryService.hasLostPrintedAbilities(gameData, permanent));
-            case PermanentHasMorphAbilityPredicate ignored ->
-                    !permanent.isFaceDown() && permanent.getCard().getMorphCost() != null
-                            && !permanent.getCard().getKeywords().contains(Keyword.DISGUISE)
-                            && (gameData == null
-                            || !gameQueryService.hasLostPrintedAbilities(gameData, permanent));
-            case PermanentHasNoAbilitiesPredicate ignored ->
-                    !hasAnyEffectiveAbility(gameData, permanent);
-            case PermanentHasNoNonKeywordAbilitiesPredicate ignored ->
-                    !hasAnyEffectiveNonKeywordAbility(gameData, permanent);
-            case PermanentIsCreaturePredicate ignored -> {
-                if (gameData == null) {
-                    yield permanent.getCard().hasType(CardType.CREATURE)
-                            || permanent.getCounterCount(CounterType.AWAKENING) > 0;
-                }
-                yield gameQueryService.isCreature(gameData, permanent);
-            }
-            case PermanentIsDamagedPredicate ignored -> permanent.getMarkedDamage() > 0;
-            case PermanentIsCommanderPredicate commander ->
-                    commander.ownedBySourceController()
-                            ? gameData != null && gameData.isCommanderOf(sourceControllerId, permanent)
-                            : gameData == null ? permanent.isCommander() : gameData.isCommander(permanent);
-            case PermanentIsLandPredicate ignored -> {
-                if (gameData == null) {
-                    yield permanent.getCard().hasType(CardType.LAND);
-                }
-                yield gameQueryService.isLand(gameData, permanent);
-            }
-            case PermanentIsArtifactPredicate ignored -> {
-                if (gameData == null) {
-                    yield gameQueryService.isArtifact(permanent);
-                }
-                yield gameQueryService.isArtifact(gameData, permanent);
-            }
-            // A meld card isn't a double-faced card (CR 712.1), melded or not.
-            case PermanentIsDoubleFacedPredicate ignored ->
-                    !permanent.getOriginalCard().isMeldCard()
-                            && permanent.getOriginalCard().getBackFaceCard() != null
-                            && (permanent.getOriginalCard().isModalDoubleFaced()
-                            || permanent.getOriginalCard().hasType(CardType.BATTLE)
-                            || permanent.getOriginalCard().getKeywords().contains(Keyword.TRANSFORM)
-                            || permanent.getOriginalCard().getKeywords().contains(Keyword.DISTURB)
-                            || permanent.getOriginalCard().getActivatedAbilities(Zone.BATTLEFIELD).stream()
-                                    .flatMap(ability -> ability.getEffects().stream())
-                                    .anyMatch(CraftMaterialCost.class::isInstance));
-            case PermanentIsHistoricPredicate ignored -> {
-                boolean artifact = gameData == null
-                        ? gameQueryService.isArtifact(permanent)
-                        : gameQueryService.isArtifact(gameData, permanent);
-                yield artifact
-                        || gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.LEGENDARY)
-                        || hasSagaSubtype(gameData, permanent);
-            }
-            case PermanentIsEnchantedPredicate ignored ->
-                    gameData != null && gameQueryService.isEnchanted(gameData, permanent);
-            case PermanentHasAtLeastAttachedAurasPredicate p ->
-                    gameData != null && countAttachedAuras(gameData, permanent) >= p.minimum();
-            case PermanentIsEnchantedBySourceControllerAuraPredicate ignored ->
-                    hasAuraControlledBySourceControllerAttachedTo(gameData, permanent, sourceControllerId);
-            case PermanentIsEquippedPredicate ignored ->
-                    gameData != null && gameQueryService.isEquipped(gameData, permanent);
-            case PermanentIsGoadedPredicate ignored -> isGoaded(gameData, permanent);
-            case PermanentIsModifiedPredicate ignored -> isModified(gameData, permanent, filterContext);
-            case PermanentAttachedToCreaturePredicate ignored -> {
-                if (gameData == null || !permanent.isAttached()) {
-                    yield false;
-                }
-                Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
-                yield host != null && gameQueryService.isCreature(gameData, host);
-            }
-            case PermanentAttachedToCreatureControlledBySourceControllerPredicate ignored -> {
-                if (gameData == null || sourceControllerId == null || !permanent.isAttached()) {
-                    yield false;
-                }
-                Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
-                UUID hostControllerId = host == null ? null : gameData.findControllerOf(host);
-                yield host != null && gameQueryService.isCreature(gameData, host)
-                        && sourceControllerId.equals(hostControllerId);
-            }
-            case PermanentIsAuraAttachedToSourcePredicate ignored -> {
-                if (gameData == null || sourceCardId == null
-                        || !permanent.getCard().isAura() || !permanent.isAttached()) {
-                    yield false;
-                }
-                UUID sourceObjectId = sourceObjectIdForAttachment(gameData, sourceCardId, filterContext);
-                yield sourceObjectId != null && permanent.getAttachedTo().equals(sourceObjectId);
-            }
-            case PermanentIsLastKnownHostOfSourceAuraPredicate ignored -> {
-                Permanent sourceSnapshot = filterContext == null ? null : filterContext.sourcePermanentSnapshot();
-                if (sourceSnapshot == null) {
-                    Permanent sourceAura = gameData == null || sourceCardId == null
-                            ? null : findPermanentByOriginalCardId(gameData, sourceCardId);
-                    yield sourceAura != null && sourceAura.isAttached()
-                            && permanent.getId().equals(sourceAura.getAttachedTo());
-                }
-                yield permanent.getId().equals(sourceSnapshot.getAttachedTo());
-            }
-            case PermanentIsHostOfSourceAuraPredicate ignored -> {
-                Permanent sourceAura = null;
-                if (gameData != null && filterContext != null && filterContext.sourcePermanentId() != null) {
-                    sourceAura = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
-                }
-                if (sourceAura == null && gameData != null && sourceCardId != null) {
-                    sourceAura = findPermanentByOriginalCardId(gameData, sourceCardId);
-                }
-                if ((sourceAura == null || !sourceAura.isAttached()) && filterContext != null
-                        && filterContext.sourcePermanentSnapshot() != null
-                        && (sourceAura == null || filterContext.sourcePermanentSnapshot().isAttached())) {
-                    // An ability that already triggered keeps the host it had when it triggered.
-                    sourceAura = filterContext.sourcePermanentSnapshot();
-                }
-                yield sourceAura != null && sourceAura.isAttached()
-                        && sourceAura.getAttachedTo().equals(permanent.getId());
-            }
-            case PermanentAttachedToSourcePermanentPredicate ignored -> {
-                Permanent sourcePermanent = null;
-                if (gameData != null && filterContext != null && filterContext.sourcePermanentId() != null) {
-                    sourcePermanent = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
-                }
-                if (sourcePermanent == null && filterContext != null) {
-                    sourcePermanent = filterContext.sourcePermanentSnapshot();
-                }
-                if (sourcePermanent == null && gameData != null && sourceCardId != null) {
-                    sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
-                }
-                yield sourcePermanent != null && permanent.isAttached()
-                        && sourcePermanent.getId().equals(permanent.getAttachedTo());
-            }
-            case PermanentHostedBySourcePredicate ignored -> {
-                Permanent sourcePermanent = null;
-                if (gameData != null && filterContext != null && filterContext.sourcePermanentId() != null) {
-                    sourcePermanent = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
-                }
-                if (sourcePermanent == null && filterContext != null) {
-                    sourcePermanent = filterContext.sourcePermanentSnapshot();
-                }
-                if (sourcePermanent == null && gameData != null && sourceCardId != null) {
-                    sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
-                }
-                yield sourcePermanent != null
-                        && permanent.getHostedByRealmIds().contains(sourcePermanent.getId());
-            }
-            case PermanentSharesColorWithEquippedCreaturePredicate ignored -> {
-                Permanent equipped = equippedCreatureOfSource(gameData, sourceCardId, filterContext);
-                if (equipped == null) {
-                    yield false;
-                }
-                Set<CardColor> equippedColors = gameQueryService.getEffectiveColors(gameData, equipped);
-                yield !equippedColors.isEmpty() && gameQueryService.getEffectiveColors(gameData, permanent)
-                        .stream().anyMatch(equippedColors::contains);
-            }
-            case PermanentSharesCreatureTypeWithEquippedCreaturePredicate ignored -> {
-                Permanent equipped = equippedCreatureOfSource(gameData, sourceCardId, filterContext);
-                yield equipped != null && gameQueryService.shareCreatureType(gameData, permanent, equipped);
-            }
-            case PermanentSharesCreatureTypeWithEnchantedCreaturePredicate ignored -> {
-                Permanent enchanted = enchantedCreatureOfSource(gameData, sourceCardId, filterContext);
-                yield enchanted != null && gameQueryService.shareCreatureType(gameData, permanent, enchanted);
-            }
-            case PermanentSharesCreatureTypeWithSourcePermanentPredicate ignored -> {
-                Permanent source = filterContext == null ? null : filterContext.sourcePermanentSnapshot();
-                if (gameData != null && filterContext != null && filterContext.sourcePermanentId() != null) {
-                    // One that left is read as it last existed on the battlefield (CR 608.2h).
-                    Permanent live = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
-                    source = live != null ? live : source;
-                }
-                if (source == null && gameData != null && sourceCardId != null) {
-                    source = findPermanentByOriginalCardId(gameData, sourceCardId);
-                }
-                yield source != null && gameQueryService.shareCreatureType(gameData, permanent, source);
-            }
-            case PermanentSharesCardTypeWithSourcePermanentPredicate ignored ->
-                    sharesCardTypeWith(permanent, filterContext,
-                            filterContext == null ? null : filterContext.sourcePermanentSnapshot());
-            case PermanentSharesCardTypeWithTriggeringPermanentPredicate shares ->
-                    sharesCardTypeWithTriggeringPermanent(permanent, filterContext, shares.permanentTypesOnly());
-            case PermanentControlledByTriggeringPermanentControllerPredicate ignored -> {
-                Permanent triggering = liveTriggeringPermanent(filterContext);
-                UUID triggeringControllerId = triggering != null ? gameData.findControllerOf(triggering)
-                        : filterContext == null ? null : filterContext.triggeringPermanentControllerId();
-                yield triggeringControllerId != null
-                        && triggeringControllerId.equals(gameData.findControllerOf(permanent));
-            }
-            case PermanentSharesCreatureTypeWithTriggeringPermanentPredicate ignored -> {
-                Permanent triggering = liveTriggeringPermanent(filterContext);
-                if (triggering == null && filterContext != null) {
-                    triggering = filterContext.triggeringPermanentSnapshot();
-                }
-                if (triggering != null) {
-                    yield gameQueryService.shareCreatureType(gameData, permanent, triggering);
-                }
-                Card lastKnown = filterContext == null ? null : filterContext.triggeringPermanentLastKnownCard();
-                yield lastKnown != null && sharesCreatureTypeWithLastKnownCard(gameData, permanent, lastKnown);
-            }
-            case PermanentControlledByTriggeringPlayerPredicate ignored -> {
-                UUID triggeringPlayerId = filterContext == null ? null : filterContext.triggeringPlayerId();
-                yield gameData != null && triggeringPlayerId != null
-                        && triggeringPlayerId.equals(gameData.findControllerOf(permanent));
-            }
-            case PermanentSharesCardTypeWithTargetCardPredicate ignored ->
-                    sharesCardTypeWithTargetCard(permanent, filterContext);
-            case com.github.laxika.magicalvibes.model.filter.PermanentChosenColorStrictlyMostCommonPredicate ignored ->
-                    gameData != null && com.github.laxika.magicalvibes.model.condition.ChosenColorStrictlyMostCommonAmongOpponentNontokens
-                            .isStrictlyMostCommon(gameData, permanent, sourceControllerId,
-                                    candidate -> GameQueryService.isStaticEvaluationActive()
-                                            ? gameQueryService.colorsForStaticEvaluation(gameData, candidate)
-                                            : gameQueryService.getEffectiveColors(gameData, candidate));
-            case PermanentSharesMostCommonColorPredicate ignored -> {
-                if (gameData == null) {
-                    yield false;
-                }
-                var counts = new java.util.EnumMap<CardColor, Integer>(CardColor.class);
-                gameData.forEachPermanent((playerId, candidate) -> {
-                    Set<CardColor> colors = gameQueryService.getEffectiveColors(gameData, candidate);
-                    for (CardColor color : colors) {
-                        counts.merge(color, 1, Integer::sum);
-                    }
-                });
-                Set<CardColor> targetColors = gameQueryService.getEffectiveColors(gameData, permanent);
-                yield targetColors.stream()
-                        .anyMatch(color -> counts.values().stream()
-                                .allMatch(count -> count <= counts.getOrDefault(color, 0)));
-            }
-            case PermanentIsAuraAttachedToCreaturePredicate ignored -> {
-                if (gameData == null || !permanent.getCard().isAura() || !permanent.isAttached()) {
-                    yield false;
-                }
-                Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
-                yield host != null && (GameQueryService.isStaticEvaluationActive()
-                        ? isCreatureForStaticEvaluation(host)
-                        : gameQueryService.isCreature(gameData, host));
-            }
-            case PermanentIsAuraAttachedToLandPredicate ignored -> {
-                if (gameData == null || !permanent.getCard().isAura() || !permanent.isAttached()) {
-                    yield false;
-                }
-                Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
-                yield host != null && gameQueryService.isLand(gameData, host);
-            }
-            case PermanentIsAuraAttachedToPermanentPredicate ignored -> gameData != null
-                    && permanent.getCard().isAura() && permanent.isAttached()
-                    && gameQueryService.findPermanentById(gameData, permanent.getAttachedTo()) != null;
-            case PermanentIsAuraAttachedToPermanentControlledBySourceControllerPredicate ignored -> {
-                if (gameData == null || sourceControllerId == null
-                        || !permanent.getCard().isAura() || !permanent.isAttached()) {
-                    yield false;
-                }
-                Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
-                yield host != null && sourceControllerId.equals(gameData.findControllerOf(host));
-            }
-            case PermanentIsAuraAttachedToAttackingCreatureControlledByOpponentOfSourceControllerPredicate ignored -> {
-                if (gameData == null || sourceControllerId == null
-                        || !permanent.getCard().isAura() || !permanent.isAttached()) {
-                    yield false;
-                }
-                Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
-                UUID hostControllerId = host == null ? null : gameData.findControllerOf(host);
-                yield host != null && gameQueryService.isCreature(gameData, host)
-                        && host.isAttacking()
-                        && hostControllerId != null
-                        && !sourceControllerId.equals(hostControllerId);
-            }
-            case PermanentIsEnchantmentPredicate ignored -> {
-                if (gameData == null) {
-                    yield gameQueryService.isEnchantment(permanent);
-                }
-                yield gameQueryService.isEnchantment(gameData, permanent);
-            }
-            case PermanentIsFaceDownPredicate ignored -> permanent.isFaceDown();
-            case PermanentIsPlaneswalkerPredicate ignored -> {
-                if (gameData == null) {
-                    yield permanent.getCard().hasType(CardType.PLANESWALKER);
-                }
-                yield gameQueryService.isPlaneswalker(gameData, permanent);
-            }
-            case PermanentIsBattlePredicate ignored -> {
-                if (gameData == null) {
-                    yield permanent.getCard().hasType(CardType.BATTLE);
-                }
-                yield gameQueryService.isBattle(gameData, permanent);
-            }
-            case PermanentHasCardTypePredicate p -> gameData == null
-                    ? permanent.getCard().hasType(p.cardType())
-                    : gameQueryService.hasEffectiveCardType(gameData, permanent, p.cardType());
-            case PermanentProtectedByOpponentOfSourceControllerPredicate ignored ->
-                    gameData != null && sourceControllerId != null
-                            && gameQueryService.isBattle(gameData, permanent)
-                            && permanent.getProtectorPlayerId() != null
-                            && !sourceControllerId.equals(permanent.getProtectorPlayerId());
-            case PermanentProtectedByDefendingPlayerPredicate ignored ->
-                    gameData != null && filterContext != null
-                            && gameQueryService.isBattle(gameData, permanent)
-                            && permanent.getProtectorPlayerId() != null
-                            && filterContext.defendingPlayerId() != null
-                            && filterContext.defendingPlayerId().equals(permanent.getProtectorPlayerId());
-            case PermanentIsKindredPredicate ignored -> {
-                if (gameData == null) {
-                    yield permanent.getCard().hasType(CardType.KINDRED);
-                }
-                yield gameQueryService.isKindred(gameData, permanent);
-            }
-            case PermanentIsTappedPredicate ignored ->
-                    permanent.isTapped();
-            case PermanentCanBecomeTappedPredicate ignored ->
-                    !permanent.isTapped() && (permanent.isAttacking() || !permanent.isTapRestrictedUnlessAttacking());
-            case PermanentCanHaveCountersPredicate counters -> gameData == null
-                    || !gameQueryService.cantHaveCounters(gameData, permanent) && switch (counters.counterType()) {
-                        case PLUS_ONE_PLUS_ONE -> !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent);
-                        case MINUS_ONE_MINUS_ONE ->
-                                !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent);
-                        default -> true;
-                    };
-            case PermanentIsBestowedPredicate ignored ->
-                    permanent.isBestow();
-            case PermanentIsRenownedPredicate ignored ->
-                    permanent.isRenowned();
-            case PermanentIsSuspectedPredicate ignored ->
-                    permanent.isSuspected();
-            case PermanentIsTokenPredicate ignored -> {
-                // A continuous effect (Intangible Vibes) makes a creature represented by a card a token too.
-                if (permanent.getCard().isToken() || permanent.isLastKnownToken()) {
-                    yield true;
-                }
-                CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
-                if (layered != null) {
-                    yield layered.isTokenized();
-                }
-                yield gameData != null && !GameQueryService.isStaticEvaluationActive()
-                        && gameQueryService.isToken(gameData, permanent);
-            }
-            case PermanentIsHauntedPredicate ignored ->
-                    gameData != null && gameData.hauntingCardToPermanentId.containsValue(permanent.getId());
-            case PermanentIsTransformedPredicate ignored ->
-                    permanent.isTransformed();
-            case PermanentIsAttackingPredicate ignored ->
-                    permanent.isAttacking();
-            case PermanentIsAttackingAlonePredicate ignored ->
-                    isAttackingAlone(gameData, permanent);
-            case PermanentIsAttackingOrBlockingAlonePredicate ignored ->
-                    isAttackingOrBlockingAlone(gameData, permanent);
-            case PermanentIsAttackingEnchantedPlayerPredicate ignored -> {
-                UUID enchantedPlayerId = sourceAttachedPlayerId(filterContext);
-                yield permanent.isAttacking() && enchantedPlayerId != null
-                        && enchantedPlayerId.equals(permanent.getAttackTarget());
-            }
-            case PermanentIsAttackingRememberedPlayerPredicate ignored -> {
-                Permanent source = filterContext == null ? null : filterContext.sourcePermanentSnapshot();
-                if (source == null && gameData != null && filterContext != null
-                        && filterContext.sourcePermanentId() != null) {
-                    source = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
-                }
-                UUID rememberedPlayerId = source == null ? null : sourceChoices(source, filterContext).player();
-                yield permanent.isAttacking() && rememberedPlayerId != null
-                        && rememberedPlayerId.equals(permanent.getAttackTarget());
-            }
-            case PermanentIsAttackingDefendingPlayerPredicate ignored ->
-                    permanent.isAttacking() && filterContext != null
-                            && filterContext.defendingPlayerId() != null
-                            && filterContext.defendingPlayerId().equals(permanent.getAttackTarget());
-            case PermanentIsAttackingMonarchPredicate ignored ->
-                    permanent.isAttacking() && gameData != null
-                            && gameData.monarchPlayerId != null
-                            && gameData.monarchPlayerId.equals(permanent.getAttackTarget())
-                            && gameData.playerIds.contains(permanent.getAttackTarget());
-            case PermanentAttacksPlayerWithMostLifePredicate ignored ->
-                    attacksPlayerWithMostLife(gameData, permanent);
-            case PermanentAttacksWhileSourceControllerHasMostLifePredicate ignored ->
-                    attacksWhileSourceControllerHasMostLife(gameData, permanent, sourceControllerId);
-            case PermanentAttacksPlayerWithMoreLifeThanControllerPredicate ignored ->
-                    attacksPlayerWithMoreLifeThanController(gameData, permanent);
-            case PermanentIsAttackingSameTargetAsSourcePredicate ignored ->
-                    attacksSameTargetAsSource(gameData, permanent, filterContext);
-            case PermanentIsAttackingOpponentOfSourceControllerPredicate ignored ->
-                    permanent.isAttacking() && sourceControllerId != null && gameData != null
-                            && gameData.playerIds.contains(permanent.getAttackTarget())
-                            && !sourceControllerId.equals(permanent.getAttackTarget());
-            case PermanentIsAttackingOpponentOrTheirPlaneswalkerPredicate ignored -> {
-                if (!permanent.isAttacking() || sourceControllerId == null || gameData == null) {
-                    yield false;
-                }
-                UUID attackTargetId = permanent.getAttackTarget();
-                if (attackTargetId == null) {
-                    yield false;
-                }
-                if (gameData.playerIds.contains(attackTargetId)) {
-                    yield !sourceControllerId.equals(attackTargetId);
-                }
-                Permanent attackTarget = gameQueryService.findPermanentById(gameData, attackTargetId);
-                UUID attackTargetControllerId = attackTarget == null
-                        ? null
-                        : gameQueryService.findPermanentController(gameData, attackTarget.getId());
-                yield attackTarget != null
-                        && gameQueryService.isPlaneswalker(gameData, attackTarget)
-                        && attackTargetControllerId != null
-                        && !sourceControllerId.equals(attackTargetControllerId);
-            }
-            case PermanentIsAttackingSourceControllerPredicate ignored ->
-                    permanent.isAttacking() && sourceControllerId != null
-                            && sourceControllerId.equals(permanent.getAttackTarget());
-            case PermanentIsAttackingSourceControllerOrPlaneswalkerPredicate ignored ->
-                    isAttackingSourceControllerOrPlaneswalker(gameData, permanent, sourceControllerId);
-            case PermanentIsBlockingPredicate ignored ->
-                    permanent.isBlocking();
-            case PermanentAttackedDuringControllersLastTurnPredicate ignored ->
-                    attackedDuringControllersLastTurn(gameData, permanent);
-            case PermanentAttackedThisTurnPredicate ignored ->
-                    gameData != null && AttackHistory.creatureAttacked(gameData.turnHistory(), permanent.getId());
-            case PermanentEnlistedCreatureThisCombatPredicate ignored ->
-                    gameData != null && CombatHistory.enlisted(gameData.turnHistory(), permanent.getId());
-            case PermanentAttackedOrBlockedThisTurnPredicate ignored ->
-                    gameData != null && (AttackHistory.creatureAttacked(gameData.turnHistory(), permanent.getId())
-                            || BlockHistory.blocked(gameData.turnHistory(), permanent.getId()));
-            case PermanentIsBlockedPredicate ignored ->
-                    gameData != null && permanent.isAttacking() && isBlocked(gameData, permanent);
-            case PermanentIsUnblockedAttackingPredicate ignored ->
-                    // "Unblocked" only after blockers are declared (Gatherer: Gossamer Chains).
-                    gameData != null
-                            && gameData.currentStep != null
-                            && !gameData.currentStep.isBeforeBlockersDeclared()
-                            && permanent.isAttacking()
-                            && !isBlocked(gameData, permanent);
-            case PermanentBlockedOrWasBlockedThisTurnPredicate ignored ->
-                    gameData != null && BlockHistory.blockedOrWasBlocked(gameData.turnHistory(), permanent.getId());
-            case PermanentBlockedThisTurnPredicate ignored ->
-                    gameData != null && BlockHistory.blocked(gameData.turnHistory(), permanent.getId());
-            case PermanentBlockedOrWasBlockedBySubtypeThisTurnPredicate p -> {
-                if (gameData == null) {
-                    yield false;
-                }
-                yield BlockHistory.blockedOrWasBlockedBy(gameData.turnHistory(), permanent.getId(),
-                        opponent -> opponent.hasSubtype(p.subtype()));
             }
             // The null-GameData branches of the P/T leaves are the recursion-safe path taken
             // from inside the layered pass. They no longer read the permanent's printed numbers:
@@ -2681,6 +2180,266 @@ public class PredicateEvaluationService {
                 }
                 yield gameQueryService.getEffectiveToughness(gameData, permanent) < basicLandTypes.size();
             }
+            case PermanentPowerAtLeastPredicate powerAtLeastPredicate -> {
+                if (gameData == null) {
+                    yield gameQueryService.powerForStaticFilter(permanent) >= powerAtLeastPredicate.minPower();
+                }
+                int power = permanent.getLastKnownPower() != null
+                        && gameQueryService.findPermanentById(gameData, permanent.getId()) == null
+                        ? permanent.getLastKnownPower() : gameQueryService.getEffectivePower(gameData, permanent);
+                yield power >= powerAtLeastPredicate.minPower();
+            }
+            case PermanentPowerToughnessTotalAtLeastPredicate totalAtLeastPredicate -> {
+                int total = gameData == null
+                        ? gameQueryService.powerForStaticFilter(permanent)
+                                + gameQueryService.toughnessForStaticFilter(permanent)
+                        : gameQueryService.getEffectivePower(gameData, permanent)
+                                + gameQueryService.getEffectiveToughness(gameData, permanent);
+                yield total >= totalAtLeastPredicate.minTotal();
+            }
+            case PermanentPowerAtLeastSourceControllerLifeTotalPredicate ignored -> {
+                if (gameData == null || sourceControllerId == null) {
+                    yield false;
+                }
+                yield gameQueryService.getEffectivePower(gameData, permanent)
+                        >= gameData.getLife(sourceControllerId);
+            }
+            case PermanentToughnessAtMostPredicate toughnessAtMostPredicate -> {
+                if (gameData == null) {
+                    yield gameQueryService.toughnessForStaticFilter(permanent) <= toughnessAtMostPredicate.maxToughness();
+                }
+                // A permanent that has left the battlefield keeps the toughness it last had there,
+                // static bonuses from its controller's permanents included (CR 603.10a).
+                if (permanent.getLastKnownToughness() != null
+                        && gameQueryService.findPermanentById(gameData, permanent.getId()) == null) {
+                    yield permanent.getLastKnownToughness() <= toughnessAtMostPredicate.maxToughness();
+                }
+                yield gameQueryService.getEffectiveToughness(gameData, permanent) <= toughnessAtMostPredicate.maxToughness();
+            }
+            case PermanentToughnessAtMostXPredicate ignored -> {
+                int xVal = filterContext != null && filterContext.xValue() != null ? filterContext.xValue() : 0;
+                if (gameData == null) {
+                    yield gameQueryService.toughnessForStaticFilter(permanent) <= xVal;
+                }
+                yield gameQueryService.getEffectiveToughness(gameData, permanent) <= xVal;
+            }
+            case PermanentToughnessAtMostXWhenMadnessOtherwisePredicate madnessPredicate -> {
+                int maxToughness = filterContext != null && filterContext.madness()
+                        ? filterContext.xValue() != null ? filterContext.xValue() : 0
+                        : madnessPredicate.normalMaxToughness();
+                if (gameData == null) {
+                    yield gameQueryService.toughnessForStaticFilter(permanent) <= maxToughness;
+                }
+                yield gameQueryService.getEffectiveToughness(gameData, permanent) <= maxToughness;
+            }
+            case PermanentToughnessAtLeastPredicate toughnessAtLeastPredicate -> {
+                if (gameData == null) {
+                    yield gameQueryService.toughnessForStaticFilter(permanent) >= toughnessAtLeastPredicate.minToughness();
+                }
+                yield gameQueryService.getEffectiveToughness(gameData, permanent) >= toughnessAtLeastPredicate.minToughness();
+            }
+            case PermanentPowerEqualsToughnessPredicate ignored -> {
+                if (gameData == null) {
+                    yield gameQueryService.powerForStaticFilter(permanent)
+                            == gameQueryService.toughnessForStaticFilter(permanent);
+                }
+                yield gameQueryService.getEffectivePower(gameData, permanent)
+                        == gameQueryService.getEffectiveToughness(gameData, permanent);
+            }
+            case PermanentToughnessGreaterThanPowerPredicate ignored -> {
+                if (gameData == null) {
+                    yield gameQueryService.toughnessForStaticFilter(permanent)
+                            > gameQueryService.powerForStaticFilter(permanent);
+                }
+                yield gameQueryService.getEffectiveToughness(gameData, permanent)
+                        > gameQueryService.getEffectivePower(gameData, permanent);
+            }
+            case PermanentPowerLessThanTargetPredicate ignored -> false;
+            // Bound to its amount by its reader (AmountEvaluationService.bindAmounts).
+            case com.github.laxika.magicalvibes.model.filter.PermanentStatAmountPredicate ignored -> false;
+            case PermanentToughnessLessThanSourcePowerPredicate ignored -> {
+                if (gameData == null || sourceCardId == null) {
+                    yield false;
+                }
+                Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
+                if (sourcePermanent == null) {
+                    sourcePermanent = filterContext.sourcePermanentSnapshot();
+                }
+                if (sourcePermanent == null) {
+                    yield false;
+                }
+                int sourcePower = sourcePower(gameData, sourcePermanent);
+                int targetToughness = gameQueryService.getEffectiveToughness(gameData, permanent);
+                yield targetToughness < sourcePower;
+            }
+            case PermanentPowerAtMostSourceCountersPredicate countersPredicate -> {
+                if (gameData == null || sourceCardId == null) {
+                    yield false;
+                }
+                // CR 608.2b: the source is sacrificed to pay the ability's cost, so at the
+                // resolution-time re-check its last known information supplies the counter count.
+                Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
+                if (sourcePermanent == null && filterContext != null) {
+                    sourcePermanent = filterContext.sourcePermanentSnapshot();
+                }
+                if (sourcePermanent == null) {
+                    yield false;
+                }
+                int counters = sourcePermanent.getCounterCount(countersPredicate.counterType());
+                yield gameQueryService.getEffectivePower(gameData, permanent) <= counters;
+            }
+            case PermanentPowerAtMostSourcePowerPredicate ignored -> {
+                if (gameData == null || sourceCardId == null) {
+                    yield false;
+                }
+                // "target creature with power <= this creature's power" (Earthshaker Khenra). When the
+                // source is already on the battlefield (e.g. the 4/4 Eternalize token choosing its
+                // target at trigger time), use its effective power. Once the source has left the
+                // battlefield (e.g. a bounced token), its last known information supplies the power.
+                // During cast-time ETB validation the source isn't a permanent yet, so fall back to the
+                // source card's base power.
+                Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
+                boolean sourceIsLive = sourcePermanent != null
+                        && (filterContext == null || filterContext.sourcePermanentSnapshot() == null
+                        || sourcePermanent.getId().equals(filterContext.sourcePermanentSnapshot().getId()));
+                if (!sourceIsLive && filterContext != null) {
+                    sourcePermanent = filterContext.sourcePermanentSnapshot();
+                }
+                Integer sourcePower = sourcePermanent != null
+                        ? Integer.valueOf(sourcePower(gameData, sourcePermanent))
+                        : basePowerOfCardInAnyZone(gameData, sourceCardId);
+                if (sourcePower == null) {
+                    yield false;
+                }
+                int targetPower = gameQueryService.getEffectivePower(gameData, permanent);
+                yield targetPower <= sourcePower;
+            }
+            case PermanentPowerLessThanSourcePowerPredicate ignored -> {
+                if (gameData == null || sourceCardId == null) {
+                    yield false;
+                }
+                Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
+                boolean sourceIsLive = sourcePermanent != null
+                        && (filterContext == null || filterContext.sourcePermanentSnapshot() == null
+                        || sourcePermanent.getId().equals(filterContext.sourcePermanentSnapshot().getId()));
+                if (!sourceIsLive && filterContext != null) {
+                    sourcePermanent = filterContext.sourcePermanentSnapshot();
+                }
+                Integer sourcePower = sourcePermanent != null
+                        ? Integer.valueOf(sourcePower(gameData, sourcePermanent))
+                        : basePowerOfCardInAnyZone(gameData, sourceCardId);
+                if (sourcePower == null) {
+                    yield false;
+                }
+                int targetPower = gameQueryService.getEffectivePower(gameData, permanent);
+                yield targetPower < sourcePower;
+            }
+            case PermanentHasGreatestPowerAmongAllCreaturesPredicate ignored ->
+                    gameQueryService.hasGreatestPowerAmongAllCreatures(gameData, permanent);
+            case PermanentHasGreatestPowerAmongControllerCreaturesPredicate ignored -> {
+                if (gameData == null || !gameQueryService.isCreature(gameData, permanent)) {
+                    yield false;
+                }
+                UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
+                if (controllerId == null) {
+                    controllerId = gameData.controllerAsItLeft(permanent.getId());
+                }
+                if (controllerId == null && filterContext != null
+                        && permanent.getId().equals(filterContext.triggeringPermanentId())) {
+                    // A creature that died, as a death trigger's filter sees it: its last-known controller.
+                    controllerId = filterContext.triggeringPermanentControllerId();
+                }
+                if (controllerId == null) {
+                    controllerId = sourceControllerId;
+                }
+                List<Permanent> controllerBattlefield = controllerId == null
+                        ? null
+                        : gameData.playerBattlefields.get(controllerId);
+                if (controllerBattlefield == null) {
+                    yield false;
+                }
+                DepartureSnapshot own = gameData.leavingTogether.get(permanent.getId());
+                int ownPower = own != null && own.creature()
+                        ? own.power() : gameQueryService.getEffectivePower(gameData, permanent);
+                int maxPower = Math.max(ownPower,
+                        controllerBattlefield.stream()
+                        .filter(p -> gameQueryService.isCreature(gameData, p))
+                        .mapToInt(p -> gameQueryService.getEffectivePower(gameData, p))
+                        .max().orElse(Integer.MIN_VALUE));
+                UUID powerControllerId = controllerId;
+                for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
+                    if (leaving.creature() && powerControllerId.equals(leaving.controllerId())) {
+                        maxPower = Math.max(maxPower, leaving.power());
+                    }
+                }
+                yield ownPower == maxPower;
+            }
+            case PermanentHasLeastPowerAmongAllCreaturesPredicate ignored ->
+                    gameQueryService.hasLeastPowerAmongAllCreatures(gameData, permanent);
+            case PermanentHasLeastPowerAmongControllerCreaturesPredicate ignored -> {
+                if (gameData == null || !gameQueryService.isCreature(gameData, permanent)) {
+                    yield false;
+                }
+                UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
+                if (controllerId == null) {
+                    controllerId = sourceControllerId;
+                }
+                List<Permanent> controllerBattlefield = controllerId == null
+                        ? null
+                        : gameData.playerBattlefields.get(controllerId);
+                if (controllerBattlefield == null) {
+                    yield false;
+                }
+                int minPower = Math.min(gameQueryService.getEffectivePower(gameData, permanent),
+                        controllerBattlefield.stream()
+                                .filter(p -> gameQueryService.isCreature(gameData, p))
+                                .mapToInt(p -> gameQueryService.getEffectivePower(gameData, p))
+                                .min().orElse(0));
+                yield gameQueryService.getEffectivePower(gameData, permanent) == minPower;
+            }
+            case PermanentHasLeastToughnessAmongOpponentCreaturesPredicate least -> {
+                if (gameData == null || (sourceControllerId == null && least.scope() != CountScope.ANY_PLAYER)
+                        || !gameQueryService.isCreature(gameData, permanent)) {
+                    yield false;
+                }
+                UUID permanentControllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
+                java.util.function.Predicate<UUID> inScope = switch (least.scope()) {
+                    case CONTROLLER -> playerId -> playerId.equals(sourceControllerId);
+                    case ANY_PLAYER -> playerId -> true;
+                    default -> playerId -> !playerId.equals(sourceControllerId);
+                };
+                if (permanentControllerId == null || !inScope.test(permanentControllerId)) {
+                    yield false;
+                }
+                int leastToughness = gameData.playerBattlefields.entrySet().stream()
+                        .filter(entry -> inScope.test(entry.getKey()))
+                        .flatMap(entry -> entry.getValue().stream())
+                        .filter(candidate -> gameQueryService.isCreature(gameData, candidate))
+                        .mapToInt(candidate -> gameQueryService.getEffectiveToughness(gameData, candidate))
+                        .min()
+                        .orElse(Integer.MAX_VALUE);
+                yield gameQueryService.getEffectiveToughness(gameData, permanent) == leastToughness;
+            }
+            case PermanentHasGreatestPowerAmongControlledCreaturesPredicate ignored -> {
+                if (gameData == null || sourceControllerId == null) yield false;
+                List<Permanent> controllerBf = gameData.playerBattlefields.get(sourceControllerId);
+                if (controllerBf == null || !controllerBf.contains(permanent)) yield false;
+                if (!gameQueryService.isCreature(gameData, permanent)) yield false;
+                int maxPower = controllerBf.stream()
+                        .filter(p -> gameQueryService.isCreature(gameData, p))
+                        .mapToInt(p -> gameQueryService.getEffectivePower(gameData, p))
+                        .max().orElse(0);
+                yield gameQueryService.getEffectivePower(gameData, permanent) == maxPower;
+            }
+        };
+    }
+
+    private boolean matchesManaValuePredicate(Permanent permanent, PermanentManaValuePredicate predicate,
+                                              FilterContext filterContext) {
+        GameData gameData = filterContext != null ? filterContext.gameData() : null;
+        UUID sourceCardId = filterContext != null ? filterContext.sourceCardId() : null;
+        UUID sourceControllerId = filterContext != null ? filterContext.sourceControllerId() : null;
+        return switch (predicate) {
             case PermanentManaValueAtMostControlledCountPredicate countPredicate -> {
                 if (gameData == null || sourceControllerId == null) {
                     yield false;
@@ -2847,137 +2606,117 @@ public class PredicateEvaluationService {
                         && gameQueryService.getPermanentManaValue(gameData, permanent)
                         <= sourcePermanent.getCounterCount(atMostSourceCounters.counterType());
             }
-            case PermanentPowerAtLeastPredicate powerAtLeastPredicate -> {
-                if (gameData == null) {
-                    yield gameQueryService.powerForStaticFilter(permanent) >= powerAtLeastPredicate.minPower();
-                }
-                int power = permanent.getLastKnownPower() != null
-                        && gameQueryService.findPermanentById(gameData, permanent.getId()) == null
-                        ? permanent.getLastKnownPower() : gameQueryService.getEffectivePower(gameData, permanent);
-                yield power >= powerAtLeastPredicate.minPower();
-            }
-            case PermanentPowerToughnessTotalAtLeastPredicate totalAtLeastPredicate -> {
-                int total = gameData == null
-                        ? gameQueryService.powerForStaticFilter(permanent)
-                                + gameQueryService.toughnessForStaticFilter(permanent)
-                        : gameQueryService.getEffectivePower(gameData, permanent)
-                                + gameQueryService.getEffectiveToughness(gameData, permanent);
-                yield total >= totalAtLeastPredicate.minTotal();
-            }
-            case PermanentPowerAtLeastSourceControllerLifeTotalPredicate ignored -> {
-                if (gameData == null || sourceControllerId == null) {
+            case PermanentHasGreatestManaValueAmongAllCreaturesPredicate ignored ->
+                    gameQueryService.hasGreatestManaValueAmongAllCreatures(gameData, permanent);
+            case PermanentHasGreatestManaValueAmongAllArtifactsPredicate ignored ->
+                    gameQueryService.hasGreatestManaValueAmongAllArtifacts(gameData, permanent);
+            case PermanentHasGreatestManaValueAmongControllerCreaturesOrPlaneswalkersPredicate ignored ->
+                    gameQueryService.hasGreatestManaValueAmongControllerCreaturesOrPlaneswalkers(gameData, permanent);
+            case PermanentHasGreatestManaValueAmongControllerPermanentsPredicate greatest ->
+                    hasGreatestManaValueAmongControllerPermanents(gameData, permanent, greatest.among());
+            case PermanentHasLowestManaValueAmongAllNonlandPermanentsPredicate ignored ->
+                    gameQueryService.hasLowestManaValueAmongAllNonlandPermanents(gameData, permanent);
+        };
+    }
+
+    private boolean matchesRelationPredicate(Permanent permanent, PermanentRelationPredicate predicate,
+                                             FilterContext filterContext) {
+        GameData gameData = filterContext != null ? filterContext.gameData() : null;
+        UUID sourceCardId = filterContext != null ? filterContext.sourceCardId() : null;
+        UUID sourceControllerId = filterContext != null ? filterContext.sourceControllerId() : null;
+        return switch (predicate) {
+            case ControllerActivatedArtifactAbilityThisTurnPredicate ignored ->
+                    gameData != null && sourceControllerId != null
+                            && ActivationHistory.activatedBy(gameData.turnHistory(), sourceControllerId,
+                            ActivationHistory.ofArtifact());
+            case PermanentSharesColorWithEquippedCreaturePredicate ignored -> {
+                Permanent equipped = equippedCreatureOfSource(gameData, sourceCardId, filterContext);
+                if (equipped == null) {
                     yield false;
                 }
-                yield gameQueryService.getEffectivePower(gameData, permanent)
-                        >= gameData.getLife(sourceControllerId);
+                Set<CardColor> equippedColors = gameQueryService.getEffectiveColors(gameData, equipped);
+                yield !equippedColors.isEmpty() && gameQueryService.getEffectiveColors(gameData, permanent)
+                        .stream().anyMatch(equippedColors::contains);
             }
-            case PermanentToughnessAtMostPredicate toughnessAtMostPredicate -> {
+            case PermanentSharesCreatureTypeWithEquippedCreaturePredicate ignored -> {
+                Permanent equipped = equippedCreatureOfSource(gameData, sourceCardId, filterContext);
+                yield equipped != null && gameQueryService.shareCreatureType(gameData, permanent, equipped);
+            }
+            case PermanentSharesCreatureTypeWithEnchantedCreaturePredicate ignored -> {
+                Permanent enchanted = enchantedCreatureOfSource(gameData, sourceCardId, filterContext);
+                yield enchanted != null && gameQueryService.shareCreatureType(gameData, permanent, enchanted);
+            }
+            case PermanentSharesCreatureTypeWithSourcePermanentPredicate ignored -> {
+                Permanent source = filterContext == null ? null : filterContext.sourcePermanentSnapshot();
+                if (gameData != null && filterContext != null && filterContext.sourcePermanentId() != null) {
+                    // One that left is read as it last existed on the battlefield (CR 608.2h).
+                    Permanent live = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
+                    source = live != null ? live : source;
+                }
+                if (source == null && gameData != null && sourceCardId != null) {
+                    source = findPermanentByOriginalCardId(gameData, sourceCardId);
+                }
+                yield source != null && gameQueryService.shareCreatureType(gameData, permanent, source);
+            }
+            case PermanentSharesCardTypeWithSourcePermanentPredicate ignored ->
+                    sharesCardTypeWith(permanent, filterContext,
+                            filterContext == null ? null : filterContext.sourcePermanentSnapshot());
+            case PermanentSharesCardTypeWithTriggeringPermanentPredicate shares ->
+                    sharesCardTypeWithTriggeringPermanent(permanent, filterContext, shares.permanentTypesOnly());
+            case PermanentControlledByTriggeringPermanentControllerPredicate ignored -> {
+                Permanent triggering = liveTriggeringPermanent(filterContext);
+                UUID triggeringControllerId = triggering != null ? gameData.findControllerOf(triggering)
+                        : filterContext == null ? null : filterContext.triggeringPermanentControllerId();
+                yield triggeringControllerId != null
+                        && triggeringControllerId.equals(gameData.findControllerOf(permanent));
+            }
+            case PermanentSharesCreatureTypeWithTriggeringPermanentPredicate ignored -> {
+                Permanent triggering = liveTriggeringPermanent(filterContext);
+                if (triggering == null && filterContext != null) {
+                    triggering = filterContext.triggeringPermanentSnapshot();
+                }
+                if (triggering != null) {
+                    yield gameQueryService.shareCreatureType(gameData, permanent, triggering);
+                }
+                Card lastKnown = filterContext == null ? null : filterContext.triggeringPermanentLastKnownCard();
+                yield lastKnown != null && sharesCreatureTypeWithLastKnownCard(gameData, permanent, lastKnown);
+            }
+            case PermanentControlledByTriggeringPlayerPredicate ignored -> {
+                UUID triggeringPlayerId = filterContext == null ? null : filterContext.triggeringPlayerId();
+                yield gameData != null && triggeringPlayerId != null
+                        && triggeringPlayerId.equals(gameData.findControllerOf(permanent));
+            }
+            case PermanentSharesCardTypeWithTargetCardPredicate ignored ->
+                    sharesCardTypeWithTargetCard(permanent, filterContext);
+            case PermanentSharesMostCommonColorPredicate ignored -> {
                 if (gameData == null) {
-                    yield gameQueryService.toughnessForStaticFilter(permanent) <= toughnessAtMostPredicate.maxToughness();
+                    yield false;
                 }
-                // A permanent that has left the battlefield keeps the toughness it last had there,
-                // static bonuses from its controller's permanents included (CR 603.10a).
-                if (permanent.getLastKnownToughness() != null
-                        && gameQueryService.findPermanentById(gameData, permanent.getId()) == null) {
-                    yield permanent.getLastKnownToughness() <= toughnessAtMostPredicate.maxToughness();
-                }
-                yield gameQueryService.getEffectiveToughness(gameData, permanent) <= toughnessAtMostPredicate.maxToughness();
-            }
-            case PermanentToughnessAtMostXPredicate ignored -> {
-                int xVal = filterContext != null && filterContext.xValue() != null ? filterContext.xValue() : 0;
-                if (gameData == null) {
-                    yield gameQueryService.toughnessForStaticFilter(permanent) <= xVal;
-                }
-                yield gameQueryService.getEffectiveToughness(gameData, permanent) <= xVal;
-            }
-            case PermanentToughnessAtMostXWhenMadnessOtherwisePredicate madnessPredicate -> {
-                int maxToughness = filterContext != null && filterContext.madness()
-                        ? filterContext.xValue() != null ? filterContext.xValue() : 0
-                        : madnessPredicate.normalMaxToughness();
-                if (gameData == null) {
-                    yield gameQueryService.toughnessForStaticFilter(permanent) <= maxToughness;
-                }
-                yield gameQueryService.getEffectiveToughness(gameData, permanent) <= maxToughness;
-            }
-            case PermanentToughnessAtLeastPredicate toughnessAtLeastPredicate -> {
-                if (gameData == null) {
-                    yield gameQueryService.toughnessForStaticFilter(permanent) >= toughnessAtLeastPredicate.minToughness();
-                }
-                yield gameQueryService.getEffectiveToughness(gameData, permanent) >= toughnessAtLeastPredicate.minToughness();
-            }
-            case PermanentPowerEqualsToughnessPredicate ignored -> {
-                if (gameData == null) {
-                    yield gameQueryService.powerForStaticFilter(permanent)
-                            == gameQueryService.toughnessForStaticFilter(permanent);
-                }
-                yield gameQueryService.getEffectivePower(gameData, permanent)
-                        == gameQueryService.getEffectiveToughness(gameData, permanent);
-            }
-            case PermanentToughnessGreaterThanPowerPredicate ignored -> {
-                if (gameData == null) {
-                    yield gameQueryService.toughnessForStaticFilter(permanent)
-                            > gameQueryService.powerForStaticFilter(permanent);
-                }
-                yield gameQueryService.getEffectiveToughness(gameData, permanent)
-                        > gameQueryService.getEffectivePower(gameData, permanent);
-            }
-            case PermanentHasSupertypePredicate hasSupertypePredicate -> {
-                // While static abilities are being assembled the in-progress layered state answers; otherwise the
-                // one supertype read, which judges a permanent off the layered board too.
-                CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
-                if (layered != null && (gameData == null || GameQueryService.isStaticEvaluationActive())) {
-                    yield layered.hasSupertype(hasSupertypePredicate.supertype());
-                }
-                yield gameQueryService.hasEffectiveSupertype(gameData, permanent, hasSupertypePredicate.supertype());
-            }
-            case PermanentColorInPredicate colorInPredicate ->
-                    colorsForPredicate(gameData, permanent).stream().anyMatch(colorInPredicate.colors()::contains);
-            case PermanentIsMonocoloredPredicate ignored ->
-                    // Monocolored = exactly one effective colour (colourless and multicoloured don't match).
-                    colorsForPredicate(gameData, permanent).size() == 1;
-            case PermanentIsColorlessPredicate ignored ->
-                    // Colourless = zero effective colours.
-                    colorsForPredicate(gameData, permanent).isEmpty();
-            case PermanentIsMulticoloredPredicate ignored ->
-                    // Multicolored = two or more effective colours (colourless and monocoloured don't match).
-                    colorsForPredicate(gameData, permanent).size() >= 2;
-            case PermanentHasExactlyTwoColorsPredicate ignored -> {
-                CharacteristicState layeredColors = LayerSystemService.activeStateFor(permanent.getId());
-                if (layeredColors != null) {
-                    yield layeredColors.getColors().size() == 2;
-                }
-                if (gameData != null) {
-                    yield gameQueryService.getEffectiveColors(gameData, permanent).size() == 2;
-                }
-                yield Set.copyOf(permanent.getEffectiveColors()).size() == 2;
-            }
-            case PermanentAnyOfPredicate anyOfPredicate -> {
-                for (PermanentPredicate nested : anyOfPredicate.predicates()) {
-                    if (matchesPermanentPredicate(permanent, nested, filterContext)) {
-                        yield true;
+                var counts = new java.util.EnumMap<CardColor, Integer>(CardColor.class);
+                gameData.forEachPermanent((playerId, candidate) -> {
+                    Set<CardColor> colors = gameQueryService.getEffectiveColors(gameData, candidate);
+                    for (CardColor color : colors) {
+                        counts.merge(color, 1, Integer::sum);
                     }
-                }
-                yield false;
+                });
+                Set<CardColor> targetColors = gameQueryService.getEffectiveColors(gameData, permanent);
+                yield targetColors.stream()
+                        .anyMatch(color -> counts.values().stream()
+                                .allMatch(count -> count <= counts.getOrDefault(color, 0)));
             }
-            case PermanentAllOfPredicate allOfPredicate -> {
-                for (PermanentPredicate nested : allOfPredicate.predicates()) {
-                    if (!matchesPermanentPredicate(permanent, nested, filterContext)) {
-                        yield false;
-                    }
-                }
-                yield true;
-            }
-            case PermanentNotPredicate notPredicate ->
-                    !matchesPermanentPredicate(permanent, notPredicate.predicate(), filterContext);
+            case PermanentProtectedByOpponentOfSourceControllerPredicate ignored ->
+                    gameData != null && sourceControllerId != null
+                            && gameQueryService.isBattle(gameData, permanent)
+                            && permanent.getProtectorPlayerId() != null
+                            && !sourceControllerId.equals(permanent.getProtectorPlayerId());
+            case PermanentProtectedByDefendingPlayerPredicate ignored ->
+                    gameData != null && filterContext != null
+                            && gameQueryService.isBattle(gameData, permanent)
+                            && permanent.getProtectorPlayerId() != null
+                            && filterContext.defendingPlayerId() != null
+                            && filterContext.defendingPlayerId().equals(permanent.getProtectorPlayerId());
             case PermanentAdjacentToSourcePredicate ignored ->
                     isAdjacentToSource(permanent, filterContext);
-            case PermanentPutOntoBattlefieldBySourcePredicate ignored -> {
-                UUID sourceId = filterContext == null ? null : filterContext.sourcePermanentId() != null
-                        ? filterContext.sourcePermanentId()
-                        : filterContext.sourcePermanentSnapshot() == null
-                        ? null : filterContext.sourcePermanentSnapshot().getId();
-                yield sourceId != null && sourceId.equals(permanent.getPutOntoBattlefieldWithAbilitySourcePermanentId());
-            }
             case PermanentIsSourcePermanentPredicate ignored -> {
                 if (filterContext == null) {
                     yield false;
@@ -2990,13 +2729,6 @@ public class PredicateEvaluationService {
                     sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
                 }
                 yield sourcePermanent != null && sourcePermanent.getId().equals(permanent.getId());
-            }
-            case PermanentIsPairedPredicate ignored -> permanent.getPairedWithId() != null;
-            case PermanentTappedForSourceAbilitiesThisTurnPredicate ignored -> {
-                UUID sourceId = sourcePermanentId(filterContext);
-                yield gameData != null && sourceId != null
-                        && ActivationHistory.permanentsTappedFor(gameData.turnHistory(), sourceId)
-                        .contains(permanent.getId());
             }
             case PermanentIsSourceOrPairedPredicate ignored -> {
                 Permanent sourcePermanent = filterContext == null ? null : filterContext.sourcePermanentSnapshot();
@@ -3016,10 +2748,6 @@ public class PredicateEvaluationService {
             }
             case PermanentIsTargetOfTriggeringSpellPredicate ignored -> filterContext != null
                     && filterContext.triggeringSpellTargetIds().contains(permanent.getId());
-            case PermanentCreatedBySourcePredicate ignored -> gameData != null && filterContext != null
-                    && filterContext.sourcePermanentId() != null
-                    && gameData.sourceCreatedTokens.getOrDefault(filterContext.sourcePermanentId(), java.util.Set.of())
-                    .contains(permanent.getId());
             case PermanentIsChosenPermanentPredicate chosen -> {
                 // The source on the battlefield, else as it last existed there (a leaves-the-battlefield ability's
                 // "that creature", the one put onto the battlefield with the departed Aura; CR 607.2c, 608.2h).
@@ -3044,9 +2772,6 @@ public class PredicateEvaluationService {
                     || permanent.getCard().getId().equals(sourceCardId));
             case PermanentIsTargetCardPredicate ignored -> filterContext.targetCardId() != null
                     && permanent.getOriginalCard().getId().equals(filterContext.targetCardId());
-            case PermanentPowerLessThanTargetPredicate ignored -> false;
-            // Bound to its amount by its reader (AmountEvaluationService.bindAmounts).
-            case com.github.laxika.magicalvibes.model.filter.PermanentStatAmountPredicate ignored -> false;
             // Bound to the named permanents' creature types by the handler that has the resolving entry
             // (SubjectResolutionService.bindPermanentSubjects).
             case com.github.laxika.magicalvibes.model.filter.PermanentSharesCreatureTypeWithPermanentsPredicate ignored ->
@@ -3074,8 +2799,6 @@ public class PredicateEvaluationService {
                 yield sourceControllerId.equals(triggeringPermanentControllerId != null
                         ? triggeringPermanentControllerId : lastKnownController(gameData, permanent));
             }
-            case PermanentIsRingBearerPredicate ignored ->
-                    gameData != null && gameQueryService.isRingBearer(gameData, permanent);
             case PermanentControlledByMonarchPredicate ignored ->
                     gameData != null && gameData.monarchPlayerId != null
                             && gameData.monarchPlayerId.equals(gameData.findControllerOf(permanent));
@@ -3121,55 +2844,6 @@ public class PredicateEvaluationService {
                         || (gameData.currentStep != null && gameData.currentStep.isCombatPhase()
                         && gameData.orderedPlayerIds.size() == 2 && !controllerId.equals(gameData.activePlayerId))));
             }
-            case PermanentControlledContinuouslySinceBeginningOfTurnPredicate ignored ->
-                    !permanent.isSummoningSick();
-            case PermanentEnteredBattlefieldThisTurnPredicate enteredPredicate ->
-                    enteredBattlefieldThisTurn(gameData, permanent,
-                            enteredPredicate.underSourceControllersControl() ? sourceControllerId : null);
-            case PermanentTurnedFaceUpThisTurnPredicate ignored ->
-                    gameData != null
-                            && PermanentStatusHistory.turnedFaceUp(gameData.turnHistory(), permanent.getId());
-            case PermanentCrewedThisTurnBySourcePredicate ignored -> gameData != null && filterContext != null
-                    && filterContext.sourcePermanentId() != null
-                    && CrewHistory.creaturesThatCrewed(gameData.turnHistory(), permanent.getId())
-                    .contains(filterContext.sourcePermanentId());
-            case PermanentCrewedBySourceThisTurnPredicate ignored -> {
-                UUID vehicleId = sourcePermanentId(filterContext);
-                yield gameData != null && vehicleId != null
-                        && CrewHistory.creaturesThatCrewed(gameData.turnHistory(), vehicleId).contains(permanent.getId());
-            }
-            case PermanentEnteredBattlefieldThisOrLastTurnPredicate ignored -> {
-                if (gameData == null || !gameData.pastTurns.hasTurnOf(sourceControllerId)) {
-                    yield false;
-                }
-                yield EntryHistory.permanentEntered(gameData.turnHistory(), permanent)
-                        || gameData.pastTurns.afterLastTurnOf(sourceControllerId).stream()
-                        .anyMatch(turn -> EntryHistory.permanentEntered(turn, permanent));
-            }
-            case PermanentFoughtThisTurnPredicate ignored ->
-                    gameData != null
-                            && gameQueryService.isCreature(gameData, permanent)
-                            && KeywordActionHistory.fought(gameData.turnHistory(), permanent.getId());
-            case PermanentCastFromZonePredicate castFrom -> permanent.wasCastFrom(castFrom.zone());
-            case PermanentEnteredOrCastFromZonePredicate cameFrom -> (cameFrom.zone() == Zone.GRAVEYARD
-                    ? permanent.getEnteredFromGraveyardOwnerId() != null
-                    : permanent.getEnteredFromZone() == cameFrom.zone())
-                    || (permanent.isCast() && permanent.wasCastFrom(cameFrom.zone()));
-            case PermanentReturnedWhenSourceLeftPredicate returned ->
-                    returned.sourcePermanentId().equals(permanent.getReturnedWhenSourceLeftId());
-            case PermanentWasCastPredicate ignored -> permanent.isCast();
-            case PermanentCastBySourceControllerThisTurnPredicate ignored -> {
-                // "Target creature you cast this turn" â€” identity match against the spells the
-                // source's controller cast this turn, so tokens and non-cast arrivals never match.
-                if (gameData == null || sourceControllerId == null || !permanent.isCast()
-                        || !sourceControllerId.equals(permanent.getCastControllerId())) {
-                    yield false;
-                }
-                UUID cardId = permanent.getCard().getId();
-                yield gameData.getSpellsCastThisTurn(sourceControllerId).stream()
-                        .anyMatch(cast -> cast.getId().equals(cardId));
-            }
-            case PermanentCastForWarpCostPredicate ignored -> permanent.isCastWithWarp();
             case PermanentOwnedBySourceControllerPredicate ignored -> {
                 yield ownedBySourceController(permanent, filterContext);
             }
@@ -3239,186 +2913,6 @@ public class PredicateEvaluationService {
                         ? 0
                         : graveyard.stream().filter(card -> !card.isToken()).count();
                 yield cardCount >= graveyardPredicate.minimumGraveyardCards();
-            }
-            case PermanentAttachedToSourceControllerPredicate ignored ->
-                    sourceControllerId != null && permanent.isAttached()
-                            && sourceControllerId.equals(permanent.getAttachedTo());
-            case PermanentToughnessLessThanSourcePowerPredicate ignored -> {
-                if (gameData == null || sourceCardId == null) {
-                    yield false;
-                }
-                Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
-                if (sourcePermanent == null) {
-                    sourcePermanent = filterContext.sourcePermanentSnapshot();
-                }
-                if (sourcePermanent == null) {
-                    yield false;
-                }
-                int sourcePower = sourcePower(gameData, sourcePermanent);
-                int targetToughness = gameQueryService.getEffectiveToughness(gameData, permanent);
-                yield targetToughness < sourcePower;
-            }
-            case PermanentPowerAtMostSourceCountersPredicate countersPredicate -> {
-                if (gameData == null || sourceCardId == null) {
-                    yield false;
-                }
-                // CR 608.2b: the source is sacrificed to pay the ability's cost, so at the
-                // resolution-time re-check its last known information supplies the counter count.
-                Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
-                if (sourcePermanent == null && filterContext != null) {
-                    sourcePermanent = filterContext.sourcePermanentSnapshot();
-                }
-                if (sourcePermanent == null) {
-                    yield false;
-                }
-                int counters = sourcePermanent.getCounterCount(countersPredicate.counterType());
-                yield gameQueryService.getEffectivePower(gameData, permanent) <= counters;
-            }
-            case PermanentPowerAtMostSourcePowerPredicate ignored -> {
-                if (gameData == null || sourceCardId == null) {
-                    yield false;
-                }
-                // "target creature with power <= this creature's power" (Earthshaker Khenra). When the
-                // source is already on the battlefield (e.g. the 4/4 Eternalize token choosing its
-                // target at trigger time), use its effective power. Once the source has left the
-                // battlefield (e.g. a bounced token), its last known information supplies the power.
-                // During cast-time ETB validation the source isn't a permanent yet, so fall back to the
-                // source card's base power.
-                Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
-                boolean sourceIsLive = sourcePermanent != null
-                        && (filterContext == null || filterContext.sourcePermanentSnapshot() == null
-                        || sourcePermanent.getId().equals(filterContext.sourcePermanentSnapshot().getId()));
-                if (!sourceIsLive && filterContext != null) {
-                    sourcePermanent = filterContext.sourcePermanentSnapshot();
-                }
-                Integer sourcePower = sourcePermanent != null
-                        ? Integer.valueOf(sourcePower(gameData, sourcePermanent))
-                        : basePowerOfCardInAnyZone(gameData, sourceCardId);
-                if (sourcePower == null) {
-                    yield false;
-                }
-                int targetPower = gameQueryService.getEffectivePower(gameData, permanent);
-                yield targetPower <= sourcePower;
-            }
-            case PermanentPowerLessThanSourcePowerPredicate ignored -> {
-                if (gameData == null || sourceCardId == null) {
-                    yield false;
-                }
-                Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
-                boolean sourceIsLive = sourcePermanent != null
-                        && (filterContext == null || filterContext.sourcePermanentSnapshot() == null
-                        || sourcePermanent.getId().equals(filterContext.sourcePermanentSnapshot().getId()));
-                if (!sourceIsLive && filterContext != null) {
-                    sourcePermanent = filterContext.sourcePermanentSnapshot();
-                }
-                Integer sourcePower = sourcePermanent != null
-                        ? Integer.valueOf(sourcePower(gameData, sourcePermanent))
-                        : basePowerOfCardInAnyZone(gameData, sourceCardId);
-                if (sourcePower == null) {
-                    yield false;
-                }
-                int targetPower = gameQueryService.getEffectivePower(gameData, permanent);
-                yield targetPower < sourcePower;
-            }
-            case PermanentBlockedBySourcePredicate ignored -> {
-                if (gameData == null || sourceCardId == null) {
-                    yield false;
-                }
-                // CR 608.2b: once the source has left the battlefield (e.g. sacrificed to pay the
-                // ability's cost), its last known information answers "creature it's blocking".
-                Permanent sourcePermanent = combatSource(gameData, sourceCardId, filterContext);
-                yield sourcePermanent != null
-                        && sourcePermanent.isBlocking()
-                        && sourcePermanent.getBlockingTargetIds().contains(permanent.getId());
-            }
-            case PermanentBlockedBySourceThisTurnPredicate ignored -> {
-                if (gameData == null) {
-                    yield false;
-                }
-                UUID sourcePermanentId = filterContext != null ? filterContext.sourcePermanentId() : null;
-                if (sourcePermanentId == null && filterContext != null
-                        && filterContext.sourcePermanentSnapshot() != null) {
-                    sourcePermanentId = filterContext.sourcePermanentSnapshot().getId();
-                }
-                if (sourcePermanentId == null && sourceCardId != null) {
-                    Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
-                    if (sourcePermanent != null) {
-                        sourcePermanentId = sourcePermanent.getId();
-                    }
-                }
-                yield sourcePermanentId != null
-                        && BlockHistory.wasBlocked(gameData.turnHistory(), permanent.getId())
-                        && BlockHistory.combatOpponents(gameData.turnHistory(), permanent.getId())
-                                .contains(sourcePermanentId);
-            }
-            case PermanentBlockingSourcePredicate blockingPredicate
-                    when blockingPredicate.blocked() instanceof com.github.laxika.magicalvibes.model.effect.PermanentSubject.Triggering -> {
-                // "A creature that's blocking it": the permanent the trigger event was about, as it is now or as it
-                // last existed (CR 608.2h).
-                UUID blockedId = filterContext == null ? null : filterContext.triggeringPermanentId();
-                if (blockedId == null && filterContext != null && filterContext.triggeringPermanentSnapshot() != null) {
-                    blockedId = filterContext.triggeringPermanentSnapshot().getId();
-                }
-                yield blockedId != null && permanent.isBlocking() && permanent.getBlockingTargetIds().contains(blockedId);
-            }
-            case PermanentBlockingSourcePredicate ignored -> {
-                if (gameData == null || sourceCardId == null) {
-                    yield false;
-                }
-                // CR 608.2b: once the source has left the battlefield (e.g. sacrificed to pay the
-                // ability's cost), its last known information answers "creature blocking it".
-                Permanent sourcePermanent = combatSource(gameData, sourceCardId, filterContext);
-                if (sourcePermanent == null) {
-                    yield false;
-                }
-                // On an attached Aura or Equipment the ability speaks about the attached creature
-                // ("creatures blocking enchanted/equipped creature"): the attachment is never blocked itself.
-                UUID blockedId = sourcePermanent.isAttached()
-                        && (sourcePermanent.getCard().isAura()
-                        || sourcePermanent.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT))
-                        ? sourcePermanent.getAttachedTo()
-                        : sourcePermanent.getId();
-                yield permanent.isBlocking()
-                        && permanent.getBlockingTargetIds().contains(blockedId);
-            }
-            case PermanentThatSaddledSourceThisTurnPredicate ignored -> {
-                if (gameData == null) {
-                    yield false;
-                }
-                UUID sourcePermanentId = filterContext != null ? filterContext.sourcePermanentId() : null;
-                if (sourcePermanentId == null && filterContext != null
-                        && filterContext.sourcePermanentSnapshot() != null) {
-                    sourcePermanentId = filterContext.sourcePermanentSnapshot().getId();
-                }
-                if (sourcePermanentId == null && sourceCardId != null) {
-                    Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
-                    if (sourcePermanent != null) {
-                        sourcePermanentId = sourcePermanent.getId();
-                    }
-                }
-                yield sourcePermanentId != null
-                        && CrewHistory.creaturesThatSaddled(gameData.turnHistory(), sourcePermanentId)
-                                .contains(permanent.getId());
-            }
-            case PermanentInCombatWithSourcePredicate combatWithSource -> {
-                if (gameData == null || sourceCardId == null) {
-                    yield false;
-                }
-                Permanent sourcePermanent = combatSource(gameData, sourceCardId, filterContext);
-                if (sourcePermanent == null) {
-                    yield false;
-                }
-                if (gameQueryService.findPermanentById(gameData, sourcePermanent.getId()) != null) {
-                    yield areBlockingOrBlocked(permanent, sourcePermanent);
-                }
-                if (filterContext.activatedAbilitySource() && !combatWithSource.lastKnownCombatForActivatedAbility()) {
-                    yield false;
-                }
-                // The creatures it was blocking or blocked by as it last existed (CR 608.2h), a target among them only
-                // while it's still in combat (CR 506.4, 608.2b).
-                yield sourcePermanent.getLastKnownCombatOpponentIds() != null
-                        && sourcePermanent.getLastKnownCombatOpponentIds().contains(permanent.getId())
-                        && (!filterContext.activatedAbilitySource() || permanent.isAttacking() || permanent.isBlocking());
             }
             case PermanentSharesNameWithImprintedCardPredicate ignored ->
                     sharesNameWithImprintedCard(gameData, permanent, sourceCardId, filterContext);
@@ -3501,6 +2995,807 @@ public class PredicateEvaluationService {
                         .anyMatch(other -> other.getCard().isToken()
                                 && CardNames.share(names, names(other, filterContext)));
             }
+            // Bound to its players by the handler that has the resolving entry (SubjectResolutionService.bindChosenValues).
+            case PermanentControlledByPlayersPredicate ignored -> false;
+            // Fixed to the colors they read as the ability resolves (DamageSourceFilters).
+            case PermanentSharesColorWithImprintedCardPredicate ignored -> false;
+            case PermanentSharesColorWithActivationManaPredicate ignored -> false;
+            case PermanentSharesColorWithProducedManaPredicate ignored -> {
+                StackEntry resolving = resolving(gameData);
+                Set<CardColor> producedColors = resolving == null ? Set.of()
+                        : resolving.getProducedManaColors().stream()
+                                .filter(manaColor -> manaColor != ManaColor.COLORLESS)
+                                .map(manaColor -> CardColor.valueOf(manaColor.name()))
+                                .collect(Collectors.toSet());
+                yield !producedColors.isEmpty() && matchesPermanentPredicate(permanent,
+                        new PermanentColorInPredicate(producedColors), filterContext);
+            }
+            case PermanentSharesNameWithPermanentThatDealtDamageToSourceControllerLastTurnPredicate ignored -> {
+                if (sourceControllerId == null || gameData == null) {
+                    yield false;
+                }
+                List<String> names = names(permanent, filterContext);
+                yield CardNames.share(names, DamageHistory.sourceNames(gameData.pastTurns.lastTurn(),
+                        DamageHistory.toPlayer(sourceControllerId).and(DamageHistory.byPermanent())));
+            }
+        };
+    }
+
+    private boolean matchesHistoryPredicate(Permanent permanent, PermanentHistoryPredicate predicate,
+                                            FilterContext filterContext) {
+        GameData gameData = filterContext != null ? filterContext.gameData() : null;
+        UUID sourceCardId = filterContext != null ? filterContext.sourceCardId() : null;
+        UUID sourceControllerId = filterContext != null ? filterContext.sourceControllerId() : null;
+        return switch (predicate) {
+            case PermanentActivatedThisTurnPredicate ignored ->
+                    gameData != null && ActivationHistory.activations(gameData.turnHistory())
+                            .anyMatch(ActivationHistory.ofPermanent(permanent.getId()));
+            case PermanentAttackedDuringControllersLastTurnPredicate ignored ->
+                    attackedDuringControllersLastTurn(gameData, permanent);
+            case PermanentAttackedThisTurnPredicate ignored ->
+                    gameData != null && AttackHistory.creatureAttacked(gameData.turnHistory(), permanent.getId());
+            case PermanentEnlistedCreatureThisCombatPredicate ignored ->
+                    gameData != null && CombatHistory.enlisted(gameData.turnHistory(), permanent.getId());
+            case PermanentAttackedOrBlockedThisTurnPredicate ignored ->
+                    gameData != null && (AttackHistory.creatureAttacked(gameData.turnHistory(), permanent.getId())
+                            || BlockHistory.blocked(gameData.turnHistory(), permanent.getId()));
+            case PermanentBlockedOrWasBlockedThisTurnPredicate ignored ->
+                    gameData != null && BlockHistory.blockedOrWasBlocked(gameData.turnHistory(), permanent.getId());
+            case PermanentBlockedThisTurnPredicate ignored ->
+                    gameData != null && BlockHistory.blocked(gameData.turnHistory(), permanent.getId());
+            case PermanentBlockedOrWasBlockedBySubtypeThisTurnPredicate p -> {
+                if (gameData == null) {
+                    yield false;
+                }
+                yield BlockHistory.blockedOrWasBlockedBy(gameData.turnHistory(), permanent.getId(),
+                        opponent -> opponent.hasSubtype(p.subtype()));
+            }
+            case PermanentPutOntoBattlefieldBySourcePredicate ignored -> {
+                UUID sourceId = filterContext == null ? null : filterContext.sourcePermanentId() != null
+                        ? filterContext.sourcePermanentId()
+                        : filterContext.sourcePermanentSnapshot() == null
+                        ? null : filterContext.sourcePermanentSnapshot().getId();
+                yield sourceId != null && sourceId.equals(permanent.getPutOntoBattlefieldWithAbilitySourcePermanentId());
+            }
+            case PermanentTappedForSourceAbilitiesThisTurnPredicate ignored -> {
+                UUID sourceId = sourcePermanentId(filterContext);
+                yield gameData != null && sourceId != null
+                        && ActivationHistory.permanentsTappedFor(gameData.turnHistory(), sourceId)
+                        .contains(permanent.getId());
+            }
+            case PermanentCreatedBySourcePredicate ignored -> gameData != null && filterContext != null
+                    && filterContext.sourcePermanentId() != null
+                    && gameData.sourceCreatedTokens.getOrDefault(filterContext.sourcePermanentId(), java.util.Set.of())
+                    .contains(permanent.getId());
+            case PermanentControlledContinuouslySinceBeginningOfTurnPredicate ignored ->
+                    !permanent.isSummoningSick();
+            case PermanentEnteredBattlefieldThisTurnPredicate enteredPredicate ->
+                    enteredBattlefieldThisTurn(gameData, permanent,
+                            enteredPredicate.underSourceControllersControl() ? sourceControllerId : null);
+            case PermanentTurnedFaceUpThisTurnPredicate ignored ->
+                    gameData != null
+                            && PermanentStatusHistory.turnedFaceUp(gameData.turnHistory(), permanent.getId());
+            case PermanentCrewedThisTurnBySourcePredicate ignored -> gameData != null && filterContext != null
+                    && filterContext.sourcePermanentId() != null
+                    && CrewHistory.creaturesThatCrewed(gameData.turnHistory(), permanent.getId())
+                    .contains(filterContext.sourcePermanentId());
+            case PermanentCrewedBySourceThisTurnPredicate ignored -> {
+                UUID vehicleId = sourcePermanentId(filterContext);
+                yield gameData != null && vehicleId != null
+                        && CrewHistory.creaturesThatCrewed(gameData.turnHistory(), vehicleId).contains(permanent.getId());
+            }
+            case PermanentEnteredBattlefieldThisOrLastTurnPredicate ignored -> {
+                if (gameData == null || !gameData.pastTurns.hasTurnOf(sourceControllerId)) {
+                    yield false;
+                }
+                yield EntryHistory.permanentEntered(gameData.turnHistory(), permanent)
+                        || gameData.pastTurns.afterLastTurnOf(sourceControllerId).stream()
+                        .anyMatch(turn -> EntryHistory.permanentEntered(turn, permanent));
+            }
+            case PermanentFoughtThisTurnPredicate ignored ->
+                    gameData != null
+                            && gameQueryService.isCreature(gameData, permanent)
+                            && KeywordActionHistory.fought(gameData.turnHistory(), permanent.getId());
+            case PermanentCastFromZonePredicate castFrom -> permanent.wasCastFrom(castFrom.zone());
+            case PermanentEnteredOrCastFromZonePredicate cameFrom -> (cameFrom.zone() == Zone.GRAVEYARD
+                    ? permanent.getEnteredFromGraveyardOwnerId() != null
+                    : permanent.getEnteredFromZone() == cameFrom.zone())
+                    || (permanent.isCast() && permanent.wasCastFrom(cameFrom.zone()));
+            case PermanentReturnedWhenSourceLeftPredicate returned ->
+                    returned.sourcePermanentId().equals(permanent.getReturnedWhenSourceLeftId());
+            case PermanentWasCastPredicate ignored -> permanent.isCast();
+            case PermanentCastBySourceControllerThisTurnPredicate ignored -> {
+                // "Target creature you cast this turn" â€” identity match against the spells the
+                // source's controller cast this turn, so tokens and non-cast arrivals never match.
+                if (gameData == null || sourceControllerId == null || !permanent.isCast()
+                        || !sourceControllerId.equals(permanent.getCastControllerId())) {
+                    yield false;
+                }
+                UUID cardId = permanent.getCard().getId();
+                yield gameData.getSpellsCastThisTurn(sourceControllerId).stream()
+                        .anyMatch(cast -> cast.getId().equals(cardId));
+            }
+            case PermanentCastForWarpCostPredicate ignored -> permanent.isCastWithWarp();
+            case PermanentBlockedBySourceThisTurnPredicate ignored -> {
+                if (gameData == null) {
+                    yield false;
+                }
+                UUID sourcePermanentId = filterContext != null ? filterContext.sourcePermanentId() : null;
+                if (sourcePermanentId == null && filterContext != null
+                        && filterContext.sourcePermanentSnapshot() != null) {
+                    sourcePermanentId = filterContext.sourcePermanentSnapshot().getId();
+                }
+                if (sourcePermanentId == null && sourceCardId != null) {
+                    Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
+                    if (sourcePermanent != null) {
+                        sourcePermanentId = sourcePermanent.getId();
+                    }
+                }
+                yield sourcePermanentId != null
+                        && BlockHistory.wasBlocked(gameData.turnHistory(), permanent.getId())
+                        && BlockHistory.combatOpponents(gameData.turnHistory(), permanent.getId())
+                                .contains(sourcePermanentId);
+            }
+            case PermanentThatSaddledSourceThisTurnPredicate ignored -> {
+                if (gameData == null) {
+                    yield false;
+                }
+                UUID sourcePermanentId = filterContext != null ? filterContext.sourcePermanentId() : null;
+                if (sourcePermanentId == null && filterContext != null
+                        && filterContext.sourcePermanentSnapshot() != null) {
+                    sourcePermanentId = filterContext.sourcePermanentSnapshot().getId();
+                }
+                if (sourcePermanentId == null && sourceCardId != null) {
+                    Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
+                    if (sourcePermanent != null) {
+                        sourcePermanentId = sourcePermanent.getId();
+                    }
+                }
+                yield sourcePermanentId != null
+                        && CrewHistory.creaturesThatSaddled(gameData.turnHistory(), sourcePermanentId)
+                                .contains(permanent.getId());
+            }
+            case PermanentReceivedPlusOnePlusOneCounterThisTurnPredicate receivedPredicate ->
+                    receivedPlusOneCountersThisTurn(gameData, permanent, receivedPredicate,
+                            filterContext == null ? null : filterContext.sourceControllerId());
+            case PermanentDealtDamageThisTurnPredicate ignored ->
+                    gameData != null && DamageHistory.any(gameData.turnHistory(),
+                            DamageHistory.toPermanent(permanent.getId()));
+            case PermanentDealtDamageThisTurnBySourcePredicate bySource -> gameData != null
+                    && DamageHistory.any(gameData.turnHistory(), DamageHistory.toPermanent(permanent.getId())
+                    .and(DamageHistory.by(bySource.sourceId())));
+            case PermanentDealtDamageToSourceThisTurnPredicate ignored -> {
+                Permanent damagedSource = sourceAsItLastExisted(filterContext);
+                yield damagedSource != null
+                        && gameData != null && DamageHistory.any(gameData.turnHistory(),
+                        DamageHistory.toPermanent(damagedSource.getId()).and(DamageHistory.by(permanent.getId())));
+            }
+            case PermanentDealtExcessDamageThisTurnPredicate ignored ->
+                    gameData != null && DamageHistory.any(gameData.turnHistory(),
+                            DamageHistory.toPermanent(permanent.getId()).and(DamageHistory.toCreature())
+                                    .and(DamageHistory.excess()));
+            case PermanentDealtNoncombatDamageThisTurnPredicate ignored ->
+                    gameData != null && DamageHistory.any(gameData.turnHistory(),
+                            DamageHistory.toPermanent(permanent.getId()).and(DamageHistory.noncombat()));
+            case PermanentDealtDamageToAnythingThisTurnPredicate ignored ->
+                    gameData != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.by(permanent.getId()));
+            case PermanentDealtCombatDamageToPlayerThisCombatPredicate ignored ->
+                    gameData != null
+                            && !CombatHistory.playersDealtCombatDamageBy(gameData.turnHistory(), permanent.getId()).isEmpty();
+            case PermanentDealtCombatDamageToPlayerThisTurnPredicate ignored ->
+                    gameData != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
+                            .and(DamageHistory.by(permanent.getId())).and(DamageHistory.toAnyPlayer()));
+            case PermanentDealtCombatDamageToSourceControllerThisTurnPredicate ignored -> {
+                if (sourceControllerId == null || gameData == null) {
+                    yield false;
+                }
+                yield DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
+                        .and(DamageHistory.by(permanent.getId())).and(DamageHistory.toPlayer(sourceControllerId)));
+            }
+            case PermanentDealtDamageToSourceControllerThisTurnPredicate ignored -> {
+                if (sourceControllerId == null || gameData == null) {
+                    yield false;
+                }
+                yield DamageHistory.any(gameData.turnHistory(), DamageHistory.by(permanent.getId())
+                        .and(DamageHistory.toPlayer(sourceControllerId)));
+            }
+            case PermanentAttackedSourceControllerThisTurnPredicate ignored -> {
+                if (sourceControllerId == null || gameData == null) {
+                    yield false;
+                }
+                yield AttackHistory.attackedPlayer(gameData.turnHistory(), permanent.getId(), sourceControllerId);
+            }
+        };
+    }
+
+    private boolean matchesCombatPredicate(Permanent permanent, PermanentCombatPredicate predicate,
+                                           FilterContext filterContext) {
+        GameData gameData = filterContext != null ? filterContext.gameData() : null;
+        UUID sourceCardId = filterContext != null ? filterContext.sourceCardId() : null;
+        UUID sourceControllerId = filterContext != null ? filterContext.sourceControllerId() : null;
+        return switch (predicate) {
+            case PermanentIsAttackingPredicate ignored ->
+                    permanent.isAttacking();
+            case PermanentIsAttackingAlonePredicate ignored ->
+                    isAttackingAlone(gameData, permanent);
+            case PermanentIsAttackingOrBlockingAlonePredicate ignored ->
+                    isAttackingOrBlockingAlone(gameData, permanent);
+            case PermanentIsAttackingEnchantedPlayerPredicate ignored -> {
+                UUID enchantedPlayerId = sourceAttachedPlayerId(filterContext);
+                yield permanent.isAttacking() && enchantedPlayerId != null
+                        && enchantedPlayerId.equals(permanent.getAttackTarget());
+            }
+            case PermanentIsAttackingRememberedPlayerPredicate ignored -> {
+                Permanent source = filterContext == null ? null : filterContext.sourcePermanentSnapshot();
+                if (source == null && gameData != null && filterContext != null
+                        && filterContext.sourcePermanentId() != null) {
+                    source = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
+                }
+                UUID rememberedPlayerId = source == null ? null : sourceChoices(source, filterContext).player();
+                yield permanent.isAttacking() && rememberedPlayerId != null
+                        && rememberedPlayerId.equals(permanent.getAttackTarget());
+            }
+            case PermanentIsAttackingDefendingPlayerPredicate ignored ->
+                    permanent.isAttacking() && filterContext != null
+                            && filterContext.defendingPlayerId() != null
+                            && filterContext.defendingPlayerId().equals(permanent.getAttackTarget());
+            case PermanentIsAttackingMonarchPredicate ignored ->
+                    permanent.isAttacking() && gameData != null
+                            && gameData.monarchPlayerId != null
+                            && gameData.monarchPlayerId.equals(permanent.getAttackTarget())
+                            && gameData.playerIds.contains(permanent.getAttackTarget());
+            case PermanentAttacksPlayerWithMostLifePredicate ignored ->
+                    attacksPlayerWithMostLife(gameData, permanent);
+            case PermanentAttacksWhileSourceControllerHasMostLifePredicate ignored ->
+                    attacksWhileSourceControllerHasMostLife(gameData, permanent, sourceControllerId);
+            case PermanentAttacksPlayerWithMoreLifeThanControllerPredicate ignored ->
+                    attacksPlayerWithMoreLifeThanController(gameData, permanent);
+            case PermanentIsAttackingSameTargetAsSourcePredicate ignored ->
+                    attacksSameTargetAsSource(gameData, permanent, filterContext);
+            case PermanentIsAttackingOpponentOfSourceControllerPredicate ignored ->
+                    permanent.isAttacking() && sourceControllerId != null && gameData != null
+                            && gameData.playerIds.contains(permanent.getAttackTarget())
+                            && !sourceControllerId.equals(permanent.getAttackTarget());
+            case PermanentIsAttackingOpponentOrTheirPlaneswalkerPredicate ignored -> {
+                if (!permanent.isAttacking() || sourceControllerId == null || gameData == null) {
+                    yield false;
+                }
+                UUID attackTargetId = permanent.getAttackTarget();
+                if (attackTargetId == null) {
+                    yield false;
+                }
+                if (gameData.playerIds.contains(attackTargetId)) {
+                    yield !sourceControllerId.equals(attackTargetId);
+                }
+                Permanent attackTarget = gameQueryService.findPermanentById(gameData, attackTargetId);
+                UUID attackTargetControllerId = attackTarget == null
+                        ? null
+                        : gameQueryService.findPermanentController(gameData, attackTarget.getId());
+                yield attackTarget != null
+                        && gameQueryService.isPlaneswalker(gameData, attackTarget)
+                        && attackTargetControllerId != null
+                        && !sourceControllerId.equals(attackTargetControllerId);
+            }
+            case PermanentIsAttackingSourceControllerPredicate ignored ->
+                    permanent.isAttacking() && sourceControllerId != null
+                            && sourceControllerId.equals(permanent.getAttackTarget());
+            case PermanentIsAttackingSourceControllerOrPlaneswalkerPredicate ignored ->
+                    isAttackingSourceControllerOrPlaneswalker(gameData, permanent, sourceControllerId);
+            case PermanentIsBlockingPredicate ignored ->
+                    permanent.isBlocking();
+            case PermanentIsBlockedPredicate ignored ->
+                    gameData != null && permanent.isAttacking() && isBlocked(gameData, permanent);
+            case PermanentIsUnblockedAttackingPredicate ignored ->
+                    // "Unblocked" only after blockers are declared (Gatherer: Gossamer Chains).
+                    gameData != null
+                            && gameData.currentStep != null
+                            && !gameData.currentStep.isBeforeBlockersDeclared()
+                            && permanent.isAttacking()
+                            && !isBlocked(gameData, permanent);
+            case PermanentBlockedBySourcePredicate ignored -> {
+                if (gameData == null || sourceCardId == null) {
+                    yield false;
+                }
+                // CR 608.2b: once the source has left the battlefield (e.g. sacrificed to pay the
+                // ability's cost), its last known information answers "creature it's blocking".
+                Permanent sourcePermanent = combatSource(gameData, sourceCardId, filterContext);
+                yield sourcePermanent != null
+                        && sourcePermanent.isBlocking()
+                        && sourcePermanent.getBlockingTargetIds().contains(permanent.getId());
+            }
+            case PermanentBlockingSourcePredicate blockingPredicate
+                    when blockingPredicate.blocked() instanceof com.github.laxika.magicalvibes.model.effect.PermanentSubject.Triggering -> {
+                // "A creature that's blocking it": the permanent the trigger event was about, as it is now or as it
+                // last existed (CR 608.2h).
+                UUID blockedId = filterContext == null ? null : filterContext.triggeringPermanentId();
+                if (blockedId == null && filterContext != null && filterContext.triggeringPermanentSnapshot() != null) {
+                    blockedId = filterContext.triggeringPermanentSnapshot().getId();
+                }
+                yield blockedId != null && permanent.isBlocking() && permanent.getBlockingTargetIds().contains(blockedId);
+            }
+            case PermanentBlockingSourcePredicate ignored -> {
+                if (gameData == null || sourceCardId == null) {
+                    yield false;
+                }
+                // CR 608.2b: once the source has left the battlefield (e.g. sacrificed to pay the
+                // ability's cost), its last known information answers "creature blocking it".
+                Permanent sourcePermanent = combatSource(gameData, sourceCardId, filterContext);
+                if (sourcePermanent == null) {
+                    yield false;
+                }
+                // On an attached Aura or Equipment the ability speaks about the attached creature
+                // ("creatures blocking enchanted/equipped creature"): the attachment is never blocked itself.
+                UUID blockedId = sourcePermanent.isAttached()
+                        && (sourcePermanent.getCard().isAura()
+                        || sourcePermanent.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT))
+                        ? sourcePermanent.getAttachedTo()
+                        : sourcePermanent.getId();
+                yield permanent.isBlocking()
+                        && permanent.getBlockingTargetIds().contains(blockedId);
+            }
+            case PermanentInCombatWithSourcePredicate combatWithSource -> {
+                if (gameData == null || sourceCardId == null) {
+                    yield false;
+                }
+                Permanent sourcePermanent = combatSource(gameData, sourceCardId, filterContext);
+                if (sourcePermanent == null) {
+                    yield false;
+                }
+                if (gameQueryService.findPermanentById(gameData, sourcePermanent.getId()) != null) {
+                    yield areBlockingOrBlocked(permanent, sourcePermanent);
+                }
+                if (filterContext.activatedAbilitySource() && !combatWithSource.lastKnownCombatForActivatedAbility()) {
+                    yield false;
+                }
+                // The creatures it was blocking or blocked by as it last existed (CR 608.2h), a target among them only
+                // while it's still in combat (CR 506.4, 608.2b).
+                yield sourcePermanent.getLastKnownCombatOpponentIds() != null
+                        && sourcePermanent.getLastKnownCombatOpponentIds().contains(permanent.getId())
+                        && (!filterContext.activatedAbilitySource() || permanent.isAttacking() || permanent.isBlocking());
+            }
+        };
+    }
+
+    private boolean matchesStatePredicate(Permanent permanent, PermanentStatePredicate predicate,
+                                          FilterContext filterContext) {
+        GameData gameData = filterContext != null ? filterContext.gameData() : null;
+        UUID sourceCardId = filterContext != null ? filterContext.sourceCardId() : null;
+        UUID sourceControllerId = filterContext != null ? filterContext.sourceControllerId() : null;
+        return switch (predicate) {
+            case PermanentHasAttachedPermanentPredicate p -> {
+                if (gameData == null || p.predicate() == null) {
+                    yield false;
+                }
+                yield gameData.anyPermanentMatches(attached -> attached.isAttached()
+                        && permanent.getId().equals(attached.getAttachedTo())
+                        && matchesPermanentPredicate(attached, p.predicate(), filterContext));
+            }
+            case PermanentIsDamagedPredicate ignored -> permanent.getMarkedDamage() > 0;
+            case PermanentIsEnchantedPredicate ignored ->
+                    gameData != null && gameQueryService.isEnchanted(gameData, permanent);
+            case PermanentHasAtLeastAttachedAurasPredicate p ->
+                    gameData != null && countAttachedAuras(gameData, permanent) >= p.minimum();
+            case PermanentIsEnchantedBySourceControllerAuraPredicate ignored ->
+                    hasAuraControlledBySourceControllerAttachedTo(gameData, permanent, sourceControllerId);
+            case PermanentIsEquippedPredicate ignored ->
+                    gameData != null && gameQueryService.isEquipped(gameData, permanent);
+            case PermanentIsGoadedPredicate ignored -> isGoaded(gameData, permanent);
+            case PermanentIsModifiedPredicate ignored -> isModified(gameData, permanent, filterContext);
+            case PermanentAttachedToCreaturePredicate ignored -> {
+                if (gameData == null || !permanent.isAttached()) {
+                    yield false;
+                }
+                Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
+                yield host != null && gameQueryService.isCreature(gameData, host);
+            }
+            case PermanentAttachedToCreatureControlledBySourceControllerPredicate ignored -> {
+                if (gameData == null || sourceControllerId == null || !permanent.isAttached()) {
+                    yield false;
+                }
+                Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
+                UUID hostControllerId = host == null ? null : gameData.findControllerOf(host);
+                yield host != null && gameQueryService.isCreature(gameData, host)
+                        && sourceControllerId.equals(hostControllerId);
+            }
+            case PermanentIsAuraAttachedToSourcePredicate ignored -> {
+                if (gameData == null || sourceCardId == null
+                        || !permanent.getCard().isAura() || !permanent.isAttached()) {
+                    yield false;
+                }
+                UUID sourceObjectId = sourceObjectIdForAttachment(gameData, sourceCardId, filterContext);
+                yield sourceObjectId != null && permanent.getAttachedTo().equals(sourceObjectId);
+            }
+            case PermanentIsLastKnownHostOfSourceAuraPredicate ignored -> {
+                Permanent sourceSnapshot = filterContext == null ? null : filterContext.sourcePermanentSnapshot();
+                if (sourceSnapshot == null) {
+                    Permanent sourceAura = gameData == null || sourceCardId == null
+                            ? null : findPermanentByOriginalCardId(gameData, sourceCardId);
+                    yield sourceAura != null && sourceAura.isAttached()
+                            && permanent.getId().equals(sourceAura.getAttachedTo());
+                }
+                yield permanent.getId().equals(sourceSnapshot.getAttachedTo());
+            }
+            case PermanentIsHostOfSourceAuraPredicate ignored -> {
+                Permanent sourceAura = null;
+                if (gameData != null && filterContext != null && filterContext.sourcePermanentId() != null) {
+                    sourceAura = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
+                }
+                if (sourceAura == null && gameData != null && sourceCardId != null) {
+                    sourceAura = findPermanentByOriginalCardId(gameData, sourceCardId);
+                }
+                if ((sourceAura == null || !sourceAura.isAttached()) && filterContext != null
+                        && filterContext.sourcePermanentSnapshot() != null
+                        && (sourceAura == null || filterContext.sourcePermanentSnapshot().isAttached())) {
+                    // An ability that already triggered keeps the host it had when it triggered.
+                    sourceAura = filterContext.sourcePermanentSnapshot();
+                }
+                yield sourceAura != null && sourceAura.isAttached()
+                        && sourceAura.getAttachedTo().equals(permanent.getId());
+            }
+            case PermanentAttachedToSourcePermanentPredicate ignored -> {
+                Permanent sourcePermanent = null;
+                if (gameData != null && filterContext != null && filterContext.sourcePermanentId() != null) {
+                    sourcePermanent = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
+                }
+                if (sourcePermanent == null && filterContext != null) {
+                    sourcePermanent = filterContext.sourcePermanentSnapshot();
+                }
+                if (sourcePermanent == null && gameData != null && sourceCardId != null) {
+                    sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
+                }
+                yield sourcePermanent != null && permanent.isAttached()
+                        && sourcePermanent.getId().equals(permanent.getAttachedTo());
+            }
+            case PermanentHostedBySourcePredicate ignored -> {
+                Permanent sourcePermanent = null;
+                if (gameData != null && filterContext != null && filterContext.sourcePermanentId() != null) {
+                    sourcePermanent = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
+                }
+                if (sourcePermanent == null && filterContext != null) {
+                    sourcePermanent = filterContext.sourcePermanentSnapshot();
+                }
+                if (sourcePermanent == null && gameData != null && sourceCardId != null) {
+                    sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
+                }
+                yield sourcePermanent != null
+                        && permanent.getHostedByRealmIds().contains(sourcePermanent.getId());
+            }
+            case PermanentIsAuraAttachedToCreaturePredicate ignored -> {
+                if (gameData == null || !permanent.getCard().isAura() || !permanent.isAttached()) {
+                    yield false;
+                }
+                Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
+                yield host != null && (GameQueryService.isStaticEvaluationActive()
+                        ? isCreatureForStaticEvaluation(host)
+                        : gameQueryService.isCreature(gameData, host));
+            }
+            case PermanentIsAuraAttachedToLandPredicate ignored -> {
+                if (gameData == null || !permanent.getCard().isAura() || !permanent.isAttached()) {
+                    yield false;
+                }
+                Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
+                yield host != null && gameQueryService.isLand(gameData, host);
+            }
+            case PermanentIsAuraAttachedToPermanentPredicate ignored -> gameData != null
+                    && permanent.getCard().isAura() && permanent.isAttached()
+                    && gameQueryService.findPermanentById(gameData, permanent.getAttachedTo()) != null;
+            case PermanentIsAuraAttachedToPermanentControlledBySourceControllerPredicate ignored -> {
+                if (gameData == null || sourceControllerId == null
+                        || !permanent.getCard().isAura() || !permanent.isAttached()) {
+                    yield false;
+                }
+                Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
+                yield host != null && sourceControllerId.equals(gameData.findControllerOf(host));
+            }
+            case PermanentIsAuraAttachedToAttackingCreatureControlledByOpponentOfSourceControllerPredicate ignored -> {
+                if (gameData == null || sourceControllerId == null
+                        || !permanent.getCard().isAura() || !permanent.isAttached()) {
+                    yield false;
+                }
+                Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
+                UUID hostControllerId = host == null ? null : gameData.findControllerOf(host);
+                yield host != null && gameQueryService.isCreature(gameData, host)
+                        && host.isAttacking()
+                        && hostControllerId != null
+                        && !sourceControllerId.equals(hostControllerId);
+            }
+            case PermanentIsFaceDownPredicate ignored -> permanent.isFaceDown();
+            case PermanentIsTappedPredicate ignored ->
+                    permanent.isTapped();
+            case PermanentCanBecomeTappedPredicate ignored ->
+                    !permanent.isTapped() && (permanent.isAttacking() || !permanent.isTapRestrictedUnlessAttacking());
+            case PermanentCanHaveCountersPredicate counters -> gameData == null
+                    || !gameQueryService.cantHaveCounters(gameData, permanent) && switch (counters.counterType()) {
+                        case PLUS_ONE_PLUS_ONE -> !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent);
+                        case MINUS_ONE_MINUS_ONE ->
+                                !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent);
+                        default -> true;
+                    };
+            case PermanentIsBestowedPredicate ignored ->
+                    permanent.isBestow();
+            case PermanentIsRenownedPredicate ignored ->
+                    permanent.isRenowned();
+            case PermanentIsSuspectedPredicate ignored ->
+                    permanent.isSuspected();
+            case PermanentIsHauntedPredicate ignored ->
+                    gameData != null && gameData.hauntingCardToPermanentId.containsValue(permanent.getId());
+            case PermanentIsTransformedPredicate ignored ->
+                    permanent.isTransformed();
+            case PermanentIsPairedPredicate ignored -> permanent.getPairedWithId() != null;
+            case PermanentIsRingBearerPredicate ignored ->
+                    gameData != null && gameQueryService.isRingBearer(gameData, permanent);
+            case PermanentAttachedToSourceControllerPredicate ignored ->
+                    sourceControllerId != null && permanent.isAttached()
+                            && sourceControllerId.equals(permanent.getAttachedTo());
+            case PermanentHasCountersPredicate hasCountersPredicate -> {
+                if (hasCountersPredicate.counterType() == CounterType.ANY) {
+                    boolean any = false;
+                    for (CounterType type : CounterType.values()) {
+                        if (type == CounterType.ANY || type == CounterType.SILVER) continue;
+                        if (permanent.getCounterCount(type) > 0) {
+                            any = true;
+                            break;
+                        }
+                    }
+                    yield any;
+                }
+                if (hasCountersPredicate.counterType() == CounterType.CHOSEN) {
+                    // "A counter of that kind": the kind chosen earlier in the resolving spell or ability.
+                    StackEntry resolving = gameData == null ? null : gameData.resolvingEntry != null
+                            ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
+                    yield resolving != null && resolving.chosenCounterKind()
+                            .map(kind -> permanent.getCounterCount(kind) > 0).orElse(false);
+                }
+                yield permanent.getCounterCount(hasCountersPredicate.counterType()) > 0
+                        && (hasCountersPredicate.expectedLastRemovalVersion() == null
+                        || hasCountersPredicate.expectedLastRemovalVersion().equals(permanent.getLastCounterRemovalVersions()
+                        .getOrDefault(hasCountersPredicate.counterType(), 0L)));
+            }
+            case PermanentHasAtLeastCountersPredicate atLeastCountersPredicate ->
+                    permanent.getCounterCount(atLeastCountersPredicate.counterType())
+                            >= atLeastCountersPredicate.minimum();
+            case PermanentCounterCountAtLeastPredicate counterCountPredicate ->
+                    permanent.getCounterCount(counterCountPredicate.counterType()) >= counterCountPredicate.threshold();
+        };
+    }
+
+    private boolean matchesCharacteristicPredicate(Permanent permanent, PermanentCharacteristicPredicate predicate,
+                                                   FilterContext filterContext) {
+        GameData gameData = filterContext != null ? filterContext.gameData() : null;
+        UUID sourceCardId = filterContext != null ? filterContext.sourceCardId() : null;
+        UUID sourceControllerId = filterContext != null ? filterContext.sourceControllerId() : null;
+        return switch (predicate) {
+            // First what cards ask most often, as a switch tries its cases in order.
+            case PermanentIsCreaturePredicate ignored -> {
+                if (gameData == null) {
+                    yield permanent.getCard().hasType(CardType.CREATURE)
+                            || permanent.getCounterCount(CounterType.AWAKENING) > 0;
+                }
+                yield gameQueryService.isCreature(gameData, permanent);
+            }
+            case PermanentHasSubtypePredicate hasSubtypePredicate -> {
+                // While a CR 613 layered pass is active, subtype questions are answered from the
+                // layer-4-corrected characteristic state (types decided in layer 4 are visible
+                // to layer 5-7 filters and to CDA amount counts).
+                CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
+                if (layered != null) {
+                    yield matchesPermanentPredicate(layered, permanent, hasSubtypePredicate, filterContext);
+                }
+                if (gameData != null && !GameQueryService.isStaticEvaluationActive()) {
+                    yield gameQueryService.hasEffectiveSubtype(gameData, permanent, hasSubtypePredicate.subtype());
+                }
+                boolean creatureSubtype = gameQueryService.isCreatureSubtype(hasSubtypePredicate.subtype());
+                if (gameData != null && BASIC_LAND_SUBTYPES.contains(hasSubtypePredicate.subtype())) {
+                    yield gameQueryService.effectiveBasicLandTypes(gameData, permanent)
+                            .contains(hasSubtypePredicate.subtype());
+                }
+                if (gameData != null && !creatureSubtype && !GameQueryService.isStaticEvaluationActive()) {
+                    yield gameQueryService.hasEffectiveSubtype(gameData, permanent, hasSubtypePredicate.subtype());
+                }
+                if (gameData != null && creatureSubtype) {
+                    yield gameQueryService.effectiveCreatureSubtypes(gameData, permanent)
+                            .contains(hasSubtypePredicate.subtype());
+                }
+                if (gameData != null) {
+                    yield gameQueryService.computeStaticBonus(gameData, permanent).grantedSubtypes()
+                            .contains(hasSubtypePredicate.subtype())
+                            || permanent.getCard().getSubtypes().contains(hasSubtypePredicate.subtype());
+                }
+                yield permanent.getCard().getSubtypes().contains(hasSubtypePredicate.subtype())
+                        || (creatureSubtype && permanent.hasKeyword(Keyword.CHANGELING));
+            }
+            case PermanentIsArtifactPredicate ignored -> {
+                if (gameData == null) {
+                    yield gameQueryService.isArtifact(permanent);
+                }
+                yield gameQueryService.isArtifact(gameData, permanent);
+            }
+            case PermanentIsLandPredicate ignored -> {
+                if (gameData == null) {
+                    yield permanent.getCard().hasType(CardType.LAND);
+                }
+                yield gameQueryService.isLand(gameData, permanent);
+            }
+            case PermanentHasKeywordPredicate hasKeywordPredicate -> {
+                if (hasKeywordPredicate.printedOnly()) {
+                    yield hasPrintedKeyword(permanent, hasKeywordPredicate.keyword());
+                }
+                if (gameData == null) {
+                    yield permanent.hasKeyword(hasKeywordPredicate.keyword());
+                }
+                Keyword checkedKeyword = hasKeywordPredicate.keyword();
+                if (gameQueryService.hasKeyword(gameData, permanent, checkedKeyword)) {
+                    yield true;
+                }
+                // Last-known information of a permanent that already left the battlefield: the layered
+                // board no longer knows its keyword counters, so read them off the snapshot itself.
+                if (gameQueryService.findPermanentById(gameData, permanent.getId()) != null) {
+                    yield false;
+                }
+                yield (permanent.hasKeyword(checkedKeyword)
+                        && !gameQueryService.computeStaticBonus(gameData, permanent).removedKeywords().contains(checkedKeyword))
+                        || keywordGrantedByAttachment(gameData, permanent, checkedKeyword);
+            }
+            case PermanentHasProtectionFromColorPredicate hasProtectionPredicate -> {
+                if (gameData == null) {
+                    yield hasRecursionSafeProtectionFrom(permanent, hasProtectionPredicate.color());
+                }
+                yield gameQueryService.hasProtectionFrom(gameData, permanent, hasProtectionPredicate.color());
+            }
+            case PermanentHasAnySubtypePredicate hasAnySubtypePredicate -> {
+                CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
+                if (layered != null) {
+                    yield matchesPermanentPredicate(layered, permanent, hasAnySubtypePredicate, filterContext);
+                }
+                if (gameData != null && !GameQueryService.isStaticEvaluationActive()) {
+                    // Answer from the layered characteristics so floating "loses all creature types"
+                    // style effects (Amoeboid Changeling) are honored, like the single-subtype case.
+                    yield hasAnySubtypePredicate.subtypes().stream()
+                            .anyMatch(subtype -> gameQueryService.hasEffectiveSubtype(gameData, permanent, subtype));
+                }
+                Set<CardSubtype> wanted = hasAnySubtypePredicate.subtypes();
+                if (gameData == null) {
+                    yield !permanent.isFaceDown() && wanted.stream()
+                            .anyMatch(subtype -> GameQueryService.permanentHasSubtype(permanent, subtype));
+                }
+                yield !java.util.Collections.disjoint(gameQueryService.effectiveCreatureSubtypes(gameData, permanent), wanted)
+                        || !permanent.isFaceDown() && permanent.getCard().getSubtypes().stream()
+                        .anyMatch(subtype -> !gameQueryService.isCreatureSubtype(subtype) && wanted.contains(subtype));
+            }
+            case PermanentHasAdventurePredicate ignored ->
+                    permanent.getCard().getCastingOption(AdventureCast.class).isPresent();
+            case PermanentHasNonManaActivatedAbilityPredicate hasNonManaAbilityPredicate ->
+                    hasNonManaActivatedAbility(gameData, permanent, hasNonManaAbilityPredicate.levelUpOnly());
+            case PermanentHasExhaustAbilityPredicate ignored ->
+                    hasExhaustActivatedAbility(gameData, permanent);
+            case PermanentHasTapActivatedAbilityPredicate ignored ->
+                    hasTapActivatedAbility(gameData, permanent);
+            case PermanentHasManaAbilityPredicate ignored ->
+                    hasManaAbility(gameData, permanent);
+            case PermanentHasStaticEffectPredicate hasStatic ->
+                    gameData == null
+                            ? permanent.getCard().getStaticEffects().contains(hasStatic.effect())
+                            : gameQueryService.getActiveStaticEffects(gameData, permanent).contains(hasStatic.effect())
+                            || gameQueryService.computeStaticBonus(gameData, permanent).grantedEffects()
+                            .contains(hasStatic.effect());
+            case PermanentHasActivatedAbilityWithEffectsPredicate withEffects ->
+                    effectiveActivatedAbilities(gameData, permanent).stream()
+                            .anyMatch(ability -> ability.getEffects().equals(withEffects.effects()));
+            case PermanentCouldProduceManaPredicate couldProduceMana ->
+                    gameData != null
+                            && landManaTypeSupport.manaTypesCouldProduce(gameData, permanent)
+                            .contains(couldProduceMana.manaColor());
+            case PermanentHasCyclingPredicate ignored ->
+                    !permanent.isFaceDown() && hasCyclingAbility(permanent.getCard())
+                            && (gameData == null
+                            || !gameQueryService.hasLostPrintedAbilities(gameData, permanent));
+            case PermanentHasMorphAbilityPredicate ignored ->
+                    !permanent.isFaceDown() && permanent.getCard().getMorphCost() != null
+                            && !permanent.getCard().getKeywords().contains(Keyword.DISGUISE)
+                            && (gameData == null
+                            || !gameQueryService.hasLostPrintedAbilities(gameData, permanent));
+            case PermanentHasNoAbilitiesPredicate ignored ->
+                    !hasAnyEffectiveAbility(gameData, permanent);
+            case PermanentHasNoNonKeywordAbilitiesPredicate ignored ->
+                    !hasAnyEffectiveNonKeywordAbility(gameData, permanent);
+            case PermanentIsCommanderPredicate commander ->
+                    commander.ownedBySourceController()
+                            ? gameData != null && gameData.isCommanderOf(sourceControllerId, permanent)
+                            : gameData == null ? permanent.isCommander() : gameData.isCommander(permanent);
+            // A meld card isn't a double-faced card (CR 712.1), melded or not.
+            case PermanentIsDoubleFacedPredicate ignored ->
+                    !permanent.getOriginalCard().isMeldCard()
+                            && permanent.getOriginalCard().getBackFaceCard() != null
+                            && (permanent.getOriginalCard().isModalDoubleFaced()
+                            || permanent.getOriginalCard().hasType(CardType.BATTLE)
+                            || permanent.getOriginalCard().getKeywords().contains(Keyword.TRANSFORM)
+                            || permanent.getOriginalCard().getKeywords().contains(Keyword.DISTURB)
+                            || permanent.getOriginalCard().getActivatedAbilities(Zone.BATTLEFIELD).stream()
+                                    .flatMap(ability -> ability.getEffects().stream())
+                                    .anyMatch(CraftMaterialCost.class::isInstance));
+            case PermanentIsHistoricPredicate ignored -> {
+                boolean artifact = gameData == null
+                        ? gameQueryService.isArtifact(permanent)
+                        : gameQueryService.isArtifact(gameData, permanent);
+                yield artifact
+                        || gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.LEGENDARY)
+                        || hasSagaSubtype(gameData, permanent);
+            }
+            case com.github.laxika.magicalvibes.model.filter.PermanentChosenColorStrictlyMostCommonPredicate ignored ->
+                    gameData != null && com.github.laxika.magicalvibes.model.condition.ChosenColorStrictlyMostCommonAmongOpponentNontokens
+                            .isStrictlyMostCommon(gameData, permanent, sourceControllerId,
+                                    candidate -> GameQueryService.isStaticEvaluationActive()
+                                            ? gameQueryService.colorsForStaticEvaluation(gameData, candidate)
+                                            : gameQueryService.getEffectiveColors(gameData, candidate));
+            case PermanentIsEnchantmentPredicate ignored -> {
+                if (gameData == null) {
+                    yield gameQueryService.isEnchantment(permanent);
+                }
+                yield gameQueryService.isEnchantment(gameData, permanent);
+            }
+            case PermanentIsPlaneswalkerPredicate ignored -> {
+                if (gameData == null) {
+                    yield permanent.getCard().hasType(CardType.PLANESWALKER);
+                }
+                yield gameQueryService.isPlaneswalker(gameData, permanent);
+            }
+            case PermanentIsBattlePredicate ignored -> {
+                if (gameData == null) {
+                    yield permanent.getCard().hasType(CardType.BATTLE);
+                }
+                yield gameQueryService.isBattle(gameData, permanent);
+            }
+            case PermanentHasCardTypePredicate p -> gameData == null
+                    ? permanent.getCard().hasType(p.cardType())
+                    : gameQueryService.hasEffectiveCardType(gameData, permanent, p.cardType());
+            case PermanentIsKindredPredicate ignored -> {
+                if (gameData == null) {
+                    yield permanent.getCard().hasType(CardType.KINDRED);
+                }
+                yield gameQueryService.isKindred(gameData, permanent);
+            }
+            case PermanentIsTokenPredicate ignored -> {
+                // A continuous effect (Intangible Vibes) makes a creature represented by a card a token too.
+                if (permanent.getCard().isToken() || permanent.isLastKnownToken()) {
+                    yield true;
+                }
+                CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
+                if (layered != null) {
+                    yield layered.isTokenized();
+                }
+                yield gameData != null && !GameQueryService.isStaticEvaluationActive()
+                        && gameQueryService.isToken(gameData, permanent);
+            }
+            case PermanentHasSupertypePredicate hasSupertypePredicate -> {
+                // While static abilities are being assembled the in-progress layered state answers; otherwise the
+                // one supertype read, which judges a permanent off the layered board too.
+                CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
+                if (layered != null && (gameData == null || GameQueryService.isStaticEvaluationActive())) {
+                    yield layered.hasSupertype(hasSupertypePredicate.supertype());
+                }
+                yield gameQueryService.hasEffectiveSupertype(gameData, permanent, hasSupertypePredicate.supertype());
+            }
+            case PermanentColorInPredicate colorInPredicate ->
+                    colorsForPredicate(gameData, permanent).stream().anyMatch(colorInPredicate.colors()::contains);
+            case PermanentIsMonocoloredPredicate ignored ->
+                    // Monocolored = exactly one effective colour (colourless and multicoloured don't match).
+                    colorsForPredicate(gameData, permanent).size() == 1;
+            case PermanentIsColorlessPredicate ignored ->
+                    // Colourless = zero effective colours.
+                    colorsForPredicate(gameData, permanent).isEmpty();
+            case PermanentIsMulticoloredPredicate ignored ->
+                    // Multicolored = two or more effective colours (colourless and monocoloured don't match).
+                    colorsForPredicate(gameData, permanent).size() >= 2;
+            case PermanentHasExactlyTwoColorsPredicate ignored -> {
+                CharacteristicState layeredColors = LayerSystemService.activeStateFor(permanent.getId());
+                if (layeredColors != null) {
+                    yield layeredColors.getColors().size() == 2;
+                }
+                if (gameData != null) {
+                    yield gameQueryService.getEffectiveColors(gameData, permanent).size() == 2;
+                }
+                yield Set.copyOf(permanent.getEffectiveColors()).size() == 2;
+            }
             case PermanentHasSourceChosenSubtypePredicate ignored -> {
                 Permanent sourcePermanent = filterContext == null ? null : filterContext.sourcePermanentSnapshot();
                 if (sourcePermanent == null && gameData != null && filterContext != null
@@ -3548,8 +3843,6 @@ public class PredicateEvaluationService {
                         && matchesPermanentPredicate(permanent,
                                 new PermanentColorInPredicate(Set.of(chosenColor)), filterContext);
             }
-            // Bound to its players by the handler that has the resolving entry (SubjectResolutionService.bindChosenValues).
-            case PermanentControlledByPlayersPredicate ignored -> false;
             case PermanentHasTypeChosenThisResolutionPredicate ignored -> {
                 StackEntry resolving = resolving(gameData);
                 yield resolving != null && typesChosenThisResolution(resolving).stream().anyMatch(chosen ->
@@ -3564,19 +3857,6 @@ public class PredicateEvaluationService {
                     case MANA_VALUE -> gameQueryService.getPermanentManaValue(gameData, permanent);
                     case POWER -> gameQueryService.getEffectivePower(gameData, permanent);
                 });
-            }
-            // Fixed to the colors they read as the ability resolves (DamageSourceFilters).
-            case PermanentSharesColorWithImprintedCardPredicate ignored -> false;
-            case PermanentSharesColorWithActivationManaPredicate ignored -> false;
-            case PermanentSharesColorWithProducedManaPredicate ignored -> {
-                StackEntry resolving = resolving(gameData);
-                Set<CardColor> producedColors = resolving == null ? Set.of()
-                        : resolving.getProducedManaColors().stream()
-                                .filter(manaColor -> manaColor != ManaColor.COLORLESS)
-                                .map(manaColor -> CardColor.valueOf(manaColor.name()))
-                                .collect(Collectors.toSet());
-                yield !producedColors.isEmpty() && matchesPermanentPredicate(permanent,
-                        new PermanentColorInPredicate(producedColors), filterContext);
             }
             case PermanentHasChosenSpellColorPredicate chosen when chosen.byItsController() -> {
                 StackEntry resolving = resolving(gameData);
@@ -3598,203 +3878,7 @@ public class PredicateEvaluationService {
             case PermanentNameInPredicate nameInPredicate -> {
                 yield CardNames.share(names(permanent, filterContext), nameInPredicate.cardNames());
             }
-            case PermanentHasCountersPredicate hasCountersPredicate -> {
-                if (hasCountersPredicate.counterType() == CounterType.ANY) {
-                    boolean any = false;
-                    for (CounterType type : CounterType.values()) {
-                        if (type == CounterType.ANY || type == CounterType.SILVER) continue;
-                        if (permanent.getCounterCount(type) > 0) {
-                            any = true;
-                            break;
-                        }
-                    }
-                    yield any;
-                }
-                if (hasCountersPredicate.counterType() == CounterType.CHOSEN) {
-                    // "A counter of that kind": the kind chosen earlier in the resolving spell or ability.
-                    StackEntry resolving = gameData == null ? null : gameData.resolvingEntry != null
-                            ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
-                    yield resolving != null && resolving.chosenCounterKind()
-                            .map(kind -> permanent.getCounterCount(kind) > 0).orElse(false);
-                }
-                yield permanent.getCounterCount(hasCountersPredicate.counterType()) > 0
-                        && (hasCountersPredicate.expectedLastRemovalVersion() == null
-                        || hasCountersPredicate.expectedLastRemovalVersion().equals(permanent.getLastCounterRemovalVersions()
-                        .getOrDefault(hasCountersPredicate.counterType(), 0L)));
-            }
-            case PermanentReceivedPlusOnePlusOneCounterThisTurnPredicate receivedPredicate ->
-                    receivedPlusOneCountersThisTurn(gameData, permanent, receivedPredicate,
-                            filterContext == null ? null : filterContext.sourceControllerId());
-            case PermanentHasAtLeastCountersPredicate atLeastCountersPredicate ->
-                    permanent.getCounterCount(atLeastCountersPredicate.counterType())
-                            >= atLeastCountersPredicate.minimum();
-            case PermanentCounterCountAtLeastPredicate counterCountPredicate ->
-                    permanent.getCounterCount(counterCountPredicate.counterType()) >= counterCountPredicate.threshold();
             case PermanentHasCumulativeUpkeepPredicate ignored -> gameQueryService.hasCumulativeUpkeep(gameData, permanent);
-            case PermanentDealtDamageThisTurnPredicate ignored ->
-                    gameData != null && DamageHistory.any(gameData.turnHistory(),
-                            DamageHistory.toPermanent(permanent.getId()));
-            case PermanentDealtDamageThisTurnBySourcePredicate bySource -> gameData != null
-                    && DamageHistory.any(gameData.turnHistory(), DamageHistory.toPermanent(permanent.getId())
-                    .and(DamageHistory.by(bySource.sourceId())));
-            case PermanentDealtDamageToSourceThisTurnPredicate ignored -> {
-                Permanent damagedSource = sourceAsItLastExisted(filterContext);
-                yield damagedSource != null
-                        && gameData != null && DamageHistory.any(gameData.turnHistory(),
-                        DamageHistory.toPermanent(damagedSource.getId()).and(DamageHistory.by(permanent.getId())));
-            }
-            case PermanentDealtExcessDamageThisTurnPredicate ignored ->
-                    gameData != null && DamageHistory.any(gameData.turnHistory(),
-                            DamageHistory.toPermanent(permanent.getId()).and(DamageHistory.toCreature())
-                                    .and(DamageHistory.excess()));
-            case PermanentDealtNoncombatDamageThisTurnPredicate ignored ->
-                    gameData != null && DamageHistory.any(gameData.turnHistory(),
-                            DamageHistory.toPermanent(permanent.getId()).and(DamageHistory.noncombat()));
-            case PermanentDealtDamageToAnythingThisTurnPredicate ignored ->
-                    gameData != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.by(permanent.getId()));
-            case PermanentDealtCombatDamageToPlayerThisCombatPredicate ignored ->
-                    gameData != null
-                            && !CombatHistory.playersDealtCombatDamageBy(gameData.turnHistory(), permanent.getId()).isEmpty();
-            case PermanentDealtCombatDamageToPlayerThisTurnPredicate ignored ->
-                    gameData != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
-                            .and(DamageHistory.by(permanent.getId())).and(DamageHistory.toAnyPlayer()));
-            case PermanentDealtCombatDamageToSourceControllerThisTurnPredicate ignored -> {
-                if (sourceControllerId == null || gameData == null) {
-                    yield false;
-                }
-                yield DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
-                        .and(DamageHistory.by(permanent.getId())).and(DamageHistory.toPlayer(sourceControllerId)));
-            }
-            case PermanentDealtDamageToSourceControllerThisTurnPredicate ignored -> {
-                if (sourceControllerId == null || gameData == null) {
-                    yield false;
-                }
-                yield DamageHistory.any(gameData.turnHistory(), DamageHistory.by(permanent.getId())
-                        .and(DamageHistory.toPlayer(sourceControllerId)));
-            }
-            case PermanentSharesNameWithPermanentThatDealtDamageToSourceControllerLastTurnPredicate ignored -> {
-                if (sourceControllerId == null || gameData == null) {
-                    yield false;
-                }
-                List<String> names = names(permanent, filterContext);
-                yield CardNames.share(names, DamageHistory.sourceNames(gameData.pastTurns.lastTurn(),
-                        DamageHistory.toPlayer(sourceControllerId).and(DamageHistory.byPermanent())));
-            }
-            case PermanentAttackedSourceControllerThisTurnPredicate ignored -> {
-                if (sourceControllerId == null || gameData == null) {
-                    yield false;
-                }
-                yield AttackHistory.attackedPlayer(gameData.turnHistory(), permanent.getId(), sourceControllerId);
-            }
-            case PermanentTruePredicate ignored ->
-                    true;
-            case PermanentHasGreatestManaValueAmongAllCreaturesPredicate ignored ->
-                    gameQueryService.hasGreatestManaValueAmongAllCreatures(gameData, permanent);
-            case PermanentHasGreatestManaValueAmongAllArtifactsPredicate ignored ->
-                    gameQueryService.hasGreatestManaValueAmongAllArtifacts(gameData, permanent);
-            case PermanentHasGreatestManaValueAmongControllerCreaturesOrPlaneswalkersPredicate ignored ->
-                    gameQueryService.hasGreatestManaValueAmongControllerCreaturesOrPlaneswalkers(gameData, permanent);
-            case PermanentHasGreatestManaValueAmongControllerPermanentsPredicate greatest ->
-                    hasGreatestManaValueAmongControllerPermanents(gameData, permanent, greatest.among());
-            case PermanentHasGreatestPowerAmongAllCreaturesPredicate ignored ->
-                    gameQueryService.hasGreatestPowerAmongAllCreatures(gameData, permanent);
-            case PermanentHasLowestManaValueAmongAllNonlandPermanentsPredicate ignored ->
-                    gameQueryService.hasLowestManaValueAmongAllNonlandPermanents(gameData, permanent);
-            case PermanentHasGreatestPowerAmongControllerCreaturesPredicate ignored -> {
-                if (gameData == null || !gameQueryService.isCreature(gameData, permanent)) {
-                    yield false;
-                }
-                UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-                if (controllerId == null) {
-                    controllerId = gameData.controllerAsItLeft(permanent.getId());
-                }
-                if (controllerId == null && filterContext != null
-                        && permanent.getId().equals(filterContext.triggeringPermanentId())) {
-                    // A creature that died, as a death trigger's filter sees it: its last-known controller.
-                    controllerId = filterContext.triggeringPermanentControllerId();
-                }
-                if (controllerId == null) {
-                    controllerId = sourceControllerId;
-                }
-                List<Permanent> controllerBattlefield = controllerId == null
-                        ? null
-                        : gameData.playerBattlefields.get(controllerId);
-                if (controllerBattlefield == null) {
-                    yield false;
-                }
-                DepartureSnapshot own = gameData.leavingTogether.get(permanent.getId());
-                int ownPower = own != null && own.creature()
-                        ? own.power() : gameQueryService.getEffectivePower(gameData, permanent);
-                int maxPower = Math.max(ownPower,
-                        controllerBattlefield.stream()
-                        .filter(p -> gameQueryService.isCreature(gameData, p))
-                        .mapToInt(p -> gameQueryService.getEffectivePower(gameData, p))
-                        .max().orElse(Integer.MIN_VALUE));
-                UUID powerControllerId = controllerId;
-                for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
-                    if (leaving.creature() && powerControllerId.equals(leaving.controllerId())) {
-                        maxPower = Math.max(maxPower, leaving.power());
-                    }
-                }
-                yield ownPower == maxPower;
-            }
-            case PermanentHasLeastPowerAmongAllCreaturesPredicate ignored ->
-                    gameQueryService.hasLeastPowerAmongAllCreatures(gameData, permanent);
-            case PermanentHasLeastPowerAmongControllerCreaturesPredicate ignored -> {
-                if (gameData == null || !gameQueryService.isCreature(gameData, permanent)) {
-                    yield false;
-                }
-                UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-                if (controllerId == null) {
-                    controllerId = sourceControllerId;
-                }
-                List<Permanent> controllerBattlefield = controllerId == null
-                        ? null
-                        : gameData.playerBattlefields.get(controllerId);
-                if (controllerBattlefield == null) {
-                    yield false;
-                }
-                int minPower = Math.min(gameQueryService.getEffectivePower(gameData, permanent),
-                        controllerBattlefield.stream()
-                                .filter(p -> gameQueryService.isCreature(gameData, p))
-                                .mapToInt(p -> gameQueryService.getEffectivePower(gameData, p))
-                                .min().orElse(0));
-                yield gameQueryService.getEffectivePower(gameData, permanent) == minPower;
-            }
-            case PermanentHasLeastToughnessAmongOpponentCreaturesPredicate least -> {
-                if (gameData == null || (sourceControllerId == null && least.scope() != CountScope.ANY_PLAYER)
-                        || !gameQueryService.isCreature(gameData, permanent)) {
-                    yield false;
-                }
-                UUID permanentControllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-                java.util.function.Predicate<UUID> inScope = switch (least.scope()) {
-                    case CONTROLLER -> playerId -> playerId.equals(sourceControllerId);
-                    case ANY_PLAYER -> playerId -> true;
-                    default -> playerId -> !playerId.equals(sourceControllerId);
-                };
-                if (permanentControllerId == null || !inScope.test(permanentControllerId)) {
-                    yield false;
-                }
-                int leastToughness = gameData.playerBattlefields.entrySet().stream()
-                        .filter(entry -> inScope.test(entry.getKey()))
-                        .flatMap(entry -> entry.getValue().stream())
-                        .filter(candidate -> gameQueryService.isCreature(gameData, candidate))
-                        .mapToInt(candidate -> gameQueryService.getEffectiveToughness(gameData, candidate))
-                        .min()
-                        .orElse(Integer.MAX_VALUE);
-                yield gameQueryService.getEffectiveToughness(gameData, permanent) == leastToughness;
-            }
-            case PermanentHasGreatestPowerAmongControlledCreaturesPredicate ignored -> {
-                if (gameData == null || sourceControllerId == null) yield false;
-                List<Permanent> controllerBf = gameData.playerBattlefields.get(sourceControllerId);
-                if (controllerBf == null || !controllerBf.contains(permanent)) yield false;
-                if (!gameQueryService.isCreature(gameData, permanent)) yield false;
-                int maxPower = controllerBf.stream()
-                        .filter(p -> gameQueryService.isCreature(gameData, p))
-                        .mapToInt(p -> gameQueryService.getEffectivePower(gameData, p))
-                        .max().orElse(0);
-                yield gameQueryService.getEffectivePower(gameData, permanent) == maxPower;
-            }
         };
     }
 

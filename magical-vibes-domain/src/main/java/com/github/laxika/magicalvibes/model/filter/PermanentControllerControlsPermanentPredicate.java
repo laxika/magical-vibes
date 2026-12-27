@@ -10,7 +10,7 @@ package com.github.laxika.magicalvibes.model.filter;
  * as its controller controls <em>another</em> creature" needs (Favorable Destiny).</p>
  */
 public record PermanentControllerControlsPermanentPredicate(PermanentPredicate filter, boolean excludeSelf)
-        implements PermanentPredicate {
+        implements PermanentRelationPredicate {
 
     public PermanentControllerControlsPermanentPredicate(PermanentPredicate filter) {
         this(filter, false);

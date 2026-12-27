@@ -1,4 +1,4 @@
 package com.github.laxika.magicalvibes.model.filter;
 
-public record PermanentIsSourceCardPredicate() implements PermanentPredicate {
+public record PermanentIsSourceCardPredicate() implements PermanentRelationPredicate {
 }

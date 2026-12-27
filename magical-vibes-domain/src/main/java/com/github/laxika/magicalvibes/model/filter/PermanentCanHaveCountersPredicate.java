@@ -12,7 +12,7 @@ import java.util.Objects;
  *
  * @param counterType the kind of counter that would be put
  */
-public record PermanentCanHaveCountersPredicate(CounterType counterType) implements PermanentPredicate {
+public record PermanentCanHaveCountersPredicate(CounterType counterType) implements PermanentStatePredicate {
 
     public PermanentCanHaveCountersPredicate {
         Objects.requireNonNull(counterType, "counterType");

@@ -6,5 +6,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * the Aura does not change the match. Used for "other than the creature tapped this way" restrictions
  * (Veteran's Voice), where the creature is fixed by the cost rather than by the Aura's current host.
  */
-public record PermanentIsLastKnownHostOfSourceAuraPredicate() implements PermanentPredicate {
+public record PermanentIsLastKnownHostOfSourceAuraPredicate() implements PermanentStatePredicate {
 }

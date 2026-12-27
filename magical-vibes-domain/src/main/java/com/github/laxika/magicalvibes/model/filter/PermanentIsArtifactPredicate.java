@@ -1,4 +1,4 @@
 package com.github.laxika.magicalvibes.model.filter;
 
-public record PermanentIsArtifactPredicate() implements PermanentPredicate {
+public record PermanentIsArtifactPredicate() implements PermanentCharacteristicPredicate {
 }

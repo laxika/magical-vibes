@@ -6,5 +6,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * effect such as Dazzling Beauty). The complement of {@link PermanentIsBlockedPredicate} among
  * attackers. "Unblocked" does not apply before blockers are declared.
  */
-public record PermanentIsUnblockedAttackingPredicate() implements PermanentPredicate {
+public record PermanentIsUnblockedAttackingPredicate() implements PermanentCombatPredicate {
 }

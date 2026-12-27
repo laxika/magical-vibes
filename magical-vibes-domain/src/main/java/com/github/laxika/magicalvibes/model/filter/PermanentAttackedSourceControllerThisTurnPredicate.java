@@ -9,5 +9,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * attacked only a planeswalker the source controller controls does not match — it attacked the
  * planeswalker, not the player.
  */
-public record PermanentAttackedSourceControllerThisTurnPredicate() implements PermanentPredicate {
+public record PermanentAttackedSourceControllerThisTurnPredicate() implements PermanentHistoryPredicate {
 }

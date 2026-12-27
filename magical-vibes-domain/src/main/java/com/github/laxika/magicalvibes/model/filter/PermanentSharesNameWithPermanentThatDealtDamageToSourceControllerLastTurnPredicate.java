@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * controller during the immediately preceding turn.
  */
 public record PermanentSharesNameWithPermanentThatDealtDamageToSourceControllerLastTurnPredicate()
-        implements PermanentPredicate {
+        implements PermanentRelationPredicate {
 }

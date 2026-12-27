@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * creature you control with greater mana value than this card" on an ability that functions from the graveyard (Kami
  * of Mourning's perpetual grant).
  */
-public record PermanentManaValueGreaterThanSourceCardManaValuePredicate() implements PermanentPredicate {
+public record PermanentManaValueGreaterThanSourceCardManaValuePredicate() implements PermanentManaValuePredicate {
 }

@@ -7,5 +7,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * the turn's damage history ({@code DamageHistory.excess}), so a permanent that has since left the battlefield matches by its
  * last-known identity.
  */
-public record PermanentDealtExcessDamageThisTurnPredicate() implements PermanentPredicate {
+public record PermanentDealtExcessDamageThisTurnPredicate() implements PermanentHistoryPredicate {
 }

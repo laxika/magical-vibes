@@ -7,5 +7,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * {@link PermanentAttackedOrBlockedThisTurnPredicate}, which only covers the current turn.
  * Used by Halls of Mist.
  */
-public record PermanentAttackedDuringControllersLastTurnPredicate() implements PermanentPredicate {
+public record PermanentAttackedDuringControllersLastTurnPredicate() implements PermanentHistoryPredicate {
 }

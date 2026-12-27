@@ -8,5 +8,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * {@link PermanentIsMonocoloredPredicate}. Used by "another multicolored permanent" filters
  * (Esper Stormblade).
  */
-public record PermanentIsMulticoloredPredicate() implements PermanentPredicate {
+public record PermanentIsMulticoloredPredicate() implements PermanentCharacteristicPredicate {
 }

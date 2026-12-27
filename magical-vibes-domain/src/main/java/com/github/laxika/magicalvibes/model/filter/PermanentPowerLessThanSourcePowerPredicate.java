@@ -8,5 +8,5 @@ package com.github.laxika.magicalvibes.model.filter;
  *
  * <p>Needs {@code gameData} and {@code sourceCardId} on the {@link FilterContext}.
  */
-public record PermanentPowerLessThanSourcePowerPredicate() implements PermanentPredicate {
+public record PermanentPowerLessThanSourcePowerPredicate() implements PermanentPowerToughnessPredicate {
 }

@@ -7,5 +7,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * Used for abilities like "target creature with power less than or equal to the number of creatures you control"
  * (Beguiler of Wills).
  */
-public record PermanentPowerAtMostControlledCreatureCountPredicate() implements PermanentPredicate {
+public record PermanentPowerAtMostControlledCreatureCountPredicate() implements PermanentPowerToughnessPredicate {
 }

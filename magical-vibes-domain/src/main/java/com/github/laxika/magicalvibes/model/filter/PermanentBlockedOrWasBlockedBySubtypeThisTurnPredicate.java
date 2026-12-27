@@ -9,5 +9,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
  * stays legal even after combat ends or the other creature leaves / changes types. Used by Time to
  * Reflect ("target creature that blocked or was blocked by a Zombie this turn").
  */
-public record PermanentBlockedOrWasBlockedBySubtypeThisTurnPredicate(CardSubtype subtype) implements PermanentPredicate {
+public record PermanentBlockedOrWasBlockedBySubtypeThisTurnPredicate(CardSubtype subtype)
+        implements PermanentHistoryPredicate {
 }

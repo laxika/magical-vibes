@@ -6,5 +6,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * attacking. The candidates of a choice whose chosen permanents are then tapped ({@code TapPermanentsEffect} over
  * {@code thisWay(CHOOSE)}).
  */
-public record PermanentCanBecomeTappedPredicate() implements PermanentPredicate {
+public record PermanentCanBecomeTappedPredicate() implements PermanentStatePredicate {
 }

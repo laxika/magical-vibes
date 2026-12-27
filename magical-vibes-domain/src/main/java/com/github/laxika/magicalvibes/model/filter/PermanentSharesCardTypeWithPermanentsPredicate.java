@@ -14,7 +14,7 @@ import java.util.Objects;
  * through). Unbound, or with no card type named, it matches nothing.
  */
 public record PermanentSharesCardTypeWithPermanentsPredicate(PermanentSubject permanents)
-        implements PermanentPredicate {
+        implements PermanentRelationPredicate {
 
     public PermanentSharesCardTypeWithPermanentsPredicate {
         Objects.requireNonNull(permanents, "permanents");

@@ -7,5 +7,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * Without a triggering permanent it matches nothing. Used by Nihiloor's "power less than or equal to the tapped
  * creature's power", which is checked both when the reflexive ability is put on the stack and again when it resolves.
  */
-public record PermanentPowerAtMostTriggeringPermanentPowerPredicate() implements PermanentPredicate {
+public record PermanentPowerAtMostTriggeringPermanentPowerPredicate() implements PermanentPowerToughnessPredicate {
 }

@@ -8,5 +8,5 @@ import java.util.UUID;
  *
  * @param sourcePermanentId the permanent whose leaving returned them
  */
-public record PermanentReturnedWhenSourceLeftPredicate(UUID sourcePermanentId) implements PermanentPredicate {
+public record PermanentReturnedWhenSourceLeftPredicate(UUID sourcePermanentId) implements PermanentHistoryPredicate {
 }

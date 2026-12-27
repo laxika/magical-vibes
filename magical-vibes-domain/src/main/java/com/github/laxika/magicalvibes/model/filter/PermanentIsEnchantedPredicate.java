@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * of who controls the Aura). Requires game data to evaluate (the battlefield is scanned for
  * attached Auras). Used by Greater Auramancy ("Enchanted creatures you control have shroud").
  */
-public record PermanentIsEnchantedPredicate() implements PermanentPredicate {
+public record PermanentIsEnchantedPredicate() implements PermanentStatePredicate {
 }

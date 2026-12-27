@@ -8,5 +8,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * {@link FilterContext#triggeringSpellTargetIds()}, which a subject's filter fills from its stack entry's targets of
  * the triggering spell, recorded as the ability triggered ({@code narrowed(allPermanents(), this)}).
  */
-public record PermanentIsTargetOfTriggeringSpellPredicate() implements PermanentPredicate {
+public record PermanentIsTargetOfTriggeringSpellPredicate() implements PermanentRelationPredicate {
 }

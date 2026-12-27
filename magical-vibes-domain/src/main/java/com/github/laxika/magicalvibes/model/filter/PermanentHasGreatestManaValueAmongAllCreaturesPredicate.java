@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * on the battlefield (across every player's battlefield). Multiple creatures can match if
  * tied for greatest mana value. Requires game data to evaluate.
  */
-public record PermanentHasGreatestManaValueAmongAllCreaturesPredicate() implements PermanentPredicate {
+public record PermanentHasGreatestManaValueAmongAllCreaturesPredicate() implements PermanentManaValuePredicate {
 }

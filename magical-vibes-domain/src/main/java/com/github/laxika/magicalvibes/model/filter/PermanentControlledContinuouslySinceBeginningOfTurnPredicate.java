@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * In this engine that is {@code !permanent.isSummoningSick()} — the same signal as
  * {@code CameUnderControlThisTurn} / Siren's Call's end-step exemption. Used by Norritt.
  */
-public record PermanentControlledContinuouslySinceBeginningOfTurnPredicate() implements PermanentPredicate {
+public record PermanentControlledContinuouslySinceBeginningOfTurnPredicate() implements PermanentHistoryPredicate {
 }

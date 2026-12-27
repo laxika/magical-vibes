@@ -10,5 +10,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * that <em>were</em> dealt damage, or {@link PermanentDealtDamageToSourceControllerThisTurnPredicate},
  * which narrows the victim to the source's controller.
  */
-public record PermanentDealtDamageToAnythingThisTurnPredicate() implements PermanentPredicate {
+public record PermanentDealtDamageToAnythingThisTurnPredicate() implements PermanentHistoryPredicate {
 }

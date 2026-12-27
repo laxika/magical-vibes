@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * persistently). Used for targeting restrictions like Balduvian Shaman's "that doesn't have
  * cumulative upkeep".
  */
-public record PermanentHasCumulativeUpkeepPredicate() implements PermanentPredicate {
+public record PermanentHasCumulativeUpkeepPredicate() implements PermanentCharacteristicPredicate {
 }

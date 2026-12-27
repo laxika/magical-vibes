@@ -7,5 +7,5 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
  * with the given subtype controlled by the source's controller.
  */
 public record PermanentToughnessAtMostControlledSubtypeCountPredicate(CardSubtype subtype)
-        implements PermanentPredicate {
+        implements PermanentPowerToughnessPredicate {
 }

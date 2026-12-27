@@ -8,5 +8,6 @@ package com.github.laxika.magicalvibes.model.filter;
  *
  * @param chosenQuality whether the permanent's mana value has the chosen quality (true) or the other one (false)
  */
-public record PermanentHasSourceChosenParityPredicate(boolean chosenQuality) implements PermanentPredicate {
+public record PermanentHasSourceChosenParityPredicate(boolean chosenQuality)
+        implements PermanentCharacteristicPredicate {
 }

@@ -7,5 +7,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * being cast (token, reanimation, Show and Tell) never qualifies, and a creature that changed
  * controllers after being cast still does.
  */
-public record PermanentCastBySourceControllerThisTurnPredicate() implements PermanentPredicate {
+public record PermanentCastBySourceControllerThisTurnPredicate() implements PermanentHistoryPredicate {
 }

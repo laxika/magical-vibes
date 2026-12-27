@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * status persists after combat ends (so the creature still matches during a later main phase or
  * end step) and is cleared when the next turn begins. Used by Vizier of Deferment.
  */
-public record PermanentAttackedOrBlockedThisTurnPredicate() implements PermanentPredicate {
+public record PermanentAttackedOrBlockedThisTurnPredicate() implements PermanentHistoryPredicate {
 }

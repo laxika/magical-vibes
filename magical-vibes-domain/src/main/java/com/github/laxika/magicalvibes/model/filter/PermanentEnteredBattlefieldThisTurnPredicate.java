@@ -10,7 +10,7 @@ package com.github.laxika.magicalvibes.model.filter;
  *        they are now
  */
 public record PermanentEnteredBattlefieldThisTurnPredicate(boolean underSourceControllersControl)
-        implements PermanentPredicate {
+        implements PermanentHistoryPredicate {
 
     public PermanentEnteredBattlefieldThisTurnPredicate() {
         this(false);

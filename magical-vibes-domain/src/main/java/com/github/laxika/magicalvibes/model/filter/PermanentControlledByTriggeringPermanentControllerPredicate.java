@@ -7,5 +7,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * has left the battlefield it reads its last-known controller, {@link FilterContext#triggeringPermanentControllerId()}
  * (Necrotic Plague's "creature one of their opponents controls", CR 603.10a), and matches nothing when none was given.
  */
-public record PermanentControlledByTriggeringPermanentControllerPredicate() implements PermanentPredicate {
+public record PermanentControlledByTriggeringPermanentControllerPredicate() implements PermanentRelationPredicate {
 }

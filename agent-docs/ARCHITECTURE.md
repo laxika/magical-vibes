@@ -172,7 +172,7 @@ A saturated value is no longer exact under later arithmetic; that deviation is a
 
 ### No method is too long to be compiled
 HotSpot never compiles a method of more than 8,000 bytes of bytecode, it stays interpreted for good. In a switch over a sealed type a case of more than a few lines calls a method of its own, named for the type.
-Owner: `CompilableMethodsArchTest` (which names the few longer methods, with a reason).
+Owner: `CompilableMethodsArchTest`, without exceptions; conditions and permanent predicates have a switch for each of their families.
 Why: one more case took the amounts and the card predicates over the limit unnoticed, and every AI search paid for it.
 
 ### Jackson 3

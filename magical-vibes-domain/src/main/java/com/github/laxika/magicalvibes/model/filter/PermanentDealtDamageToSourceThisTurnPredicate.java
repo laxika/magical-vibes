@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * turn", Brine Hag). The source is judged as it last existed when it has left the battlefield: a death trigger reads
  * the dying source's damage record (CR 603.10a). The reverse of {@link PermanentDealtDamageThisTurnBySourcePredicate}.
  */
-public record PermanentDealtDamageToSourceThisTurnPredicate() implements PermanentPredicate {
+public record PermanentDealtDamageToSourceThisTurnPredicate() implements PermanentHistoryPredicate {
 }

@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * battlefield. Multiple permanents can match if tied for the lowest mana value. Requires game data
  * to evaluate.
  */
-public record PermanentHasLowestManaValueAmongAllNonlandPermanentsPredicate() implements PermanentPredicate {
+public record PermanentHasLowestManaValueAmongAllNonlandPermanentsPredicate() implements PermanentManaValuePredicate {
 }

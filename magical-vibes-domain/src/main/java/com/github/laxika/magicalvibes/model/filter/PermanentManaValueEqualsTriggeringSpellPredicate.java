@@ -8,5 +8,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * spell ({@code AmountEvaluationService.bindTriggeringSpellManaValue}); elsewhere, with no triggering spell, it
  * matches nothing.
  */
-public record PermanentManaValueEqualsTriggeringSpellPredicate() implements PermanentPredicate {
+public record PermanentManaValueEqualsTriggeringSpellPredicate() implements PermanentManaValuePredicate {
 }

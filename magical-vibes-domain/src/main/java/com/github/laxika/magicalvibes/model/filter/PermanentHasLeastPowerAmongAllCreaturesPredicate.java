@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * battlefield (across every player's battlefield). Multiple creatures can match if tied for
  * least power. Requires game data to evaluate. Used by Wretched Banquet.
  */
-public record PermanentHasLeastPowerAmongAllCreaturesPredicate() implements PermanentPredicate {
+public record PermanentHasLeastPowerAmongAllCreaturesPredicate() implements PermanentPowerToughnessPredicate {
 }

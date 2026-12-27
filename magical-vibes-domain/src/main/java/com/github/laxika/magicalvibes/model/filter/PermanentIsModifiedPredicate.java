@@ -5,5 +5,5 @@ package com.github.laxika.magicalvibes.model.filter;
  * the permanent's controller. When evaluated against a permanent that has left the battlefield,
  * the controller is taken from {@link FilterContext#sourceControllerId()}.
  */
-public record PermanentIsModifiedPredicate() implements PermanentPredicate {
+public record PermanentIsModifiedPredicate() implements PermanentStatePredicate {
 }
