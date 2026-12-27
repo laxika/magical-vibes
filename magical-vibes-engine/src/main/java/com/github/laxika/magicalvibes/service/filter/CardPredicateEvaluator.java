@@ -98,7 +98,6 @@ import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsSourceInte
 import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsTriggeringSpellPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsXPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueGreaterThanControllerHandSizePredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueGreaterThanSourceManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueLessThanSourceCountersPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueLessThanSourceLoyaltyPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueLessThanSourcePowerPredicate;
@@ -462,13 +461,6 @@ final class CardPredicateEvaluator {
                 }
                 Card sourceCard = gameQueryService.findCardById(gameData, sourceCardId);
                 yield sourceCard != null && cardManaValue(gameData, card) == gameData.getCardIntensity(sourceCard);
-            }
-            case CardManaValueGreaterThanSourceManaValuePredicate ignored -> {
-                if (gameData == null || sourceCardId == null) {
-                    yield false;
-                }
-                Integer sourceManaValue = predicates.baseManaValueOfCardInAnyZone(gameData, sourceCardId);
-                yield sourceManaValue != null && cardManaValue(gameData, card) > sourceManaValue;
             }
             case CardManaValueLessThanSourcePowerPredicate ignored -> {
                 if (gameData == null || sourceCardId == null) {

@@ -1,6 +1,5 @@
 # PREDICATES_REFERENCE
 | `PermanentHasLeastToughnessAmongOpponentCreaturesPredicate` | `()` = `OPPONENTS`; `(CountScope scope)`: `CONTROLLER`, `ANY_PLAYER` | a creature of the scope with the least effective toughness among the scope's creatures, judged from the source controller (ties allowed): opponents' creatures (default), your creatures (The Dining Car), every creature (Purging Scythe); a following choice drops what can't be chosen | `gameData` + `sourceControllerId` |
-| `CardManaValueGreaterThanSourceManaValuePredicate` | `()` | a card whose mana value is strictly greater than the source card's mana value; needs `GameData` and `sourceCardId` (Kami of Mourning) |
 
 `PermanentBlockingSourcePredicate` resolves an attached Equipment's equipped creature as the source, just as it resolves an attached Aura's enchanted creature.
 

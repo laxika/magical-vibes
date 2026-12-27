@@ -74,7 +74,6 @@ public sealed interface CardPredicate permits
         CardManaValueAtMostSourcePowerPredicate,
         CardManaValueEqualsSourceIntensityPredicate,
         CardManaValueAtMostSourceCountersPredicate,
-        CardManaValueGreaterThanSourceManaValuePredicate,
         CardManaValueLessThanSourcePowerPredicate,
         CardManaValueLessThanSourceCountersPredicate,
         CardManaValueEqualsSourceCountersPredicate,
