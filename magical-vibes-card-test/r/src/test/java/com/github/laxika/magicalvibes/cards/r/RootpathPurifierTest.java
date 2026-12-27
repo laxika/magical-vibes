@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RootpathPurifierTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Lands you control become basic, but an opponent's don't")
     void controlledLandsBecomeBasicButOpponentsLandsDoNot() {
         harness.addToBattlefield(player1, new RootpathPurifier());
         Permanent ownLand = harness.addToBattlefieldAndReturn(player1, new RootboundCrag());
@@ -32,6 +33,7 @@ class RootpathPurifierTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A search for basic lands finds any land card in your library")
     void landCardsInLibraryBecomeBasicForSearches() {
         harness.addToBattlefield(player1, new RootpathPurifier());
         RootboundCrag libraryLand = new RootboundCrag();
@@ -59,14 +61,28 @@ class RootpathPurifierTest extends BaseCardTest {
                 .contains("Rootbound Crag");
     }
 
+    /**
+     * Humility removes the ability in layer 6 (CR 613.1f), after its supertype change has applied in layer 4
+     * (CR 613.1d).
+     */
     @Test
-    @DisplayName("A Rootpath Purifier that lost its abilities doesn't make library land cards basic")
-    void lostAbilitiesStopTheLibraryGrant() {
+    @DisplayName("A Rootpath Purifier that lost its abilities still makes its controller's lands and library land cards basic")
+    void lostAbilitiesKeepTheBasicGrant() {
         harness.addToBattlefield(player1, new RootpathPurifier());
         harness.addToBattlefield(player2, new Humility());
+        Permanent ownLand = harness.addToBattlefieldAndReturn(player1, new RootboundCrag());
         RootboundCrag libraryLand = new RootboundCrag();
-        harness.setLibrary(player1, List.of(libraryLand));
+        harness.setLibrary(player1, List.of(libraryLand, new GrizzlyBears()));
 
-        assertThat(gqs.cardHasSupertype(libraryLand, CardSupertype.BASIC, gd, player1.getId())).isFalse();
+        assertThat(gqs.hasEffectiveSupertype(gd, ownLand, CardSupertype.BASIC)).isTrue();
+        assertThat(gqs.cardHasSupertype(libraryLand, CardSupertype.BASIC, gd, player1.getId())).isTrue();
+
+        harness.setHand(player1, List.of(new Cultivate()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castSorcery(player1, 0, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(libraryLand);
     }
 }

@@ -105,9 +105,13 @@ class PygmyHippoTest extends BaseCardTest {
         assertThat(order.playerId()).isEqualTo(player2.getId());
         harness.handleListChoice(player2, order.options().getFirst());
 
+        // The active player receives priority once the trigger has resolved (CR 117.3b); an answer that added mana
+        // isn't followed by an automatic pass for them.
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
-        assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
-        harness.passBothPriorities();
+        assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_BLOCKERS);
+        assertThat(gd.currentPriorityPlayerId()).isEqualTo(player1.getId());
+        harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
+        resolveAllTriggers();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
     }
 

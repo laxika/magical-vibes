@@ -49,8 +49,8 @@ class RavenousTyrannosaurusTestMarRegression extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
@@ -66,7 +66,7 @@ class RavenousTyrannosaurusTestMarRegression extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, tyrannosaurus.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(tyrannosaurus.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -84,6 +84,7 @@ class RavenousTyrannosaurusTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With deathtouch, all damage past the first point is excess")
     void deathtouchNeedsOnlyOneDamageBeforeExcess() {
         Permanent source = addCreatureReady(player1, new RavenousTyrannosaurus());
         Permanent collar = harness.addToBattlefieldAndReturn(player1, new BasiliskCollar());
@@ -98,6 +99,7 @@ class RavenousTyrannosaurusTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A damage doubler applies after the excess damage is determined")
     void damageDoublerAppliesAfterExcessIsDetermined() {
         addCreatureReady(player1, new RavenousTyrannosaurus());
         harness.addToBattlefield(player1, new FurnaceOfRath());
@@ -111,6 +113,7 @@ class RavenousTyrannosaurusTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returned to hand before its attack trigger resolves, it deals damage equal to its last-known power")
     void removedSourceUsesItsLastKnownPower() {
         Permanent source = addCreatureReady(player1, new RavenousTyrannosaurus());
         source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
@@ -121,7 +124,7 @@ class RavenousTyrannosaurusTestMarRegression extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, target.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
             harness.ensurePriority(player1);
             harness.castInstant(player1, 0, source.getId());
             harness.passBothPriorities();
@@ -134,6 +137,7 @@ class RavenousTyrannosaurusTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The attack trigger's damage is its power as the trigger resolves")
     void powerIsReadWhenTriggerResolves() {
         Permanent source = addCreatureReady(player1, new RavenousTyrannosaurus());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -141,7 +145,7 @@ class RavenousTyrannosaurusTestMarRegression extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, target.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
             source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
             resolveAllTriggers();
         });
@@ -151,6 +155,7 @@ class RavenousTyrannosaurusTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No damage is dealt to the target's controller if the target is gone")
     void removedTargetPreventsDamageToItsController() {
         addCreatureReady(player1, new RavenousTyrannosaurus());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -160,7 +165,7 @@ class RavenousTyrannosaurusTestMarRegression extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, target.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
             harness.ensurePriority(player1);
             harness.castInstant(player1, 0, target.getId());
             harness.passBothPriorities();
@@ -172,6 +177,7 @@ class RavenousTyrannosaurusTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage already marked on the target increases the excess damage")
     void alreadyMarkedDamageIncreasesExcess() {
         addCreatureReady(player1, new RavenousTyrannosaurus());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -185,6 +191,7 @@ class RavenousTyrannosaurusTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The attack trigger can target its controller's own creature and deal the excess to them")
     void canDamageOwnCreatureAndOwnController() {
         addCreatureReady(player1, new RavenousTyrannosaurus());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
@@ -197,6 +204,7 @@ class RavenousTyrannosaurusTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Devour can sacrifice nothing though creatures are available")
     void devourCanSacrificeNothingWhenCreaturesAreAvailable() {
         Permanent fodder = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.castFromHand(player1, new RavenousTyrannosaurus(), "{4}{R}{G}");
@@ -211,7 +219,7 @@ class RavenousTyrannosaurusTestMarRegression extends BaseCardTest {
     private void resolveAttackTrigger(Permanent target) {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, target.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
             resolveAllTriggers();
         });
     }
