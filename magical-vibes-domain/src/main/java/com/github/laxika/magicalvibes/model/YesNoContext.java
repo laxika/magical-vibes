@@ -29,10 +29,6 @@ public sealed interface YesNoContext {
     record RevealNextCardForLife(String sourceName) implements YesNoContext {
     }
 
-    /** Whether to put the exiled permanent card {@code cardId} onto the battlefield and exile the next one. */
-    record PutExiledPermanentOntoBattlefield(UUID cardId, String sourceName) implements YesNoContext {
-    }
-
     /**
      * Whether to pay 1 life to put {@code lookedAt} on the bottom of the library and look at as many more; the cards
      * are out of the library while this is asked.

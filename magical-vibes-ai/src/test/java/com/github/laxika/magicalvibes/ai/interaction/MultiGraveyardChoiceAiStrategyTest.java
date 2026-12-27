@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -216,6 +217,26 @@ class MultiGraveyardChoiceAiStrategyTest {
 
         strategy.answer(new PendingInteraction.MultiGraveyardChoice(
                 aiPlayerId, List.of(cheap, expensive), 1, "Choose up to 1: cards.", 0), context());
+
+        assertChosen(expensive.getId());
+    }
+
+    @Test
+    @DisplayName("Choosing the card it gets on another player's effect, the AI takes the most valuable one")
+    void cardEnteringUnderItsControlIsMostValuable() throws Exception {
+        Card cheap = cardWithManaValue(1);
+        Card expensive = cardWithManaValue(5);
+        resolvingCardChoiceOf(UUID.randomUUID());
+        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(),
+                UUID.randomUUID(), "Source", List.of(
+                ChooseCardEffect.announced(Subjects.cardsThisWay(StepKind.EXILE), "one of the exiled cards")
+                        .by(Subjects.triggeringPlayer()),
+                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
+                        .underControlOf(Subjects.triggeringPlayer())), (UUID) null, (UUID) null);
+        gameData.pendingEffectResolutionEntry.setResolvingEffectIndex(0);
+
+        strategy.answer(new PendingInteraction.MultiGraveyardChoice(
+                aiPlayerId, List.of(cheap, expensive), 1, "Choose one of the exiled cards.", 1), context());
 
         assertChosen(expensive.getId());
     }

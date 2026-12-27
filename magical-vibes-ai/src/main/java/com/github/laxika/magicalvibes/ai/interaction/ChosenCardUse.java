@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -42,6 +43,18 @@ public final class ChosenCardUse {
     static boolean givesUpChosen(StackEntry resolving, UUID chooserId) {
         return resolving != null
                 && (nextStepDiscardsChosen(resolving) || othersMayCastChosen(resolving, chooserId));
+    }
+
+    /** Whether the next step of {@code resolving} puts the cards onto the battlefield under their chooser's control. */
+    static boolean entersUnderItsChooser(StackEntry resolving) {
+        List<CardEffect> effects = resolving.getEffectsToResolve();
+        int next = resolving.getResolvingEffectIndex() + 1;
+        return next > 0 && next < effects.size()
+                && effects.get(next - 1) instanceof ChooseCardEffect choose && choose.choosers() == null
+                && choose.chooser() != null
+                && effects.get(next) instanceof PutCardsOntoBattlefieldEffect put
+                && put.cards() instanceof CardSubject.CardsThisWay thisWay && thisWay.kind() == StepKind.CHOOSE
+                && choose.chooser().equals(put.controller());
     }
 
     /** Whether the step after the resolving card choice discards the chosen cards ("each player discards ..."). */

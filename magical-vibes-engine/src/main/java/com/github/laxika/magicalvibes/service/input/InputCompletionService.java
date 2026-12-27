@@ -49,9 +49,6 @@ public class InputCompletionService {
     private LibraryChoiceHandlerService libraryChoiceHandlerService;
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
-    @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.ExileTopCardMayPutPermanentSupport
-            exileTopCardMayPutSupport;
 
     private final PlayerInputService playerInputService;
     private final GameMutationCoordinator mutationCoordinator;
@@ -78,9 +75,6 @@ public class InputCompletionService {
     @Autowired
     @Lazy
     private com.github.laxika.magicalvibes.service.GameOutcomeService gameOutcomeService;
-    @Autowired
-    @Lazy
-    private com.github.laxika.magicalvibes.service.PermanentAuctionService permanentAuctionService;
     @Autowired
     @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService permanentRemovalService;
@@ -259,21 +253,10 @@ public class InputCompletionService {
                     pendingDrain.delayedColorless());
             if (gameData.interaction.isAwaitingInput()) return;
         }
-        var exileTopRepeat = gameData.pendingExileTopCardRepeat;
-        if (exileTopRepeat != null) {
-            gameData.pendingExileTopCardRepeat = null;
-            exileTopCardMayPutSupport.exileTopCardAndPromptIfPermanent(gameData, exileTopRepeat.controllerId(),
-                    exileTopRepeat.sourceName());
-            if (gameData.interaction.isAwaitingInput()) return;
-        }
         if (gameData.pendingInteractions.stream().anyMatch(pending ->
                 pending instanceof PendingInteraction.ColorChoice choice
                         && choice.context() instanceof ChoiceContext.RegenerationShieldChoice)) {
             stateBasedActionService.performStateBasedActions(gameData);
-            if (gameData.interaction.isAwaitingInput()) return;
-        }
-        if (gameData.pendingAuctionNext != null) {
-            permanentAuctionService.resumeAuction(gameData);
             if (gameData.interaction.isAwaitingInput()) return;
         }
         if (!gameData.pendingCardDraws.isEmpty()) {

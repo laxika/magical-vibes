@@ -127,7 +127,9 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
      * player discards any number of cards", it takes its most valuable cards first, or its least valuable where the
      * next step discards what was chosen, whoever's effect it is, or where another player's effect lets that player
      * cast a spell from among them ("target opponent chooses X cards from their hand ... you may cast a spell from
-     * among them").
+     * among them"). A card the next step puts onto the battlefield under the chooser's control is the most valuable one,
+     * whoever's effect it is ("each player chooses one of the exiled cards and puts it onto the battlefield under their
+     * control").
      */
     private List<UUID> mostValuableFirst(List<UUID> validIds, PendingInteraction.MultiGraveyardChoice interaction,
                                          AiInteractionContext ctx) {
@@ -144,6 +146,9 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                     .sorted(ChosenCardUse.givesUpChosen(resolving, ctx.aiPlayerId())
                             ? byManaValue : byManaValue.reversed())
                     .toList();
+        }
+        if (ChosenCardUse.entersUnderItsChooser(resolving)) {
+            return validIds.stream().sorted(byManaValue(interaction, gameData).reversed()).toList();
         }
         if (!ctx.aiPlayerId().equals(resolving.getControllerId())) {
             return validIds;

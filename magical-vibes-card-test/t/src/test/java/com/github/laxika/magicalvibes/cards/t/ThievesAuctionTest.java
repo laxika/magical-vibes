@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -50,19 +49,15 @@ class ThievesAuctionTest extends BaseCardTest {
     }
 
     private List<String> offeredNames() {
-        PendingInteraction.CardPick auction = activeAuction();
-        return pool(auction).stream()
-                .filter(card -> auction.validCardIds().contains(card.getId()))
-                .map(Card::getName)
-                .toList();
+        return pool(activeAuction()).stream().map(Card::getName).toList();
     }
 
-    private static List<Card> pool(PendingInteraction.CardPick auction) {
-        return ((CardChoiceContext.AuctionPick) auction.context()).pool();
+    private static List<Card> pool(PendingInteraction.MultiGraveyardChoice auction) {
+        return auction.cards();
     }
 
-    private PendingInteraction.CardPick activeAuction() {
-        return gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+    private PendingInteraction.MultiGraveyardChoice activeAuction() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     @Test
@@ -96,7 +91,7 @@ class ThievesAuctionTest extends BaseCardTest {
 
         cast(player1);
 
-        PendingInteraction.CardPick auction = activeAuction();
+        PendingInteraction.MultiGraveyardChoice auction = activeAuction();
         assertThat(auction).isNotNull();
         assertThat(auction.playerId()).isEqualTo(player1.getId());
         assertThat(pool(auction)).extracting(Card::getName)
@@ -217,7 +212,7 @@ class ThievesAuctionTest extends BaseCardTest {
 
         cast(player1);
 
-        PendingInteraction.CardPick asked = activeAuction();
+        PendingInteraction.MultiGraveyardChoice asked = activeAuction();
         UUID decisionId = gd.interaction.activeDecisionId();
 
         for (List<UUID> refused : List.of(List.<UUID>of(), List.of(UUID.randomUUID()),

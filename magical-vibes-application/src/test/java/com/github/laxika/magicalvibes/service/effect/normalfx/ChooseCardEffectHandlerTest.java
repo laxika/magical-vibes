@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -65,6 +66,7 @@ class ChooseCardEffectHandlerTest {
     @Mock private GameLogService gameLogService;
     @Mock private CardRevealService cardRevealService;
     @Mock private GameQueryService gameQueryService;
+    @Mock private AuraAttachmentService auraAttachmentService;
     @Mock private InteractionHandlerRegistry interactionHandlerRegistry;
 
     private ChooseCardEffectHandler handler;
@@ -77,7 +79,8 @@ class ChooseCardEffectHandlerTest {
     void setUp() {
         handler = new ChooseCardEffectHandler(subjectResolutionService, predicateEvaluationService,
                 conditionEvaluationService, amountEvaluationService, playerInputService, gameLogService,
-                cardRevealService, gameQueryService, interactionHandlerRegistry);
+                cardRevealService, gameQueryService, auraAttachmentService,
+                interactionHandlerRegistry);
         PrintedCharacteristics.stubCardTypes(gameQueryService);
         activeId = UUID.randomUUID();
         otherId = UUID.randomUUID();
@@ -431,6 +434,29 @@ class ChooseCardEffectHandlerTest {
             handler.resolve(gd, entry, choose);
 
             assertThat(lastPick(1).validIndices()).containsExactly(0);
+        }
+
+        @Test
+        @DisplayName("An exiled card that can't enter under the chooser's control isn't offered where the choice is put there (CR 303.4g, 400.4a)")
+        void exiledCardsThatStayInExileAreNotOffered() {
+            Card aura = card("Aura");
+            ChooseCardEffect choose = ChooseCardEffect.announced(Subjects.cardsThisWay(StepKind.EXILE), "one of them")
+                    .by(Subjects.triggeringPlayer());
+            PutCardsOntoBattlefieldEffect put = new PutCardsOntoBattlefieldEffect(
+                    Subjects.cardsThisWay(StepKind.CHOOSE)).underControlOf(Subjects.triggeringPlayer());
+            entry.insertEffectsToResolve(0, List.of(choose, put));
+            candidates(choose, List.of(new LocatedCard(aura, Zone.EXILE, otherId),
+                    new LocatedCard(spell, Zone.EXILE, otherId), new LocatedCard(creature, Zone.EXILE, otherId)), 1);
+            when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(activeId);
+            when(subjectResolutionService.player(gd, entry, put, put.controller())).thenReturn(activeId);
+            when(gameQueryService.cantEnterFaceUp(any(Card.class))).thenAnswer(call -> call.getArgument(0) == spell);
+            when(auraAttachmentService.hasNothingToEnchant(eq(gd), any(Card.class), eq(activeId)))
+                    .thenAnswer(call -> call.getArgument(1) == aura);
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService).beginMultiGraveyardChoice(gd, activeId, List.of(creature), 1, 1,
+                    "Choose one of them.");
         }
 
         @Test

@@ -28,7 +28,6 @@ class YesNoPickAiStrategy implements AiInteractionStrategy<PendingInteraction.Ye
                     pileValue(piles.pile1CardIds(), ctx) >= pileValue(piles.pile2CardIds(), ctx);
             case YesNoContext.TurnPileFaceUp ignored -> true;
             case YesNoContext.PileToHand ignored -> true;
-            case YesNoContext.PutExiledPermanentOntoBattlefield ignored -> true;
             case YesNoContext.RevealNextCardForLife ignored -> false;
             case YesNoContext.PayLifeToLookAtMore ignored -> false;
         };

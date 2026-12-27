@@ -202,8 +202,6 @@ class CardPromptAiAnswersTest {
                 expensive("a card in hand or graveyard to put onto the battlefield", SelectionCount.upTo(1),
                         forEffect(new PutCardFromHandOrGraveyardOntoBattlefieldEffect(
                                 new CardTruePredicate(), "creature")), 1),
-                expensive("an auctioned card", SelectionCount.exactly(1),
-                        new CardChoiceContext.AuctionPick(AI, List.of(), List.of(AI)), 1),
                 expensive("cards in hand to put on the library", SelectionCount.exactly(2),
                         new CardChoiceContext.PutOnLibrary(HandToLibraryPlacement.TOP), 2),
                 expensive("cards in hand to swap for the top of the library", SelectionCount.upTo(3),

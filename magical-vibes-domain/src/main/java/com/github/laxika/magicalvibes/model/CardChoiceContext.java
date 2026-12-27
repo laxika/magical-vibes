@@ -281,18 +281,6 @@ public sealed interface CardChoiceContext {
     }
 
     /**
-     * {@code chooserId} puts the chosen card of {@code pool}, exiled cards players take turns to choose from, onto the
-     * battlefield tapped under their control; the next player in {@code playerOrder} chooses after them.
-     */
-    record AuctionPick(UUID chooserId, List<Card> pool, List<UUID> playerOrder) implements CardChoiceContext {
-
-        public AuctionPick {
-            pool = List.copyOf(pool);
-            playerOrder = List.copyOf(playerOrder);
-        }
-    }
-
-    /**
      * The chosen creature card is exiled and becomes the back face of {@code enteringPermanentId}, which
      * {@code controllerId} controls and which then goes on entering with the other values.
      */

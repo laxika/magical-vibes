@@ -100,7 +100,6 @@ class CardPickAiStrategy implements AiInteractionStrategy<PendingInteraction.Car
     private static boolean prefersExpensive(PendingInteraction.CardPick interaction) {
         return switch (interaction.context()) {
             case CardChoiceContext.PutOnLibrary ignored -> true;
-            case CardChoiceContext.AuctionPick ignored -> true;
             case CardChoiceContext.ForEffect step -> step.effect() instanceof ScrollRackEffect
                     || step.effect() instanceof ExileNonlandCardFromTargetHandOrGraveyardEffect
                     || step.effect() instanceof PutCardFromHandOrGraveyardOntoBattlefieldEffect;

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.service.PermanentAuctionService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.input.CardChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
@@ -41,7 +40,6 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
 
     private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final InventoryManagementEffectHandler inventoryManagementEffectHandler;
-    private final PermanentAuctionService permanentAuctionService;
     private final ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler returnAurasEffectHandler;
     private final ChoosePermanentsEffectHandler choosePermanentsEffectHandler;
     private final JuxtaposeSupport juxtaposeSupport;
@@ -52,7 +50,6 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
         return Set.of(PermanentChoiceContext.AuraEntryBatchChoice.class,
                 PermanentChoiceContext.InventoryManagementAttachment.class,
-                PermanentChoiceContext.PermanentAuctionAuraHost.class,
                 PermanentChoiceContext.AttachReturnedAuraToCreature.class,
                 PermanentChoiceContext.RecordChosenPermanents.class,
                 PermanentChoiceContext.ResolutionCostPayment.class,
@@ -76,10 +73,6 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
             }
             case PermanentChoiceContext.InventoryManagementAttachment ctx -> {
                 inventoryManagementEffectHandler.completeCreatureChoice(gameData, chosenId, ctx);
-                yield Epilogue.NONE;
-            }
-            case PermanentChoiceContext.PermanentAuctionAuraHost ctx -> {
-                permanentAuctionService.completeAuraHostChoice(gameData, chosenId, ctx);
                 yield Epilogue.NONE;
             }
             case PermanentChoiceContext.JuxtaposeTieBreak ctx -> {

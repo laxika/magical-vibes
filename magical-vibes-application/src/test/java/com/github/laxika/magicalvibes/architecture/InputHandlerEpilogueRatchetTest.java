@@ -22,8 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * priority. A handler that does one of these itself can leave the parked entry behind: the spell's remaining effects
  * are dropped and {@code GameData.deferPlayerLossCheck} stays set, so no player can lose.
  *
- * <p>The scan covers the packages that answer player input, the effect handlers, which complete the answers to the
- * prompts they begin, and the dispatchers that live elsewhere ({@link #EXTRA_FILES}).
+ * <p>The scan covers the packages that answer player input and the effect handlers, which complete the answers to
+ * the prompts they begin.
  */
 class InputHandlerEpilogueRatchetTest {
 
@@ -33,12 +33,6 @@ class InputHandlerEpilogueRatchetTest {
     /** Package trees whose files answer player input. */
     private static final List<String> SCANNED_PKGS = List.of(
             SERVICES + "/input", SERVICES + "/interaction", SERVICES + "/effect");
-
-    /**
-     * Input-answer dispatchers outside the scanned packages. Add a file here when it grows a
-     * {@code handle...Choice}/{@code applyPick}-style entry point reached from player input.
-     */
-    private static final List<String> EXTRA_FILES = List.of(SERVICES + "/PermanentAuctionService.java");
 
     /** The ending itself, which alone does what the other files may not. */
     private static final String ENDING = "InputCompletionService.java";
@@ -103,11 +97,6 @@ class InputHandlerEpilogueRatchetTest {
         List<Path> paths = new ArrayList<>();
         for (String pkg : SCANNED_PKGS) {
             paths.addAll(javaFiles(pkg));
-        }
-        for (String extra : EXTRA_FILES) {
-            Path file = locateRepoRoot().resolve(extra);
-            assertThat(file).isRegularFile();
-            paths.add(file);
         }
         return paths;
     }

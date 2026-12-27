@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -131,7 +130,7 @@ class PrimalSurgeTest extends BaseCardTest {
         castPrimalSurge(List.of(aura, next));
 
         if (gd.interaction.activeInteraction()
-                instanceof PendingInteraction.YesNoPick) {
+                instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);
         }
 
@@ -176,8 +175,7 @@ class PrimalSurgeTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().getChosenSubtype())
                 .isEqualTo(CardSubtype.BEAR);
         assertThat(exiledNames()).containsExactly("Forest");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.YesNoPick.class).context())
-                .isInstanceOf(YesNoContext.PutExiledPermanentOntoBattlefield.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
 
         harness.handleMayAbilityChosen(player1, true);
 

@@ -1205,8 +1205,6 @@ public class GameData {
     @Survives(value = GAME, why = "The same players play the new game with the same decks (CR 728.1, 728.2).")
     public UUID draftId;
     public final Deque<LibraryBottomReorderRequest> pendingLibraryBottomReorders = new ArrayDeque<>();
-    /** The next permanent-auction pick, held while an as-enters choice or Aura host choice for the previous pick is answered. */
-    public CardChoiceContext.AuctionPick pendingAuctionNext;
     /** Tracks exile-until-source-leaves connections (O-ring style).
      *  Maps source permanent UUID to the exiled cards + owner info.
      *  When the source permanent leaves the battlefield, the exiled cards return.
@@ -1394,8 +1392,6 @@ public class GameData {
     /** Owners whose libraries Don't Blink's replacement must shuffle once after a batch of creatures enters from exile together; null outside such a batch (never spans a mutation, so not copied). */
     @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only set during one engine call, which takes no copy.")
     public Set<UUID> exileEntryShuffleBatchOwners;
-    /** Primal Surge-style repeat step paused behind the prompt opened by the permanent just put onto the battlefield. */
-    public PendingExileTopCardRepeat pendingExileTopCardRepeat;
     /**
      * The one Ring store: the Ring emblem of each player the Ring has tempted (CR 701.54c), with its level and that
      * player's Ring-bearer (CR 701.54a). A player with no entry has no emblem.

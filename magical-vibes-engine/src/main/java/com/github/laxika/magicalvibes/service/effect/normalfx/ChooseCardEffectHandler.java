@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -64,6 +66,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
     private final GameLogService gameLogService;
     private final CardRevealService cardRevealService;
     private final GameQueryService gameQueryService;
+    private final AuraAttachmentService auraAttachmentService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
 
     @Override
@@ -89,7 +92,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
             // A player chooses among, and is shown, only their own hand (CR 402.3).
             candidates = candidates.stream().filter(located -> chooserId.equals(located.ownerId())).toList();
         }
-        candidates = withoutBarredFromEntering(gameData, entry, candidates);
+        candidates = withoutBarredFromEntering(gameData, entry, chooserId, candidates);
         GraveyardTargetOperationState state = gameData.graveyardTargetOperation;
         List<Choice> choices = choices(gameData, entry, choose, candidates, chooserId);
         List<UUID> picked = new ArrayList<>();
@@ -189,11 +192,12 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
     }
 
     /**
-     * {@code candidates} without the cards of a hand that a later step of {@code entry} would put onto the battlefield
-     * and that can't enter from there (Worms of the Earth; face down, as the face-down object): choosing one would be
-     * choosing something impossible (CR 608.2d).
+     * {@code candidates} without the cards of a hand or of exile that a later step of {@code entry} would put onto the
+     * battlefield and that can't enter from there (Worms of the Earth; face down, as the face-down object), an exiled
+     * instant or sorcery card (CR 400.4a) and an exiled Aura with nothing to enchant (CR 303.4g) among them: choosing
+     * one would be choosing something impossible (CR 608.2d).
      */
-    private List<LocatedCard> withoutBarredFromEntering(GameData gameData, StackEntry entry,
+    private List<LocatedCard> withoutBarredFromEntering(GameData gameData, StackEntry entry, UUID chooserId,
                                                         List<LocatedCard> candidates) {
         List<CardEffect> effects = entry.getEffectsToResolve();
         int next = Math.min(entry.getResolvingEffectIndex() + 1, effects.size());
@@ -205,9 +209,30 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
             return candidates;
         }
         boolean faceDown = put.entering() != null && put.entering().faceDown() != null;
-        return candidates.stream().filter(located -> located.zone() != Zone.HAND || !(faceDown
-                ? gameQueryService.isManifestBlockedFromZone(gameData, located.card(), Zone.HAND)
-                : gameQueryService.isCardBlockedFromEnteringFromZone(gameData, located.card(), Zone.HAND))).toList();
+        return candidates.stream().filter(located -> switch (located.zone()) {
+            case HAND, EXILE -> !(faceDown
+                    ? gameQueryService.isManifestBlockedFromZone(gameData, located.card(), located.zone())
+                    : gameQueryService.isCardBlockedFromEnteringFromZone(gameData, located.card(), located.zone())
+                    || located.zone() == Zone.EXILE && staysInExile(gameData, entry, put, chooserId, located));
+            default -> true;
+        }).toList();
+    }
+
+    /** Whether the exiled card remains in exile when {@code put} would put it onto the battlefield face up. */
+    private boolean staysInExile(GameData gameData, StackEntry entry, PutCardsOntoBattlefieldEffect put,
+                                 UUID chooserId, LocatedCard located) {
+        if (gameQueryService.cantEnterFaceUp(located.card())) {
+            return true;
+        }
+        if (put.entering() != null && put.entering().host() != null) {
+            return false;
+        }
+        UUID controllerId = put.controller() == null || put.controller() instanceof PlayerSubject.OwnersOfCards
+                ? located.ownerId()
+                : put.controller() instanceof PlayerSubject.ItsChooser ? chooserId
+                : subjectResolutionService.player(gameData, entry, put, put.controller());
+        return controllerId != null
+                && auraAttachmentService.hasNothingToEnchant(gameData, located.card(), controllerId);
     }
 
     /**

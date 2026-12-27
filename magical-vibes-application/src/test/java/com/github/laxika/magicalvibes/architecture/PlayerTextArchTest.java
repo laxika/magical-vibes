@@ -73,7 +73,6 @@ class PlayerTextArchTest {
      */
     private static final Map<String, String> ALLOWED_STRING_TEXT = Map.ofEntries(
             entry("RevealNextCardForLife#sourceName", INSTANT_OR_SORCERY),
-            entry("PutExiledPermanentOntoBattlefield#sourceName", INSTANT_OR_SORCERY),
             entry("CreaturePositionChoice#options", FIXED),
             entry("LegacyWordChoice#options", FIXED),
             entry("VoteChoice#options", FIXED),

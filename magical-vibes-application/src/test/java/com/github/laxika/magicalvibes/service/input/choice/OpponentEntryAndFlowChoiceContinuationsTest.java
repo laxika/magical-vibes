@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.PermanentAuctionService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -416,7 +415,7 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
             resolutionCostPaymentService = mock(ResolutionCostPaymentService.class);
             choosePermanentsEffectHandler = mock(ChoosePermanentsEffectHandler.class);
             continuation = new FlowStepChoiceContinuation(mock(BattlefieldEntryBatchSupport.class),
-                    mock(InventoryManagementEffectHandler.class), mock(PermanentAuctionService.class),
+                    mock(InventoryManagementEffectHandler.class),
                     mock(ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler.class),
                     choosePermanentsEffectHandler, mock(JuxtaposeSupport.class),
                     provider(resolutionCostPaymentService),

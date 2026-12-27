@@ -205,12 +205,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /**
-     * A permanent-auction chooser picked an exiled Aura that can enchant several permanents; the answer
-     * is the permanent it enters attached to (it does not target).
-     */
-    record PermanentAuctionAuraHost(UUID controllerId, UUID auraCardId) implements PermanentChoiceContext {}
-
     /** Enchantment Alteration: move the targeted Aura to another permanent of the same type. */
     record AttachTargetAuraToAnotherPermanentOfSameType(UUID auraPermanentId, boolean creaturesOnly)
             implements PermanentChoiceContext {

@@ -50,8 +50,6 @@ class YesNoAndOrderPromptAiAnswersTest {
                         question(new YesNoContext.PileToHand())),
                 yesNo("stops revealing cards for life", false,
                         question(new YesNoContext.RevealNextCardForLife("Source"))),
-                yesNo("puts the exiled permanent card onto the battlefield", true,
-                        question(new YesNoContext.PutExiledPermanentOntoBattlefield(LAND.getId(), "Source"))),
                 yesNo("doesn't pay life to look at more cards", false,
                         question(new YesNoContext.PayLifeToLookAtMore(LOOKED_AT))),
                 order("looked-at cards go on top cheapest first, lands last", List.of(2, 1, 0),
