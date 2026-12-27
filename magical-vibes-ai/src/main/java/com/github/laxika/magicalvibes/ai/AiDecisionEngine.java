@@ -41,6 +41,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBlockEachAttackingCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -2051,7 +2052,9 @@ public abstract class AiDecisionEngine {
     /**
      * Sends a blocker declaration with automatic fallback to a legal declaration if the original
      * declaration fails server-side validation. Blocks the defending player can't pay the
-     * additional cost for are dropped, and their mana floated, before sending.
+     * additional cost for are dropped, and their mana floated, before sending. The engine's own
+     * requirement search has the last word on the blocks (CR 509.1c), so a requirement the repairs
+     * here don't model is obeyed too.
      */
     protected void sendBlockerDeclaration(DeclareBlockersRequest request) {
         GameData gameData = gameRegistry.getActive(gameId);
@@ -2065,8 +2068,8 @@ public abstract class AiDecisionEngine {
                     normalizeBlockerAssignments(gameData, requirementLegal.blockerAssignments()));
             requirementLegal = new DeclareBlockersRequest(
                     fitBlockersToNonManaCosts(gameData, requirementLegal.blockerAssignments()));
-            requirementLegal = new DeclareBlockersRequest(
-                    normalizeBlockerAssignments(gameData, requirementLegal.blockerAssignments()));
+            requirementLegal = new DeclareBlockersRequest(gameActions.requirementObeyingBlockers(
+                    normalizeBlockerAssignments(gameData, requirementLegal.blockerAssignments())));
         }
         DeclareBlockersRequest affordable = gameData == null
                 ? requirementLegal
@@ -2076,6 +2079,10 @@ public abstract class AiDecisionEngine {
                     fitBlockersToNonManaCosts(gameData, affordable.blockerAssignments()));
             affordable = new DeclareBlockersRequest(
                     normalizeBlockerAssignments(gameData, affordable.blockerAssignments()));
+            if (!affordable.equals(requirementLegal)) {
+                affordable = new DeclareBlockersRequest(
+                        gameActions.requirementObeyingBlockers(affordable.blockerAssignments()));
+            }
         }
 
         String rejection;
@@ -2376,7 +2383,53 @@ public abstract class AiDecisionEngine {
         }
         enforceLureRequirements(gameData, repaired, attackerIndices, blockerIndices,
                 defenderBattlefield, attackerBattlefield);
+        enforceEachAttackerRequirements(gameData, repaired, attackerIndices, blockerIndices,
+                defenderBattlefield, attackerBattlefield);
         return repaired;
+    }
+
+    /**
+     * Has each creature that "blocks each attacking creature this turn if able" (Blaze of Glory) also block
+     * every attacker it isn't blocking yet, keeping the blocks already chosen. A block with a cost is left
+     * out, as no requirement makes a player pay one (CR 509.1c).
+     */
+    private void enforceEachAttackerRequirements(
+            GameData gameData,
+            List<BlockerAssignment> assignments,
+            List<Integer> attackerIndices,
+            List<Integer> blockerIndices,
+            List<Permanent> defenderBattlefield,
+            List<Permanent> attackerBattlefield) {
+        for (int blockerIdx : blockerIndices) {
+            if (!isIndexInRange(blockerIdx, defenderBattlefield)) {
+                continue;
+            }
+            Permanent blocker = defenderBattlefield.get(blockerIdx);
+            if (!gameData.hasFloatingEffectOnPermanent(blocker.getId(), MustBlockEachAttackingCreatureEffect.class)) {
+                continue;
+            }
+            for (int attackerIdx : attackerIndices) {
+                if (!isIndexInRange(attackerIdx, attackerBattlefield)
+                        || hasAssignmentToAny(assignments, blockerIdx, List.of(attackerIdx))) {
+                    continue;
+                }
+                Permanent attacker = attackerBattlefield.get(attackerIdx);
+                if (!canBlockPair(gameData, blocker, attacker, defenderBattlefield)
+                        || !hasBlockCapacity(gameData, assignments, attackerIdx, blockerIdx, attacker)
+                        || gameQueryService.getBlockManaTax(gameData, blocker, attacker) > 0
+                        || gameQueryService.getGlobalBlockManaTax(gameData, blocker) > 0
+                        || gameQueryService.getGlobalBlockLifeTax(gameData, blocker, attacker) > 0) {
+                    continue;
+                }
+                List<BlockerAssignment> original = List.copyOf(assignments);
+                assignments.add(new BlockerAssignment(blockerIdx, attackerIdx));
+                if (!completeMinimumBlockers(gameData, assignments, blockerIndices,
+                        attackerIdx, defenderBattlefield, attackerBattlefield)) {
+                    assignments.clear();
+                    assignments.addAll(original);
+                }
+            }
+        }
     }
 
     private void enforceLureRequirements(

@@ -14,7 +14,9 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.cards.m.MarchOfOtherworldlyLight;
 import com.github.laxika.magicalvibes.cards.m.MarchOfBurgeoningLife;
 import com.github.laxika.magicalvibes.cards.d.DiamondLion;
+import com.github.laxika.magicalvibes.model.effect.CanBlockAnyNumberOfCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.MaximumCombatCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBlockEachAttackingCreatureEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.l.LeylineTyrant;
@@ -1695,6 +1697,76 @@ class MediumAiDecisionEngineTest {
         ai.sendBlockerDeclaration(new DeclareBlockersRequest(List.of()));
 
         assertThat(blocker.getBlockingTargetIds()).containsExactly(stalker.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.BlockerDeclaration.class)).isNull();
+    }
+
+    @Test
+    @CardUsed({GrizzlyBears.class, HillGiant.class})
+    @DisplayName("Medium AI blocks every attacker with a creature that must block each attacking creature, keeping its other block")
+    void blocksEachAttackerWhenRequired() {
+        Permanent firstAttacker = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+        firstAttacker.setSummoningSick(false);
+        firstAttacker.setAttacking(true);
+        Permanent secondAttacker = harness.addToBattlefieldAndReturn(human, new HillGiant());
+        secondAttacker.setSummoningSick(false);
+        secondAttacker.setAttacking(true);
+        Permanent requiredBlocker = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        requiredBlocker.setSummoningSick(false);
+        Permanent otherBlocker = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        otherBlocker.setSummoningSick(false);
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Blaze of Glory", null, human.getId(),
+                new CanBlockAnyNumberOfCreaturesEffect(), requiredBlocker.getId(), Duration.UNTIL_END_OF_TURN));
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Blaze of Glory", null, human.getId(),
+                new MustBlockEachAttackingCreatureEffect(), requiredBlocker.getId(), Duration.UNTIL_END_OF_TURN));
+
+        harness.forceActivePlayer(human);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        harness.beginBlockerDeclarationInput();
+
+        List<Permanent> attackers = gd.playerBattlefields.get(human.getId());
+        List<Permanent> blockers = gd.playerBattlefields.get(aiPlayer.getId());
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.sendBlockerDeclaration(new DeclareBlockersRequest(List.of(new BlockerAssignment(
+                    blockers.indexOf(otherBlocker), attackers.indexOf(secondAttacker)))));
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(requiredBlocker.getBlockingTargetIds())
+                .containsExactlyInAnyOrder(firstAttacker.getId(), secondAttacker.getId());
+        assertThat(otherBlocker.getBlockingTargetIds()).containsExactly(secondAttacker.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.BlockerDeclaration.class)).isNull();
+    }
+
+    @Test
+    @CardUsed(GrizzlyBears.class)
+    @DisplayName("Medium AI declares the only attacker blocked when its strategy declines a block it must make")
+    void repairsEmptyDeclarationWhenEachAttackerMustBeBlocked() {
+        Permanent attacker = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+        attacker.setSummoningSick(false);
+        attacker.setAttacking(true);
+        Permanent blocker = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        blocker.setSummoningSick(false);
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Blaze of Glory", null, human.getId(),
+                new MustBlockEachAttackingCreatureEffect(), blocker.getId(), Duration.UNTIL_END_OF_TURN));
+
+        harness.forceActivePlayer(human);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        harness.beginBlockerDeclarationInput();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.sendBlockerDeclaration(new DeclareBlockersRequest(List.of()));
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(blocker.getBlockingTargetIds()).containsExactly(attacker.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.BlockerDeclaration.class)).isNull();
     }
 
