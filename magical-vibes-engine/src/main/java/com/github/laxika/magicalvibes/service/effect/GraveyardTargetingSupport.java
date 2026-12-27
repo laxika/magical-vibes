@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -17,14 +16,12 @@ import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetGraveyardCardCastEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetEquipmentFromGraveyardAndAttachToCreatedTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 
 import java.util.List;
 
@@ -81,10 +78,6 @@ public final class GraveyardTargetingSupport {
     }
 
     private static Target targetOf(CardEffect effect) {
-        if (effect instanceof ReturnTargetEquipmentFromGraveyardAndAttachToCreatedTokenEffect) {
-            return new Target(new CardSubtypePredicate(CardSubtype.EQUIPMENT),
-                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD, "to the battlefield attached to the token", 1, 1);
-        }
         if (effect instanceof ExileCardsFromGraveyardEffect exile) {
             return new Target(exile.filter(), exile.ownGraveyardOnly()
                     ? GraveyardSearchScope.CONTROLLERS_GRAVEYARD : GraveyardSearchScope.ALL_GRAVEYARDS,

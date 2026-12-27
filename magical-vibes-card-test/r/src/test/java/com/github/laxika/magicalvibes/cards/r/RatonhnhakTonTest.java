@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.a.AnointedProcession;
 import com.github.laxika.magicalvibes.cards.b.BrotherhoodRegalia;
+import com.github.laxika.magicalvibes.cards.k.KondasBanner;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({RatonhnhakTon.class, BrotherhoodRegalia.class, AnointedProcession.class})
+@CardUsed({RatonhnhakTon.class, BrotherhoodRegalia.class, AnointedProcession.class, KondasBanner.class})
 class RatonhnhakTonTest extends BaseCardTest {
 
     @Test
@@ -105,6 +106,27 @@ class RatonhnhakTonTest extends BaseCardTest {
 
         assertThat(findPermanent(player1, "Brotherhood Regalia").getAttachedTo()).isNull();
         harness.assertNotInGraveyard(player1, "Brotherhood Regalia");
+    }
+
+    @Test
+    @DisplayName("One Equipment must be targeted, and one that can't be attached to the Assassin enters unattached")
+    void returnsAnEquipmentThatCannotBeAttachedUnattached() {
+        addCreatureReady(player1, new RatonhnhakTon()).setAttacking(true);
+        KondasBanner banner = new KondasBanner();
+        harness.setGraveyard(player1, List.of(banner));
+
+        resolveCombat();
+        resolveAllTriggers();
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(banner.getId());
+        assertThat(choice.minCount()).isEqualTo(1);
+        harness.handleMultipleCardsChosen(player1, List.of(banner.getId()));
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Assassin")).hasSize(1);
+        assertThat(findPermanent(player1, "Konda's Banner").getAttachedTo()).isNull();
+        harness.assertNotInGraveyard(player1, "Konda's Banner");
     }
 
     @Test
