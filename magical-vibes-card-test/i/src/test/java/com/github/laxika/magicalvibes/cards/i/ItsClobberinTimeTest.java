@@ -231,11 +231,13 @@ class ItsClobberinTimeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the rebound cast leaves the card exiled, with no other offer")
     void decliningReboundLeavesCardExiledWithoutAnotherOffer() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
         ItsClobberinTime card = prepareCast();
         harness.castModalSorcery(player1, 0, 1, List.of(artifact.getId()));
         harness.passBothPriorities();
+        harness.addToBattlefield(player2, new MindStone());
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 

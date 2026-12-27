@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -112,6 +113,7 @@ class VoidSquallTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Rebound offers no cast without a legal target, and the card stays exiled")
     void reboundCannotCastWithoutALegalNonlandTarget() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SpidersilkNet());
         VoidSquall card = new VoidSquall();
@@ -120,10 +122,8 @@ class VoidSquallTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, target.getId());
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
 
-        harness.handleMayAbilityChosen(player1, true);
-
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
         harness.assertNotInGraveyard(player1, "Void Squall");
         assertThat(gd.stack).isEmpty();

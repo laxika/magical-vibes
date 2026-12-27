@@ -146,6 +146,7 @@ class VirulentSwipeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Rebound offers no cast without a legal target, and the card stays exiled")
     void reboundWithNoLegalTargetLeavesCardExiled() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new NestInvader());
         VirulentSwipe card = new VirulentSwipe();
@@ -157,7 +158,6 @@ class VirulentSwipeTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
         harness.assertNotInGraveyard(player1, "Virulent Swipe");

@@ -169,7 +169,7 @@ class ArtfulManeuverTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The card stays exiled when the rebound cast has no legal target")
+    @DisplayName("Rebound offers no cast without a legal target, and the card stays exiled")
     void reboundWithoutALegalTargetLeavesCardExiled() {
         Permanent warrior = harness.addToBattlefieldAndReturn(player1, new DromokaWarrior());
         ArtfulManeuver card = new ArtfulManeuver();
@@ -181,7 +181,6 @@ class ArtfulManeuverTest extends BaseCardTest {
         advanceToUpkeep(player2);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

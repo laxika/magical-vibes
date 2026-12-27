@@ -103,7 +103,8 @@ class VeteranDungeoneerTest extends BaseCardTest {
                 new DungeonProgress(Dungeon.TOMB_OF_ANNIHILATION, 0));
         Forest kept = new Forest();
         Forest discarded = new Forest();
-        harness.setHand(player2, List.of(discarded));
+        Forest other = new Forest();
+        harness.setHand(player2, List.of(discarded, other));
 
         harness.castFromHand(player1, new VeteranDungeoneer(), "{3}{W}");
         harness.setHand(player1, List.of(kept));
@@ -112,15 +113,43 @@ class VeteranDungeoneerTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, false);
         harness.handleMayAbilityChosen(player2, true);
-        assertThat(gd.playerHands.get(player2.getId())).containsExactly(discarded);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(discarded, other);
         harness.handleCardChosen(player2, 0);
         resolveAllTriggers();
 
         assertThat(gd.playerDungeonProgress.get(player1.getId()))
                 .isEqualTo(new DungeonProgress(Dungeon.TOMB_OF_ANNIHILATION, 1));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(other);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(discarded);
         harness.assertLife(player1, 18);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Veils of Fear: a player's only card is still in hand while the next player answers")
+    void veilsOfFearDiscardsNothingBeforeEveryPlayerAnswered() {
+        gd.playerDungeonProgress.put(player1.getId(),
+                new DungeonProgress(Dungeon.TOMB_OF_ANNIHILATION, 0));
+        Forest first = new Forest();
+        Forest second = new Forest();
+        harness.setHand(player2, List.of(second));
+
+        harness.castFromHand(player1, new VeteranDungeoneer(), "{3}{W}");
+        harness.setHand(player1, List.of(first));
+        resolveAllTriggers();
+        harness.handleListChoice(player1, "Veils of Fear");
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(first);
+
+        harness.handleMayAbilityChosen(player2, true);
+        resolveAllTriggers();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(first);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(second);
+        harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
     }
 

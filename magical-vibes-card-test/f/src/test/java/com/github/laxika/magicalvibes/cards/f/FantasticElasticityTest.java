@@ -129,6 +129,7 @@ class FantasticElasticityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the rebound cast leaves the card exiled, with no other offer")
     void decliningReboundLeavesCardExiledWithoutAnotherOffer() {
         Card spell = new DarkRitual();
         FantasticElasticity card = new FantasticElasticity();
@@ -136,6 +137,7 @@ class FantasticElasticityTest extends BaseCardTest {
         harness.setHand(player1, List.of(card));
         addMana();
         harness.castAndResolveSorcery(player1, 0, 1, spell.getId());
+        harness.addToBattlefield(player2, new GrizzlyBears());
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();

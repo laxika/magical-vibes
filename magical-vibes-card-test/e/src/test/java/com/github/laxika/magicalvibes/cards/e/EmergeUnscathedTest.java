@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -168,6 +169,7 @@ class EmergeUnscathedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Rebound offers no cast without a legal target, and the card stays exiled")
     void reboundWithoutALegalTargetLeavesTheCardExiledWithoutAnotherOffer() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new KnightOfCliffhaven());
         EmergeUnscathed card = new EmergeUnscathed();
@@ -182,7 +184,6 @@ class EmergeUnscathedTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Knight of Cliffhaven");
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
