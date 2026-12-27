@@ -86,8 +86,8 @@ generic handlers — do NOT add per-condition handlers:
 ## `StaticEffectSupport` public helpers
 
 - `boolean matchesStaticFilter(StaticEffectContext context, Permanent target, PermanentPredicate filter)`
-  — delegates to `PredicateEvaluationService.matchesStaticFilter`, which owns the recursion-safe
-  evaluation and throws on predicates that have no recursion-safe answer. A `null` filter matches
+  — delegates to `PredicateEvaluationService.matchesStaticFilter` (`StaticFilterEvaluator`), which owns the
+  recursion-safe evaluation and throws on predicates that have no recursion-safe answer. A `null` filter matches
   everything. The target is separate from the context because a handler may filter permanents other
   than the one being assembled.
 - `boolean matchesStaticLeaf(Permanent target, PermanentPredicate leaf)` — for a single predicate the

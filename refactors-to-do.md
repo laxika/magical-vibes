@@ -87,17 +87,6 @@ handleLibraryCardChosen. Run the affected card tests by FQCN. Don't commit.
 
 ---
 
-## 128. The two evaluators of conditions and predicates are single classes of 3,700 and 6,200 lines
-
-**Found:** 2026-12-27, splitting their switches by family (refactors entry 119)
-
-`ConditionEvaluationService` and `PredicateEvaluationService` have one method per sealed family by now, but every family's code still sits in the same class with every collaborator any of them needs.
-
-**Likely fix.** One evaluator class per condition family first, with only the services it uses; the front class keeps the choice of the family and what all of them share. The conditions are the
-smaller step, the predicates follow if it reads better. No new layer of interfaces, and `tools/cpucost`-style measurements before and after: the AI's search asks both all the time.
-
----
-
 ## 131. An AI pays activated abilities and resolution costs only with sources it just taps
 **Found:** 2026-12-27, refactors entry 116.
 `ManaPaymentPlanner` finds the mana abilities for every payment, but uses those that cost mana, a counter, life or their source only

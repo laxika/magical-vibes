@@ -6,8 +6,8 @@ package com.github.laxika.magicalvibes.model.filter;
  * switches exhaustively over this sealed hierarchy so that a missing predicate is a compile
  * error rather than a silent runtime fallback.
  *
- * <p>A predicate belongs to the family of what it looks at and implements that family's interface; the evaluation
- * service has one switch for each. Where two fit, the first of this list is it: "power less than the source's power"
+ * <p>A predicate belongs to the family of what it looks at and implements that family's interface; the engine
+ * has one evaluator for each. Where two fit, the first of this list is it: "power less than the source's power"
  * is about a power, "shares a name with a creature that attacked this turn" about a relation. The first word of the
  * name tells most of them.
  * <ol>

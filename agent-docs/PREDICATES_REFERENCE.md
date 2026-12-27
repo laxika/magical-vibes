@@ -11,7 +11,7 @@
 
 Complete reference for all `TargetFilter`, `PermanentPredicate`, `StackEntryPredicate`, and `PlayerPredicate` types. Extracted from ACTIVATED_ABILITY_GUIDE.md for standalone readability.
 
-All of these base interfaces are **sealed**: a new predicate/filter must be added to the interface's `permits` clause, and the exhaustive switch in the engine's `PredicateEvaluationService` (`magical-vibes-engine/.../service/filter/`) must gain a matching case — the compiler enforces both. `StackEntryPredicate` types used for *targeting* are evaluated by `TargetLegalityService` instead.
+All of these base interfaces are **sealed**: a new predicate/filter must be added to the interface's `permits` clause, and its evaluator (`magical-vibes-engine/.../service/filter/`: `CardPredicateEvaluator`, `StackEntryPredicateEvaluator`, one for each family of permanent predicates, and `PredicateEvaluationService` itself for `TargetFilter`) must gain a matching case — the compiler enforces both. Callers ask `PredicateEvaluationService`. `StackEntryPredicate` types used for *targeting* are evaluated by `TargetLegalityService` instead.
 
 ## TargetFilters — prefer these over building a filter by hand
 
@@ -53,8 +53,9 @@ filter directly rather than reusing a factory whose wording does not match.
 
 ### Families of permanent predicates
 
-A new `PermanentPredicate` implements the family of what it looks at and gets its case in that family's switch in
-`PredicateEvaluationService`. Where two fit, the first in the table is it: "power less than the source's power" is a
+A new `PermanentPredicate` implements the family of what it looks at and gets its case in that family's evaluator,
+`PermanentStatePredicateEvaluator` and so on (a combined one in `PredicateEvaluationService`). One that a static ability's
+filter can use also needs a case in `StaticFilterEvaluator`, which throws for the others. Where two fit, the first in the table is it: "power less than the source's power" is a
 `PermanentPowerToughnessPredicate`.
 
 | Family | Looks at |

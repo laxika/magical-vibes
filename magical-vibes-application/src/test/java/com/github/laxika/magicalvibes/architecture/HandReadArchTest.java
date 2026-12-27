@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -29,11 +28,11 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 class HandReadArchTest {
 
     private static final Set<Class<?>> JUDGES = Set.of(AmountEvaluationService.class, ConditionEvaluationService.class,
-            PredicateEvaluationService.class, TargetPredicateEvaluationService.class, GameQueryService.class,
-            LayerSystemService.class);
+            TargetPredicateEvaluationService.class, GameQueryService.class, LayerSystemService.class);
 
     private static final Set<String> JUDGE_PACKAGES = Set.of(
             "com.github.laxika.magicalvibes.service.effect.staticfx",
+            "com.github.laxika.magicalvibes.service.filter",
             "com.github.laxika.magicalvibes.service.cast.costmod");
 
     private static boolean isJudge(JavaClass type) {

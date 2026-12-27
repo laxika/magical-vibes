@@ -46,6 +46,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -591,7 +592,8 @@ class LookAtTopCardsEffectHandlerTest {
             stubCardViewFactory();
             gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
             gd.playerDecks.get(player1Id).add(createCard("Llanowar Elves"));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenCallRealMethod();
+            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
+                    .thenAnswer(delegatesTo(new PredicateEvaluationService(gameQueryService)));
 
             // No permanents on the battlefield share a name with the looked-at cards.
             LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayPutMatchingOntoBattlefield(

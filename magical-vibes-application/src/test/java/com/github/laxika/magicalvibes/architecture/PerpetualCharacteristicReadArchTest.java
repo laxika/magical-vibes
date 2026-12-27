@@ -49,11 +49,11 @@ class PerpetualCharacteristicReadArchTest {
             "GameQueryService#hasEffectiveSupertype", // printed supertypes plus the physical card's perpetual ones, off the layered board
             "GameQueryService#getEffectiveCardColor", // legacy single-colour tie-break among the card's colours
             "PredicateEvaluationService#printedColors", // printed fallback with no game
-            "PredicateEvaluationService#cardBaseManaCost", // printed fallback with no game
+            "CardPredicateEvaluator#cardBaseManaCost", // printed fallback with no game
             "PredicateEvaluationService#cardManaCost", // printed fallback with no game
-            "PredicateEvaluationService#cardManaValue", // printed fallback with no game
+            "CardPredicateEvaluator#cardManaValue", // printed fallback with no game
             "PredicateEvaluationService#cardSupertypes", // printed fallback with no game
-            "PredicateEvaluationService#spellManaValue", // printed fallback with no game
+            "StackEntryPredicateEvaluator#spellManaValue", // printed fallback with no game
             "NonbasicLandsBecomeTypeEffectHandler#apply", // printed supertypes plus the physical card's perpetual ones
             "TargetLegalityService#ownSupertypes", // a face-down spell's own values
             "UnlessPaysEffectHandler#manaCostString", // keeps the printed cost string when no perpetual change applies
