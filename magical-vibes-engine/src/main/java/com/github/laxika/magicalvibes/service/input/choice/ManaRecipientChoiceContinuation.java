@@ -63,6 +63,6 @@ public class ManaRecipientChoiceContinuation
         String playerName = gameData.playerIdToName.get(chosenPlayerId);
         gameLogService.append(gameData, GameLog.text(playerName + " adds " + context.amount() + " "
                 + color.getCode() + " from " + context.sourceCardName() + "."));
-        return Epilogue.FINISH;
+        return Epilogue.MANA_ADDED;
     }
 }

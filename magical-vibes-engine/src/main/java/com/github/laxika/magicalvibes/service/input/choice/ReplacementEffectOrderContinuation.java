@@ -125,6 +125,6 @@ public class ReplacementEffectOrderContinuation
         }
         manaColorChoiceContinuation.addChosenMana(gameData, player,
                 landManaReplacementService.finalProduction(gameData, mana), color);
-        return Epilogue.FINISH;
+        return Epilogue.MANA_ADDED;
     }
 }

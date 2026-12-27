@@ -107,6 +107,6 @@ public class RemoveCountersForManaContinuation
             }
         }
 
-        return Epilogue.FINISH;
+        return Epilogue.MANA_ADDED;
     }
 }

@@ -5,13 +5,20 @@ import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 /**
  * How an answered choice ends, named by its {@link ChoiceContinuation#apply} and run by
  * {@link InputCompletionService#end}. An answer that changed the game ends with {@link #FINISH}, whatever it changed:
- * that ending finds out from the game what is still to be done. The others are for answers after which the game doesn't
+ * that ending finds out from the game what is still to be done; one that added mana ends with {@link #MANA_ADDED}. The
+ * others are for answers after which the game doesn't
  * go on at all, or not yet.
  */
 public enum Epilogue {
 
     /** {@link InputCompletionService#finish}: the game goes on from where the answer left it. */
     FINISH,
+
+    /**
+     * {@link InputCompletionService#finishAddingMana}: {@link #FINISH} for an answer that put mana into a pool. The
+     * player with priority afterwards isn't passed for automatically, so the mana can still be spent.
+     */
+    MANA_ADDED,
 
     /**
      * {@link InputCompletionService#publishStateAfterInput}: the answer opened the next prompt of the same choice, so

@@ -92,6 +92,17 @@ public class AutoPassService {
      * @param advanceStep callback to advance to the next turn step
      */
     public void resolveAutoPass(GameData gameData, Consumer<GameData> advanceStep) {
+        resolveAutoPass(gameData, advanceStep, null);
+    }
+
+    /**
+     * As {@link #resolveAutoPass(GameData, Consumer)}, but stops when {@code keepsPriorityId} has priority instead of
+     * passing for them: they just added mana, which they may be about to spend, and receive priority after the mana
+     * ability (CR 117.3c).
+     *
+     * @param keepsPriorityId the player who is not passed for, or {@code null} for nobody
+     */
+    public void resolveAutoPass(GameData gameData, Consumer<GameData> advanceStep, UUID keepsPriorityId) {
         if (gameData.waitingForSubgame) return;
         if (gameData.status != GameStatus.RUNNING) return;
         if (gameData.interaction.isAwaitingInput()) {
@@ -105,7 +116,7 @@ public class AutoPassService {
                 && !gameData.pendingInteractions.isEmpty() && gameData.pendingMayAbilities.isEmpty()) {
             advanceStep.accept(gameData);
             if (gameData.currentStep != TurnStep.UNTAP) {
-                resolveAutoPass(gameData, advanceStep);
+                resolveAutoPass(gameData, advanceStep, keepsPriorityId);
             }
             return;
         }
@@ -191,6 +202,11 @@ public class AutoPassService {
                 continue;
             }
 
+            if (priorityHolder.equals(keepsPriorityId)) {
+                invalidateForAllPlayers(gameData);
+                return;
+            }
+
             boolean shouldStop = gameQueryService.withQueryScope(gameData,
                     () -> shouldStopForAvailableAction(gameData, priorityHolder));
             if (shouldStop) {
@@ -225,7 +241,7 @@ public class AutoPassService {
             if (flushedTriggers && gameData.hasWaitingTriggers()) {
                 // A held trigger is ordered and chooses its target as it goes on the stack (CR 603.3b, 603.3d), before
                 // the next player receives priority: start over, which asks it.
-                resolveAutoPass(gameData, advanceStep);
+                resolveAutoPass(gameData, advanceStep, keepsPriorityId);
                 return;
             }
 

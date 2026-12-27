@@ -195,6 +195,27 @@ class AutoPassServiceTest {
         }
 
         @Test
+        @DisplayName("Doesn't pass for the player who keeps priority, though they have nothing to play")
+        void stopsForThePlayerWhoKeepsPriority() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+
+            sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Step advanced"); }, player1Id);
+
+            assertThat(gd.priorityPassedBy).isEmpty();
+            verifyStateInvalidated();
+        }
+
+        @Test
+        @DisplayName("Passes for another player and then stops for the one who keeps priority")
+        void passesForOthersBeforeThePlayerWhoKeepsPriority() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player2Id, player1Id);
+
+            sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Step advanced"); }, player1Id);
+
+            assertThat(gd.priorityPassedBy).containsExactly(player2Id);
+        }
+
+        @Test
         @DisplayName("Stops when stack is non-empty")
         void stopsWhenStackIsNonEmpty() {
             gd.stack.add(TestStackDoor.triggered(new Card(),

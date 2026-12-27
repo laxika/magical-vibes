@@ -829,6 +829,14 @@ public class TurnProgressionService {
     }
 
     public void resolveAutoPass(GameData gameData) {
+        resolveAutoPass(gameData, null);
+    }
+
+    /**
+     * As {@link #resolveAutoPass(GameData)}, but never passes for {@code keepsPriorityId} (nobody when {@code null}):
+     * see {@link AutoPassService#resolveAutoPass(GameData, Consumer, UUID)}.
+     */
+    public void resolveAutoPass(GameData gameData, UUID keepsPriorityId) {
         if (gameData.waitingForSubgame) return;
         if (finishParkedCombatDamage(gameData)) return;
         if (gameData.turnRecords.untapStepPending && !gameData.interaction.isAwaitingInput()
@@ -843,7 +851,7 @@ public class TurnProgressionService {
             playerInputService.processNextMayAbility(gameData);
             return;
         }
-        autoPassService.resolveAutoPass(gameData, this::advanceStep);
+        autoPassService.resolveAutoPass(gameData, this::advanceStep, keepsPriorityId);
     }
 
     /**

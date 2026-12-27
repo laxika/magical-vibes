@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.f.Forcefield;
 import com.github.laxika.magicalvibes.cards.s.SearingBlaze;
+import com.github.laxika.magicalvibes.cards.w.WhiteLotusTile;
 import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
 import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
 import com.github.laxika.magicalvibes.cards.k.Kianne;
@@ -4342,5 +4344,38 @@ class RandomAiDecisionEngineTest {
             assertThat(entry.getCard().getId()).isEqualTo(thunderclap.getId());
             assertThat(entry.getTargetIds()).containsExactly(source.getId(), victim.getId());
         });
+    }
+
+    @Test
+    @CardUsed({Forcefield.class, WhiteLotusTile.class, GrizzlyBears.class})
+    @DisplayName("Random AI keeps priority to activate an ability after choosing the color of the mana that pays for it")
+    void activatesForcefieldWithManaOfAChosenColor() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+        gameData.aiPlayerIds.add(aiPlayer.getId());
+        harness.setHand(opponent, List.of());
+        harness.setHand(aiPlayer, List.of());
+        harness.addToBattlefield(aiPlayer, new GrizzlyBears());
+        harness.addToBattlefield(aiPlayer, new WhiteLotusTile());
+        harness.addToBattlefield(aiPlayer, new Forcefield());
+        harness.forceActivePlayer(opponent);
+        harness.forceStep(TurnStep.UPKEEP);
+        harness.clearPriorityPassed();
+        gameData.priorityPassedBy.add(opponent.getId());
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard()).isInstanceOf(Forcefield.class));
     }
 }

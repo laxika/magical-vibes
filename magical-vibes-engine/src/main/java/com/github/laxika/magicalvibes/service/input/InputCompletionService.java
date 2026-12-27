@@ -107,6 +107,7 @@ public class InputCompletionService {
     public void end(GameData gameData, Epilogue epilogue) {
         switch (epilogue) {
             case FINISH -> finish(gameData);
+            case MANA_ADDED -> finishAddingMana(gameData);
             case NEXT_PROMPT -> publishStateAfterInput(gameData);
             case DEATH_REPLAY_OR_SBA -> completeDeathReplayOrSba(gameData);
             case START_GAME -> continueStartGameAfterChoice(gameData);
@@ -182,6 +183,19 @@ public class InputCompletionService {
      * {@link GameData#priorityHolderId}, so a player who activated a mana ability keeps it (CR 117.3c).
      */
     public void finish(GameData gameData) {
+        finish(gameData, false);
+    }
+
+    /**
+     * {@link #finish} for an answer that put mana into a pool. A player who activated a mana ability with priority
+     * receives priority afterwards (CR 117.3c), as after one that asked nothing: they are usually about to pay for
+     * something with the mana, so the auto-pass doesn't pass for them even if they have nothing else to do.
+     */
+    public void finishAddingMana(GameData gameData) {
+        finish(gameData, true);
+    }
+
+    private void finish(GameData gameData, boolean manaAdded) {
         // A stopped choice completion can be redone only up to its own removal (CR 616.1) or its own first
         // coin flip; whatever this epilogue goes on to do is not part of it.
         gameData.deathReplacementsCanRerunEffect = false;
@@ -195,6 +209,9 @@ public class InputCompletionService {
             copySupport.commitDecidedStagedCopies(gameData);
             if (gameData.interaction.isAwaitingInput()) return;
         }
+        // A mana ability that asked something as it resolved through steps finishes here, and adds its mana.
+        boolean keepsPriority = manaAdded || gameData.pendingEffectResolutionEntry != null
+                && gameData.pendingEffectResolutionEntry.isManaAbility();
         if (resumeSuspendedInteraction(gameData)) return;
         if (damageSupport != null && awaitsDamageDeparture(gameData)) {
             damageSupport.resumeDamageAfterDepartureQuestions(gameData);
@@ -362,7 +379,11 @@ public class InputCompletionService {
                 }
             }
             gameData.priorityPassedBy.clear();
-            turnProgressionService.resolveAutoPass(gameData);
+            if (keepsPriority) {
+                turnProgressionService.resolveAutoPass(gameData, gameData.currentPriorityPlayerId());
+            } else {
+                turnProgressionService.resolveAutoPass(gameData);
+            }
             publishStateAfterInput(gameData);
         }
     }

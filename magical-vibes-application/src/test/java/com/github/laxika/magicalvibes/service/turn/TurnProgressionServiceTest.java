@@ -68,6 +68,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -1269,7 +1270,7 @@ class TurnProgressionServiceTest {
 
             // Step should not change
             assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_BLOCKERS);
-            verify(autoPassService, never()).resolveAutoPass(any(), any());
+            verify(autoPassService, never()).resolveAutoPass(any(), any(), any());
             verify(autoPassService, never()).resolveAutoPassCombatTriggers(any());
         }
 
@@ -1281,7 +1282,7 @@ class TurnProgressionServiceTest {
             turnProgressionService.handleCombatResult(CombatResult.AUTO_PASS_ONLY, gd);
 
             assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_BLOCKERS);
-            verify(autoPassService).resolveAutoPass(eq(gd), any());
+            verify(autoPassService).resolveAutoPass(eq(gd), any(), isNull());
         }
 
         @Test
@@ -1292,7 +1293,7 @@ class TurnProgressionServiceTest {
             turnProgressionService.handleCombatResult(CombatResult.AUTO_PASS_RESOLVE_COMBAT_TRIGGERS, gd);
 
             verify(autoPassService).resolveAutoPassCombatTriggers(gd);
-            verify(autoPassService).resolveAutoPass(eq(gd), any());
+            verify(autoPassService).resolveAutoPass(eq(gd), any(), isNull());
         }
     }
 
@@ -1312,7 +1313,7 @@ class TurnProgressionServiceTest {
             turnProgressionService.resolveAutoPass(gd);
 
             verify(playerInputService).processNextMayAbility(gd);
-            verify(autoPassService, never()).resolveAutoPass(any(), any());
+            verify(autoPassService, never()).resolveAutoPass(any(), any(), any());
         }
 
         @Test
@@ -1321,7 +1322,7 @@ class TurnProgressionServiceTest {
             gd.currentStep = TurnStep.COMBAT_DAMAGE;
             gd.pendingCombatDamageState = parkedCombatDamage(0);
             when(combatService.resolveCombatDamage(gd)).thenAnswer(call -> {
-                verify(autoPassService, never()).resolveAutoPass(any(), any());
+                verify(autoPassService, never()).resolveAutoPass(any(), any(), any());
                 gd.pendingCombatDamageState = null;
                 return CombatResult.AUTO_PASS_ONLY;
             });
@@ -1329,7 +1330,7 @@ class TurnProgressionServiceTest {
             turnProgressionService.resolveAutoPass(gd);
 
             verify(combatService).resolveCombatDamage(gd);
-            verify(autoPassService).resolveAutoPass(eq(gd), any());
+            verify(autoPassService).resolveAutoPass(eq(gd), any(), isNull());
         }
 
         @Test
@@ -1361,7 +1362,7 @@ class TurnProgressionServiceTest {
             turnProgressionService.resolveAutoPass(gd);
 
             verify(playerInputService, never()).processNextMayAbility(any());
-            verify(autoPassService).resolveAutoPass(eq(gd), any());
+            verify(autoPassService).resolveAutoPass(eq(gd), any(), isNull());
         }
 
         @Test
@@ -1373,7 +1374,7 @@ class TurnProgressionServiceTest {
             turnProgressionService.resolveAutoPass(gd);
 
             verify(playerInputService, never()).processNextMayAbility(any());
-            verify(autoPassService).resolveAutoPass(eq(gd), any());
+            verify(autoPassService).resolveAutoPass(eq(gd), any(), isNull());
         }
 
         @Test
@@ -1381,7 +1382,7 @@ class TurnProgressionServiceTest {
         void delegatesToAutoPassService() {
             turnProgressionService.resolveAutoPass(gd);
 
-            verify(autoPassService).resolveAutoPass(eq(gd), any());
+            verify(autoPassService).resolveAutoPass(eq(gd), any(), isNull());
         }
     }
 

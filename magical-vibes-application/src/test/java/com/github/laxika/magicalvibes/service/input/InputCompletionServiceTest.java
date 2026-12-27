@@ -165,6 +165,19 @@ class InputCompletionServiceTest {
     }
 
     @Test
+    @DisplayName("An answer that added mana leaves priority with the player who has it")
+    void addedManaKeepsPriority() {
+        gameData.orderedPlayerIds.clear();
+        gameData.orderedPlayerIds.add(playerId);
+        gameData.activePlayerId = playerId;
+
+        mutate(() -> service.finishAddingMana(gameData));
+
+        verify(turnProgressionService).resolveAutoPass(gameData, playerId);
+        verify(turnProgressionService, never()).resolveAutoPass(gameData);
+    }
+
+    @Test
     @DisplayName("Draws a replacement's effects interrupted are drawn once those effects finish, before the outer resolution resumes")
     void drawsResumeBetweenAFinishedDrawReplacementAndItsOuterResolution() {
         DrawService drawService = mock(DrawService.class);
@@ -630,6 +643,7 @@ class InputCompletionServiceTest {
     void endRunsTheNamedEpilogue(com.github.laxika.magicalvibes.service.input.choice.Epilogue epilogue) {
         InputCompletionService ending = spy(service);
         lenient().doNothing().when(ending).finish(gameData);
+        lenient().doNothing().when(ending).finishAddingMana(gameData);
         lenient().doNothing().when(ending).publishStateAfterInput(gameData);
         lenient().doNothing().when(ending).completeDeathReplayOrSba(gameData);
         lenient().doNothing().when(ending).continueStartGameAfterChoice(gameData);
@@ -639,6 +653,7 @@ class InputCompletionServiceTest {
         verify(ending).end(gameData, epilogue);
         switch (epilogue) {
             case FINISH -> verify(ending).finish(gameData);
+            case MANA_ADDED -> verify(ending).finishAddingMana(gameData);
             case NEXT_PROMPT -> verify(ending).publishStateAfterInput(gameData);
             case DEATH_REPLAY_OR_SBA -> verify(ending).completeDeathReplayOrSba(gameData);
             case START_GAME -> verify(ending).continueStartGameAfterChoice(gameData);

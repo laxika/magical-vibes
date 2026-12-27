@@ -101,7 +101,7 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
                     player.getUsername() + " adds " + manaWord + " " + colorName.toLowerCase() + " mana from ",
                     source.getCard(), "."));
         }
-        return Epilogue.FINISH;
+        return Epilogue.MANA_ADDED;
     }
 
     private Epilogue addEnchantedManaCostMana(GameData gameData, Player player, String colorName,
@@ -133,7 +133,7 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
             return Epilogue.NEXT_PROMPT;
         }
 
-        return Epilogue.FINISH;
+        return Epilogue.MANA_ADDED;
     }
 
     /**
