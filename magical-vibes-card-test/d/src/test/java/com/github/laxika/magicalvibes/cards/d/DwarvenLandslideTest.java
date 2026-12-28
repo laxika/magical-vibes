@@ -4,12 +4,11 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -185,7 +184,7 @@ class DwarvenLandslideTest extends BaseCardTest {
             UUID forestId = harness.getPermanentId(player2, "Forest");
             UUID mountainId = harness.getPermanentId(player2, "Mountain");
 
-            dispatchKicked(List.of(forestId, mountainId), sacrificeId);
+            castKicked(List.of(forestId, mountainId), sacrificeId);
 
             assertThat(gd.stack.getLast().isKicked()).isTrue();
             assertThat(gd.stack.getLast().getTargetIds()).containsExactly(forestId, mountainId);
@@ -203,7 +202,7 @@ class DwarvenLandslideTest extends BaseCardTest {
             UUID sacrificeId = prepareLibraryTopCast();
             UUID forestId = harness.getPermanentId(player2, "Forest");
 
-            assertThatThrownBy(() -> dispatchKicked(List.of(forestId), sacrificeId))
+            assertThatThrownBy(() -> castKicked(List.of(forestId), sacrificeId))
                     .isInstanceOf(IllegalStateException.class);
 
             assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isInstanceOf(DwarvenLandslide.class);
@@ -225,11 +224,11 @@ class DwarvenLandslideTest extends BaseCardTest {
             return harness.getPermanentId(player1, "Mountain");
         }
 
-        private void dispatchKicked(List<UUID> targetIds, UUID sacrificeId) {
+        private void castKicked(List<UUID> targetIds, UUID sacrificeId) {
             UUID targetId = targetIds.size() == 1 ? targetIds.getFirst() : null;
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+            gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
                     .targetId(targetId).targetIds(targetIds.size() == 1 ? null : targetIds).kicked(true)
-                    .fromLibraryTop(true).pay(CostPayment.permanent(CostKey.kicker(0), sacrificeId)).build());
+                    .pay(CostPayment.permanent(CostKey.kicker(0), sacrificeId)).build());
         }
     }
 

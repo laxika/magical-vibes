@@ -663,7 +663,7 @@
           <app-card-display
             animate.enter="hand-card-enter"
             [card]="card"
-            [class.playable]="isCardPlayable($index) || isForetellPlayable($index)"
+            [class.playable]="isHandCardUsable($index)"
             [class.casting-pending]="choice.casting.isCastCard(card)"
             [class.choosable-card]="choice.choosingFromHand && choice.isChoosableCard($index)"
             (click)="choice.choosingFromHand ? choice.chooseCardFromHand($index) : playCard($index)"

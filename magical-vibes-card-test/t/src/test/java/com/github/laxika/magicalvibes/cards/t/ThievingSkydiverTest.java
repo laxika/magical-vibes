@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -160,7 +158,7 @@ class ThievingSkydiverTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.BLUE, 1);
             harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-            dispatchFromExile(skydiver, 2, true);
+            castFromExile(skydiver, 2, true);
 
             assertThat(gd.stack.getLast().isKicked()).isTrue();
             assertThat(gd.stack.getLast().getXValue()).isEqualTo(2);
@@ -182,7 +180,7 @@ class ThievingSkydiverTest extends BaseCardTest {
                     player1.getId(), Duration.PERMANENT);
             harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-            dispatchFromExile(skydiver, 1, true);
+            castFromExile(skydiver, 1, true);
 
             assertThat(gd.stack.getLast().isKicked()).isTrue();
             assertThat(gd.stack.getLast().getXValue()).isEqualTo(1);
@@ -202,7 +200,7 @@ class ThievingSkydiverTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.BLUE, 1);
             harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-            assertThatThrownBy(() -> dispatchFromExile(skydiver, 2, true))
+            assertThatThrownBy(() -> castFromExile(skydiver, 2, true))
                     .isInstanceOf(IllegalStateException.class);
 
             assertThat(gd.getPlayerExiledCards(player1.getId())).contains(skydiver);
@@ -218,7 +216,7 @@ class ThievingSkydiverTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.BLUE, 1);
             harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-            dispatchFromExile(skydiver, 0, false);
+            castFromExile(skydiver, 0, false);
             harness.passBothPriorities();
 
             harness.assertOnBattlefield(player1, "Thieving Skydiver");
@@ -235,9 +233,9 @@ class ThievingSkydiverTest extends BaseCardTest {
             return skydiver;
         }
 
-        private void dispatchFromExile(ThievingSkydiver skydiver, int xValue, boolean kicked) {
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
-                    .xValue(xValue).fromExileCardId(skydiver.getId()).kicked(kicked).build());
+        private void castFromExile(ThievingSkydiver skydiver, int xValue, boolean kicked) {
+            gs.playCardFromExile(gd, player1, CastRequest.forCard(skydiver.getId())
+                    .xValue(xValue).kicked(kicked).build());
         }
     }
 

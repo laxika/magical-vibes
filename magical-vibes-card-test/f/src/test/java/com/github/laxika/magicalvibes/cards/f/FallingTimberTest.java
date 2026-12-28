@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.m.MeteorCrater;
 import com.github.laxika.magicalvibes.cards.s.SilverDrake;
 import com.github.laxika.magicalvibes.cards.s.SlingshotGoblin;
 import com.github.laxika.magicalvibes.cards.u.UnderworldBreach;
+import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
@@ -14,8 +15,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -234,9 +233,8 @@ class FallingTimberTest extends BaseCardTest {
             gd.grantExilePlayPermission(fallingTimber.getId(), player1.getId(), Duration.PERMANENT);
             addBaseMana();
 
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
-                    .targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
-                    .fromExileCardId(fallingTimber.getId()).kicked(true)
+            gs.playCardFromExile(gd, player1, CastRequest.forCard(fallingTimber.getId())
+                    .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).kicked(true)
                     .pay(CostPayment.permanent(CostKey.kicker(0), land.getId())).build());
             harness.passBothPriorities();
             declareAttackers(player2, List.of(0, 1));
@@ -257,8 +255,8 @@ class FallingTimberTest extends BaseCardTest {
             gd.grantExilePlayPermission(fallingTimber.getId(), player1.getId(), Duration.PERMANENT);
             addBaseMana();
 
-            assertThatThrownBy(() -> new PlayCardRequestDispatchService(gs).dispatch(gd, player1,
-                    PlayCardRequest.forCard(0).targetId(target.getId()).fromExileCardId(fallingTimber.getId())
+            assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(fallingTimber.getId())
+                    .targetId(target.getId())
                             .kicked(true).pay(CostPayment.permanent(CostKey.kicker(0), land.getId())).build()))
                     .isInstanceOf(IllegalStateException.class);
 
@@ -276,9 +274,8 @@ class FallingTimberTest extends BaseCardTest {
             gd.grantExilePlayPermission(fallingTimber.getId(), player1.getId(), Duration.PERMANENT);
             addBaseMana();
 
-            assertThatThrownBy(() -> new PlayCardRequestDispatchService(gs).dispatch(gd, player1,
-                    PlayCardRequest.forCard(0).targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
-                            .fromExileCardId(fallingTimber.getId()).kicked(false).build()))
+            assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(fallingTimber.getId())
+                    .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).kicked(false).build()))
                     .isInstanceOf(IllegalStateException.class);
 
             assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
@@ -300,8 +297,8 @@ class FallingTimberTest extends BaseCardTest {
             Permanent secondTarget = addCreatureReady(player2, new AlphaKavu());
             prepareEscape();
 
-            dispatch(escapeRequest(List.of(firstTarget.getId(), secondTarget.getId()))
-                    .withPayment(CostPayment.permanents(CostKey.kicker(0), List.of(land.getId()))));
+            gs.playFlashbackSpell(gd, player1, escapeRequest(List.of(firstTarget.getId(), secondTarget.getId())).toBuilder()
+                    .pay(CostPayment.permanents(CostKey.kicker(0), List.of(land.getId()))).build());
             harness.passBothPriorities();
             declareAttackers(player2, List.of(0, 1));
             resolveCombat(player2);
@@ -319,10 +316,11 @@ class FallingTimberTest extends BaseCardTest {
             Permanent secondTarget = addCreatureReady(player2, new AlphaKavu());
             prepareEscape();
 
-            PlayCardRequest request = PlayCardRequest.forCard(0)
-                    .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).flashback(true).kicked(true)
-                    .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2))).build();
-            assertThatThrownBy(() -> dispatch(request)).isInstanceOf(IllegalStateException.class);
+            CastRequest request = CastRequest.forCard(0)
+                    .targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
+                    .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2)))
+                    .costChoices(new CastCostChoices(true, List.of(), null)).build();
+            assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, request)).isInstanceOf(IllegalStateException.class);
 
             harness.assertOnBattlefield(player1, "Meteor Crater");
             assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
@@ -338,13 +336,11 @@ class FallingTimberTest extends BaseCardTest {
         }
 
         /** Escapes the Falling Timber at graveyard index 0, exiling the three other cards, kicked. */
-        private PlayCardRequest escapeRequest(List<java.util.UUID> targetIds) {
-            return PlayCardRequest.forCard(0).targetIds(targetIds).flashback(true).kicked(true)
-                    .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2))).build();
+        private CastRequest escapeRequest(List<java.util.UUID> targetIds) {
+            return CastRequest.forCard(0).targetIds(targetIds)
+                    .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2)))
+                    .costChoices(new CastCostChoices(true, List.of(), null)).build();
         }
 
-        private void dispatch(PlayCardRequest request) {
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, request);
-        }
     }
 }

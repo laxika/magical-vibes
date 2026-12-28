@@ -26,7 +26,7 @@ class SubgameRequestContextTest {
         GameResyncProjectionService resync = mock(GameResyncProjectionService.class);
         ReconnectionService reconnect = mock(ReconnectionService.class);
         GameMessageHandler handler = new GameMessageHandler(null, null, resync, reconnect, null,
-                registry, sessions, null, null, null, null, null, null, null, null, null);
+                registry, sessions, null, null, null, null, null, null, null, null);
         MessageHandler.GameRequest action = mock(MessageHandler.GameRequest.class);
         GameContext original = root.session.context();
         GameData child = new GameData(UUID.randomUUID(), "child", player.getId(), player.getUsername());

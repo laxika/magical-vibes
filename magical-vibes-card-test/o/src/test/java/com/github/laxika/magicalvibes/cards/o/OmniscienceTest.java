@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.t.TimberpackWolf;
 import com.github.laxika.magicalvibes.cards.v.VolcanicGeyser;
 import com.github.laxika.magicalvibes.cards.w.WildGuess;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.cards.a.AerialBoost;
@@ -18,8 +19,6 @@ import com.github.laxika.magicalvibes.cards.t.ThornOfAmethyst;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
@@ -138,7 +137,7 @@ class OmniscienceTest extends BaseCardTest {
             harness.setHand(player1, List.of(new BurstLightning()));
             harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-            dispatchFreeCast(player2.getId(), null, true, false);
+            castFree(player2.getId(), null, true, false);
             harness.passBothPriorities();
 
             assertThat(gd.getLife(player2.getId())).isEqualTo(16);
@@ -151,7 +150,7 @@ class OmniscienceTest extends BaseCardTest {
             harness.addToBattlefield(player1, new Omniscience());
             harness.setHand(player1, List.of(new BurstLightning()));
 
-            assertThatThrownBy(() -> dispatchFreeCast(player2.getId(), null, true, false))
+            assertThatThrownBy(() -> castFree(player2.getId(), null, true, false))
                     .isInstanceOf(IllegalStateException.class);
             assertThat(gd.stack).isEmpty();
         }
@@ -164,7 +163,7 @@ class OmniscienceTest extends BaseCardTest {
             harness.setHand(player1, List.of(new Capsize()));
             harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-            dispatchFreeCast(harness.getPermanentId(player2, "Grizzly Bears"), null, false, true);
+            castFree(harness.getPermanentId(player2, "Grizzly Bears"), null, false, true);
             harness.passBothPriorities();
 
             harness.assertInHand(player2, "Grizzly Bears");
@@ -178,15 +177,15 @@ class OmniscienceTest extends BaseCardTest {
             harness.addToBattlefield(player1, new Omniscience());
             harness.setHand(player1, List.of(new GitaxianProbe()));
 
-            dispatchFreeCast(player2.getId(), 1, false, false);
+            castFree(player2.getId(), 1, false, false);
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.getLife(player1.getId())).isEqualTo(20);
         }
 
-        private void dispatchFreeCast(UUID targetId, Integer phyrexianLifeCount, boolean kicked, boolean buyback) {
+        private void castFree(UUID targetId, Integer phyrexianLifeCount, boolean kicked, boolean buyback) {
             harness.ensurePriority(player1);
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+            gs.playCard(gd, player1, CastRequest.forCard(0)
                     .targetId(targetId).phyrexianLifeCount(phyrexianLifeCount).kicked(kicked).buyback(buyback)
                     .build());
         }

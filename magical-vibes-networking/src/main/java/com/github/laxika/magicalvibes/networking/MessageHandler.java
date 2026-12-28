@@ -4,12 +4,13 @@ import com.github.laxika.magicalvibes.networking.message.BottomCardsRequest;
 import com.github.laxika.magicalvibes.networking.message.CreateGameRequest;
 import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
 import com.github.laxika.magicalvibes.networking.message.DeclareBlockersRequest;
+import com.github.laxika.magicalvibes.networking.message.ForetellRequest;
 import com.github.laxika.magicalvibes.networking.message.JoinGameRequest;
 import com.github.laxika.magicalvibes.networking.message.KeepHandRequest;
 import com.github.laxika.magicalvibes.networking.message.LoginRequest;
 import com.github.laxika.magicalvibes.networking.message.MulliganRequest;
 import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.networking.message.PlotRequest;
 import com.github.laxika.magicalvibes.networking.message.RegisterRequest;
 import com.github.laxika.magicalvibes.networking.message.SetAutoStopsRequest;
 import com.github.laxika.magicalvibes.networking.message.ActivateAbilityRequest;
@@ -67,7 +68,11 @@ public interface MessageHandler {
 
     void handleBottomCards(Connection connection, BottomCardsRequest request) throws Exception;
 
-    void handlePlayCard(Connection connection, PlayCardRequest request) throws Exception;
+    /** Foretells a card, a special action (CR 116.2h). */
+    void handleForetell(Connection connection, ForetellRequest request) throws Exception;
+
+    /** Plots a card, a special action (CR 116.2k). */
+    void handlePlot(Connection connection, PlotRequest request) throws Exception;
 
     /** Begins a cast whose choices the engine asks for one at a time (CR 601.2b). */
     void handleBeginCast(Connection connection, com.github.laxika.magicalvibes.networking.message.BeginCastRequest request)

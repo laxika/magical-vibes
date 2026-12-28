@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 /**
  * Cost: exile one permanent you control matching {@code filter}. As an activation cost the activator chooses it as the
  * ability is activated. As an additional cost to cast a spell ("As an additional cost to cast this spell, exile a
- * creature you control" — Necrotic Fumes) it is supplied via {@code PlayCardRequest.sacrificePermanentId} and exiled
+ * creature you control" — Necrotic Fumes) the cast names it in the cost's {@code CostPayment} and it is exiled
  * before mana is paid, always linked to the spell's card (Fear of Abduction's "cards exiled with it") and with its last
  * characteristics kept for the spell's effects (Soul Exchange); the tracking components are for activation costs.
  *

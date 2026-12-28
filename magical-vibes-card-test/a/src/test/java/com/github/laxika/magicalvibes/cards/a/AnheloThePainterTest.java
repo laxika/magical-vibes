@@ -23,8 +23,6 @@ import com.github.laxika.magicalvibes.model.effect.CopyControllerCastSpellEffect
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantNoMaximumHandSizeEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -253,7 +251,7 @@ class AnheloThePainterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 7);
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+        gs.playCard(gd, player1, CastRequest.forCard(0)
                 .waterbendPaid(true).pay(CostPayment.permanents(CostKey.of(CostKey.Group.CASUALTY, 0), List.of(fodder.getId())))
                 .build());
 

@@ -4,12 +4,11 @@ import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.f.ForsakenCity;
 import com.github.laxika.magicalvibes.cards.w.WildEvocation;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -239,8 +238,7 @@ class ArcticMerfolkTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.BLUE, 1);
             harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
-                    .fromExileCardId(merfolk.getId()).kicked(true)
+            gs.playCardFromExile(gd, player1, CastRequest.forCard(merfolk.getId()).kicked(true)
                     .pay(CostPayment.permanent(CostKey.kicker(0), spider.getId())).build());
             harness.passBothPriorities();
 

@@ -115,7 +115,7 @@ class CostEffectClassificationTest {
     /**
      * Spell-handled cost types that do not use the generic single-permanent payment field. These
      * either consume a non-permanent resource or have a dedicated selection route. Every other
-     * spell-handled cost is paid via {@code PlayCardRequest.sacrificePermanentId} and must expose
+     * spell-handled cost is paid with one permanent and must expose
      * the permanent it consumes through {@code CostEffect.consumedPermanentFilter()}.
      */
     private static final Set<String> NON_PERMANENT_SPELL_COST_TYPES = Set.of(

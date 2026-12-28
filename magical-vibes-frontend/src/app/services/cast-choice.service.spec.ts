@@ -21,6 +21,10 @@ function alternativeCost(id: string, label: string, manaCost: string | null = nu
   };
 }
 
+function plotCard(): Card {
+  return card({ keywords: ['PLOT'], hasAlternateCastingCost: true, alternateCostManaCost: '{2}{R}' });
+}
+
 describe('CastChoiceService beginning a cast from hand', () => {
   it('begins the cast of a card with one way to cast it, naming only the card', () => {
     const { service, sent } = makeService();
@@ -95,13 +99,57 @@ describe('CastChoiceService beginning a cast from hand', () => {
     expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 1, alternativeCostId: 'free-cast-b' }]);
   });
 
-  it('plots a plot card with a play request rather than beginning a cast', () => {
+  it('offers plotting beside the cast of a card that can be plotted now, sending a plot message', () => {
     const { service, sent } = makeService();
-    service.castFromHand(0, card({ keywords: ['PLOT'], alternativeCosts: [alternativeCost('printed', 'Plot', '{1}{R}')] }));
+    service.useFromHand(3, plotCard(), { castable: true, foretellable: false, plottable: true });
     const ways = service.wayChoice()!.ways;
-    expect(ways.map(way => way.label)).toEqual(['Pay mana {1}{R}', 'Plot {1}{R}']);
+    expect(ways.map(way => way.label)).toEqual(['Pay mana {1}{R}', 'Plot {2}{R}']);
     service.chooseWay(ways[1]);
-    expect(sent).toEqual([{ type: MessageType.PLAY_CARD, cardIndex: 0, targetId: null, plot: true }]);
+    expect(sent).toEqual([{ type: MessageType.PLOT, cardIndex: 3, fromLibraryTop: false }]);
+    expect(service.wayChoice()).toBeNull();
+  });
+
+  it('begins the cast of a card with plot when that is chosen', () => {
+    const { service, sent } = makeService();
+    service.useFromHand(3, plotCard(), { castable: true, foretellable: false, plottable: true });
+    service.chooseWay(service.wayChoice()!.ways[0]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 3 }]);
+  });
+
+  it('plots a card that can only be plotted now without a question', () => {
+    const { service, sent } = makeService();
+    service.useFromHand(1, plotCard(), { castable: false, foretellable: false, plottable: true });
+    expect(service.wayChoice()).toBeNull();
+    expect(sent).toEqual([{ type: MessageType.PLOT, cardIndex: 1, fromLibraryTop: false }]);
+  });
+
+  it('casts a card with plot that cannot be plotted now without offering it', () => {
+    const { service, sent } = makeService();
+    service.useFromHand(1, plotCard(), { castable: true, foretellable: false, plottable: false });
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 1 }]);
+  });
+
+  it('foretells a card that can only be foretold now without a question', () => {
+    const { service, sent } = makeService();
+    service.useFromHand(2, card(), { castable: false, foretellable: true, plottable: false });
+    expect(service.wayChoice()).toBeNull();
+    expect(sent).toEqual([{ type: MessageType.FORETELL, cardIndex: 2 }]);
+  });
+
+  it('offers foretelling beside the cast of a card that can be cast and foretold', () => {
+    const { service, sent } = makeService();
+    service.useFromHand(2, card(), { castable: true, foretellable: true, plottable: false });
+    const ways = service.wayChoice()!.ways;
+    expect(ways.map(way => way.label)).toEqual(['Pay mana {1}{R}', 'Foretell']);
+    service.chooseWay(ways[1]);
+    expect(sent).toEqual([{ type: MessageType.FORETELL, cardIndex: 2 }]);
+  });
+
+  it('does nothing with a card that has no use now', () => {
+    const { service, sent } = makeService();
+    service.useFromHand(2, card(), { castable: false, foretellable: false, plottable: false });
+    expect(service.wayChoice()).toBeNull();
+    expect(sent).toEqual([]);
   });
 
   it.each(['MORPH', 'DISGUISE'])('begins the face-down cast of a card with %s', keyword => {
@@ -313,13 +361,13 @@ describe('CastChoiceService beginning a cast from another zone', () => {
     service.castFromLibraryTop(card({ plotFromLibraryTop: true, libraryOwnerId: 'me' }));
     expect(service.wayChoice()).toBeNull();
     expect(sent).toEqual([{
-      type: MessageType.PLAY_CARD, cardIndex: 0, fromLibraryTop: true, targetId: null, plot: true
+      type: MessageType.PLOT, cardIndex: 0, fromLibraryTop: true
     }]);
   });
 
   it('offers no plotting beside the cast of a library-top card, whose plotting is an entry of its own', () => {
     const { service, sent } = makeService();
-    service.castFromLibraryTop(card({ keywords: ['PLOT'], alternativeCosts: [alternativeCost('printed', 'Plot', '{1}{R}')] }));
+    service.castFromLibraryTop(plotCard());
     expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, fromLibraryTop: true }]);
   });
 

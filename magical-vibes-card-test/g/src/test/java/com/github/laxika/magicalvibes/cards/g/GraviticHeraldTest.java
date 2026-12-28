@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.cards.h.HinterlandHarbor;
 import com.github.laxika.magicalvibes.cards.h.HydroponicsArchitect;
@@ -14,8 +15,6 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.k.KavuTitan;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -181,8 +180,8 @@ class GraviticHeraldTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0).kicked(true)
-                .alternativeCostId(HandAlternativeCost.Source.GRANTED_WARP.id()).build());
+        gs.castForAlternativeCost(gd, HandAlternativeCost.Source.GRANTED_WARP.id(), () ->
+                gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true).build()));
         harness.passBothPriorities();
 
         Permanent titan = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Kavu Titan"));

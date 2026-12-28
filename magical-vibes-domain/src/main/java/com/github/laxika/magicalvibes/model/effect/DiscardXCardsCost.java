@@ -10,8 +10,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * the announced X makes the cast illegal (CR 601.2b/601.2h). The spell itself has already left the
  * hand when costs are paid (CR 601.2a), so it can never be discarded to pay for itself.
  *
- * <p>Paid from {@code PlayCardRequest.discardHandCardIndices} (the same wire field escalate uses;
- * no spell carries both costs). Discarding zero cards for X=0 is legal.
+ * <p>Paid with the hand cards the cost's {@code CostPayment} names. Discarding zero cards for X=0 is legal.
  *
  * @param predicate optional restriction every discarded card must match ("discard X land cards" —
  *                  Scorched Earth); {@code null} accepts any card

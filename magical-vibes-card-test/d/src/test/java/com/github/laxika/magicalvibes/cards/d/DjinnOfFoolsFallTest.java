@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.v.VedalkenOrrery;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -50,8 +48,8 @@ class DjinnOfFoolsFallTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A request flagged to plot plots the Djinn as a special action, paying its plot cost")
-    void plotFlagPlotsTheDjinn() {
+    @DisplayName("Plotting the Djinn is a special action that pays its plot cost")
+    void plottingPaysThePlotCost() {
         DjinnOfFoolsFall djinn = new DjinnOfFoolsFall();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -60,7 +58,7 @@ class DjinnOfFoolsFallTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0).plot(true).build());
+        gs.plotCard(gd, player1, 0);
 
         assertThat(gd.plottedCardIds).contains(djinn.getId());
         assertThat(gd.stack).isEmpty();

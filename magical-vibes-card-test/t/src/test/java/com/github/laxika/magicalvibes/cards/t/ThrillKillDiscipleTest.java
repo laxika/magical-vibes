@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastCostChoices;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -14,8 +16,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -223,9 +223,9 @@ class ThrillKillDiscipleTest extends BaseCardTest {
             harness.setHand(player1, List.of(new Forest(), new Forest()));
             prepareCast(2);
 
-            dispatch(PlayCardRequest.forCard(0).fromExileCardId(disciple.getId())
-                    .repeatedAdditionalCosts(List.of("{1}", "{1}")).build()
-                    .withPayment(CostPayment.handCards(CostKey.repeated(0), List.of(0, 1))));
+            gs.playCardFromExile(gd, player1, CastRequest.forCard(disciple.getId())
+                    .repeatedAdditionalCosts(List.of("{1}", "{1}"))
+                    .pay(CostPayment.handCards(CostKey.repeated(0), List.of(0, 1))).build());
             harness.passBothPriorities();
             resolveAllTriggers();
 
@@ -243,9 +243,8 @@ class ThrillKillDiscipleTest extends BaseCardTest {
             harness.setHand(player1, List.of(new Forest()));
             prepareCast(1);
 
-            dispatch(PlayCardRequest.forCard(0).fromLibraryTop(true).repeatedAdditionalCosts(List.of("{1}"))
-                    .build()
-                    .withPayment(CostPayment.handCards(CostKey.repeated(0), List.of(0))));
+            gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().repeatedAdditionalCosts(List.of("{1}"))
+                    .pay(CostPayment.handCards(CostKey.repeated(0), List.of(0))).build());
             harness.passBothPriorities();
             resolveAllTriggers();
 
@@ -262,9 +261,10 @@ class ThrillKillDiscipleTest extends BaseCardTest {
             harness.setHand(player1, List.of(new Forest()));
             prepareCast(1);
 
-            dispatch(PlayCardRequest.forCard(0).flashback(true).repeatedAdditionalCosts(List.of("{1}"))
-                    .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2))).build()
-                    .withPayment(CostPayment.handCards(CostKey.repeated(0), List.of(0))));
+            gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
+                    .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2)))
+                    .pay(CostPayment.handCards(CostKey.repeated(0), List.of(0)))
+                    .costChoices(new CastCostChoices(false, List.of("{1}"), null)).build());
             harness.passBothPriorities();
             resolveAllTriggers();
 
@@ -284,7 +284,7 @@ class ThrillKillDiscipleTest extends BaseCardTest {
             harness.setHand(player1, List.of(new Forest()));
             prepareCast(1);
 
-            assertThatThrownBy(() -> dispatch(PlayCardRequest.forCard(0).fromExileCardId(disciple.getId())
+            assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(disciple.getId())
                     .repeatedAdditionalCosts(List.of("{1}")).build()))
                     .isInstanceOf(IllegalStateException.class);
 
@@ -302,9 +302,6 @@ class ThrillKillDiscipleTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.COLORLESS, 2 + squadPayments);
         }
 
-        private void dispatch(PlayCardRequest request) {
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, request);
-        }
     }
 
     @Test

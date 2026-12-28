@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.s.Stomp;
 import com.github.laxika.magicalvibes.cards.t.TevalArbiterOfVirtue;
 import com.github.laxika.magicalvibes.cards.w.WandOfTheWorldsoul;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.DeckFormat;
@@ -19,10 +20,8 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.service.GameViewProjectionFactory;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -222,7 +221,7 @@ class BonecrusherGiantTest extends BaseCardTest {
     void stompCastRequestKeepsGrantedConvoke() {
         Permanent bears = setUpWandConvoke();
 
-        dispatch(stompRequest(List.of(bears.getId()), null, true, false));
+        cast(stompRequest(List.of(bears.getId()), null, true, false));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);
@@ -235,7 +234,7 @@ class BonecrusherGiantTest extends BaseCardTest {
     void alternateCostStompCastRequestKeepsGrantedConvoke() {
         Permanent bears = setUpWandConvoke();
 
-        dispatch(stompRequest(List.of(bears.getId()), null, false, true));
+        cast(stompRequest(List.of(bears.getId()), null, false, true));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);
@@ -250,7 +249,7 @@ class BonecrusherGiantTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> dispatch(stompRequest(null, null, true, true)))
+        assertThatThrownBy(() -> cast(stompRequest(null, null, true, true)))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();
@@ -267,7 +266,7 @@ class BonecrusherGiantTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.ensurePriority(player1);
 
-        dispatch(stompRequest(null, List.of(0), true, false));
+        cast(stompRequest(null, List.of(0), true, false));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -331,15 +330,15 @@ class BonecrusherGiantTest extends BaseCardTest {
         return bears;
     }
 
-    private void dispatch(PlayCardRequest request) {
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, request);
+    private void cast(CastRequest request) {
+        gs.playCard(gd, player1, request);
     }
 
     /** A hand cast of the Giant targeting player 2, as its Adventure or for its alternative cost. */
-    private PlayCardRequest stompRequest(List<UUID> convokeCreatureIds, List<Integer> delvedCardIndices,
+    private CastRequest stompRequest(List<UUID> convokeCreatureIds, List<Integer> delvedCardIndices,
                                          boolean adventure, boolean alternateCost) {
-        return PlayCardRequest.forCard(0).targetId(player2.getId()).convokeCreatureIds(convokeCreatureIds)
-                .adventure(adventure ? true : null).alternateCost(alternateCost ? true : null)
+        return CastRequest.forCard(0).targetId(player2.getId()).convokeCreatureIds(convokeCreatureIds)
+                .adventure(adventure).forceAlternateCost(alternateCost)
                 .pay(CostPayment.graveyardCards(CostKey.additional(0), delvedCardIndices)).build();
     }
 

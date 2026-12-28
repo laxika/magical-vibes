@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -339,23 +338,6 @@ class CostPaymentTest {
                     .containsExactly(tap, CostPayment.permanent(kicker, SECOND));
             assertThat(CostPayment.adding(payments, CostPayment.handCard(kicker, 2)))
                     .containsExactly(tap, CostPayment.of(kicker, List.of(FIRST), List.of(2), List.of()));
-        }
-
-        @Test
-        @DisplayName("A wire value names a key by its components, its side -1 when left out")
-        void costKeyFromWireValue() {
-            assertThatThrownBy(() -> CostKey.fromJson("CASUALTY")).isInstanceOf(IllegalArgumentException.class);
-            assertThat(CostKey.fromJson(Map.of("group", "CASUALTY", "part", 1)))
-                    .isEqualTo(new CostKey(CostKey.Group.CASUALTY, 1, -1));
-            assertThat(CostKey.fromJson(Map.of("group", "KICKER", "part", 2)))
-                    .isEqualTo(CostKey.of(CostKey.Group.KICKER, 2));
-            assertThat(CostKey.fromJson(Map.of("group", "ADDITIONAL", "part", 0, "alternative", 1)))
-                    .isEqualTo(discardSide);
-            assertThatThrownBy(() -> CostKey.fromJson(Map.of("group", "KICKER")))
-                    .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> CostKey.fromJson(Map.of("part", 0)))
-                    .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> CostKey.fromJson(3)).isInstanceOf(IllegalArgumentException.class);
         }
     }
 }

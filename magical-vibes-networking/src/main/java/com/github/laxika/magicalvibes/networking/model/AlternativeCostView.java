@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.networking.model;
 
 /**
  * One alternative cost a card in hand can be cast for, as the client offers it: the player picks one and the cast
- * request names it by {@code id} ({@code PlayCardRequest.alternativeCostId}). The counts say what paying it takes:
+ * request names it by {@code id} ({@code BeginCastRequest.alternativeCostId}). The counts say what paying it takes:
  * life, energy, permanents to sacrifice, tap or return, cards from hand to exile, discard or reveal, graveyard
  * cards to exile as evidence, and a target for the Aura a bestowed spell is.
  *

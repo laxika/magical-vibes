@@ -24,15 +24,14 @@ import com.github.laxika.magicalvibes.cards.s.SliverQueen;
 import com.github.laxika.magicalvibes.cards.s.SphereOfResistance;
 import com.github.laxika.magicalvibes.cards.t.TormentingVoice;
 import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
 import com.github.laxika.magicalvibes.networking.model.CardView;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -419,11 +418,11 @@ class DreamHallsTest extends BaseCardTest {
         harness.setHand(player1, List.of(spell, discarded));
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+        gs.castForAlternativeCost(gd, HandAlternativeCost.Source.GRANTED_DISCARD.id(), () ->
+                gs.playCard(gd, player1, CastRequest.forCard(0)
                 .targetId(harness.getPermanentId(player2, "Fortress Kin-Guard"))
                 .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1))
-                .pay(CostPayment.permanents(CostKey.additional(0), List.of(dragon.getId()))).build()
-                .withAlternativeCostId(HandAlternativeCost.Source.GRANTED_DISCARD.id()));
+                .pay(CostPayment.permanents(CostKey.additional(0), List.of(dragon.getId()))).build()));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);
@@ -441,9 +440,10 @@ class DreamHallsTest extends BaseCardTest {
         harness.setHand(player1, List.of(giant, discarded));
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
-                .alternateCost(true).alternativeCostId(HandAlternativeCost.Source.GRANTED_DISCARD.id())
-                .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1)).build());
+        gs.castForAlternativeCost(gd, HandAlternativeCost.Source.GRANTED_DISCARD.id(), () ->
+                gs.playCard(gd, player1, CastRequest.forCard(0)
+                .forceAlternateCost(true)
+                .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1)).build()));
 
         assertThat(gd.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard()).isSameAs(giant);
@@ -460,10 +460,10 @@ class DreamHallsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BonecrusherGiant(), discarded));
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
-                .targetId(player2.getId()).adventure(true).alternateCost(true)
-                .alternativeCostId(HandAlternativeCost.Source.GRANTED_DISCARD.id())
-                .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1)).build());
+        gs.castForAlternativeCost(gd, HandAlternativeCost.Source.GRANTED_DISCARD.id(), () ->
+                gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetId(player2.getId()).adventure(true).forceAlternateCost(true)
+                .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1)).build()));
 
         assertThat(gd.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard().getName()).isEqualTo("Stomp");
@@ -508,7 +508,7 @@ class DreamHallsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BurstLightning(), discarded));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        dispatchNamingDreamHallsDiscard(player2.getId(), true, false);
+        castNamingDreamHallsDiscard(player2.getId(), true, false);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
@@ -524,7 +524,7 @@ class DreamHallsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Capsize(), new Opt()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        dispatchNamingDreamHallsDiscard(harness.getPermanentId(player2, "Grizzly Bears"), false, true);
+        castNamingDreamHallsDiscard(harness.getPermanentId(player2, "Grizzly Bears"), false, true);
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Grizzly Bears");
@@ -533,12 +533,12 @@ class DreamHallsTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 
-    private void dispatchNamingDreamHallsDiscard(UUID targetId, boolean kicked, boolean buyback) {
+    private void castNamingDreamHallsDiscard(UUID targetId, boolean kicked, boolean buyback) {
         harness.ensurePriority(player1);
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+        gs.castForAlternativeCost(gd, HandAlternativeCost.Source.GRANTED_DISCARD.id(), () ->
+                gs.playCard(gd, player1, CastRequest.forCard(0)
                 .targetId(targetId).kicked(kicked).buyback(buyback)
-                .alternativeCostId(HandAlternativeCost.Source.GRANTED_DISCARD.id())
-                .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1)).build());
+                .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1)).build()));
     }
 
     private void castForDreamHalls(Runnable cast) {

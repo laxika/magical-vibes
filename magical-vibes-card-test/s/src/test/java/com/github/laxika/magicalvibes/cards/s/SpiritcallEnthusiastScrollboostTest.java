@@ -2,11 +2,10 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.b.BladeSplicer;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -140,10 +139,10 @@ class SpiritcallEnthusiastScrollboostTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.ensurePriority(player1);
-        PlayCardRequest request = PlayCardRequest.forCard(0).targetId(spiritcall.getId())
-                .targetIds(List.of(spiritcall.getId(), other.getId())).fromExileCardId(copyId).build();
+        CastRequest request = CastRequest.forCard(copyId).targetId(spiritcall.getId())
+                .targetIds(List.of(spiritcall.getId(), other.getId())).build();
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, request);
+        gs.playCardFromExile(gd, player1, request);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, spiritcall)).isEqualTo(5);

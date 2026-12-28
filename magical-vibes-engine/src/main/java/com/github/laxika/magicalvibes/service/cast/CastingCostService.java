@@ -113,6 +113,7 @@ import java.util.HashSet;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
@@ -812,6 +813,19 @@ public class CastingCostService {
             }
         }
         return List.copyOf(changes);
+    }
+
+    /**
+     * The plot cost {@code playerId} pays to plot {@code card} from their hand, before the generic change
+     * {@link #getPlotCostModifier} gives; empty when the card has no plot.
+     */
+    public Optional<ManaCost> handPlotCost(GameData gameData, UUID playerId, Card card) {
+        if (!card.getKeywords().contains(Keyword.PLOT)) {
+            return Optional.empty();
+        }
+        return card.getCastingOption(AlternateHandCast.class)
+                .flatMap(option -> option.getCost(ManaCastingCost.class))
+                .map(cost -> applyManaCostPaymentAlternatives(gameData, playerId, new ManaCost(cost.manaCost())));
     }
 
     /**
@@ -2770,7 +2784,7 @@ public class CastingCostService {
 
     /**
      * {@code printed} says whether {@code altCast} is the card's printed alternative cost, the one whose face-down
-     * (morph) or plot cost modifiers apply. {@code additionalGenericCost} is added to the generic mana the cast pays
+     * (morph) cost modifiers apply. {@code additionalGenericCost} is added to the generic mana the cast pays
      * from {@code pool}.
      */
     private boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card,
@@ -2898,13 +2912,10 @@ public class CastingCostService {
         var manaCost = altCast.getCost(ManaCastingCost.class);
         if (manaCost.isPresent()) {
             ManaCost printedAlternativeCost = new ManaCost(manaCost.get().manaCost());
-            boolean plot = printed && card.getKeywords().contains(Keyword.PLOT);
             boolean faceDown = printed && card.getMorphCost() != null;
             Card spell = faceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : card;
             ManaPool payingPool = manaCost.get().treasureManaOnly() ? pool.treasureManaPool() : pool;
-            ManaCost cost = plot
-                    ? printedAlternativeCost
-                    : applyColoredManaCostReductions(gameData, playerId, spell, printedAlternativeCost);
+            ManaCost cost = applyColoredManaCostReductions(gameData, playerId, spell, printedAlternativeCost);
             if (altCast.reduceManaBySacrificedManaCost() && sacCost.isPresent()
                     && sacCost.get().count() == 1) {
                 return sacrificeable.stream()
@@ -2925,15 +2936,9 @@ public class CastingCostService {
             int additionalCost = faceDown
                     ? getFaceDownTotalCostChange(gameData, playerId, card, sourceZone, manaCost.get().manaCost(),
                             additionalGenericCost)
-                    : plot
-                    ? additionalGenericCost + getPlotCostModifier(gameData, playerId, card)
                     : alternativeManaCostChange(gameData, playerId, card, altCast,
                             manaCost.get().manaCost(), 0, sourceZone, additionalGenericCost - emergeReduction);
-            // Plotting a card casts no spell, so nothing but mana helps pay it.
-            if (!(plot ? withinPayableLife(gameData, playerId, cost).stream()
-                    .anyMatch(payable -> payable.canPay(payingPool, context, additionalCost))
-                    : canPayTotalMana(gameData, playerId, spell, cost, additionalCost, payingPool, context,
-                            sourceZone))) {
+            if (!canPayTotalMana(gameData, playerId, spell, cost, additionalCost, payingPool, context, sourceZone)) {
                 return false;
             }
         } else if (!canPayTotalMana(gameData, playerId, card, costWithoutOwnMana(gameData, playerId, card, ""),

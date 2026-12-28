@@ -54,13 +54,11 @@ import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.event.InteractionPromptProjectionRegistry;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -1452,6 +1450,7 @@ public class GameTestHarness {
         gameService.plotCard(gameData, player, cardIndex);
     }
 
+    /** Foretells the card at {@code cardIndex} of the player's hand, a special action (CR 116.2h). */
     public void foretell(Player player, int cardIndex) {
         ensurePriority(player);
         gameService.foretellCard(gameData, player, cardIndex);
@@ -2487,11 +2486,10 @@ public class GameTestHarness {
         gameService.playCardFromLibraryTop(gameData, player, null, null);
     }
 
-    /** Plots the top card of the player's library, as a client's request to plot it does. */
+    /** Plots the top card of the player's library, a special action (CR 116.2k). */
     public void plotFromLibraryTop(Player player) {
         ensurePriority(player);
-        new PlayCardRequestDispatchService(gameService).dispatch(gameData, player,
-                PlayCardRequest.builder().fromLibraryTop(true).plot(true).build());
+        gameService.plotFromLibraryTop(gameData, player);
     }
 
     /** Plays the top card of {@code libraryOwner}'s library, as a client naming that library does. */

@@ -2,8 +2,11 @@ package com.github.laxika.magicalvibes.service;
 
 
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
+import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -809,6 +812,26 @@ class GameActionAvailabilityServiceTest {
             gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS);
 
             assertThat(svc.getPlayableForetellIndices(gd, player1Id)).containsExactly(0);
+        }
+
+        @Test
+        @DisplayName("A plot card is plottable with its plot cost in the pool, in its owner's main phase only")
+        void plottableForItsPlotCostInTheMainPhase() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            Card plotCard = new Card();
+            plotCard.setName("Plot Card");
+            plotCard.setType(CardType.CREATURE);
+            plotCard.setKeywords(Set.of(Keyword.PLOT));
+            plotCard.addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}"))));
+            gd.playerHands.get(player1Id).add(plotCard);
+
+            assertThat(svc.getPlottableCardIndices(gd, player1Id)).isEmpty();
+
+            gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS);
+            assertThat(svc.getPlottableCardIndices(gd, player1Id)).containsExactly(0);
+
+            gd.currentStep = TurnStep.UPKEEP;
+            assertThat(svc.getPlottableCardIndices(gd, player1Id)).isEmpty();
         }
 
         @Test

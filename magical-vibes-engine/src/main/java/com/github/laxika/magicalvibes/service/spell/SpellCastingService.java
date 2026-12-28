@@ -2105,9 +2105,6 @@ public class SpellCastingService {
         if (hand == null || cardIndex < 0 || cardIndex >= hand.size()) {
             throw new IllegalArgumentException("Invalid card index");
         }
-        if (!hand.get(cardIndex).getKeywords().contains(Keyword.PLOT)) {
-            throw new IllegalStateException("Card does not have plot");
-        }
         plotCardFromHand(gameData, player, cardIndex, null, List.of());
     }
 
@@ -2176,10 +2173,7 @@ public class SpellCastingService {
         if (hand == null || cardIndex < 0 || cardIndex >= hand.size()) {
             throw new IllegalArgumentException("Invalid card index");
         }
-        if (!playerId.equals(gameData.activePlayerId)
-                || (gameData.currentStep != TurnStep.PRECOMBAT_MAIN
-                && gameData.currentStep != TurnStep.POSTCOMBAT_MAIN)
-                || !gameData.stack.isEmpty()) {
+        if (!CastLegality.isPlotTiming(gameData, playerId)) {
             throw new IllegalStateException("A card can be plotted only at sorcery speed");
         }
         if (targetId != null || (targetIds != null && !targetIds.isEmpty())) {
@@ -2187,15 +2181,8 @@ public class SpellCastingService {
         }
 
         Card card = hand.get(cardIndex);
-        AlternateHandCast plotOption = card.getCastingOption(AlternateHandCast.class)
-                .orElseThrow(() -> new IllegalStateException("Plot cost is unavailable"));
-        if (plotOption.costs().stream().anyMatch(cost -> !(cost instanceof ManaCastingCost))) {
-            throw new IllegalStateException("Unsupported non-mana plot cost");
-        }
-        ManaCost plotCost = plotOption.getCost(ManaCastingCost.class)
-                .map(cost -> new ManaCost(cost.manaCost()))
-                .orElseGet(() -> new ManaCost("{0}"));
-        plotCost = castingCostService.applyManaCostPaymentAlternatives(gameData, playerId, plotCost);
+        ManaCost plotCost = castingCostService.handPlotCost(gameData, playerId, card)
+                .orElseThrow(() -> new IllegalStateException("Card does not have plot"));
         int modifier = castingCostService.getPlotCostModifier(gameData, playerId, card);
         ManaPool pool = gameData.playerManaPools.get(playerId);
         if (pool == null) {

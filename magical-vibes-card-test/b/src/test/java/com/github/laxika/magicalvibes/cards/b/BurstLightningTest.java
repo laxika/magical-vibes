@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -12,8 +13,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -177,7 +176,7 @@ class BurstLightningTest extends BaseCardTest {
             prepareLibraryTopCast();
             harness.addMana(player1, ManaColor.RED, 5);
 
-            dispatchKicked(giant.getId(), null);
+            castKicked(giant.getId(), null);
 
             assertThat(gd.stack.getLast().isKicked()).isTrue();
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
@@ -192,7 +191,7 @@ class BurstLightningTest extends BaseCardTest {
             prepareLibraryTopCast();
             harness.addMana(player1, ManaColor.RED, 4);
 
-            assertThatThrownBy(() -> dispatchKicked(giant.getId(), null))
+            assertThatThrownBy(() -> castKicked(giant.getId(), null))
                     .isInstanceOf(IllegalStateException.class);
 
             assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isInstanceOf(BurstLightning.class);
@@ -210,7 +209,7 @@ class BurstLightningTest extends BaseCardTest {
             harness.forceActivePlayer(player1);
             harness.addMana(player1, ManaColor.RED, 5);
 
-            dispatchKicked(giant.getId(), burstLightning.getId());
+            castKicked(giant.getId(), burstLightning.getId());
 
             assertThat(gd.stack.getLast().isKicked()).isTrue();
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
@@ -230,7 +229,7 @@ class BurstLightningTest extends BaseCardTest {
             harness.forceActivePlayer(player1);
             harness.addMana(player1, ManaColor.RED, 4);
 
-            dispatchKicked(giant.getId(), burstLightning.getId());
+            castKicked(giant.getId(), burstLightning.getId());
 
             assertThat(gd.stack.getLast().isKicked()).isTrue();
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
@@ -307,10 +306,13 @@ class BurstLightningTest extends BaseCardTest {
             harness.clearPriorityPassed();
         }
 
-        private void dispatchKicked(UUID targetId, UUID exileCardId) {
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
-                    .targetId(targetId).fromExileCardId(exileCardId).kicked(true)
-                    .fromLibraryTop(exileCardId == null ? true : null).build());
+        private void castKicked(UUID targetId, UUID exileCardId) {
+            CastRequest.Builder cast = CastRequest.builder().targetId(targetId).kicked(true);
+            if (exileCardId == null) {
+                gs.playCardFromLibraryTop(gd, player1, cast.build());
+            } else {
+                gs.playCardFromExile(gd, player1, cast.cardIndex(-1).cardId(exileCardId).build());
+            }
         }
     }
 }

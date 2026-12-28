@@ -5,8 +5,9 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.Connection;
 import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
 import com.github.laxika.magicalvibes.networking.message.ErrorMessage;
+import com.github.laxika.magicalvibes.networking.message.ForetellRequest;
+import com.github.laxika.magicalvibes.networking.message.PlotRequest;
 import com.github.laxika.magicalvibes.service.GameRegistry;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.websocket.WebSocketSessionManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,7 +20,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Sends the messages that begin a cast through the message handler, in player one's main phase. */
+/** Sends the messages that begin a cast, foretell or plot a card through the message handler, in player one's main phase. */
 abstract class BeginCastMessageTestBase extends BaseCardTest {
 
     private final GameRegistry registry = mock(GameRegistry.class);
@@ -30,8 +31,7 @@ abstract class BeginCastMessageTestBase extends BaseCardTest {
     @BeforeEach
     void playerOnesMainPhase() {
         handler = new GameMessageHandler(null, harness.getGameService(), null, null, null, registry, sessions,
-                null, null, null, null, null, null, null,
-                new PlayCardRequestDispatchService(harness.getGameService()), null);
+                null, null, null, null, null, null, null, null);
         when(registry.getGameForPlayer(any())).thenReturn(gd);
         when(connection.getId()).thenReturn("connection");
         when(connection.isOpen()).thenReturn(true);
@@ -51,6 +51,21 @@ abstract class BeginCastMessageTestBase extends BaseCardTest {
 
     protected void click(Player sender, int index) throws Exception {
         begin(sender, BeginCastRequest.fromHand(index));
+    }
+
+    protected void foretell(Player sender, int index) throws Exception {
+        when(sessions.getPlayer("connection")).thenReturn(sender);
+        handler.handleForetell(connection, new ForetellRequest(index));
+    }
+
+    protected void plot(Player sender, int index) throws Exception {
+        when(sessions.getPlayer("connection")).thenReturn(sender);
+        handler.handlePlot(connection, new PlotRequest(index, false));
+    }
+
+    protected void plotLibraryTop(Player sender) throws Exception {
+        when(sessions.getPlayer("connection")).thenReturn(sender);
+        handler.handlePlot(connection, new PlotRequest(0, true));
     }
 
     protected void assertNoError() throws Exception {

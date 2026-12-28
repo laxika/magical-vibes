@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.networking.Connection;
 import com.github.laxika.magicalvibes.networking.MessageHandler;
 import com.github.laxika.magicalvibes.networking.message.BottomCardsRequest;
 import com.github.laxika.magicalvibes.networking.message.CombatDamageAssignedRequest;
+import com.github.laxika.magicalvibes.networking.message.ForetellRequest;
 import com.github.laxika.magicalvibes.networking.message.InteractionAnswerRequest;
 import com.github.laxika.magicalvibes.networking.message.CreateGameRequest;
 import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
@@ -26,8 +27,8 @@ import com.github.laxika.magicalvibes.networking.message.MulliganRequest;
 import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
 import com.github.laxika.magicalvibes.networking.message.PayDelayedTriggerCostRequest;
 import com.github.laxika.magicalvibes.networking.message.PaySearchTaxRequest;
+import com.github.laxika.magicalvibes.networking.message.PlotRequest;
 import com.github.laxika.magicalvibes.networking.message.RevertManaActivationsRequest;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
 import com.github.laxika.magicalvibes.networking.message.CancelCastRequest;
 import com.github.laxika.magicalvibes.networking.message.RegisterRequest;
@@ -64,7 +65,6 @@ import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameResyncProjectionService;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.GameTimeoutService;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.service.ReconnectionService;
 
 import java.util.HashMap;
@@ -123,7 +123,6 @@ public class GameMessageHandler implements MessageHandler {
     private final ValidTargetService validTargetService;
     private final DeckService deckService;
     private final GameTimeoutService gameTimeoutService;
-    private final PlayCardRequestDispatchService playCardRequestDispatchService;
     private final RandomDeckGenerator randomDeckGenerator;
 
     public GameMessageHandler(LoginService loginService,
@@ -140,7 +139,6 @@ public class GameMessageHandler implements MessageHandler {
             ValidTargetService validTargetService,
             DeckService deckService,
             GameTimeoutService gameTimeoutService,
-            PlayCardRequestDispatchService playCardRequestDispatchService,
             RandomDeckGenerator randomDeckGenerator) {
         this.loginService = loginService;
         this.gameService = gameService;
@@ -156,7 +154,6 @@ public class GameMessageHandler implements MessageHandler {
         this.validTargetService = validTargetService;
         this.deckService = deckService;
         this.gameTimeoutService = gameTimeoutService;
-        this.playCardRequestDispatchService = playCardRequestDispatchService;
         this.randomDeckGenerator = randomDeckGenerator;
     }
 
@@ -459,7 +456,7 @@ public class GameMessageHandler implements MessageHandler {
     }
 
     @Override
-    public void handlePlayCard(Connection connection, PlayCardRequest request) throws Exception {
+    public void handleForetell(Connection connection, ForetellRequest request) throws Exception {
         Player player = sessionManager.getPlayer(connection.getId());
         if (player == null) {
             handleError(connection, "Not authenticated");
@@ -473,7 +470,32 @@ public class GameMessageHandler implements MessageHandler {
         }
 
         try {
-            playCardRequestDispatchService.dispatch(gameData, player, request);
+            gameService.foretellCard(gameData, player, request.cardIndex());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            handleError(connection, e);
+        }
+    }
+
+    @Override
+    public void handlePlot(Connection connection, PlotRequest request) throws Exception {
+        Player player = sessionManager.getPlayer(connection.getId());
+        if (player == null) {
+            handleError(connection, "Not authenticated");
+            return;
+        }
+
+        GameData gameData = gameRegistry.getGameForPlayer(player.getId());
+        if (gameData == null) {
+            handleError(connection, "Not in a game");
+            return;
+        }
+
+        try {
+            if (request.fromLibraryTop()) {
+                gameService.plotFromLibraryTop(gameData, player);
+            } else {
+                gameService.plotCard(gameData, player, request.cardIndex());
+            }
         } catch (IllegalArgumentException | IllegalStateException e) {
             handleError(connection, e);
         }

@@ -256,6 +256,19 @@ public class GameActionAvailabilityService {
         return playable;
     }
 
+    /** The indices of {@code playerId}'s hand cards they could plot now ({@link CastLegality#canPlotHandCard}). */
+    public List<Integer> getPlottableCardIndices(GameData gameData, UUID playerId) {
+        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+        ManaPool pool = gameData.playerManaPools.get(playerId);
+        List<Integer> plottable = new ArrayList<>();
+        for (int i = 0; i < hand.size(); i++) {
+            if (castLegality.canPlotHandCard(gameData, playerId, hand.get(i), pool)) {
+                plottable.add(i);
+            }
+        }
+        return plottable;
+    }
+
     /**
      * Whether {@code pool} can pay {@code cost} to foretell a card, a special action (CR 116.2h) that may spend the
      * restricted mana foretelling meets.

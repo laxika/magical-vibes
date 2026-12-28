@@ -11,14 +11,14 @@ import java.util.UUID;
  *
  * <p>A land is played with the same request, a special action with nothing more to ask but its face (CR 116.2a).
  *
- * <p>{@code cardIndex} is the card's place in its zone (the
- * hand, or a graveyard without the card cast), {@code handOwnerId} another player's hand it is cast from (Sen
- * Triplets), {@code fromGraveyard} (a land played, or an Adventure cast, from there), {@code fromExileCardId}, {@code fromLibraryTop} with {@code libraryOwnerId} and
- * {@code commandCardId} the zone it is cast from, {@code alternativeCostId} which of its alternative costs it pays
+ * <p>{@code cardIndex} is the card's place in its zone (the hand or a graveyard), {@code handOwnerId} another player's
+ * hand it is cast from (Sen Triplets), {@code fromGraveyard} (a land played, or an Adventure or a face-down card cast,
+ * from there), {@code fromExileCardId}, {@code fromLibraryTop} with {@code libraryOwnerId} and {@code commandCardId}
+ * the zone it is cast from, {@code alternativeCostId} which of its alternative costs it pays
  * ({@code AlternativeCostView.id}), {@code castPermissionId} which permission a graveyard cast uses
  * ({@code CastPermissionView.id}), {@code flashback} a cast from a graveyard through a permission, {@code adventure}
  * a cast as its Adventure (CR 716.3), {@code grantedAdventure} the Adventure a static effect grants it rather than its
- * printed one, {@code alternateCost} a cast forced onto the alternative cost no other field names,,
+ * printed one, {@code alternateCost} a cast forced onto the alternative cost no other field names,
  * {@code prototyped} a cast prototyped, or, when {@code false}, one with the card's normal characteristics (CR 719.3),
  * and {@code faceDown} a cast face down for {3} rather than its mana cost (CR 702.37c).
  */

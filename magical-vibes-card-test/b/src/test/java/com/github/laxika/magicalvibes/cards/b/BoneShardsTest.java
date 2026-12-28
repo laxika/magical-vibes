@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
@@ -15,8 +16,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -231,8 +230,8 @@ class BoneShardsTest extends BaseCardTest {
 
         private void castForAlternativeCost(UUID targetId, UUID sacrificePermanentId, Integer discardHandCardIndex) {
             harness.ensurePriority(player1);
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
-                    .targetId(targetId).alternateCost(true)
+            gs.playCard(gd, player1, CastRequest.forCard(0)
+                    .targetId(targetId).forceAlternateCost(true)
                     .pay(CostPayment.permanent(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 1),
                             sacrificePermanentId))
                     .pay(CostPayment.handCard(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0),

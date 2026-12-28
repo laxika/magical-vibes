@@ -19,8 +19,6 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -180,8 +178,8 @@ class FistOfSunsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
-                .targetId(player2.getId()).kicked(true).alternateCost(true).build());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetId(player2.getId()).kicked(true).forceAlternateCost(true).build());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
@@ -196,8 +194,8 @@ class FistOfSunsTest extends BaseCardTest {
         addWubrg(player1);
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
-                .targetId(player2.getId()).phyrexianLifeCount(1).alternateCost(true).build());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetId(player2.getId()).phyrexianLifeCount(1).forceAlternateCost(true).build());
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -212,7 +210,7 @@ class FistOfSunsTest extends BaseCardTest {
         addWubrg(player1);
         harness.ensurePriority(player1);
 
-        dispatchForcedCast(null, player2.getId());
+        castForced(null, player2.getId());
 
         assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isZero());
         assertWubrgSpent();
@@ -229,7 +227,7 @@ class FistOfSunsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> dispatchForcedCast(2, player2.getId()))
+        assertThatThrownBy(() -> castForced(2, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }
@@ -239,7 +237,7 @@ class FistOfSunsTest extends BaseCardTest {
     void adventurerCreatureFaceCastRequestPaysWubrg() {
         setUpRealmCloakedGiant();
 
-        dispatchGiant(false, false, fistsCostId());
+        castGiant(false, false, fistsCostId());
 
         assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isCastWithAdventure()).isFalse());
         assertWubrgSpent();
@@ -250,7 +248,7 @@ class FistOfSunsTest extends BaseCardTest {
     void adventureCastRequestPaysWubrg() {
         setUpRealmCloakedGiant();
 
-        dispatchGiant(true, false, fistsCostId());
+        castGiant(true, false, fistsCostId());
 
         assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isCastWithAdventure()).isTrue());
         assertWubrgSpent();
@@ -261,7 +259,7 @@ class FistOfSunsTest extends BaseCardTest {
     void unnamedCastRequestDoesNotFallBackToWubrg() {
         setUpRealmCloakedGiant();
 
-        assertThatThrownBy(() -> dispatchGiant(false, false, null))
+        assertThatThrownBy(() -> castGiant(false, false, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();
@@ -274,7 +272,7 @@ class FistOfSunsTest extends BaseCardTest {
         setUpRealmCloakedGiant();
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        dispatchGiant(true, true, null);
+        castGiant(true, true, null);
 
         assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isCastWithAdventure()).isTrue());
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
@@ -294,9 +292,9 @@ class FistOfSunsTest extends BaseCardTest {
         assertWubrgSpent();
     }
 
-    private void dispatchForcedCast(Integer xValue, UUID targetId) {
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0).xValue(xValue)
-                .targetId(targetId).alternateCost(true).build());
+    private void castForced(Integer xValue, UUID targetId) {
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue)
+                .targetId(targetId).forceAlternateCost(true).build());
     }
 
     private void setUpRealmCloakedGiant() {
@@ -306,10 +304,14 @@ class FistOfSunsTest extends BaseCardTest {
         harness.ensurePriority(player1);
     }
 
-    private void dispatchGiant(boolean adventure, boolean alternateCost, String alternativeCostId) {
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
-                .adventure(adventure ? true : null).alternateCost(alternateCost ? true : null).build()
-                .withAlternativeCostId(alternativeCostId));
+    private void castGiant(boolean adventure, boolean alternateCost, String alternativeCostId) {
+        Runnable cast = () -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .adventure(adventure).forceAlternateCost(alternateCost).build());
+        if (alternativeCostId == null) {
+            cast.run();
+        } else {
+            gs.castForAlternativeCost(gd, alternativeCostId, cast);
+        }
     }
 
     private String fistsCostId() {

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.networking.model;
 
 /**
  * One way a card in its viewer's graveyard, or on top of a library, can be cast, as the client offers it: the player picks one and the cast
- * request names it by {@code id} ({@code PlayCardRequest.castPermissionId}, CR 601.2b, 118.9a).
+ * request names it by {@code id} ({@code BeginCastRequest.castPermissionId}, CR 601.2b, 118.9a).
  *
  * @param id       the identity the cast request names
  * @param label    a short name for this way of casting ("Flashback", "Emblem", …); for a permission to cast from the top of a

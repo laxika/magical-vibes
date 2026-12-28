@@ -3,12 +3,11 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -147,8 +146,8 @@ class WildUnravelingTest extends BaseCardTest {
             gd.grantExilePlayPermission(unraveling.getId(), player2.getId(), Duration.PERMANENT);
             harness.addMana(player2, ManaColor.BLUE, 2);
 
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player2, PlayCardRequest.forCard(0)
-                    .targetId(bears.getId()).fromExileCardId(unraveling.getId())
+            gs.playCardFromExile(gd, player2, CastRequest.forCard(unraveling.getId())
+                    .targetId(bears.getId())
                     .pay(CostPayment.permanent(BLIGHT_SIDE, creature.getId())).build());
 
             assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
@@ -166,8 +165,8 @@ class WildUnravelingTest extends BaseCardTest {
             harness.setLibrary(player2, List.of(new WildUnraveling()));
             harness.addMana(player2, ManaColor.BLUE, 2);
 
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player2, PlayCardRequest.forCard(0)
-                    .targetId(bears.getId()).fromLibraryTop(true)
+            gs.playCardFromLibraryTop(gd, player2, CastRequest.builder()
+                    .targetId(bears.getId())
                     .pay(CostPayment.permanent(BLIGHT_SIDE, creature.getId())).build());
 
             assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);

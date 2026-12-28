@@ -2,13 +2,12 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RunThePlay;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -174,11 +173,10 @@ class StridingShotcallerRunThePlayTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.ensurePriority(player1);
-        PlayCardRequest request = PlayCardRequest.forCard(0).xValue(3).targetId(shotcaller.getId())
-                .targetIds(List.of(shotcaller.getId(), other.getId()))
-                .fromExileCardId(shotcaller.getPreparedSpellCardId()).build();
+        CastRequest request = CastRequest.forCard(shotcaller.getPreparedSpellCardId()).xValue(3).targetId(shotcaller.getId())
+                .targetIds(List.of(shotcaller.getId(), other.getId())).build();
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, request);
+        gs.playCardFromExile(gd, player1, request);
         harness.passBothPriorities();
 
         assertThat(shotcaller.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

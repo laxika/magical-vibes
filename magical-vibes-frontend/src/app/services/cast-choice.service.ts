@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import {
-  AlternativeCostView, BeginCastMessage, Card, CastInProgress, CastPermissionView, MessageType, PlayCardMessage,
+  AlternativeCostView, BeginCastMessage, Card, CastInProgress, CastPermissionView, ForetellMessage, MessageType, PlotMessage,
   WebsocketService
 } from './websocket.service';
 import { hasCardType } from '../utils/format-utils';
@@ -19,14 +19,21 @@ export type CastWayFields = Omit<BeginCastMessage, 'type'>;
 
 /**
  * One way the player may begin casting a card, as its button reads: `begin` the BEGIN_CAST fields it adds to the
- * card's zone, or `play` a PLAY_CARD request for plotting, a special action the server takes in one go, or `face` an
+ * card's zone, or `action` the message of a special action taken instead of casting the card, or `face` an
  * Adventure, or the card prototyped, whose own ways are offered next.
  */
 export interface CastWay {
   label: string;
   begin?: Partial<CastWayFields>;
-  play?: Partial<PlayCardMessage>;
+  action?: ForetellMessage | PlotMessage;
   face?: { card: Card; fields: Partial<CastWayFields> };
+}
+
+/** What the player may do now with a card in their hand: cast it (or play it as a land), foretell it and plot it. */
+export interface HandCardUses {
+  castable: boolean;
+  foretellable: boolean;
+  plottable: boolean;
 }
 
 /** The ways offered for the card the player clicked, before its cast begins. */
@@ -65,18 +72,41 @@ export class CastChoiceService {
 
   /** Casts the card at `index` of the player's hand, or plays it when it is a land. */
   castFromHand(index: number, card: Card): void {
-    this.offer(card, { cardIndex: index }, true);
+    this.offer(card, { cardIndex: index });
+  }
+
+  /**
+   * Uses the card at `index` of the player's hand in one of the ways `uses` allows now, asking which when there are
+   * several: foretelling or plotting it is a special action beside its casts (CR 116.2h, 116.2k).
+   */
+  useFromHand(index: number, card: Card, uses: HandCardUses): void {
+    const actions: CastWay[] = [];
+    if (uses.foretellable) {
+      actions.push({ label: 'Foretell', action: { type: MessageType.FORETELL, cardIndex: index } });
+    }
+    if (uses.plottable) {
+      const cost = card.alternateCostManaCost ? ` ${card.alternateCostManaCost}` : '';
+      actions.push({
+        label: `Plot${cost}`, action: { type: MessageType.PLOT, cardIndex: index, fromLibraryTop: false }
+      });
+    }
+    if (actions.length === 0) {
+      if (uses.castable) this.castFromHand(index, card);
+      return;
+    }
+    this.origin = { cardIndex: index };
+    this.offerWays(card, [...(uses.castable ? castWays(card, {}, true) : []), ...actions]);
   }
 
   /** Casts the card at `index` of the revealed hand of `ownerId` (Sen Triplets). */
   castFromOpponentHand(index: number, ownerId: string, card: Card): void {
-    this.offer(card, { cardIndex: index, handOwnerId: ownerId }, false);
+    this.offer(card, { cardIndex: index, handOwnerId: ownerId });
   }
 
   /** Casts a card from the command zone. */
   castFromCommandZone(card: Card): void {
     if (!card.id) return;
-    this.offer(card, { cardIndex: 0, commandCardId: card.id }, false);
+    this.offer(card, { cardIndex: 0, commandCardId: card.id });
   }
 
   /** Casts a card the server marked playable from exile or outside the game, named by its id. */
@@ -85,19 +115,18 @@ export class CastChoiceService {
     const origin: CastWayFields = { cardIndex: 0, fromExileCardId: card.id };
     if (card.castAsAdventure) origin.adventure = true;
     if (card.hasFlashforward) origin.alternateCost = true;
-    this.offer(card, origin, false);
+    this.offer(card, origin);
   }
 
   /**
    * Casts the top card of a library, the viewer's own or the one `card.libraryOwnerId` names, asking first which
    * permission it uses when several are listed (each may be used up separately). Life paid rather than its mana cost
-   * is a permission of its own, so it is asked beside them. An entry that plots the card is no cast: it is played.
+   * is a permission of its own, so it is asked beside them. An entry that plots the card is no cast.
    */
   castFromLibraryTop(card: Card): void {
     if (card.plotFromLibraryTop) {
-      this.websocketService.send({
-        type: MessageType.PLAY_CARD, cardIndex: 0, fromLibraryTop: true, targetId: null, plot: true
-      } as PlayCardMessage);
+      const plot: PlotMessage = { type: MessageType.PLOT, cardIndex: 0, fromLibraryTop: true };
+      this.websocketService.send(plot);
       return;
     }
     const origin: CastWayFields = { cardIndex: 0, fromLibraryTop: true };
@@ -105,7 +134,7 @@ export class CastChoiceService {
     if (card.castAsAdventure) origin.adventure = true;
     const permissions = card.castPermissions ?? [];
     if (permissions.length < 2) {
-      this.offer(card, origin, false);
+      this.offer(card, origin);
       return;
     }
     this.origin = origin;
@@ -156,14 +185,12 @@ export class CastChoiceService {
   chooseWay(way: CastWay): void {
     if (!this.wayChoice()) return;
     if (way.face) {
-      this.offerWays(way.face.card, way.face.fields, false, false);
+      this.offerWays(way.face.card, castWays(way.face.card, way.face.fields, false));
       return;
     }
     this.wayChoice.set(null);
-    if (way.play) {
-      this.websocketService.send({
-        type: MessageType.PLAY_CARD, ...this.origin, targetId: null, ...way.play
-      } as PlayCardMessage);
+    if (way.action) {
+      this.websocketService.send(way.action);
       return;
     }
     this.begin(way.begin ?? {});
@@ -208,13 +235,12 @@ export class CastChoiceService {
   }
 
   /** Offers the ways `card` can be cast from the zone `origin` names, or begins its cast when it has only one. */
-  private offer(card: Card, origin: CastWayFields, ownHand: boolean): void {
+  private offer(card: Card, origin: CastWayFields): void {
     this.origin = origin;
-    this.offerWays(card, {}, ownHand, true);
+    this.offerWays(card, castWays(card, {}, true));
   }
 
-  private offerWays(card: Card, fields: Partial<CastWayFields>, ownHand: boolean, withAdventures: boolean): void {
-    const ways = castWays(card, fields, ownHand, withAdventures);
+  private offerWays(card: Card, ways: CastWay[]): void {
     if (ways.length === 1 && !ways[0].face) {
       this.wayChoice.set({ cardName: card.name, ways });
       this.chooseWay(ways[0]);
@@ -231,16 +257,15 @@ export class CastChoiceService {
 /**
  * The ways `card` can be cast, each adding `fields` to its zone's: its mana cost (a land is played instead, unless it
  * can only be cast face down), or the free cast it is offered and its mana cost as the alternative (CR 118.9); each
- * alternative cost it lists by id, that of a card with morph or disguise as its face-down cast (CR 702.37c); plotting
- * from the owner's hand, a special action (CR 116.2k); and, when `withAdventures`, its Adventures, whose own ways follow (CR 716.3). A card with prototype may be cast prototyped too,
- * its own ways following; every way of it says which cast it is (CR 719.3).
+ * alternative cost it lists by id, that of a card with morph or disguise as its face-down cast (CR 702.37c); and, when
+ * `withAdventures`, its Adventures, whose own ways follow (CR 716.3). A plot cost is no cost to cast the card for
+ * (CR 116.2k). A card with prototype may be cast prototyped too, its own ways following; every way of it says which cast it is (CR 719.3).
  */
-export function castWays(card: Card, fields: Partial<CastWayFields>, ownHand: boolean,
-                         withAdventures: boolean): CastWay[] {
+export function castWays(card: Card, fields: Partial<CastWayFields>, withAdventures: boolean): CastWay[] {
   if (card.prototyped) {
     const prototyped = card.prototyped;
     return [
-      ...castWays({ ...card, prototyped: null }, { ...fields, prototyped: false }, ownHand, withAdventures),
+      ...castWays({ ...card, prototyped: null }, { ...fields, prototyped: false }, withAdventures),
       {
         label: `Cast prototyped${prototyped.manaCost ? ' ' + prototyped.manaCost : ''}`,
         face: { card: prototyped, fields: { ...fields, prototyped: true } }
@@ -266,20 +291,14 @@ export function castWays(card: Card, fields: Partial<CastWayFields>, ownHand: bo
   const castsFaceDown = ['MORPH', 'DISGUISE'].some(keyword => card.keywords?.includes(keyword));
   const options = card.alternativeCosts ?? [];
   for (const option of options) {
-    if (option.id === PRINTED_ALTERNATIVE_ID && card.keywords?.includes('PLOT')) {
-      if (ownHand && !fields.adventure) {
-        ways.push({ label: `Plot${option.manaCost ? ' ' + option.manaCost : ''}`, play: { plot: true } });
-      }
-    } else if (option.id === PRINTED_ALTERNATIVE_ID && castsFaceDown) {
+    if (option.id === PRINTED_ALTERNATIVE_ID && castsFaceDown) {
       ways.push({ label: alternativeCostText(option), begin: { ...fields, faceDown: true } });
     } else {
       ways.push({ label: alternativeCostText(option), begin: { ...fields, alternativeCostId: option.id } });
     }
   }
-  if (options.length === 0 && card.hasAlternateCastingCost) {
-    if (card.keywords?.includes('PLOT')) {
-      if (ownHand) ways.push({ label: `Plot${card.alternateCostManaCost ? ' ' + card.alternateCostManaCost : ''}`, play: { plot: true } });
-    } else if (castsFaceDown) {
+  if (options.length === 0 && card.hasAlternateCastingCost && !card.keywords?.includes('PLOT')) {
+    if (castsFaceDown) {
       ways.push({ label: 'Cast face down', begin: { ...fields, faceDown: true } });
     } else {
       ways.push({ label: 'Pay its alternative cost', begin: { ...fields, alternateCost: true } });

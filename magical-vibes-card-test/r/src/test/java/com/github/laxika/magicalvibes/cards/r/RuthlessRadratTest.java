@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.CastCostChoices;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -13,8 +15,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -174,9 +174,9 @@ class RuthlessRadratTest extends BaseCardTest {
             harness.setGraveyard(player1, forests(4));
             prepareCast();
 
-            dispatch(PlayCardRequest.forCard(0).fromExileCardId(radrat.getId())
-                    .repeatedAdditionalCosts(List.of("{0}")).build()
-                    .withPayment(CostPayment.graveyardCards(CostKey.repeated(0), List.of(0, 1, 2, 3))));
+            gs.playCardFromExile(gd, player1, CastRequest.forCard(radrat.getId())
+                    .repeatedAdditionalCosts(List.of("{0}"))
+                    .pay(CostPayment.graveyardCards(CostKey.repeated(0), List.of(0, 1, 2, 3))).build());
             harness.passBothPriorities();
             resolveAllTriggers();
 
@@ -193,9 +193,8 @@ class RuthlessRadratTest extends BaseCardTest {
             harness.setGraveyard(player1, forests(4));
             prepareCast();
 
-            dispatch(PlayCardRequest.forCard(0).fromLibraryTop(true).repeatedAdditionalCosts(List.of("{0}"))
-                    .build()
-                    .withPayment(CostPayment.graveyardCards(CostKey.repeated(0), List.of(0, 1, 2, 3))));
+            gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().repeatedAdditionalCosts(List.of("{0}"))
+                    .pay(CostPayment.graveyardCards(CostKey.repeated(0), List.of(0, 1, 2, 3))).build());
             harness.passBothPriorities();
             resolveAllTriggers();
 
@@ -212,7 +211,7 @@ class RuthlessRadratTest extends BaseCardTest {
             harness.setGraveyard(player1, graveyard);
             prepareCast();
 
-            dispatch(escapeRequest(List.of(3, 4, 5, 6)));
+            gs.playFlashbackSpell(gd, player1, escapeRequest(List.of(3, 4, 5, 6)));
             harness.passBothPriorities();
             resolveAllTriggers();
 
@@ -231,7 +230,7 @@ class RuthlessRadratTest extends BaseCardTest {
             harness.setGraveyard(player1, graveyard);
             prepareCast();
 
-            assertThatThrownBy(() -> dispatch(escapeRequest(List.of(2, 3, 4, 5))))
+            assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, escapeRequest(List.of(2, 3, 4, 5))))
                     .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("can't both be paid");
 
             assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(8);
@@ -248,9 +247,9 @@ class RuthlessRadratTest extends BaseCardTest {
             harness.setGraveyard(player1, forests(4));
             prepareCast();
 
-            assertThatThrownBy(() -> dispatch(PlayCardRequest.forCard(0).fromExileCardId(radrat.getId())
-                    .repeatedAdditionalCosts(List.of("{0}")).build()
-                    .withPayment(CostPayment.graveyardCards(CostKey.repeated(0), List.of(0, 1, 2)))))
+            assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(radrat.getId())
+                    .repeatedAdditionalCosts(List.of("{0}"))
+                    .pay(CostPayment.graveyardCards(CostKey.repeated(0), List.of(0, 1, 2))).build()))
                     .isInstanceOf(IllegalStateException.class);
 
             assertThat(gd.findExiledCard(radrat.getId())).isNotNull();
@@ -259,10 +258,11 @@ class RuthlessRadratTest extends BaseCardTest {
         }
 
         /** Escapes the Radrat at graveyard index 0 exiling three others, paying squad once with {@code squadCards}. */
-        private PlayCardRequest escapeRequest(List<Integer> squadCards) {
-            return PlayCardRequest.forCard(0).flashback(true).repeatedAdditionalCosts(List.of("{0}"))
-                    .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2))).build()
-                    .withPayment(CostPayment.graveyardCards(CostKey.repeated(0), squadCards));
+        private CastRequest escapeRequest(List<Integer> squadCards) {
+            return CastRequest.forCard(0)
+                    .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2)))
+                    .pay(CostPayment.graveyardCards(CostKey.repeated(0), squadCards))
+                    .costChoices(new CastCostChoices(false, List.of("{0}"), null)).build();
         }
 
         private void prepareCast() {
@@ -271,10 +271,6 @@ class RuthlessRadratTest extends BaseCardTest {
             harness.clearPriorityPassed();
             harness.addMana(player1, ManaColor.COLORLESS, 1);
             harness.addMana(player1, ManaColor.BLACK, 2);
-        }
-
-        private void dispatch(PlayCardRequest request) {
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, request);
         }
 
         private List<Card> forests(int count) {

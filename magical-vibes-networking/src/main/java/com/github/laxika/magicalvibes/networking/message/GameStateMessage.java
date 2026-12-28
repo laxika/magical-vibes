@@ -34,6 +34,8 @@ import java.util.UUID;
  * {@code abilityXMaximums} maps a battlefield permanent's ID to the greatest X the recipient could announce for each of
  * its activated abilities, by index, whose costs other than mana or whose text bound the X they choose ("Tap X untapped
  * Knights you control"); other abilities and permanents are left out.
+ * {@code playableForetellIndices} and {@code plottableCardIndices} are the indices of the acting player's hand cards
+ * they may foretell and plot right now, special actions beside casting the card (CR 116.2h, 116.2k).
  */
 @Builder(toBuilder = true)
 public record GameStateMessage(
@@ -79,7 +81,8 @@ public record GameStateMessage(
         List<DelayedTriggerPaymentView> delayedTriggerPayments,
         List<Integer> playableOpponentHandIndices,
         Map<UUID, List<Integer>> barredAbilityIndices,
-        Map<UUID, Map<Integer, Integer>> abilityXMaximums) {
+        Map<UUID, Map<Integer, Integer>> abilityXMaximums,
+        List<Integer> plottableCardIndices) {
     public GameStateMessage {
         lookedAtExileCards = List.copyOf(lookedAtExileCards);
         visualCues = visualCues == null ? List.of() : List.copyOf(visualCues);
@@ -88,6 +91,7 @@ public record GameStateMessage(
                 : List.copyOf(playableOpponentHandIndices);
         barredAbilityIndices = barredAbilityIndices == null ? Map.of() : Map.copyOf(barredAbilityIndices);
         abilityXMaximums = abilityXMaximums == null ? Map.of() : Map.copyOf(abilityXMaximums);
+        plottableCardIndices = plottableCardIndices == null ? List.of() : List.copyOf(plottableCardIndices);
     }
 
     public GameStateMessage(
@@ -132,7 +136,7 @@ public record GameStateMessage(
         List<VisualCueView> visualCues,
         List<DelayedTriggerPaymentView> delayedTriggerPayments,
         List<Integer> playableOpponentHandIndices) {
-        this(type, status, activePlayerId, turnNumber, currentStep, priorityPlayerId, battlefields, stack, graveyards, deckSizes, handSizes, lifeTotals, poisonCounters, energyCounters, radCounters, hand, opponentHand, mulliganCount, manaPool, autoStopSteps, playableCardIndices, playableForetellIndices, playableGraveyardLandIndices, playableExileCards, newLogEntries, searchTaxCost, mindControlledPlayerId, revealedLibraryTopCards, playableFlashbackIndices, playableLibraryTopCards, potentialPlayableCardIndices, potentialManaTotal, potentialPayableAbilityIndices, speeds, dayNight, planechase, monarchPlayerId, commander, lookedAtExileCards, visualCues, delayedTriggerPayments, playableOpponentHandIndices, Map.of(), Map.of());
+        this(type, status, activePlayerId, turnNumber, currentStep, priorityPlayerId, battlefields, stack, graveyards, deckSizes, handSizes, lifeTotals, poisonCounters, energyCounters, radCounters, hand, opponentHand, mulliganCount, manaPool, autoStopSteps, playableCardIndices, playableForetellIndices, playableGraveyardLandIndices, playableExileCards, newLogEntries, searchTaxCost, mindControlledPlayerId, revealedLibraryTopCards, playableFlashbackIndices, playableLibraryTopCards, potentialPlayableCardIndices, potentialManaTotal, potentialPayableAbilityIndices, speeds, dayNight, planechase, monarchPlayerId, commander, lookedAtExileCards, visualCues, delayedTriggerPayments, playableOpponentHandIndices, Map.of(), Map.of(), List.of());
     }
 
     public GameStateMessage(

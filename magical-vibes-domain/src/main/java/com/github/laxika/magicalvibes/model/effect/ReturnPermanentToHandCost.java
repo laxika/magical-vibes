@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 
 /**
  * Cost: return matching permanents to their owner's hand. As an additional cost to cast a spell it is one permanent
- * the caster controls, supplied via {@code PlayCardRequest.sacrificePermanentId} and returned before mana is paid. As
+ * the caster controls, named by the cost's {@code CostPayment} and returned before mana is paid. As
  * an activation cost ("Return two lands you control to their owner's hand: …") the activator chooses {@code count}
  * permanents they control as the ability is activated, the source among them when it matches. As the ransom of an
  * {@code UnlessPaysEffect} ("sacrifice it unless you return an artifact you control to its owner's hand") the payer
@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
  * untargetable one may be returned). With {@code anyNumber} it is a spell's additional cost returning any number of
  * matching permanents the caster controls, zero included, the number returned becoming the spell's X ("return X Swamps
  * you control to their owner's hand", Infernal Harvest: X is the number returned, so announcing X and returning that
- * many are one choice); the chosen permanents ride on {@code PlayCardRequest.additionalCostSacrificePermanentIds}.
+ * many are one choice); the chosen permanents are those the cost's {@code CostPayment} names.
  *
  * @param filter                      the permanents that may be returned, judged by their current characteristics
  *                                    (CR 613)

@@ -6,14 +6,13 @@ import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
@@ -304,8 +303,7 @@ class SoaringStonegliderTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.COLORLESS, 2);
             harness.addMana(player1, ManaColor.WHITE, 1);
 
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
-                    .fromExileCardId(stoneglider.getId())
+            gs.playCardFromExile(gd, player1, CastRequest.forCard(stoneglider.getId())
                     .pay(CostPayment.graveyardCards(EXILE_SIDE, List.of(0, 1))).build());
             harness.passBothPriorities();
 
@@ -329,8 +327,7 @@ class SoaringStonegliderTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.COLORLESS, 2);
             harness.addMana(player1, ManaColor.WHITE, 1);
 
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
-                    .fromLibraryTop(true).pay(CostPayment.graveyardCards(EXILE_SIDE, List.of(0, 1)))
+            gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().pay(CostPayment.graveyardCards(EXILE_SIDE, List.of(0, 1)))
                     .build());
             harness.passBothPriorities();
 

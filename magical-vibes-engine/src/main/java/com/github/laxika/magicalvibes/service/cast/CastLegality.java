@@ -2110,6 +2110,27 @@ public class CastLegality {
                 .stream().anyMatch(payable -> payable.canPay(pool, context, 0));
     }
 
+    /**
+     * Whether {@code playerId}, holding priority while no choice is pending, could plot {@code card} from their hand
+     * now with {@code pool} paying for it (CR 116.2k): it is a time to plot ({@link #isPlotTiming}) and the plot cost
+     * can be paid.
+     */
+    public boolean canPlotHandCard(GameData gameData, UUID playerId, Card card, ManaPool pool) {
+        if (gameData.status != GameStatus.RUNNING || gameData.interaction.isAwaitingInput()
+                || !playerId.equals(gameQueryService.getPriorityPlayerId(gameData)) || pool == null
+                || !isPlotTiming(gameData, playerId)) {
+            return false;
+        }
+        return castingCostService.handPlotCost(gameData, playerId, card)
+                .filter(cost -> {
+                    ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool,
+                            new ManaPaidFor.SpecialAction());
+                    int modifier = castingCostService.getPlotCostModifier(gameData, playerId, card);
+                    return castingCostService.withinPayableLife(gameData, playerId, cost).stream()
+                            .anyMatch(payable -> payable.canPay(pool, context, modifier));
+                }).isPresent();
+    }
+
     /** Whether now is a time {@code playerId} may plot a card: their main phase, the stack empty (CR 702.170a). */
     public static boolean isPlotTiming(GameData gameData, UUID playerId) {
         return playerId.equals(gameData.activePlayerId) && gameData.stack.isEmpty()

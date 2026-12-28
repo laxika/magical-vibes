@@ -175,7 +175,8 @@ public class GameViewProjectionFactory {
                     getDelayedTriggerPayments(gameData, playerId),
                     playableOpponentHandIndices,
                     offers.barredAbilityIndices(),
-                    offers.abilityXMaximums()
+                    offers.abilityXMaximums(),
+                    offers.plottableCardIndices()
             ));
         }
         return Collections.unmodifiableMap(messages);
@@ -189,6 +190,7 @@ public class GameViewProjectionFactory {
     private record Offers(
             List<Integer> playableCardIndices,
             List<Integer> playableForetellIndices,
+            List<Integer> plottableCardIndices,
             List<Integer> potentialPlayableCardIndices,
             int potentialManaTotal,
             Map<UUID, List<Integer>> potentialPayableAbilityIndices,
@@ -200,8 +202,8 @@ public class GameViewProjectionFactory {
             List<CardView> playableLibraryTopCards) {
 
         /** Nothing to do: what a player another player controls is offered (CR 724.5). */
-        static final Offers NONE = new Offers(List.of(), List.of(), List.of(), 0, Map.of(), Map.of(), Map.of(), List.of(),
-                List.of(), List.of(), List.of());
+        static final Offers NONE = new Offers(List.of(), List.of(), List.of(), List.of(), 0, Map.of(), Map.of(), Map.of(),
+                List.of(), List.of(), List.of(), List.of());
     }
 
     /** What {@code seatId} may do now, as offered to the viewer acting for them. */
@@ -210,6 +212,7 @@ public class GameViewProjectionFactory {
         return new Offers(
                 playableCardIndices,
                 actionAvailabilityService.getPlayableForetellIndices(gameData, seatId),
+                actionAvailabilityService.getPlottableCardIndices(gameData, seatId),
                 actionAvailabilityService.getPotentialPlayableCardIndices(gameData, seatId, playableCardIndices),
                 actionAvailabilityService.getPotentialManaTotal(gameData, seatId),
                 actionAvailabilityService.getPotentialPayableAbilityIndices(gameData, seatId),

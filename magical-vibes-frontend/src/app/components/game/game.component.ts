@@ -4,7 +4,7 @@ import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { WebsocketService, WebSocketMessage, Game, GameNotification, GameStateNotification, GameStatus, MessageType, TurnStep, PHASE_GROUPS, Card, Permanent, MulliganResolvedNotification, SelectCardsToBottomNotification, AttackTarget, AvailableAttackersNotification, AvailableBlockersNotification, GameOverNotification, StackEntry, RevealHandNotification, InteractionPromptNotification, RevealLibraryTopNotification, RevealPermanentNotification, CombatDamageAssignmentNotification, ValidTargetsResponse, GameLogEntry, CommanderView, PlayCardMessage } from '../../services/websocket.service';
+import { WebsocketService, WebSocketMessage, Game, GameNotification, GameStateNotification, GameStatus, MessageType, TurnStep, PHASE_GROUPS, Card, Permanent, MulliganResolvedNotification, SelectCardsToBottomNotification, AttackTarget, AvailableAttackersNotification, AvailableBlockersNotification, GameOverNotification, StackEntry, RevealHandNotification, InteractionPromptNotification, RevealLibraryTopNotification, RevealPermanentNotification, CombatDamageAssignmentNotification, ValidTargetsResponse, GameLogEntry, CommanderView } from '../../services/websocket.service';
 import { GameChoiceService } from '../../services/game-choice.service';
 import { CardDisplayComponent } from './card-display/card-display.component';
 import { MulliganModalComponent } from './mulligan-modal/mulligan-modal.component';
@@ -559,6 +559,7 @@ export class GameComponent implements OnInit, OnDestroy {
 
     this.playableCardIndices.set(new Set(state.playableCardIndices));
     this.playableForetellIndices.set(new Set(state.playableForetellIndices ?? []));
+    this.plottableCardIndices.set(new Set(state.plottableCardIndices ?? []));
     this.potentialPlayableCardIndices.set(new Set(state.potentialPlayableCardIndices ?? []));
     this.potentialManaTotal.set(state.potentialManaTotal ?? 0);
     this.potentialPayableAbilityIndices.set(state.potentialPayableAbilityIndices ?? {});
@@ -621,6 +622,7 @@ export class GameComponent implements OnInit, OnDestroy {
 
   playableCardIndices = signal(new Set<number>());
   playableForetellIndices = signal(new Set<number>());
+  plottableCardIndices = signal(new Set<number>());
   potentialPlayableCardIndices = signal(new Set<number>());
   potentialManaTotal = signal(0);
   potentialPayableAbilityIndices = signal<Record<string, number[]>>({});
@@ -637,8 +639,10 @@ export class GameComponent implements OnInit, OnDestroy {
     return this.playableCardIndices().has(index) || this.potentialPlayableCardIndices().has(index);
   }
 
-  isForetellPlayable(index: number): boolean {
-    return this.playableForetellIndices().has(index);
+  /** Whether the hand card at `index` can be cast, played as a land, foretold or plotted now. */
+  isHandCardUsable(index: number): boolean {
+    return this.isCardPlayable(index) || this.playableForetellIndices().has(index)
+      || this.plottableCardIndices().has(index);
   }
 
   isGraveyardLandPlayable(index: number): boolean {
@@ -646,14 +650,13 @@ export class GameComponent implements OnInit, OnDestroy {
   }
 
   playCard(index: number): void {
-    if (!this.isCardPlayable(index) && this.isForetellPlayable(index)) {
-      const foretell: PlayCardMessage = { type: MessageType.PLAY_CARD, cardIndex: index, targetId: null, foretell: true };
-      this.websocketService.send(foretell);
-      return;
-    }
     const card = this.hand[index];
-    if (card && this.isCardPlayable(index) && !this.choice.targeting.payingForAbility) {
-      this.choice.casting.castFromHand(index, card);
+    if (card && !this.choice.targeting.payingForAbility) {
+      this.choice.casting.useFromHand(index, card, {
+        castable: this.isCardPlayable(index),
+        foretellable: this.playableForetellIndices().has(index),
+        plottable: this.plottableCardIndices().has(index)
+      });
     }
   }
 

@@ -10,9 +10,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  *
  * <p>The number of permanents tapped this way becomes the spell's X value, so a companion effect
  * can scale with it (Burn at the Stake pairs this with damage of
- * {@code Scaled(XValue(), 3)}). The chosen permanents ride on
- * {@code PlayCardRequest.additionalCostSacrificePermanentIds} (the shared multi-permanent cost
- * field) and are validated by {@code AdditionalSpellCostService} / paid by
+ * {@code Scaled(XValue(), 3)}). The chosen permanents are those
+ * the cost's {@code CostPayment} names and are validated by {@code AdditionalSpellCostService} / paid by
  * {@code SpellCastingService} before any mana is spent.
  *
  * <p>Contrast {@link TapXPermanentsCost} (activated-ability only, exact announced count) and

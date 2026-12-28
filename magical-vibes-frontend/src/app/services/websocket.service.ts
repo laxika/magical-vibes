@@ -25,7 +25,8 @@ export enum MessageType {
   MULLIGAN_RESOLVED = 'MULLIGAN_RESOLVED',
   SELECT_CARDS_TO_BOTTOM = 'SELECT_CARDS_TO_BOTTOM',
   BOTTOM_CARDS = 'BOTTOM_CARDS',
-  PLAY_CARD = 'PLAY_CARD',
+  FORETELL = 'FORETELL',
+  PLOT = 'PLOT',
   BEGIN_CAST = 'BEGIN_CAST',
   CANCEL_CAST = 'CANCEL_CAST',
   TAP_PERMANENT = 'TAP_PERMANENT',
@@ -77,18 +78,20 @@ export enum MessageType {
   SAVE_DECK_RESPONSE = 'SAVE_DECK_RESPONSE'
 }
 
-/**
- * A request to play a card in one go; the server's `PlayCardRequest`. The client casts spells and plays lands with a
- * {@link BeginCastMessage} and sends this only to foretell or plot a card (special actions, CR 116.2h, 116.2k).
- */
-export interface PlayCardMessage {
-  type: MessageType.PLAY_CARD;
+/** Foretells the card at `cardIndex` of the hand, a special action (CR 116.2h); the server's `ForetellRequest`. */
+export interface ForetellMessage {
+  type: MessageType.FORETELL;
   cardIndex: number;
-  targetId?: string | null;
-  fromLibraryTop?: boolean;
-  foretell?: boolean;
-  /** Plots the card, a special action rather than a cast, naming no cost (CR 116.2k). */
-  plot?: boolean;
+}
+
+/**
+ * Plots the card at `cardIndex` of the hand, or the top card of the library when `fromLibraryTop` is set, a special
+ * action (CR 116.2k); the server's `PlotRequest`.
+ */
+export interface PlotMessage {
+  type: MessageType.PLOT;
+  cardIndex: number;
+  fromLibraryTop: boolean;
 }
 
 /**
@@ -256,8 +259,8 @@ export interface Card {
   /** A playable library-top or exile entry that casts the adventurer card as its Adventure; the view
    *  carries the Adventure's characteristics under the card's id, and the cast is sent with `adventure`. */
   castAsAdventure?: boolean;
-  /** A playable library-top entry that plots the card, listed apart from the one that casts it; sent as a play
-   *  request with `plot` and `fromLibraryTop`. */
+  /** A playable library-top entry that plots the card, listed apart from the one that casts it; plotted
+   *  with a {@link PlotMessage} from the library's top. */
   plotFromLibraryTop?: boolean;
   /** On a playable library-top entry: the player whose library the card is on top of, sent back
    *  as {@code libraryOwnerId} so the server plays the top card of that library. */
@@ -632,6 +635,8 @@ export interface GameStateNotification {
   autoStopSteps: string[];
   playableCardIndices: number[];
   playableForetellIndices: number[];
+  /** The hand cards the player may plot right now, a special action beside casting them (CR 116.2k). */
+  plottableCardIndices?: number[];
   potentialPlayableCardIndices: number[];
   potentialManaTotal: number;
   potentialPayableAbilityIndices: Record<string, number[]>;

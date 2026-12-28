@@ -206,7 +206,7 @@ class FaceDownErrorMessageTest extends BaseCardTest {
         @BeforeEach
         void detainedFaceDownPermanentWithAnAbility() {
             handler = new GameMessageHandler(null, harness.getGameService(), null, null, null, registry, sessions,
-                    null, null, null, null, null, null, null, null, null);
+                    null, null, null, null, null, null, null, null);
             when(registry.getGameForPlayer(player1.getId())).thenReturn(gd);
             when(registry.getGameForPlayer(player2.getId())).thenReturn(gd);
             when(connection.getId()).thenReturn("connection");
