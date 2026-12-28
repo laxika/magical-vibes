@@ -253,11 +253,13 @@ class PlannedCastPriceTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("The announced X as generic mana")
+        @DisplayName("The announced X as generic mana, told apart only for a cost with {X}")
         void announcedX() {
             Card march = inHand(new MarchOfTheMultitudes());
 
             assertThat(generic(owed(march, CastRequest.builder().xValue(3)))).isEqualTo(3);
+            assertThat(owed(march, CastRequest.builder().xValue(3)).x()).isEqualTo(3);
+            assertThat(owed(inHand(new Shock()), CastRequest.builder().xValue(3)).x()).isZero();
         }
 
         @Test

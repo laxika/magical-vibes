@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.m.Manalith;
+import com.github.laxika.magicalvibes.cards.s.SoulBurn;
 import com.github.laxika.magicalvibes.cards.r.RecklessSpite;
 import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
 import com.github.laxika.magicalvibes.cards.l.LivingLands;
@@ -5399,5 +5401,41 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
             assertThat(entry.getXValue()).isEqualTo(5);
         });
         assertThat(payers).allMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({SoulBurn.class, Manalith.class, Swamp.class, Plains.class})
+    @DisplayName("Hard AI announces no more X than its sources of the colors that may pay X can make")
+    void announcesRestrictedXWithinItsColoredSources() {
+        pinLibrariesAndHands();
+        Player human = player2;
+        Player caster = player1;
+        GameData game = gd;
+        HardAiDecisionEngine engine = createHardAi(player1);
+        harness.setHand(human, List.of());
+        for (Card card : List.of(new Swamp(), new Swamp(), new Plains(), new Plains(), new Plains(),
+                new Manalith(), new Manalith())) {
+            harness.addToBattlefield(caster, card);
+        }
+        SoulBurn soulBurn = new SoulBurn();
+        harness.setHand(caster, List.of(soulBurn));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            var plan = engine.buildSpellCastingPlan(game, 0, human.getId(), false);
+            assertThat(plan).isNotNull();
+            assertThat(engine.executeSpellCast(game, plan, "AI (Hard)")).isTrue();
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(soulBurn);
+            assertThat(entry.getXValue()).isEqualTo(3);
+        });
     }
 }

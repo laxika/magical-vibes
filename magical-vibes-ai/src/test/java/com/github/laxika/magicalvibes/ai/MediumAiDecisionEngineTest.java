@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.m.Manalith;
+import com.github.laxika.magicalvibes.cards.s.SoulBurn;
 import com.github.laxika.magicalvibes.cards.r.RecklessSpite;
 import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
 import com.github.laxika.magicalvibes.cards.l.LivingLands;
@@ -4896,5 +4898,39 @@ class MediumAiDecisionEngineTest {
             assertThat(entry.getXValue()).isEqualTo(5);
         });
         assertThat(payers).allMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({SoulBurn.class, Manalith.class, Swamp.class, Plains.class})
+    @DisplayName("Medium AI announces no more X than its sources of the colors that may pay X can make")
+    void announcesRestrictedXWithinItsColoredSources() {
+        Player caster = aiPlayer;
+        GameData game = gd;
+        MediumAiDecisionEngine engine = ai;
+        harness.setHand(human, List.of());
+        for (Card card : List.of(new Swamp(), new Swamp(), new Plains(), new Plains(), new Plains(),
+                new Manalith(), new Manalith())) {
+            harness.addToBattlefield(caster, card);
+        }
+        SoulBurn soulBurn = new SoulBurn();
+        harness.setHand(caster, List.of(soulBurn));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            var plan = engine.buildSpellCastingPlan(game, 0, human.getId(), false);
+            assertThat(plan).isNotNull();
+            assertThat(engine.executeSpellCast(game, plan, "AI (Medium)")).isTrue();
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(soulBurn);
+            assertThat(entry.getXValue()).isEqualTo(3);
+        });
     }
 }

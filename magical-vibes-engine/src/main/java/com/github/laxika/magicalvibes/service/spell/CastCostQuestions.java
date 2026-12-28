@@ -1451,8 +1451,10 @@ public class CastCostQuestions {
     /**
      * What a cast's total cost asks for in mana: {@code mana} without an {X}, and {@code additionalGeneric} more generic
      * mana, of which permanents tapped for {@code keywords}, those of convoke and improvise the spell has, may pay a part.
+     * {@code x} is the X announced for an {X} of that cost, 0 without one: its mana is among {@code additionalGeneric},
+     * but may have to be of certain colors ({@link Card#getXColorRestrictions}).
      */
-    public record LeastPayment(Set<Keyword> keywords, ManaCost mana, int additionalGeneric) {
+    public record LeastPayment(Set<Keyword> keywords, ManaCost mana, int additionalGeneric, int x) {
     }
 
     /**
@@ -1471,7 +1473,7 @@ public class CastCostQuestions {
         generic -= castingCostService.maximumDelveReduction(gameData, playerId, face, mana, generic);
         return new LeastPayment(tappingKeywords(gameData, playerId, cast),
                 gameQueryService.canPayBlackManaWithLife(gameData, playerId) ? mana.withBlackManaAsPhyrexian() : mana,
-                generic);
+                generic, total.mana().hasX() ? total.x() : 0);
     }
 
     /** {@code cast} of its card's back face when its mode is the one that chooses it ({@link CastAnnouncer#selectsFace}). */

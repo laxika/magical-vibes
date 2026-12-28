@@ -391,7 +391,7 @@ public final class AiCostPlanner {
         Map<UUID, Set<ManaColor>> helpers = convokeHelpers(gameData, playerId, asked.keywords());
         helpers.keySet().retainAll(choice.validIds());
         List<UUID> others = tapsBesideMana(gameData, playerId, spell, new ManaCost(asked.totalCost()),
-                asked.additionalGeneric(), helpers);
+                asked.additionalGeneric(), announcedX(spell, asked), helpers);
         return others == null || others.size() < asked.minimum() || others.size() > choice.maxCount()
                 ? asked.fewest() : others;
     }
@@ -416,19 +416,21 @@ public final class AiCostPlanner {
         }
         return manaManager.withinSpareLife(gameData, playerId, owed.mana()).stream().noneMatch(cost -> hypothetical
                 ? paysWithTaps(gameData, playerId, spell, cost, generic, pool, helpers.values())
-                : paysWithMana(gameData, playerId, spell, cost, generic, pool)
-                || !helpers.isEmpty() && tapsBesideMana(gameData, playerId, spell, cost, generic, helpers) != null);
+                : paysWithMana(gameData, playerId, spell, cost, generic, owed.x(), pool)
+                || !helpers.isEmpty() && tapsBesideMana(gameData, playerId, spell, cost, generic, owed.x(),
+                helpers) != null);
     }
 
     /**
      * Whether the mana sources of {@code playerId}, all of whose mana {@code pool} holds, pay the cost of {@code spell}:
-     * by the plan the payment step looks for when {@code pool} is an upper bound.
+     * by the plan the payment step looks for when {@code pool} is an upper bound. {@code x} of the
+     * {@code additionalGeneric} mana is the spell's X, which only some colors may pay for some spells.
      */
     private boolean paysWithMana(GameData gameData, UUID playerId, Card spell, ManaCost cost, int additionalGeneric,
-                                 ManaPool pool) {
+                                 int x, ManaPool pool) {
         return pool.isUpperBound()
                 ? manaManager.canPay(gameData, playerId,
-                manaManager.dueFor(gameData, playerId, spell, cost, 0, additionalGeneric), Set.of())
+                manaManager.dueFor(gameData, playerId, spell, cost, x, additionalGeneric), Set.of())
                 : paysWithTaps(gameData, playerId, spell, cost, additionalGeneric, pool, List.of());
     }
 
@@ -453,14 +455,14 @@ public final class AiCostPlanner {
     }
 
     /**
-     * Permanents of {@code helpers} (each with the colors it may pay) that pay {@code cost} and
-     * {@code additionalGeneric} more generic mana together with the mana of {@code playerId}'s other sources, none of
-     * them needless; {@code null} when there are none. Those that make no mana are used first, then as few mana
-     * sources as pay it, alike ones being tried once. After {@value #MOST_TAP_SETS} sets it gives up on finding the
-     * best and names the last one tried.
+     * Permanents of {@code helpers} (each with the colors it may pay) that pay {@code cost} and {@code
+     * additionalGeneric} more generic mana, {@code x} of it for X, together with the mana of {@code playerId}'s other
+     * sources, none of them needless; {@code null} when there are none. Those that make no mana are used first, then
+     * as few mana sources as pay it, alike ones being tried once. After {@value #MOST_TAP_SETS} sets it gives up on
+     * finding the best and names the last one tried.
      */
     private List<UUID> tapsBesideMana(GameData gameData, UUID playerId, Card spell, ManaCost cost,
-                                      int additionalGeneric, Map<UUID, Set<ManaColor>> helpers) {
+                                      int additionalGeneric, int x, Map<UUID, Set<ManaColor>> helpers) {
         int everyMana = manaManager.buildVirtualManaPoolForCast(gameData, playerId).getMostMana();
         List<UUID> manaless = new ArrayList<>();
         Map<List<Object>, List<UUID>> sources = new LinkedHashMap<>();
@@ -483,14 +485,14 @@ public final class AiCostPlanner {
         }
         sets.sort(Comparator.comparingInt(List::size));
         List<UUID> found = sets.stream()
-                .filter(set -> paysBesideTaps(gameData, playerId, spell, cost, additionalGeneric, helpers, set))
+                .filter(set -> paysBesideTaps(gameData, playerId, spell, cost, additionalGeneric, x, helpers, set))
                 .findFirst().orElse(sets.size() < MOST_TAP_SETS ? null : sets.getLast());
         if (found == null) {
             return null;
         }
         for (UUID each : found.reversed()) {
             List<UUID> fewer = found.stream().filter(kept -> !kept.equals(each)).toList();
-            if (paysBesideTaps(gameData, playerId, spell, cost, additionalGeneric, helpers, fewer)) {
+            if (paysBesideTaps(gameData, playerId, spell, cost, additionalGeneric, x, helpers, fewer)) {
                 found = fewer;
             }
         }
@@ -502,9 +504,9 @@ public final class AiCostPlanner {
      * step looks for once they have paid their part, when those sources' mana is an upper bound.
      */
     private boolean paysBesideTaps(GameData gameData, UUID playerId, Card spell, ManaCost cost, int additionalGeneric,
-                                   Map<UUID, Set<ManaColor>> helpers, List<UUID> tapped) {
+                                   int x, Map<UUID, Set<ManaColor>> helpers, List<UUID> tapped) {
         ManaPool pool = manaManager.buildVirtualManaPoolForCast(gameData, playerId, Set.copyOf(tapped));
-        ManaPaidFor.Spell paidFor = new ManaPaidFor.Spell(spell);
+        ManaPaidFor.Spell paidFor = ManaPaidFor.Spell.of(spell, false, x);
         ManaSpendContext context = manaManager.contextFor(gameData, playerId, pool, paidFor);
         List<ManaColor> paid = ConvokePaymentSupport.choose(cost, pool, context, additionalGeneric,
                 tapped.stream().map(helpers::get).toList());
@@ -518,6 +520,11 @@ public final class AiCostPlanner {
         return ConvokePaymentSupport.choose(cost, pool,
                 manaManager.contextFor(gameData, playerId, pool, new ManaPaidFor.Spell(spell)),
                 additionalGeneric, List.copyOf(colors)) != null;
+    }
+
+    /** The X of the cast {@code asked} asks for when only some colors may pay it, else 0. */
+    private static int announcedX(Card spell, MultiPermanentChoiceContext.CastStepConvoke asked) {
+        return spell.hasXColorRestriction() ? Math.max(0, asked.cast().request().xValue()) : 0;
     }
 
     /** Whether {@code playerId}'s other mana sources pay what {@code tapped} leave of the cost {@code asked} names. */
@@ -543,7 +550,8 @@ public final class AiCostPlanner {
             paid.add(color);
         }
         return manaManager.canPay(gameData, playerId, ManaDue.of(cost, 0, asked.additionalGeneric(), paid,
-                new ManaPaidFor.Spell(spell), asked.spendContext().permissions()), Set.copyOf(tapped));
+                ManaPaidFor.Spell.of(spell, false, announcedX(spell, asked)), asked.spendContext().permissions()),
+                Set.copyOf(tapped));
     }
 
     /**
@@ -911,7 +919,7 @@ public final class AiCostPlanner {
     private List<ManaDue> dues(GameData gameData, UUID playerId, Card spell, CastCostQuestions.LeastPayment owed,
                                int additionalGeneric) {
         return manaManager.withinSpareLife(gameData, playerId, owed.mana()).stream()
-                .map(cost -> manaManager.dueFor(gameData, playerId, spell, cost, 0,
+                .map(cost -> manaManager.dueFor(gameData, playerId, spell, cost, owed.x(),
                         owed.additionalGeneric() + additionalGeneric)).toList();
     }
 

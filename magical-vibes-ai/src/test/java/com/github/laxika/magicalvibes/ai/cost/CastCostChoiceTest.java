@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.m.Manalith;
+import com.github.laxika.magicalvibes.cards.s.SoulBurn;
 import com.github.laxika.magicalvibes.cards.b.BetrayalOfFlesh;
 import com.github.laxika.magicalvibes.cards.c.CollectiveEffort;
 import com.github.laxika.magicalvibes.cards.m.MoxSapphire;
@@ -339,5 +341,19 @@ class CastCostChoiceTest extends BaseCardTest {
         ManaPool pool = new ManaPool();
         pool.add(color, amount);
         return pool;
+    }
+
+    @Test
+    @DisplayName("The greatest X counts only sources of the colors that may pay it, each once")
+    @CardUsed({SoulBurn.class, Manalith.class, Swamp.class, Plains.class})
+    void greatestXOfRestrictedColors() {
+        List.of(new Swamp(), new Swamp(), new Plains(), new Plains(), new Plains(), new Manalith(), new Manalith())
+                .forEach(source -> harness.addToBattlefield(player1, source));
+        CastCandidate soulBurn = new CastCandidate(player1.getId(), new SoulBurn(), Zone.HAND);
+        harness.setHand(player1, List.of(soulBurn.face()));
+
+        assertThat(choice.greatestX(gd, soulBurn, CastRequest.builder().build(), ownMana())).hasValue(3);
+        assertThat(choice.ofAnnounced(gd, soulBurn, CastRequest.builder().xValue(3).build(), ownMana())).isPresent();
+        assertThat(choice.ofAnnounced(gd, soulBurn, CastRequest.builder().xValue(4).build(), ownMana())).isEmpty();
     }
 }

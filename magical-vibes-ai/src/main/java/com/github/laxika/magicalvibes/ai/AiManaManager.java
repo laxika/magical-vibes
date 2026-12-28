@@ -246,11 +246,13 @@ public class AiManaManager {
 
     /**
      * What {@code playerId}'s cast of {@code spell} takes when it pays {@code cost} with X {@code xValue} and
-     * {@code additionalGeneric} more generic mana, spent as their permissions let them.
+     * {@code additionalGeneric} more generic mana, spent as their permissions let them. The mana of X is counted by the
+     * {X} in {@code cost}; for a cost without one it is among {@code additionalGeneric} already, and {@code xValue} only
+     * tells how much of that is X, which the spell may let only some colors pay.
      */
     public ManaDue dueFor(GameData gameData, UUID playerId, Card spell, ManaCost cost, int xValue,
                           int additionalGeneric) {
-        ManaPaidFor.Spell paidFor = new ManaPaidFor.Spell(spell);
+        ManaPaidFor.Spell paidFor = ManaPaidFor.Spell.of(spell, false, xValue);
         return ManaDue.of(cost, xValue, additionalGeneric, List.of(), paidFor,
                 contextFor(gameData, playerId, paidFor).permissions());
     }
