@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.cards.g.GladeOfThePumpSpells;
+import com.github.laxika.magicalvibes.cards.k.KeeperOfTheCrown;
 import com.github.laxika.magicalvibes.cards.k.KineticOoze;
 import com.github.laxika.magicalvibes.cards.c.CharixTheRagingIsle;
 import com.github.laxika.magicalvibes.cards.h.HagraMauling;
@@ -20,6 +21,7 @@ import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
+import com.github.laxika.magicalvibes.cards.t.TheGreatHenge;
 import com.github.laxika.magicalvibes.cards.t.TreasureCruise;
 import com.github.laxika.magicalvibes.cards.t.TormentingVoice;
 import com.github.laxika.magicalvibes.cards.b.BurnAtTheStake;
@@ -282,6 +284,23 @@ class AiDecisionEngineTest {
         // Should skip KuldothaRebirth (no artifact) and cast GrizzlyBears
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Grizzly Bears");
+    }
+
+    @Test
+    @CardUsed({KeeperOfTheCrown.class, TheGreatHenge.class, Forest.class})
+    @DisplayName("AI pays a legendary-source symbol along with the generic mana of the same cost")
+    void paysLegendarySourceSymbolAlongWithGenericMana() {
+        giveAiPriority();
+        harness.addToBattlefield(aiPlayer, new TheGreatHenge());
+        harness.addToBattlefield(aiPlayer, new Forest());
+        KeeperOfTheCrown keeper = new KeeperOfTheCrown();
+        harness.setHand(aiPlayer, List.of(keeper));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(keeper));
+        assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotalAllMana()).isZero();
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
     }
 
     // ===== AI casts sacrifice-cost spell end-to-end =====

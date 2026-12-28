@@ -368,6 +368,13 @@ class ManaCostTest {
         }
 
         @Test
+        @DisplayName("A cost written out as mana symbols keeps its legendary-source and snow symbols")
+        void writtenOutCostKeepsSourceSymbols() {
+            assertThat(new ManaCost("{2}{G}{S}{L}{L}").toManaCostString()).isEqualTo("{2}{G}{S}{L}{L}");
+            assertThat(new ManaCost("{L}").toManaCostString()).isEqualTo("{L}");
+        }
+
+        @Test
         @DisplayName("Mana spent as though it were red is recorded as the white Treasure mana it is (CR 609.4b)")
         void whiteSpentAsRedIsRecordedAsWhite() {
             ManaPool pool = new ManaPool();

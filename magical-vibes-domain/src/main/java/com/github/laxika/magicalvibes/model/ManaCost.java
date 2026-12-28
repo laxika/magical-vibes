@@ -498,6 +498,7 @@ public class ManaCost {
             appendSymbol(result, String.join("/", parts));
         }
         appendRepeatedSymbols(result, "S", snowCost);
+        appendRepeatedSymbols(result, "L", legendarySourceCost);
         appendRepeatedSymbols(result, "X", xSymbolCount);
         if (result.isEmpty()) {
             return "{0}";
