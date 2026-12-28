@@ -122,6 +122,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /**
  * Asks the caster of a cast whose {@link CastRequest} leaves steps open ({@link CastRequest#openSteps}) for each of
@@ -1022,6 +1023,8 @@ public class CastAnnouncer {
      *                     ({@link CastCosts#permissionCosts}), whose objects the costs step asks too
      * @param alternative  the alternative cost the cast pays rather than its mana cost, whose objects the costs step
      *                     asks too; {@code null} for none
+     * @param ownAlternativeCost whether that is a cost of the card's own, which can change what the spell does and so what
+     *                     it targets
      * @param mutates      whether the spell is cast for its mutate cost, so it has a target (CR 702.140a)
      * @throws CastStepStop whenever a step was open
      * @throws IllegalStateException when the spell has no legal target
@@ -1029,7 +1032,7 @@ public class CastAnnouncer {
     void announceCosts(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
                        CastRequest request, boolean faceDown, boolean paysManaCost, String price,
                        List<CastCosts.PayableCost> permissionCosts, HandAlternativeCost alternative,
-                       boolean mutates) {
+                       boolean ownAlternativeCost, boolean mutates) {
         if (!request.isOpen(CastStep.COST_WAY) && !request.isOpen(CastStep.KICKER)
                 && !request.isOpen(CastStep.BUYBACK) && !request.isOpen(CastStep.REPEATS)
                 && !request.isOpen(CastStep.X) && !request.isOpen(CastStep.PHYREXIAN)
@@ -1109,27 +1112,17 @@ public class CastAnnouncer {
             }
             request = announceBeholdForTargets(gameData, playerId, new CastCostQuestions.Cast(zone, physicalCard, face,
                     request, paysManaCost, price, alternative), prepared);
-            List<CardEffect> effects = new ArrayList<>(prepared.getCastingCostsAndSpellEffects());
-            int xValue = request.xValue();
-            ChooseOneEffect printedModal = modalOf(face);
+            ModesAsCast asAnnounced = modesAsCast(gameData, playerId, face, prepared, request);
+            List<CardEffect> effects = asAnnounced.effects();
+            int xValue = asAnnounced.xValue();
+            ChooseOneEffect printedModal = asAnnounced.modal();
             boolean modal = printedModal != null;
-            if (modal) {
-                ChooseOneEffect castModal = modalAsCast(gameData, face, printedModal, gameData.castSourceOf(playerId));
-                if (castModal != printedModal && effects.contains(printedModal)) {
-                    effects.set(effects.indexOf(printedModal), castModal);
-                }
-                additionalSpellCostService.extractAndRemove(gameData, playerId, prepared, effects, false);
-                // Where it is cast from, a split card cast from its caster's hand fused, comes from the cast source.
-                xValue = spellCastingService.prepareModalSpellCast(gameData, playerId, prepared, effects,
-                        request.xValue(), null, request.kicked());
-            }
             if (choosesCreatureType(effects)) {
                 if (request.chosenCreatureType() == null) {
                     askTargetsCreatureType(gameData, playerId, face, prepared, effects, request, xValue);
                 }
                 if (!EffectResolution.graveyardTargets(effects).isEmpty()) {
-                    // "Up to N target creature cards of the creature type of your choice" are asked together by the
-                    // cast itself before it is paid for (CR 601.2c, 601.2h).
+                    // "Up to N target creature cards of the creature type of your choice" are asked together below.
                     throw new CastStepStop(request.answering(CastStep.TARGETS), null);
                 }
                 restrictToCreatureType(prepared, effects, request.chosenCreatureType());
@@ -1161,11 +1154,8 @@ public class CastAnnouncer {
                 }
             } else if (needsTarget(prepared, effects)
                     || modal && EffectResolution.chosenModesDeclareTarget(prepared)) {
-                // The X a modal spell announced for its cost, beside its modes, which its request's X encodes.
-                int announcedX = modal && request.modalXValue() != null ? request.modalXValue() : xValue;
-                // An X its text defines has its value as the targets are chosen (CR 107.3c, 601.2c): Aether Burst.
-                int targetX = modal ? announcedX
-                        : spellCastingService.resolveCastTimeXValue(gameData, prepared, playerId, xValue);
+                int announcedX = announcedX(asAnnounced, request);
+                int targetX = targetX(gameData, playerId, prepared, asAnnounced, request);
                 List<UUID> candidates = castTargetSupport.firstSlotCandidates(gameData, prepared, effects,
                         playerId, targetX);
                 if (castTargetSupport.choosesNoTargets(gameData, prepared, effects, playerId, targetX,
@@ -1176,10 +1166,9 @@ public class CastAnnouncer {
                 }
                 if ((targetsOnlyInGraveyards(prepared)
                         || !candidates.isEmpty() && candidates.stream().allMatch(id -> inAGraveyard(gameData, id)))
-                        && graveyardTargetGroups.asks(gameData,
-                        GraveyardTargets.of(prepared, playerId, effects, targetX, null))) {
+                        && !EffectResolution.graveyardTargets(effects).isEmpty()) {
                     // Graveyard cards whose number is chosen as it is cast ("X target creature cards") are asked
-                    // together by the cast itself before it is paid for (CR 601.2c, 601.2h).
+                    // together below.
                     throw new CastStepStop(request.answering(CastStep.TARGETS), null);
                 }
                 // A spell that targets exactly X needs X legal targets, X announced by now (CR 601.2c).
@@ -1198,6 +1187,9 @@ public class CastAnnouncer {
         }
         if (SpellCastingService.awaitsTargetsOfOpponents(face, request)) {
             throw new CastStepStop(request, cast -> spellCastingService.askTargetsOfOpponents(gameData, face, cast));
+        }
+        if (!faceDown && request.graveyardTargets() == null && takesCardsInGraveyards(face)) {
+            request = announceGraveyardTargets(gameData, playerId, face, request, ownAlternativeCost);
         }
         if (request.isOpen(CastStep.COSTS)) {
             request = announceCostObjects(gameData, playerId, zone, physicalCard, face, request, faceDown, paysManaCost,
@@ -1223,6 +1215,74 @@ public class CastAnnouncer {
             request = request.answering(CastStep.ASSIST);
         }
         throw new CastStepStop(request, null);
+    }
+
+    /**
+     * What a spell does with the modes its cast chose, and the X it does it with. {@code modal} is the choice between
+     * its modes, {@code null} for a spell without them.
+     */
+    private record ModesAsCast(List<CardEffect> effects, int xValue, ChooseOneEffect modal) {
+    }
+
+    /** The effects of {@code prepared}, a copy of {@code face} that takes the targets of the modes {@code request} chose. */
+    private ModesAsCast modesAsCast(GameData gameData, UUID playerId, Card face, Card prepared, CastRequest request) {
+        List<CardEffect> effects = new ArrayList<>(prepared.getCastingCostsAndSpellEffects());
+        ChooseOneEffect printedModal = modalOf(face);
+        if (printedModal == null) {
+            return new ModesAsCast(effects, request.xValue(), null);
+        }
+        ChooseOneEffect castModal = modalAsCast(gameData, face, printedModal, gameData.castSourceOf(playerId));
+        if (castModal != printedModal && effects.contains(printedModal)) {
+            effects.set(effects.indexOf(printedModal), castModal);
+        }
+        additionalSpellCostService.extractAndRemove(gameData, playerId, prepared, effects, false);
+        // Where it is cast from, a split card cast from its caster's hand fused, comes from the cast source.
+        int xValue = spellCastingService.prepareModalSpellCast(gameData, playerId, prepared, effects,
+                request.xValue(), null, request.kicked());
+        return new ModesAsCast(effects, xValue, printedModal);
+    }
+
+    /** The X a modal spell announced for its cost, beside its modes, which its request's X encodes; any other's X. */
+    private static int announcedX(ModesAsCast spell, CastRequest request) {
+        return spell.modal() != null && request.modalXValue() != null ? request.modalXValue() : spell.xValue();
+    }
+
+    /** The X of {@code spell} as its targets are chosen, an X its text defines included (CR 107.3c, 601.2c): Aether Burst. */
+    private int targetX(GameData gameData, UUID playerId, Card prepared, ModesAsCast spell, CastRequest request) {
+        return spell.modal() != null ? announcedX(spell, request)
+                : spellCastingService.resolveCastTimeXValue(gameData, prepared, playerId, spell.xValue());
+    }
+
+    /** Whether {@code face}, an instant or sorcery, or one of its modes has target groups of cards in graveyards. */
+    private static boolean takesCardsInGraveyards(Card face) {
+        if (!face.hasType(CardType.INSTANT) && !face.hasType(CardType.SORCERY) && !face.hasType(CardType.EMBLEM)) {
+            return false;
+        }
+        ChooseOneEffect modal = modalOf(face);
+        return !EffectResolution.graveyardTargets(face.getCastingCostsAndSpellEffects()).isEmpty()
+                || modal != null && modal.options().stream()
+                .anyMatch(option -> !EffectResolution.graveyardTargets(option.effects()).isEmpty());
+    }
+
+    /**
+     * Announces the cards in graveyards the spell takes for its target groups there, once its other targets are, the
+     * player whose graveyard they are in among them (CR 601.2c).
+     *
+     * @throws CastStepStop          when its caster is asked
+     * @throws IllegalStateException when it can't choose as many as it needs
+     */
+    private CastRequest announceGraveyardTargets(GameData gameData, UUID playerId, Card face, CastRequest request,
+                                                 boolean ownAlternativeCost) {
+        Card prepared = face.createRuntimeCopy();
+        ModesAsCast spell = modesAsCast(gameData, playerId, face, prepared, request);
+        UUID targetPlayerId = Stream.concat(request.targetIds().stream(), Stream.ofNullable(request.targetId()))
+                .filter(gameData.playerIds::contains).findFirst().orElse(null);
+        GraveyardTargets targets = GraveyardTargets.of(prepared, playerId,
+                EffectResolution.resolveAlternateCostEffects(spell.effects(), ownAlternativeCost),
+                targetX(gameData, playerId, prepared, spell, request), targetPlayerId, request.kicked(),
+                request.giftPromised(), request.chosenCreatureType());
+        return targets.groups().isEmpty() ? request : request.toBuilder().graveyardTargets(
+                spellCastingService.chosenGraveyardTargets(gameData, targets, request, request.targetIds())).build();
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.cards.a.Aquamoeba;
 import com.github.laxika.magicalvibes.cards.b.BaskingRootwalla;
 import com.github.laxika.magicalvibes.cards.d.DeepAnalysis;
@@ -181,5 +182,25 @@ class RestlessDreamsTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3).contains(spell);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(rootwalla, aquamoeba);
+    }
+
+    @Test
+    @DisplayName("Its targets are chosen before the cards discarded for its cost")
+    void targetsAreChosenBeforeTheDiscards() {
+        Card creature = new BaskingRootwalla();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new RestlessDreams(), new Aquamoeba(), new DeepAnalysis()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.beginCast(player1, CastStart.fromHand(0));
+        harness.handleXValueChosen(player1, 1);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(creature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
     }
 }

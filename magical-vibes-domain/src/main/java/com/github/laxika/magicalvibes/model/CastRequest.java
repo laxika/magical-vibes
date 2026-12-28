@@ -55,6 +55,8 @@ import java.util.UUID;
  * they pay, {@code null} until the caster is asked (CR 702.132a). {@code targetChoosingOpponentId} is the opponent its
  * caster had choose the spell's target among their own permanents ("target creature of an opponent's choice they
  * control"), {@code null} until they chose it and for any other spell.
+ * {@code graveyardTargets} are the cards chosen for each of its target groups in graveyards ({@link GraveyardTargets}), in
+ * their order, {@code null} until its caster is asked for them (CR 601.2c).
  * {@code asNamedCard} is whether a creature card in its caster's hand is cast as though it were the card a static effect
  * names (The Colossal Dreadmaw), or with its own characteristics when {@code false}; {@code null} when the request
  * doesn't say, as when no effect offers it: a cast announced in full is then made as the named card, unless only its own
@@ -75,10 +77,12 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                           List<CostPayment> costPayments,
                           List<CounterType> chosenCounterTypes, List<Integer> chosenTargetGroups, CastAssist assist,
                           UUID targetChoosingOpponentId, Set<CastStep> openSteps,
-                                List<ChoiceContext.PlannedCounters> costCounters, Boolean asNamedCard) {
+                                List<ChoiceContext.PlannedCounters> costCounters, Boolean asNamedCard,
+                          List<List<UUID>> graveyardTargets) {
 
     public CastRequest {
         costCounters = costCounters == null ? null : List.copyOf(costCounters);
+        graveyardTargets = graveyardTargets == null ? null : graveyardTargets.stream().map(List::copyOf).toList();
         targetIds = copyOrEmpty(targetIds);
         damageAssignments = damageAssignments == null ? null
                 : Collections.unmodifiableMap(new LinkedHashMap<>(damageAssignments));
@@ -178,6 +182,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private Set<CastStep> openSteps = Set.of();
         private List<ChoiceContext.PlannedCounters> costCounters;
         private Boolean asNamedCard;
+        private List<List<UUID>> graveyardTargets;
 
         private Builder() {
         }
@@ -216,6 +221,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             openSteps = request.openSteps;
             costCounters = request.costCounters;
             asNamedCard = request.asNamedCard;
+            graveyardTargets = request.graveyardTargets;
         }
 
         public Builder cardIndex(int cardIndex) {
@@ -427,6 +433,11 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             return this;
         }
 
+        public Builder graveyardTargets(List<List<UUID>> graveyardTargets) {
+            this.graveyardTargets = graveyardTargets;
+            return this;
+        }
+
         public CastRequest build() {
             return new CastRequest(cardIndex, cardId, xValue, modalXValue, targetId, targetIds, damageAssignments,
                     forceAlternateCost, adventure, prototyped, overloaded, castFaceDown, namedWay,
@@ -434,7 +445,8 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                     repeatedAdditionalCosts, buyback, beholdChosenSubtype, chosenCreatureType,
                     chosenAdditionalCostObjectId, giftPromised, chosenGraveyardType,
                     costPayments, chosenCounterTypes, chosenTargetGroups, assist,
-                    targetChoosingOpponentId, openSteps, costCounters, asNamedCard);
+                    targetChoosingOpponentId, openSteps, costCounters, asNamedCard,
+                    graveyardTargets);
         }
     }
 }

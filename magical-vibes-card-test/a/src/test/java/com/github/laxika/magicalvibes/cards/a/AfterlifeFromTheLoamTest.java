@@ -267,4 +267,23 @@ class AfterlifeFromTheLoamTest extends BaseCardTest {
         assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getTargetCardIds()).isEmpty());
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(ownCreature);
     }
+
+    @Test
+    @DisplayName("Its targets are chosen before the cards exiled for delve")
+    void targetsAreChosenBeforeDelve() {
+        Card ownCreature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(ownCreature, new HolyDay(), new HolyDay()));
+        harness.setHand(player1, List.of(new AfterlifeFromTheLoam()));
+        addMana();
+
+        harness.beginCast(player1, CastStart.fromHand(0));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(ownCreature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(ownCreature.getId()));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .hasSize(3);
+        assertThat(gd.stack).isEmpty();
+    }
 }

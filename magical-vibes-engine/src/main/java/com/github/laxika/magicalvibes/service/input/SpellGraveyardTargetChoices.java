@@ -56,7 +56,8 @@ public class SpellGraveyardTargetChoices {
             choice = choice.choosing(List.of());
         }
         gameData.graveyardTargetOperation.spellTargets = null;
-        spellCastingServiceProvider.getObject().castWithGraveyardTargets(gameData, choice.cast(), choice.chosen());
+        spellCastingServiceProvider.getObject().completeCastAfterCostSacrificeAnswers(gameData, choice.cast().withRequest(
+                choice.cast().request().toBuilder().graveyardTargets(choice.chosen()).build()));
     }
 
     /**

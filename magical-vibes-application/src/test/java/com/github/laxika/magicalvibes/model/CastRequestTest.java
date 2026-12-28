@@ -18,6 +18,18 @@ class CastRequestTest {
     private static final CostKey CASUALTY = CostKey.of(CostKey.Group.CASUALTY, 0);
     private static final CostKey CONSPIRE = CostKey.of(CostKey.Group.CONSPIRE, 0);
 
+    @Test
+    @DisplayName("Graveyard targets not asked for yet differ from none chosen")
+    void graveyardTargetsKeepWhetherTheyWereAsked() {
+        UUID chosen = UUID.randomUUID();
+
+        assertThat(CastRequest.forCard(0).build().graveyardTargets()).isNull();
+        assertThat(CastRequest.forCard(0).graveyardTargets(List.of(List.of())).build().toBuilder().build()
+                .graveyardTargets()).containsExactly(List.of());
+        assertThat(CastRequest.forCard(0).graveyardTargets(List.of(List.of(chosen))).build().answering(CastStep.X)
+                .toBuilder().xValue(2).build().graveyardTargets()).containsExactly(List.of(chosen));
+    }
+
     @Nested
     @DisplayName("Defaults")
     class Defaults {

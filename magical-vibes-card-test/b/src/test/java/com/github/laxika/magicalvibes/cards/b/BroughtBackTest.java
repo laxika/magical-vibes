@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -187,5 +188,18 @@ class BroughtBackTest extends BaseCardTest {
             assertThat(permanent.isTapped()).isTrue();
         });
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(aura.getCard());
+    }
+
+    @Test
+    @DisplayName("Asks for no target when no card was put there from the battlefield this turn")
+    void asksNothingWithoutEligibleCards() {
+        harness.setGraveyard(player1, List.of(new GreenwoodSentinel()));
+        harness.setHand(player1, List.of(new BroughtBack()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.beginCast(player1, CastStart.fromHand(0));
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getTargetCardIds()).isEmpty());
     }
 }

@@ -2085,10 +2085,10 @@ public class SpellCastingService {
     /**
      * Casts a card, or stops the cast before any cost is paid when a permanent it sacrifices as a cost needs its
      * CR 616.1 death replacement chosen first ({@link #askCastCostSacrificesFirst}), or when it asks for its graveyard
-     * targets ({@link #chooseGraveyardTargets}), or to ask which kind of counter its counter-removal cost
+     * targets ({@link #chosenGraveyardTargets}), or to ask which kind of counter its counter-removal cost
      * removes next: the card is then back where it was, the question is open, and {@link GameData.SpellCastReplay}
      * holds the request to cast again once every answer is in ({@link #completeCastAfterCostSacrificeAnswers},
-     * {@link #castWithGraveyardTargets}, {@link #completeCastCounterTypeChoice}).
+     * {@link #completeCastCounterTypeChoice}).
      *
      * @return whether the spell was cast, false when it stopped to ask a question
      */
@@ -2213,12 +2213,6 @@ public class SpellCastingService {
                     announcedCast(gameData, player, request, attempted));
             mutationCoordinator.invalidateAllPlayerViews(gameData);
             return false;
-        } catch (CastStoppedForGraveyardTargets stopped) {
-            restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
-            spellGraveyardTargetChoices.askNext(gameData, new GraveyardTargetOperationState.SpellTargetChoice(
-                    stopped.spell, stopped.questions, announcedCast(gameData, player, request, attempted), List.of()));
-            mutationCoordinator.invalidateAllPlayerViews(gameData);
-            return false;
         } catch (CastStoppedForCostSacrificeAnswers stopped) {
             restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
             gameData.pendingDeathReplacementChoiceReplay = announcedCast(gameData, player, request, attempted);
@@ -2308,7 +2302,7 @@ public class SpellCastingService {
                 player.getId().equals(gameData.commandCastPlayerId) ? gameData.commandCastCardId : null,
                 gameData.isForeignHandPlay(player.getId()) ? gameData.foreignHandOwnerId : null,
                 gameData.castSourceOf(player.getId()), gameData.announcedAlternativeCostId,
-                gameData.announcedGrantedAdventure, gameData.announcedGraveyardTargets,
+                gameData.announcedGrantedAdventure,
                 gameData.castCostDetermination != null && gameData.castCostDetermination.isLocked()
                         ? gameData.castCostDetermination : null);
     }
@@ -2406,10 +2400,8 @@ public class SpellCastingService {
     private boolean castAgainAfterCostSacrificeAnswers(GameData gameData, GameData.SpellCastReplay replay) {
         String previousAnnouncement = gameData.announcedAlternativeCostId;
         boolean previousGrantedAdventure = gameData.announcedGrantedAdventure;
-        List<List<UUID>> previousGraveyardTargets = gameData.announcedGraveyardTargets;
         gameData.announcedAlternativeCostId = replay.alternativeCostId();
         gameData.announcedGrantedAdventure = replay.grantedAdventure();
-        gameData.announcedGraveyardTargets = replay.graveyardTargets();
         CastCostDetermination previousCosts = gameData.castCostDetermination;
         gameData.castCostDetermination = replay.lockedCosts();
         try {
@@ -2418,17 +2410,7 @@ public class SpellCastingService {
             gameData.castCostDetermination = previousCosts;
             gameData.announcedAlternativeCostId = previousAnnouncement;
             gameData.announcedGrantedAdventure = previousGrantedAdventure;
-            gameData.announcedGraveyardTargets = previousGraveyardTargets;
         }
-    }
-
-    /**
-     * Makes again the cast that stopped before paying anything to ask for the cards in graveyards it targets, with
-     * {@code chosen} for each of its target groups there: once its costs are paid, a spell with them goes on the stack
-     * (CR 601.2c, 601.2h). A cast that is no longer legal fails as any cast does, with the card back where it was.
-     */
-    public void castWithGraveyardTargets(GameData gameData, GameData.SpellCastReplay replay, List<List<UUID>> chosen) {
-        completeCastAfterCostSacrificeAnswers(gameData, replay.withGraveyardTargets(chosen));
     }
 
     private boolean castAgainWithItsAnnouncements(GameData gameData, GameData.SpellCastReplay replay) {
@@ -3204,7 +3186,7 @@ public class SpellCastingService {
                             ? sourceUse.replacementManaCost() : null,
                     castingFaceDown ? List.of()
                             : owedPermissionCosts(gameData, playerId, handCardForTiming, castSource, sourceUse),
-                    castingFaceDown ? null : chosenAlternativeCost,
+                    castingFaceDown ? null : chosenAlternativeCost, alternative.paysCardsOwnAlternativeCost(),
                     targetingCast != null && targetingCast.mutate());
         }
         if ((castSource != null || !castRequest.openSteps().isEmpty()) && !castingFaceDown) {
@@ -3941,7 +3923,7 @@ public class SpellCastingService {
      * groups, then checks the target groups, a flagbearer's redirection and a flash permission that depends on
      * the targets, and that the graveyard holds enough cards for the X or exact-count graveyard targets. An instant or
      * sorcery whose graveyard targets the server picks asks for them here and stops the cast with
-     * {@link CastStoppedForGraveyardTargets}.
+     * {@link CastStepStop}.
      *
      * @param targets the shaped targets, whose target list may be reordered into its groups and which records what
      *                the check learns
@@ -4351,7 +4333,9 @@ public class SpellCastingService {
             targets.graveyardSpell = GraveyardTargets.of(card, playerId, filteredSpellEffects, effectiveXValue,
                     targetPlayerId, kicked && findKickerEffect(gameData, card) != null, giftPromised,
                     chosenCreatureType);
-            chooseGraveyardTargets(gameData, targets, targetIds);
+            refuseOtherGraveyardCards(gameData, targets.graveyardSpell, ctx.request(), filteredSpellEffects, targetId,
+                    targetIds);
+            targets.graveyardCardIds = chosenGraveyardTargets(gameData, targets.graveyardSpell, ctx.request(), targetIds);
         }
         targets.targetIds = targetIds;
         targets.hasBoundGraveyardTargetGroup = hasBoundGraveyardTargetGroup;
@@ -5271,7 +5255,7 @@ public class SpellCastingService {
                                CastTargets targets) {
         GameData gameData = ctx.gameData();
         Card castFace = choices.castFace();
-        if (face.castingFaceDown() || gameData.announcedGraveyardTargets != null
+        if (face.castingFaceDown()
                 || !castFace.hasType(CardType.INSTANT) && !castFace.hasType(CardType.SORCERY)
                 && !castFace.hasType(CardType.EMBLEM)) {
             return;
@@ -6427,36 +6411,69 @@ public class SpellCastingService {
     }
 
     /**
-     * Chooses the cards in graveyards the spell of {@code targets} takes for each of its target groups there: those the
-     * cast announces again, those a bound target group's {@code targetIds} name, or, when there is something to choose, the
-     * ones its caster is asked for as the cast stops ({@link CastStoppedForGraveyardTargets}).
+     * The cards in graveyards {@code spell} takes for each of its target groups there: those {@code request} announces,
+     * those a bound target group's {@code targetIds} name, or, when there is something to choose, the ones its caster is
+     * asked for as the cast stops (CR 601.2c).
      *
-     * @throws IllegalStateException when it needs a target player it lacks, or can't choose as many cards as it needs
+     * @throws CastStepStop          when its caster is asked
+     * @throws IllegalStateException when it needs a target player it lacks, can't choose as many cards as it needs, or
+     *                               can't have the cards announced as its targets
      */
-    private void chooseGraveyardTargets(GameData gameData, CastTargets targets, List<UUID> targetIds) {
-        GraveyardTargets spell = targets.graveyardSpell;
+    List<List<UUID>> chosenGraveyardTargets(GameData gameData, GraveyardTargets spell, CastRequest request,
+                                            List<UUID> targetIds) {
         if (spell.groups().isEmpty()) {
-            return;
+            return List.of();
         }
-        if (gameData.announcedGraveyardTargets != null) {
-            targets.graveyardCardIds = gameData.announcedGraveyardTargets;
-            return;
+        List<List<UUID>> chosen = request.graveyardTargets();
+        if (chosen != null && gameData.castCostDetermination != null && gameData.castCostDetermination.isLocked()) {
+            // Judged before its caster could activate mana abilities, which may have moved them since (CR 601.2g).
+            return chosen;
         }
         if (spell.targetPlayerId() == null && spell.ofTargetPlayer()) {
             throw new IllegalStateException("Must target a player");
         }
         GameActionException.throwIfPresent(graveyardTargetGroups.refusal(gameData, spell));
         List<GraveyardTargetOperationState.TargetQuestion> questions = graveyardTargetGroups.questions(gameData, spell);
-        List<UUID> named = spell.boundGroup() == null ? List.of() : targetIds.stream()
-                .filter(id -> gameQueryService.findGraveyardOwnerById(gameData, id) != null).toList();
-        if (!named.isEmpty()) {
-            GameActionException.throwIfPresent(graveyardTargetGroups.refusal(gameData, spell, questions.getFirst(),
-                    List.of(), named));
-            targets.graveyardCardIds = List.of(named);
-        } else if (questions.stream().anyMatch(question -> question.max() > 0 && !question.cards().isEmpty())) {
-            throw new CastStoppedForGraveyardTargets(spell, questions);
-        } else {
-            targets.graveyardCardIds = Collections.nCopies(questions.size(), List.of());
+        if (chosen == null) {
+            List<UUID> named = spell.boundGroup() == null ? List.of() : targetIds.stream()
+                    .filter(id -> gameQueryService.findGraveyardOwnerById(gameData, id) != null).toList();
+            if (!named.isEmpty()) {
+                chosen = List.of(named);
+            } else if (questions.stream().anyMatch(question -> question.max() > 0 && !question.cards().isEmpty())) {
+                throw new CastStepStop(request, cast -> spellGraveyardTargetChoices.askNext(gameData,
+                        new GraveyardTargetOperationState.SpellTargetChoice(spell, questions, cast, List.of())));
+            } else {
+                return Collections.nCopies(questions.size(), List.of());
+            }
+        }
+        if (chosen.size() != questions.size()) {
+            throw new IllegalStateException("The spell doesn't have the graveyard targets announced for it");
+        }
+        for (int i = 0; i < chosen.size(); i++) {
+            GameActionException.throwIfPresent(graveyardTargetGroups.refusal(gameData, spell, questions.get(i),
+                    chosen.subList(0, i), chosen.get(i)));
+        }
+        return chosen;
+    }
+
+    /**
+     * Refuses a card in a graveyard named as a target of {@code spell} beside those of its target groups there, when none
+     * of its {@code effects} targets one apart from them: the spell has no such target (CR 601.2c).
+     */
+    private void refuseOtherGraveyardCards(GameData gameData, GraveyardTargets spell, CastRequest request,
+                                           List<CardEffect> effects, UUID targetId, List<UUID> targetIds) {
+        if (spell.groups().isEmpty() || targetId == null && targetIds.isEmpty()
+                || EffectResolution.expandConditionalTargetingEffects(effects).stream()
+                .anyMatch(effect -> effect.graveyardTargets().isEmpty()
+                        && effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))) {
+            return;
+        }
+        // A cast may name the cards of a bound target group among its targets: they are judged as that group's choice.
+        List<List<UUID>> chosen = request.graveyardTargets();
+        if (Stream.concat(Stream.ofNullable(targetId), targetIds.stream().filter(id -> spell.boundGroup() == null
+                        || chosen != null && chosen.stream().noneMatch(ids -> ids.contains(id))))
+                .anyMatch(id -> gameQueryService.findGraveyardOwnerById(gameData, id) != null)) {
+            throw new IllegalStateException("The spell doesn't target that card in a graveyard");
         }
     }
 
@@ -7089,22 +7106,6 @@ public class SpellCastingService {
             super(null, null, false, false);
             this.face = face;
             this.zone = zone;
-        }
-    }
-
-    /**
-     * Stops a cast, from whichever zone, before any of its costs is paid, to ask for the cards in graveyards it targets
-     * ({@link #chooseGraveyardTargets}).
-     */
-    private static final class CastStoppedForGraveyardTargets extends RuntimeException {
-        private final transient GraveyardTargets spell;
-        private final transient List<GraveyardTargetOperationState.TargetQuestion> questions;
-
-        CastStoppedForGraveyardTargets(GraveyardTargets spell,
-                                       List<GraveyardTargetOperationState.TargetQuestion> questions) {
-            super(null, null, false, false);
-            this.spell = spell;
-            this.questions = questions;
         }
     }
 

@@ -2146,26 +2146,15 @@ public class GameData {
      * the zone it is cast from when that is neither a hand nor the command zone ({@link #castSource}), such as the top of
      * a library, or {@code null}. {@code alternativeCostId} is the alternative cost the cast announced ({@link #announcedAlternativeCostId}), or
      * {@code null}. {@code grantedAdventure} is whether it announced the Adventure a static effect grants its card
-     * ({@link #announcedGrantedAdventure}). {@code graveyardTargets} are the cards it chose for each of its target
-     * groups in graveyards ({@link #announcedGraveyardTargets}), or {@code null}. {@code lockedCosts} are the cost changes
+     * ({@link #announcedGrantedAdventure}). {@code lockedCosts} are the cost changes
      * locked in before its caster could activate mana abilities ({@link #castCostDetermination}), or {@code null} when
      * it hasn't stopped for that.
      */
     public record SpellCastReplay(Player player, CastRequest request, UUID castCardId,
                                   UUID commandCastCardId,
                                   UUID foreignHandOwnerId, CastSource castSource, String alternativeCostId,
-                                  boolean grantedAdventure, java.util.List<java.util.List<UUID>> graveyardTargets,
-                                  CastCostDetermination lockedCosts)
+                                  boolean grantedAdventure, CastCostDetermination lockedCosts)
             implements DeathReplacementChoiceReplay {
-
-        /** A cast that hasn't stopped for its caster to activate mana abilities, so none of its costs is locked in. */
-        public SpellCastReplay(Player player, CastRequest request, UUID castCardId,
-                               UUID commandCastCardId, UUID foreignHandOwnerId, CastSource castSource,
-                               String alternativeCostId, boolean grantedAdventure,
-                               java.util.List<java.util.List<UUID>> graveyardTargets) {
-            this(player, request, castCardId, commandCastCardId, foreignHandOwnerId,
-                    castSource, alternativeCostId, grantedAdventure, graveyardTargets, null);
-        }
 
         /** This replay, casting the spell with the targets {@code targetId} and {@code targetIds}. */
         public SpellCastReplay withTargets(UUID targetId, java.util.List<UUID> targetIds) {
@@ -2175,32 +2164,26 @@ public class GameData {
         /** This replay, casting the spell as {@code changed} announces it. */
         public SpellCastReplay withRequest(CastRequest changed) {
             return new SpellCastReplay(player, changed, castCardId, commandCastCardId,
-                    foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, graveyardTargets, lockedCosts);
+                    foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, lockedCosts);
         }
 
         /** This replay, its spell cast as the half {@code half} of a split card ({@link CastSource#withHalfChosen}). */
         public SpellCastReplay withHalfChosen(int half) {
             return castSource == null ? this : new SpellCastReplay(player, request, castCardId,
                     commandCastCardId, foreignHandOwnerId, castSource.withHalfChosen(half),
-                    alternativeCostId, grantedAdventure, graveyardTargets, lockedCosts);
+                    alternativeCostId, grantedAdventure, lockedCosts);
         }
 
         /** This replay, casting the spell for the alternative cost with id {@code id}, or for none. */
         public SpellCastReplay withAlternativeCostId(String id) {
             return new SpellCastReplay(player, request, castCardId, commandCastCardId,
-                    foreignHandOwnerId, castSource, id, grantedAdventure, graveyardTargets, lockedCosts);
-        }
-
-        /** This replay, casting the spell with the cards {@code chosen} for each of its target groups in graveyards. */
-        public SpellCastReplay withGraveyardTargets(java.util.List<java.util.List<UUID>> chosen) {
-            return new SpellCastReplay(player, request, castCardId, commandCastCardId,
-                    foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, chosen, lockedCosts);
+                    foreignHandOwnerId, castSource, id, grantedAdventure, lockedCosts);
         }
 
         /** This replay, casting the spell for the total cost {@code costs} locked in. */
         public SpellCastReplay withLockedCosts(CastCostDetermination costs) {
             return new SpellCastReplay(player, request, castCardId, commandCastCardId,
-                    foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, graveyardTargets, costs);
+                    foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, costs);
         }
     }
 
@@ -7060,12 +7043,6 @@ public class GameData {
      * a cast request.
      */
     public boolean announcedGrantedAdventure;
-    /**
-     * While set, the cast in progress stopped before paying anything to ask for the cards in graveyards it targets, and is
-     * made again with these chosen for each of its target groups there (CR 601.2c). Immutable, and set only around that
-     * cast.
-     */
-    public java.util.List<java.util.List<UUID>> announcedGraveyardTargets;
     /**
      * The cards a hand cast or land play by {@code playerId} takes its card from: a library during a cast from its top
      * ({@link #castSource}, the top card at index 0), the card cast during a cast from exile, from a graveyard, from

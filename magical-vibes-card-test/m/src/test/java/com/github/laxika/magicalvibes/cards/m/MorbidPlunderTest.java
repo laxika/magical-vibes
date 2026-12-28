@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import java.util.EnumSet;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.model.CastStep;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.r.RoilingVortex;
@@ -458,5 +463,81 @@ class MorbidPlunderTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getTargetCardIds()).containsExactly(creature.getId());
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A cast naming its graveyard targets is made with them, unasked")
+    void namedGraveyardTargets() {
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature, new LlanowarElves()));
+        harness.setHand(player1, List.of(new MorbidPlunder()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        cast(CastRequest.forCard(0).graveyardTargets(List.of(List.of(creature.getId()))).build());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack.getLast().getTargetCardIds()).containsExactly(creature.getId());
+    }
+
+    @Test
+    @DisplayName("A cast can't name a graveyard card the spell may not target, nor one card twice")
+    void namedGraveyardTargetsAreJudged() {
+        Card creature = new GrizzlyBears();
+        Card foreign = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setGraveyard(player2, List.of(foreign));
+        harness.setHand(player1, List.of(new MorbidPlunder()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        for (List<UUID> named : List.of(List.of(foreign.getId()), List.of(creature.getId(), creature.getId()))) {
+            assertThatThrownBy(() -> cast(CastRequest.forCard(0).graveyardTargets(List.of(named)).build()))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A graveyard card named among other targets isn't a target of the spell")
+    void graveyardCardAmongOtherTargetsIsRefused() {
+        Card creature = new GrizzlyBears();
+        Card foreign = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setGraveyard(player2, List.of(foreign));
+        harness.setHand(player1, List.of(new MorbidPlunder()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        assertThatThrownBy(() -> cast(CastRequest.forCard(0).targetIds(List.of(foreign.getId()))
+                .graveyardTargets(List.of(List.of(creature.getId()))).build()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> cast(CastRequest.forCard(0).targetId(foreign.getId())
+                .graveyardTargets(List.of(List.of(creature.getId()))).build()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A target that leaves the graveyard as its caster makes mana doesn't undo the cast")
+    void targetMovedDuringPayment() {
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new MorbidPlunder()));
+        harness.addToBattlefield(player1, new Swamp());
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        cast(CastRequest.forCard(0).openSteps(EnumSet.of(CastStep.TARGETS, CastStep.PAYMENT)).build());
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        gd.playerGraveyards.get(player1.getId()).remove(creature);
+
+        harness.tapPermanent(player1, 0);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getTargetCardIds()).containsExactly(creature.getId()));
+    }
+
+    private void cast(CastRequest request) {
+        harness.ensurePriority(player1);
+        gs.playCard(gd, player1, request);
     }
 }
