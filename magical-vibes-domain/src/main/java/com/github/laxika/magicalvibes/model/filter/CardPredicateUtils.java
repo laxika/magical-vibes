@@ -136,10 +136,10 @@ public final class CardPredicateUtils {
             return "historic card";
         }
         if (predicate instanceof CardSupertypePredicate p) {
-            return p.supertype().getDisplayName().toLowerCase();
+            return p.supertype().getDisplayName().toLowerCase() + " card";
         }
         if (predicate instanceof CardColorPredicate p) {
-            return p.color().name().toLowerCase();
+            return p.color().name().toLowerCase() + " card";
         }
         if (predicate instanceof CardHasColorManaSymbolPredicate p) {
             return "card with a " + p.color().name().toLowerCase() + " mana symbol";
@@ -299,65 +299,73 @@ public final class CardPredicateUtils {
             return "card with a different name";
         }
         if (predicate instanceof CardNotPredicate p) {
+            if (p.predicate() instanceof CardAnyOfPredicate any) {
+                return describeFilter(new CardAllOfPredicate(any.predicates().stream()
+                        .<CardPredicate>map(CardNotPredicate::new).toList()));
+            }
             String inner = describeFilter(p.predicate());
-            if (inner.endsWith(" card")) {
+            if (endsWithNoun(inner)) {
                 return "non-" + inner;
             }
-            return "not " + inner;
+            return inner.startsWith("card with ") ? "card without " + inner.substring("card with ".length())
+                    : "card that isn't a " + inner;
         }
         if (predicate instanceof CardAllOfPredicate p) {
-            // Render supertype adjectives ("basic", "legendary", "snow") first so a composed
-            // predicate reads naturally, e.g. CardAllOf(LAND, BASIC) → "basic land card".
-            List<CardPredicate> ordered = new ArrayList<>(p.predicates());
-            ordered.sort(Comparator.comparingInt(sub -> sub instanceof CardSupertypePredicate ? 0 : 1));
-            List<String> parts = new ArrayList<>();
-            for (CardPredicate sub : ordered) {
-                parts.add(describeFilter(sub));
-            }
-            // Merge type/subtype "X card" adjectives: strip trailing " card" from every part that
-            // ends in " card" except the last such part, so ["Myr card","creature card"] reads
-            // "Myr creature card" (not "Myr card creature card"). Parts like "card with mana value 1
-            // or less" (no " card" suffix) and bare adjectives ("basic", "green") are untouched.
-            int lastCardIdx = -1;
-            for (int i = 0; i < parts.size(); i++) {
-                if (parts.get(i).endsWith(" card")) {
-                    lastCardIdx = i;
-                }
-            }
-            for (int i = 0; i < parts.size(); i++) {
-                if (i != lastCardIdx && parts.get(i).endsWith(" card")) {
-                    parts.set(i, parts.get(i).substring(0, parts.get(i).length() - " card".length()));
-                }
-            }
-            // "creature card" + "card with infect" → "creature card with infect"
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < parts.size(); i++) {
-                String part = parts.get(i);
-                if (i > 0 && (part.startsWith("card with ") || part.startsWith("card named "))) {
-                    sb.append(part.substring("card".length()));
-                } else if (i > 0) {
-                    sb.append(" ").append(part);
+            // "card" is said once: the words before it in each part come first, in their usual order, and what follows it
+            // ("card with infect") after it.
+            StringBuilder adjectives = new StringBuilder();
+            StringBuilder qualities = new StringBuilder();
+            p.predicates().stream().sorted(Comparator.comparingInt(CardPredicateUtils::adjectiveOrder)).forEach(part -> {
+                String text = describeFilter(part);
+                int noun = text.startsWith("card") ? 0 : text.indexOf(" card") + 1;
+                if (part instanceof CardAnyOfPredicate && text.indexOf("card", noun + 1) >= 0) {
+                    qualities.append(" that is ").append(text);
                 } else {
-                    sb.append(part);
+                    adjectives.append(text, 0, noun);
+                    qualities.append(text.substring(noun + "card".length()));
                 }
-            }
-            return sb.toString();
+            });
+            return adjectives + "card" + qualities;
         }
         if (predicate instanceof CardAnyOfPredicate p) {
-            List<String> parts = new ArrayList<>();
-            for (CardPredicate sub : p.predicates()) {
-                parts.add(describeFilter(sub));
+            List<String> parts = p.predicates().stream().map(CardPredicateUtils::describeFilter).toList();
+            if (parts.stream().allMatch(CardPredicateUtils::endsWithNoun)) {
+                // "artifact card or creature card" is an "artifact or creature card".
+                return oneOf(parts.stream().map(part -> part.substring(0, part.length() - " card".length())).toList())
+                        + " card";
             }
-            // "artifact card or creature card" → "artifact or creature card"
-            if (parts.size() >= 2 && parts.stream().allMatch(part -> part.endsWith(" card"))) {
-                List<String> stripped = parts.stream()
-                        .map(part -> part.substring(0, part.length() - " card".length()))
-                        .toList();
-                return String.join(" or ", stripped) + " card";
-            }
-            return String.join(" or ", parts);
+            return parts.stream().allMatch(part -> part.startsWith("card "))
+                    ? "card " + oneOf(parts.stream().map(part -> part.substring("card ".length())).toList())
+                    : oneOf(parts);
         }
         return "card";
+    }
+
+    /** Whether {@code description} is words before "card" alone: "black creature card", not "card with that card's name". */
+    private static boolean endsWithNoun(String description) {
+        return description.endsWith(" card") && !description.startsWith("card ");
+    }
+
+    /** Where the words for {@code predicate} stand before "card": "legendary black Human creature card". */
+    private static int adjectiveOrder(CardPredicate predicate) {
+        return switch (predicate) {
+            case CardSupertypePredicate ignored -> 0;
+            case CardNotPredicate not -> Math.min(adjectiveOrder(not.predicate()), 2);
+            case CardAnyOfPredicate any -> any.predicates().stream().mapToInt(CardPredicateUtils::adjectiveOrder).max()
+                    .orElse(1);
+            case CardSubtypePredicate ignored -> 2;
+            case CardIsAuraPredicate ignored -> 2;
+            case CardTypePredicate ignored -> 3;
+            case CardIsPermanentPredicate ignored -> 3;
+            default -> 1;
+        };
+    }
+
+    /** "A", "A or B", "A, B, or C". */
+    private static String oneOf(List<String> parts) {
+        int last = parts.size() - 1;
+        return last < 1 ? String.join("", parts)
+                : String.join(", ", parts.subList(0, last)) + (last > 1 ? ", or " : " or ") + parts.get(last);
     }
 
     private static String describePermanentFilter(PermanentPredicate predicate) {
