@@ -46,7 +46,9 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
 import com.github.laxika.magicalvibes.model.OracleData;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -254,12 +256,12 @@ class SpellCastingServiceTest {
                         new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false, followUp))));
 
         assertThat(game.interaction.activeInteraction())
-                .isInstanceOf(com.github.laxika.magicalvibes.model.PendingInteraction.MultiGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(game.playerManaPools.get(player.getId()).get(ManaColor.BLACK)).isEqualTo(3);
         assertThat(game.findExiledCard(plunder.getId())).isNotNull();
         assertThat(game.stack).isEmpty();
-        assertThat(game.graveyardTargetOperation.spellTargets.cast())
-                .satisfies(replay -> assertThat(replay.castSource().resolution().followUp()).isSameAs(followUp));
+        assertThat(game.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).context())
+                .isInstanceOfSatisfying(MultiGraveyardChoiceContext.SpellTargets.class, targets -> assertThat(targets.cast().castSource().resolution().followUp()).isSameAs(followUp));
         assertThat(cast[0]).isFalse();
     }
 
@@ -283,7 +285,7 @@ class SpellCastingServiceTest {
         assertThat(cast[0]).isTrue();
         assertThat(game.playerManaPools.get(player.getId()).getTotalAllMana()).isZero();
         assertThat(game.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(bears));
-        assertThat(game.graveyardTargetOperation.spellTargets).isNull();
+        assertThat(game.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test

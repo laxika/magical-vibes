@@ -859,7 +859,6 @@ public class GameData {
     public PendingInteraction.DiscardChoice pendingDiscardToLibraryChoice;
     public int pendingDiscardToLibraryCardIndex = -1;
     public Boolean pendingDiscardToLibraryDecision;
-    public final GraveyardTargetOperationState graveyardTargetOperation = new GraveyardTargetOperationState();
     public final CloneOperationState cloneOperation = new CloneOperationState();
     /** Batch whose native as-entry choices must finish before any of its cards change zones. */
     public PermanentChoiceContext.AuraEntryBatchChoice pendingBattlefieldEntryBatch;

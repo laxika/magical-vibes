@@ -2,11 +2,11 @@ package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.effect.CardSubject.TargetGraveyardCards.Together;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.SpellTargetChoice;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext.SpellTargets;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingPileStep;
@@ -70,7 +70,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
     /** The offered cards the AI chooses, in the order it wants them. */
     List<UUID> cardsToChoose(PendingInteraction.MultiGraveyardChoice interaction, AiInteractionContext ctx) {
         List<UUID> validIds = interaction.validCardIds();
-        SpellTargetChoice spellTargets = ctx.gameData().graveyardTargetOperation.spellTargets;
+        SpellTargets spellTargets = interaction.context() instanceof SpellTargets targets ? targets : null;
         if (fromSingleGraveyard(interaction, spellTargets)) {
             validIds = confineToSingleGraveyard(validIds, ctx);
         }
@@ -92,7 +92,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             // Separating cards into two piles for another player to choose from: as even as it can.
             return validIds.subList(0, validIds.size() / 2);
         }
-        SpellTargetChoice spellTargets = ctx.gameData().graveyardTargetOperation.spellTargets;
+        SpellTargets spellTargets = interaction.context() instanceof SpellTargets targets ? targets : null;
         switch (spellTargets == null ? null : spellTargets.asked().group().together()) {
             case Together.OneForEach(List<CardPredicate> filters) -> {
                 return chooseCardsForDistinctFilters(validIds, maxCount, filters, spellTargets, ctx);
@@ -269,7 +269,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             List<UUID> validIds,
             int maxCount,
             List<CardPredicate> filters,
-            SpellTargetChoice spellTargets,
+            SpellTargets spellTargets,
             AiInteractionContext ctx) {
         Map<UUID, Card> cardsById = new LinkedHashMap<>();
         for (UUID cardId : validIds) {
@@ -332,7 +332,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
 
     /** Whether the cards, targets of a triggered ability or of a spell, must all come from one graveyard. */
     private static boolean fromSingleGraveyard(PendingInteraction.MultiGraveyardChoice interaction,
-                                               SpellTargetChoice spellTargets) {
+                                               SpellTargets spellTargets) {
         if (interaction.triggerRecord() != null) {
             TriggerGraveyardTargets targets =
                     TriggerTargetLegality.nextInstructionOf(interaction.triggerRecord()).graveyardCards();
@@ -341,7 +341,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         return spellTargets != null && spellTargets.asked().group().singleGraveyard();
     }
 
-    private static boolean allowsAtMostOnePerGraveyard(SpellTargetChoice spellTargets) {
+    private static boolean allowsAtMostOnePerGraveyard(SpellTargets spellTargets) {
         MultiTargetConstraint constraint = spellTargets == null ? null
                 : spellTargets.spell().card().getMultiTargetConstraint();
         return constraint == MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER

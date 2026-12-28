@@ -3,9 +3,10 @@ package com.github.laxika.magicalvibes.service.input;
 import com.github.laxika.magicalvibes.model.effect.CardSubject.TargetGraveyardCards.Together;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.SpellTargetChoice;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.TargetQuestion;
+import com.github.laxika.magicalvibes.model.GraveyardTargets.TargetQuestion;
+import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext.SpellTargets;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
@@ -34,7 +35,7 @@ public class SpellGraveyardTargetChoices {
      *
      * @throws IllegalStateException when a group is left fewer cards than it needs
      */
-    public void askNext(GameData gameData, SpellTargetChoice choice) {
+    public void askNext(GameData gameData, SpellTargets choice) {
         while (choice.chosen().size() < choice.questions().size()) {
             TargetQuestion asked = choice.asked();
             List<List<UUID>> chosen = choice.chosen();
@@ -46,28 +47,26 @@ public class SpellGraveyardTargetChoices {
             }
             int most = Math.min(asked.max(), cards.size());
             if (most > 0) {
-                gameData.graveyardTargetOperation.spellTargets = choice;
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(
                         choice.spell().controllerId(), cards, most,
-                        graveyardTargetGroups.prompt(gameData, choice.spell(), asked), asked.min(), null,
-                        asked.mostManaValue(), asked.group().maxTotalPower()));
+                        GameText.plain(graveyardTargetGroups.prompt(gameData, choice.spell(), asked)), asked.min(), null,
+                        asked.mostManaValue(), asked.group().maxTotalPower(), choice));
                 return;
             }
             choice = choice.choosing(List.of());
         }
-        gameData.graveyardTargetOperation.spellTargets = null;
         spellCastingServiceProvider.getObject().completeCastAfterCostSacrificeAnswers(gameData, choice.cast().withRequest(
                 choice.cast().request().toBuilder().graveyardTargets(choice.chosen()).build()));
     }
 
     /**
-     * Answers the group being asked for with {@code cardIds}. Where it stands for several target words ("target artifact
-     * card and target creature card"), naming a card twice is one choice of it, as those may share it (CR 115.3).
+     * Answers the group {@code choice} asks for with {@code cardIds}. Where it stands for several target words
+     * ("target artifact card and target creature card"), naming a card twice is one choice of it, as those may share it
+     * (CR 115.3).
      *
      * @throws IllegalStateException when the group can't take them; it is still asked for then
      */
-    public void answer(GameData gameData, List<UUID> cardIds) {
-        SpellTargetChoice choice = gameData.graveyardTargetOperation.spellTargets;
+    public void answer(GameData gameData, SpellTargets choice, List<UUID> cardIds) {
         boolean severalTargetWords = switch (choice.asked().group().together()) {
             case Together.OneForEach ignored -> true;
             case Together.CoveringEach ignored -> true;

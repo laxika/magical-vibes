@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.EntryProgress;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameRandom;
 import com.github.laxika.magicalvibes.model.GameSession;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.InteractionState;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -61,8 +60,6 @@ class ResolutionProgressArchTest {
     private static final Map<Class<?>, String> BELONGS_TO_THE_GAME = Map.ofEntries(
             entry(CloneOperationState.class, "a replacement of how a permanent enters (CR 614.1c); a land play and a batch "
                     + "of entries have no resolving entry to keep it"),
-            entry(GraveyardTargetOperationState.class, "each of its fields for a reason of its own: "
-                    + "GRAVEYARD_OPERATION"),
             entry(CombatDamageState.class, "the combat damage step, a turn-based action (CR 510)"),
             entry(RingState.class, "game state: a player's Ring and its bearer"),
             entry(PlanechaseState.class, "game state: the planar deck and the face-up plane"),
@@ -124,12 +121,6 @@ class ResolutionProgressArchTest {
             entry("before or between games", List.of(
                     "pendingAncestorTransfers", "pendingGemstoneCavernsChoice")));
 
-    /** The fields of {@link GraveyardTargetOperationState}, by why no stack entry keeps them. */
-    private static final Map<String, List<String>> GRAVEYARD_OPERATION = Map.ofEntries(
-            entry("a cast stopped for an answer, made again with it", List.of("spellTargets", "castCostCards")),
-            entry("what is chosen as a permanent enters, which any effect, land play or turn-based action can begin",
-                    List.of("asEntersExile", "asEntersOpponentExileToGraveyard")));
-
     @Test
     @DisplayName("GameData holds no progress of a resolving spell or ability")
     void noResolutionProgressOnGameData() {
@@ -154,16 +145,6 @@ class ResolutionProgressArchTest {
                 .as("what a resolving effect still has to do is its entry's steps or progress; anything else is named here "
                         + "with what it waits for")
                 .containsExactlyInAnyOrderElementsOf(PENDING.values().stream().flatMap(List::stream).toList());
-    }
-
-    @Test
-    @DisplayName("The graveyard target operation holds nothing but the fields named with why no stack entry keeps them")
-    void noResolutionProgressInTheGraveyardOperation() {
-        assertThat(instanceFields(GraveyardTargetOperationState.class).map(Field::getName))
-                .as("the cards a resolving effect asks for are picks of its entry (CardPicks) or, better, a "
-                        + "ChooseCardEffect step; anything else is named here with its reason")
-                .containsExactlyInAnyOrderElementsOf(
-                        GRAVEYARD_OPERATION.values().stream().flatMap(List::stream).toList());
     }
 
     @Test

@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.TargetQuestion;
+import com.github.laxika.magicalvibes.model.GraveyardTargets.TargetQuestion;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.TargetGroup;

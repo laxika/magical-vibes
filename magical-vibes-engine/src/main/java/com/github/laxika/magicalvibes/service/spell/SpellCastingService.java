@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.service.spell;
 
 import java.util.Collections;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
+import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
 import com.github.laxika.magicalvibes.service.input.SpellGraveyardTargetChoices;
 import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
@@ -6469,7 +6469,7 @@ public class SpellCastingService {
             throw new IllegalStateException("Must target a player");
         }
         GameActionException.throwIfPresent(graveyardTargetGroups.refusal(gameData, spell));
-        List<GraveyardTargetOperationState.TargetQuestion> questions = graveyardTargetGroups.questions(gameData, spell);
+        List<GraveyardTargets.TargetQuestion> questions = graveyardTargetGroups.questions(gameData, spell);
         if (chosen == null) {
             List<UUID> named = spell.boundGroup() == null ? List.of() : targetIds.stream()
                     .filter(id -> gameQueryService.findGraveyardOwnerById(gameData, id) != null).toList();
@@ -6477,7 +6477,7 @@ public class SpellCastingService {
                 chosen = List.of(named);
             } else if (questions.stream().anyMatch(question -> question.max() > 0 && !question.cards().isEmpty())) {
                 throw new CastStepStop(request, cast -> spellGraveyardTargetChoices.askNext(gameData,
-                        new GraveyardTargetOperationState.SpellTargetChoice(spell, questions, cast, List.of())));
+                        new MultiGraveyardChoiceContext.SpellTargets(spell, questions, cast, List.of())));
             } else {
                 return Collections.nCopies(questions.size(), List.of());
             }

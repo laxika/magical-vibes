@@ -25,7 +25,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
+import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
@@ -1687,13 +1687,10 @@ public class CastAnnouncer {
         if (question == null) {
             return request.answering(CastStep.DELVE);
         }
-        throw new CastStepStop(request, cast -> {
-            gameData.graveyardTargetOperation.castCostCards =
-                    new GraveyardTargetOperationState.CastCostCards(cast, key, CastStep.DELVE, Zone.GRAVEYARD, 0,
-                            question.reduction());
-            playerInputService.beginMultiGraveyardChoice(gameData, playerId, question.cards(), question.maximum(),
-                    question.minimum(), question.prompt());
-        });
+        throw new CastStepStop(request, cast -> playerInputService.beginMultiGraveyardChoice(gameData, playerId,
+                question.cards(), question.maximum(), question.minimum(), question.prompt(),
+                new MultiGraveyardChoiceContext.CastCostCards(cast, key, CastStep.DELVE, Zone.GRAVEYARD, 0,
+                        question.reduction())));
     }
 
     /**
@@ -2750,14 +2747,11 @@ public class CastAnnouncer {
             return request.toBuilder().pay(zone == Zone.HAND ? CostPayment.handCards(key, all)
                     : CostPayment.graveyardCards(key, all)).build();
         }
-        throw new CastStepStop(request, cast -> {
-            gameData.graveyardTargetOperation.castCostCards =
-                    new GraveyardTargetOperationState.CastCostCards(cast, key, CastStep.COSTS, zone,
-                            question.minimumCardTypes(), question.reduction());
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(playerId,
-                    candidates, most, question.prompt(), question.minimum(), question.minimumTotalManaValue(), null,
-                    null));
-        });
+        throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
+                new PendingInteraction.MultiGraveyardChoice(playerId, candidates, most, GameText.plain(question.prompt()),
+                        question.minimum(), question.minimumTotalManaValue(), null, null,
+                        new MultiGraveyardChoiceContext.CastCostCards(cast, key, CastStep.COSTS, zone,
+                                question.minimumCardTypes(), question.reduction()))));
     }
 
     /** The place of {@code card} in {@code playerId}'s graveyard or hand ({@code zone}), the card cast out of it. */

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -462,8 +463,7 @@ public class CastSessionService {
      * asks the next cost, or closes. A card no longer where it was fails the cast.
      */
     public void answerCostCards(GameData gameData, List<UUID> cardIds,
-                                com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.CastCostCards
-                                        costCards) {
+                                MultiGraveyardChoiceContext.CastCostCards costCards) {
         gameData.interaction.clearAwaitingInput();
         GameData.SpellCastReplay cast = costCards.cast();
         CastRequest request;
@@ -580,8 +580,8 @@ public class CastSessionService {
      * began is reversed (CR 734.1): nothing was paid, the stop already put its card back where it was, and the player
      * keeps priority (CR 734.2). A cast an effect lets its caster make while it resolves is declined, its "if you
      * don't" following and the paused resolution going on; one the effect makes its caster make if able
-     * ({@link CastSource.ResolutionCast#mustCast}) can't be given up, nor can a question asked through the graveyard
-     * target or death replacement machinery, which holds state of its own.
+     * ({@link CastSource.ResolutionCast#mustCast}) can't be given up, nor can a question about a death
+     * replacement, which holds state of its own.
      *
      * @throws IllegalStateException when {@code player} isn't being asked a question of a cast, or it can't be given up
      */
@@ -596,7 +596,6 @@ public class CastSessionService {
         }
         GameData.SpellCastReplay cast = question.cast();
         gameData.interaction.clearAwaitingInput();
-        gameData.graveyardTargetOperation.castCostCards = null;
         gameData.resolutionCastAlternativeCostIds.remove(cast.castCardId());
         declined(gameData, cast);
     }

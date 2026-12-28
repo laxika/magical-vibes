@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
+import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.condition.SourceWasCastWithEscape;
 import com.github.laxika.magicalvibes.model.effect.ChooseCounterTypeOnEnterEffect;
@@ -732,12 +732,11 @@ public class PreEntryChoiceSupport {
             entering.answerEntryChoice(AsEntersOpponentExileToGraveyardEffect.class);
             return false;
         }
-        gameData.graveyardTargetOperation.asEntersOpponentExileToGraveyard =
-                new GraveyardTargetOperationState.AsEntersOpponentExileToGraveyardContext(
-                        request.withControllerId(controllerId), controllerId, effect.counterCount());
         playerInputService.beginMultiGraveyardChoice(gameData, controllerId, new ArrayList<>(offered), 2, 0,
                 entering.getCard().getName()
-                        + " — Put two opponent-owned cards from exile into their owners' graveyards?");
+                        + " — Put two opponent-owned cards from exile into their owners' graveyards?",
+                new MultiGraveyardChoiceContext.AsEntersOpponentExileToGraveyard(
+                        request.withControllerId(controllerId), effect.counterCount()));
         return true;
     }
 
@@ -806,10 +805,6 @@ public class PreEntryChoiceSupport {
             }
             return false;
         }
-        gameData.graveyardTargetOperation.asEntersExile = new GraveyardTargetOperationState.AsEntersGraveyardExileContext(
-                request.withControllerId(controllerId), controllerId,
-                limited == null ? 0 : limited.countersPerCard(),
-                required == null ? List.of() : required.counterTypes());
         String graveyardDescription = filtered != null
                 && filtered.graveyardScope() != GraveyardSearchScope.CONTROLLERS_GRAVEYARD
                 ? "a graveyard" : "your graveyard";
@@ -818,7 +813,10 @@ public class PreEntryChoiceSupport {
                         ? card.getName() + " — Exile a matching card from " + graveyardDescription + "."
                         : limited == null
                         ? card.getName() + " — Exile " + xValue + " creature cards from your graveyard."
-                        : card.getName() + " — Exile up to " + xValue + " creature cards from your graveyard.");
+                        : card.getName() + " — Exile up to " + xValue + " creature cards from your graveyard.",
+                new MultiGraveyardChoiceContext.AsEntersGraveyardExile(request.withControllerId(controllerId),
+                        controllerId, limited == null ? 0 : limited.countersPerCard(),
+                        required == null ? List.of() : required.counterTypes()));
         return true;
     }
 
@@ -846,7 +844,7 @@ public class PreEntryChoiceSupport {
      * enter with its counters for them, and either its counter choices begin or its entry resumes.
      */
     public void completeGraveyardExile(GameData gameData,
-                                       GraveyardTargetOperationState.AsEntersGraveyardExileContext context,
+                                       MultiGraveyardChoiceContext.AsEntersGraveyardExile context,
                                        int exiledCount) {
         BattlefieldEntryRequest request = context.entryRequest();
         Permanent entering = request.permanent();
@@ -865,7 +863,7 @@ public class PreEntryChoiceSupport {
      * it is instructed to enter with its counters, then its entry resumes.
      */
     public void completeOpponentExile(GameData gameData,
-                                      GraveyardTargetOperationState.AsEntersOpponentExileToGraveyardContext context,
+                                      MultiGraveyardChoiceContext.AsEntersOpponentExileToGraveyard context,
                                       boolean cardsMoved) {
         BattlefieldEntryRequest request = context.entryRequest();
         Permanent entering = request.permanent();

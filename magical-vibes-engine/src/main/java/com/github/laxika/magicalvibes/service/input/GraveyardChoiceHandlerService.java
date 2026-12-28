@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.PendingTruthOrTaleCardChoice;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -30,7 +31,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -40,14 +40,11 @@ import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.DredgeSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -65,15 +62,11 @@ public class GraveyardChoiceHandlerService {
     private final GameQueryService gameQueryService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService resolutionCostPaymentService;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport preEntryChoiceSupport;
     private final BattlefieldEntryService battlefieldEntryService;
-    private final com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final CloneService cloneService;
     private final LegendRuleService legendRuleService;
     private final GameLogService gameLogService;
@@ -86,16 +79,13 @@ public class GraveyardChoiceHandlerService {
     private final GraveyardService graveyardService;
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.SeparateIntoPilesEffectHandler separateIntoPilesEffectHandler;
-    private final PermanentCounterSupport permanentCounterSupport;
     private final InputCompletionService inputCompletionService;
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
     private final SpellGraveyardTargetChoices spellGraveyardTargetChoices;
-    private final DestructionSupport destructionSupport;
     private final DredgeSupport dredgeSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport equipSupport;
     private final com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry
             choiceContinuationRegistry;
-    private final ObjectProvider<DrawService> drawServiceProvider;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService triggerChoiceService;
@@ -497,8 +487,8 @@ public class GraveyardChoiceHandlerService {
             cardIds = List.of();
         }
 
-        if (gameData.graveyardTargetOperation.spellTargets != null) {
-            spellGraveyardTargetChoices.answer(gameData, cardIds);
+        if (multiGraveyardChoice.context() instanceof MultiGraveyardChoiceContext.SpellTargets targets) {
+            spellGraveyardTargetChoices.answer(gameData, targets, cardIds);
             return;
         }
 
@@ -524,49 +514,67 @@ public class GraveyardChoiceHandlerService {
             }
         }
 
-        StackEntry trigger = multiGraveyardChoice.triggerRecord();
-        if (trigger != null) {
-            // The target cards of a triggered ability going on the stack (CR 603.3d).
-            triggerChoiceService.refusal(gameData, trigger, cardIds).ifPresent(refusal -> {
-                throw new IllegalStateException(refusal.renderPublic());
-            });
-            gameData.interaction.clearAwaitingInput();
-            triggerChoiceService.chooseTargets(gameData, trigger, cardIds);
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
-        if (gameData.graveyardTargetOperation.castCostCards != null) {
-            // Cards a cast exiles for delve (CR 702.66a) or that an additional cost of it takes (CR 601.2b); the cast
-            // is made again with them. Evidence collected must reach its total mana value (CR 701.59a).
-            if (!cardIds.isEmpty() && multiGraveyardChoice.minimumTotalManaValue() != null
-                    && totalManaValue(gameData, multiGraveyardChoice, cardIds)
-                    < multiGraveyardChoice.minimumTotalManaValue()) {
-                throw new IllegalStateException("Selected cards do not have enough total mana value");
+        switch (multiGraveyardChoice.context()) {
+            case MultiGraveyardChoiceContext.TriggerTargets(StackEntry trigger) -> {
+                // The target cards of a triggered ability going on the stack (CR 603.3d).
+                triggerChoiceService.refusal(gameData, trigger, cardIds).ifPresent(refusal -> {
+                    throw new IllegalStateException(refusal.renderPublic());
+                });
+                gameData.interaction.clearAwaitingInput();
+                triggerChoiceService.chooseTargets(gameData, trigger, cardIds);
+                inputCompletionService.finish(gameData);
+                return;
             }
-            var costCards = gameData.graveyardTargetOperation.castCostCards;
-            List<Card> costObjects = multiGraveyardChoice.cards().stream()
-                    .filter(card -> uniqueIds.contains(card.getId())).toList();
-            if (costCards.minimumCardTypes() > 0 && gameQueryService.cardTypesAmong(costObjects, gameData,
-                    player.getId()).size() < costCards.minimumCardTypes()) {
-                throw new IllegalStateException("The cards exiled must have " + costCards.minimumCardTypes()
-                        + " or more card types among them");
+            case MultiGraveyardChoiceContext.CastCostCards costCards -> {
+                // Cards a cast exiles for delve (CR 702.66a) or that an additional cost of it takes (CR 601.2b); the cast
+                // is made again with them. Evidence collected must reach its total mana value (CR 701.59a).
+                if (!cardIds.isEmpty() && multiGraveyardChoice.minimumTotalManaValue() != null
+                        && totalManaValue(gameData, multiGraveyardChoice, cardIds)
+                        < multiGraveyardChoice.minimumTotalManaValue()) {
+                    throw new IllegalStateException("Selected cards do not have enough total mana value");
+                }
+                List<Card> costObjects = multiGraveyardChoice.cards().stream()
+                        .filter(card -> uniqueIds.contains(card.getId())).toList();
+                if (costCards.minimumCardTypes() > 0 && gameQueryService.cardTypesAmong(costObjects, gameData,
+                        player.getId()).size() < costCards.minimumCardTypes()) {
+                    throw new IllegalStateException("The cards exiled must have " + costCards.minimumCardTypes()
+                            + " or more card types among them");
+                }
+                castSessionService.answerCostCards(gameData, cardIds, costCards);
+                return;
             }
-            gameData.graveyardTargetOperation.castCostCards = null;
-            castSessionService.answerCostCards(gameData, cardIds, costCards);
-            return;
-        }
-
-        var opponentExileContext = gameData.graveyardTargetOperation.asEntersOpponentExileToGraveyard;
-        if (opponentExileContext != null) {
-            if (!cardIds.isEmpty() && cardIds.size() != 2) {
-                throw new IllegalStateException("Choose exactly two cards, or decline");
+            case MultiGraveyardChoiceContext.AsEntersOpponentExileToGraveyard entry -> {
+                if (!cardIds.isEmpty() && cardIds.size() != 2) {
+                    throw new IllegalStateException("Choose exactly two cards, or decline");
+                }
+                gameData.interaction.clearAwaitingInput();
+                opponentsExiledCardsSupport.putIntoGraveyards(gameData, player, cardIds);
+                preEntryChoiceSupport.completeOpponentExile(gameData, entry, !cardIds.isEmpty());
+                return;
             }
-            gameData.graveyardTargetOperation.asEntersOpponentExileToGraveyard = null;
-            gameData.interaction.clearAwaitingInput();
-            opponentsExiledCardsSupport.putIntoGraveyards(gameData, player, cardIds);
-            preEntryChoiceSupport.completeOpponentExile(gameData, opponentExileContext, !cardIds.isEmpty());
-            return;
+            case MultiGraveyardChoiceContext.AsEntersGraveyardExile entry -> {
+                // Asked before the permanent enters: the cards are exiled tracked with it, then its entry goes on, so it
+                // enters with its counters and its enters abilities see them.
+                gameData.interaction.clearAwaitingInput();
+                List<Card> toExile = cardIds.stream()
+                        .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
+                        .filter(card -> card != null
+                                && gameQueryService.findGraveyardOwnerById(gameData, card.getId()) != null)
+                        .toList();
+                gameData.runAsSingleCardExileBatch(() -> {
+                    for (Card card : toExile) {
+                        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
+                        permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
+                        exileService.exileCardWithEntering(gameData, ownerId, card, entry.entryRequest().permanent());
+                        gameLogService.append(gameData, GameLog.textCardText(
+                                player.getUsername() + " exiles ", card, " from a graveyard."));
+                    }
+                });
+                preEntryChoiceSupport.completeGraveyardExile(gameData, entry, toExile.size());
+                return;
+            }
+            case null, default -> {
+            }
         }
 
         Integer maxTotalPower = multiGraveyardChoice.maxTotalPower();
@@ -696,30 +704,6 @@ public class GraveyardChoiceHandlerService {
             gameData.interaction.clearAwaitingInput();
             cloneService.completeCloneEntryFromGraveyardChoice(gameData, selectedCard);
             inputCompletionService.finish(gameData);
-            return;
-        }
-
-        // As-enters graveyard exile, asked before the permanent enters: exile the chosen cards tracked with it, then
-        // resume its entry so it enters with its counters and its ETB triggers see the exiled cards.
-        if (gameData.graveyardTargetOperation.asEntersExile != null) {
-            var context = gameData.graveyardTargetOperation.asEntersExile;
-            gameData.graveyardTargetOperation.asEntersExile = null;
-            gameData.interaction.clearAwaitingInput();
-            List<Card> toExile = cardIds.stream()
-                    .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
-                    .filter(card -> card != null
-                            && gameQueryService.findGraveyardOwnerById(gameData, card.getId()) != null)
-                    .toList();
-            gameData.runAsSingleCardExileBatch(() -> {
-                for (Card card : toExile) {
-                    UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
-                    permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
-                    exileService.exileCardWithEntering(gameData, ownerId, card, context.entryRequest().permanent());
-                    gameLogService.append(gameData, GameLog.textCardText(
-                            player.getUsername() + " exiles ", card, " from a graveyard."));
-                }
-            });
-            preEntryChoiceSupport.completeGraveyardExile(gameData, context, toExile.size());
             return;
         }
 

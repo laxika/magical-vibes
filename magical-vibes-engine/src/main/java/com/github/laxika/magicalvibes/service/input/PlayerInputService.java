@@ -35,6 +35,7 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -479,8 +480,13 @@ public class PlayerInputService {
 
     public void beginMultiGraveyardChoice(GameData gameData, UUID playerId, List<Card> cards,
                                           int maxCount, int minCount, String prompt) {
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(
-                playerId, new ArrayList<>(cards), maxCount, prompt, minCount));
+        beginMultiGraveyardChoice(gameData, playerId, cards, maxCount, minCount, prompt, null);
+    }
+
+    public void beginMultiGraveyardChoice(GameData gameData, UUID playerId, List<Card> cards, int maxCount, int minCount,
+                                          String prompt, MultiGraveyardChoiceContext context) {
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(playerId, cards, maxCount,
+                GameText.plain(prompt), minCount, null, null, null, context));
     }
 
     /**
@@ -526,7 +532,8 @@ public class PlayerInputService {
                                             int minCount, Integer maxTotalManaValue, Integer maxTotalPower,
                                             String prompt, StackEntry trigger) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(playerId, cards,
-                maxCount, GameText.plain(prompt), minCount, null, maxTotalManaValue, maxTotalPower, trigger));
+                maxCount, GameText.plain(prompt), minCount, null, maxTotalManaValue, maxTotalPower,
+                new MultiGraveyardChoiceContext.TriggerTargets(trigger)));
     }
 
     public void beginAsEntersCounterTypeChoice(GameData gameData,

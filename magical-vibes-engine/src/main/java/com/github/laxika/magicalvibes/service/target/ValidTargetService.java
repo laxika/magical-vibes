@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
 import java.util.stream.Stream;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
@@ -1187,7 +1186,7 @@ public class ValidTargetService {
 
         if (targetsGraveyardCards) {
             // An ability whose cards belong to several groups is offered those of the first of them.
-            GraveyardTargetOperationState.TargetQuestion asked =
+            GraveyardTargets.TargetQuestion asked =
                     graveyardTargetGroups.questions(gameData, groups).getFirst();
             List<UUID> selected = alreadySelectedIds == null ? List.of() : alreadySelectedIds;
             asked.cards().stream().map(Card::getId).filter(id -> !excludeIds.contains(id))

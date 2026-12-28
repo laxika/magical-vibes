@@ -439,7 +439,7 @@ class CastCostQuestionsTest extends BaseCardTest {
                     + gd.playerGraveyards.get(id).stream().map(Card::getId).toList() + "|"
                     + gd.playerBattlefields.get(id).stream().map(p -> p.getId() + ":" + p.isTapped()).toList() + "|"
                     + gd.playerManaPools.get(id).getTotalAllMana() + "|" + gd.interaction.isAwaitingInput() + "|"
-                    + gd.graveyardTargetOperation.castCostCards + "|" + gd.stack.size() + "|" + gd.gameLog.size()
+                    + gd.interaction.activeInteraction() + "|" + gd.stack.size() + "|" + gd.gameLog.size()
                     + "|" + gd.exiledCards.size();
         }
     }

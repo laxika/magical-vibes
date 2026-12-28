@@ -10,10 +10,10 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
@@ -361,9 +361,8 @@ public final class AiCostPlanner {
                 yield chosen == null || chosen.isEmpty() ? null : new InteractionAnswer.PermanentChosen(chosen.getFirst());
             }
             case PendingInteraction.MultiGraveyardChoice choice
-                    when gameData.graveyardTargetOperation.castCostCards != null ->
-                    answerCostCards(gameData, playerId, spell, choice,
-                            gameData.graveyardTargetOperation.castCostCards);
+                    when choice.context() instanceof MultiGraveyardChoiceContext.CastCostCards cards ->
+                    answerCostCards(gameData, playerId, spell, choice, cards);
             case PendingInteraction.DiscardChoice discard when discard.followUp().castCostReplay() != null ->
                     discardCost(gameData, playerId, discard);
             default -> null;
@@ -761,7 +760,7 @@ public final class AiCostPlanner {
 
     private InteractionAnswer answerCostCards(GameData gameData, UUID playerId, Card spell,
                                               PendingInteraction.MultiGraveyardChoice choice,
-                                              GraveyardTargetOperationState.CastCostCards costCards) {
+                                              MultiGraveyardChoiceContext.CastCostCards costCards) {
         CostAction action = actionOf(gameData, playerId, spell, costCards.key(),
                 costCards.zone() == Zone.HAND ? CostAction.DISCARD : CostAction.EXILE_FROM_GRAVEYARD);
         CostCandidates part = new CostCandidates(costCards.key(), action, List.of(), choice.cards(),

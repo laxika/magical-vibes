@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
 import com.github.laxika.magicalvibes.cards.s.SeasonOfTheBold;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MudbuttonCursetosser;
@@ -115,6 +116,7 @@ import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.service.event.InteractionPromptProjectionRegistry;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
@@ -152,7 +154,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         SunderingStroke.class, MythosOfVadrok.class, MeteorSwarm.class, ShatterskullSmashing.class,
         BloodbraidElf.class, FlamescrollCelebrant.class, KabiraTakedown.class, ValkiGodOfLies.class,
         StokeTheFlames.class, Abrade.class, BonecrusherGiant.class, FireIce.class, ThinkTwice.class,
-        WhispersOfTheMuse.class, ReapingTheRewards.class, DemonicCollusion.class, Dismember.class})
+        WhispersOfTheMuse.class, ReapingTheRewards.class, DemonicCollusion.class, Dismember.class, MorbidPlunder.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
 
@@ -4252,6 +4254,132 @@ class CastSessionServiceTest extends BaseCardTest {
             assertThat(gd.stack).isEmpty();
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
             assertThat(gd.playerDecks.get(player1.getId())).hasSize(2).last().isSameAs(shock);
+        }
+
+        @Test
+        @DisplayName("Cancelling a cast that asks for its graveyard targets leaves the card in hand and nothing paid")
+        void cancelAtGraveyardTargets() {
+            harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+            harness.setHand(player1, List.of(new MorbidPlunder()));
+            harness.addMana(player1, ManaColor.BLACK, 3);
+            begin(CastStart.fromHand(0));
+            assertThat(castShownTo(player1).step()).isEqualTo(StoppedCastQuestion.GRAVEYARD_TARGETS);
+            assertThat(castShownTo(player1).cancellable()).isTrue();
+
+            cancel();
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerHands.get(player1.getId())).singleElement().isInstanceOf(MorbidPlunder.class);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("After a cast cancelled at its graveyard targets, the cards the next cast exiles for its cost are that cost's alone")
+        void costCardsAfterACancelledGraveyardTargetsQuestion() {
+            Card first = new GrizzlyBears();
+            Card second = new GrizzlyBears();
+            Card cruise = new TreasureCruise();
+            harness.setGraveyard(player1, List.of(first, second));
+            harness.setHand(player1, List.of(new MorbidPlunder(), cruise));
+            harness.addMana(player1, ManaColor.BLACK, 3);
+            harness.addMana(player1, ManaColor.BLUE, 3);
+            begin(CastStart.fromHand(0));
+            cancel();
+
+            begin(CastStart.fromHand(1));
+            assertThat(castShownTo(player1).step()).isEqualTo("DELVE");
+            harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(cruise));
+            assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+            assertThat(gd.playerHands.get(player1.getId())).singleElement().isInstanceOf(MorbidPlunder.class);
+        }
+
+        @Test
+        @DisplayName("After a cast cancelled at its delve question, the next cast's graveyard targets are its targets, not exiled")
+        void graveyardTargetsAfterACancelledCostCardsQuestion() {
+            Card bears = new GrizzlyBears();
+            Card plunder = new MorbidPlunder();
+            harness.setGraveyard(player1, List.of(bears, new Mountain()));
+            harness.setHand(player1, List.of(new TreasureCruise(), plunder));
+            harness.addMana(player1, ManaColor.BLACK, 3);
+            harness.addMana(player1, ManaColor.BLUE, 3);
+            begin(CastStart.fromHand(0));
+            assertThat(castShownTo(player1).step()).isEqualTo("DELVE");
+            cancel();
+
+            begin(CastStart.fromHand(1));
+            assertThat(castShownTo(player1).step()).isEqualTo(StoppedCastQuestion.GRAVEYARD_TARGETS);
+            harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(plunder);
+                assertThat(entry.getTargetCardIds()).containsExactly(bears.getId());
+            });
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("After a cast cancelled at its graveyard targets, the same spell cast again is asked anew")
+        void sameSpellAgainAfterACancelledGraveyardTargetsQuestion() {
+            Card first = new GrizzlyBears();
+            Card second = new HillGiant();
+            Card plunder = new MorbidPlunder();
+            harness.setGraveyard(player1, List.of(first));
+            harness.setHand(player1, List.of(plunder));
+            harness.addMana(player1, ManaColor.BLACK, 3);
+            begin(CastStart.fromHand(0));
+            cancel();
+            harness.setGraveyard(player1, List.of(second));
+
+            begin(CastStart.fromHand(0));
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                    .containsExactly(second.getId());
+            harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.getTargetCardIds()).containsExactly(second.getId()));
+        }
+
+        @Test
+        @DisplayName("Cancelling a cast an effect lets its caster make at its graveyard targets declines it, and the \"if you don't\" follows")
+        void cancelResolutionCastAtGraveyardTargets() {
+            Card plunder = new MorbidPlunder();
+            harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+            harness.setLibrary(player1, List.of(plunder, new Mountain()));
+
+            harness.inMutationScope(() -> session().castFromLibrary(gd, player1, player1.getId(), plunder.getId(),
+                    new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
+                            IfNotCast.LIBRARY_BOTTOM, player1.getId())), false));
+            assertThat(castShownTo(player1).step()).isEqualTo(StoppedCastQuestion.GRAVEYARD_TARGETS);
+            cancel();
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.playerDecks.get(player1.getId())).hasSize(2).last().isSameAs(plunder);
+        }
+
+        @Test
+        @DisplayName("Answering the graveyard targets of a cast in a copy of the game leaves the question open in the game")
+        void answeringInACopyLeavesTheQuestionOpen() {
+            Card bears = new GrizzlyBears();
+            harness.setGraveyard(player1, List.of(bears));
+            harness.setHand(player1, List.of(new MorbidPlunder()));
+            harness.addMana(player1, ManaColor.BLACK, 3);
+            begin(CastStart.fromHand(0));
+            PendingInteraction asked = gd.interaction.activeInteraction();
+
+            GameData copy = gd.simulationCopy();
+            gs.handleInteractionAnswer(copy, player1, new InteractionAnswer.CardsChosen(List.of(bears.getId())));
+
+            assertThat(copy.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.getTargetCardIds()).containsExactly(bears.getId()));
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.interaction.activeInteraction()).isSameAs(asked);
+            cancel();
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
         }
 
         @Test

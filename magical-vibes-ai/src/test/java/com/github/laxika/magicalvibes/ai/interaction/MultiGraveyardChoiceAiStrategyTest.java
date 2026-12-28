@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.stream.Stream;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -7,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.CardSubject.TargetGraveyardCa
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
+import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
 import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
@@ -294,16 +295,16 @@ class MultiGraveyardChoiceAiStrategyTest {
         artifact.setType(CardType.ARTIFACT);
         CardTypePredicate creatures = new CardTypePredicate(CardType.CREATURE);
         CardTypePredicate artifacts = new CardTypePredicate(CardType.ARTIFACT);
-        askingForTargetsOf(new Card(), CardSubject.TargetGraveyardCards.upTo(null,
+        CardSubject.TargetGraveyardCards group = CardSubject.TargetGraveyardCards.upTo(null,
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new Fixed(2))
-                .choosing(new Together.OneForEach(List.of(creatures, artifacts))));
+                .choosing(new Together.OneForEach(List.of(creatures, artifacts)));
         Stream.of(creature, otherCreature, artifact).forEach(card -> {
             when(gameQueryService.findCardInGraveyardById(gameData, card.getId())).thenReturn(card);
             lenient().when(gameQueryService.matchesCardPredicate(eq(card), any(), any(), any())).thenAnswer(call ->
                     call.getArgument(1).equals(new CardTypePredicate(card.getType())));
         });
 
-        strategy.answer(choiceUpTo(2, creature, otherCreature, artifact), context());
+        strategy.answer(choiceUpTo(2, new Card(), group, creature, otherCreature, artifact), context());
 
         assertChosen(creature.getId(), artifact.getId());
     }
@@ -314,12 +315,12 @@ class MultiGraveyardChoiceAiStrategyTest {
         Card loner = new Card();
         Card first = new Card();
         Card second = new Card();
-        askingForTargetsOf(new Card(), CardSubject.TargetGraveyardCards.upTo(null,
+        CardSubject.TargetGraveyardCards group = CardSubject.TargetGraveyardCards.upTo(null,
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new Fixed(2)).exactly()
-                .choosing(new Together.SharingACreatureType()));
+                .choosing(new Together.SharingACreatureType());
         lenient().when(gameQueryService.shareCreatureType(any(), eq(first), eq(second))).thenReturn(true);
 
-        strategy.answer(choiceUpTo(2, loner, first, second), context());
+        strategy.answer(choiceUpTo(2, new Card(), group, loner, first, second), context());
 
         assertChosen(first.getId(), second.getId());
     }
@@ -334,8 +335,8 @@ class MultiGraveyardChoiceAiStrategyTest {
         Card opponentSecond = new Card();
         Card source = new Card();
         source.setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
-        askingForTargetsOf(source, CardSubject.TargetGraveyardCards.upTo(null, GraveyardSearchScope.ALL_GRAVEYARDS,
-                new Fixed(4)));
+        CardSubject.TargetGraveyardCards group = CardSubject.TargetGraveyardCards.upTo(null,
+                GraveyardSearchScope.ALL_GRAVEYARDS, new Fixed(4));
         when(gameQueryService.findGraveyardOwnerById(any(), any()))
                 .thenAnswer(invocation -> {
                     UUID cardId = invocation.getArgument(1);
@@ -343,10 +344,7 @@ class MultiGraveyardChoiceAiStrategyTest {
                             ? aiPlayerId : opponentId;
                 });
 
-        strategy.answer(new PendingInteraction.MultiGraveyardChoice(
-                        aiPlayerId, List.of(ownFirst, ownSecond, opponentFirst, opponentSecond), 4,
-                        "Choose up to one target creature card in each graveyard."),
-                context());
+        strategy.answer(choiceUpTo(4, source, group, ownFirst, ownSecond, opponentFirst, opponentSecond), context());
 
         assertChosen(ownFirst.getId(), opponentFirst.getId());
     }
@@ -472,14 +470,12 @@ class MultiGraveyardChoiceAiStrategyTest {
                 .containsExactly(expectedIds);
     }
 
-    /** The AI's stopped cast of {@code spell} is asking for the cards of {@code group}. */
-    private void askingForTargetsOf(Card spell, CardSubject.TargetGraveyardCards group) {
-        gameData.graveyardTargetOperation.spellTargets = new GraveyardTargetOperationState.SpellTargetChoice(
+    /** The choice of up to {@code most} of {@code cards} for {@code group}, a target group of {@code spell}, being cast. */
+    private PendingInteraction.MultiGraveyardChoice choiceUpTo(int most, Card spell,
+                                                               CardSubject.TargetGraveyardCards group, Card... cards) {
+        return new PendingInteraction.MultiGraveyardChoice(aiPlayerId, List.of(cards), most,
+                GameText.plain("Choose cards."), 0, null, null, null, new MultiGraveyardChoiceContext.SpellTargets(
                 new GraveyardTargets(spell, aiPlayerId, List.of(group), 0, null, false, false, null, null),
-                List.of(new GraveyardTargetOperationState.TargetQuestion(group, List.of(), 0, 4, null)), null, List.of());
-    }
-
-    private PendingInteraction.MultiGraveyardChoice choiceUpTo(int most, Card... cards) {
-        return new PendingInteraction.MultiGraveyardChoice(aiPlayerId, List.of(cards), most, "Choose cards.");
+                List.of(new GraveyardTargets.TargetQuestion(group, List.of(), 0, 4, null)), null, List.of()));
     }
 }

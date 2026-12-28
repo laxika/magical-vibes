@@ -572,13 +572,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * triggers, plus pile separation over just-exiled cards). {@code cards} keeps the begin-time
      * order — IDs and card views are derived from it at prompt time. {@code prompt} is the
      * exact begin-time text, rendered for the player it is sent to, so a face-down object it names is named only to a
-     * player who may look at it (CR 708.5, 708.6). {@code triggerRecord} is the parked triggered ability the
-     * cards are chosen as targets for ({@code null} for any other pick).
+     * player who may look at it (CR 708.5, 708.6). {@code context} is what the cards are chosen for,
+     * {@code null} for what the resolving effect asks for.
      */
     record MultiGraveyardChoice(UUID playerId, java.util.List<Card> cards, int maxCount,
                                 GameText prompt, int minCount,
                                 Integer minimumTotalManaValue, Integer maxTotalManaValue,
-                                Integer maxTotalPower, StackEntry triggerRecord) implements PendingInteraction {
+                                Integer maxTotalPower, MultiGraveyardChoiceContext context) implements PendingInteraction {
 
         /** Optional choice ({@code minCount} 0) — the shape used by every graveyard-targeting flow. */
         public MultiGraveyardChoice(UUID playerId, java.util.List<Card> cards, int maxCount, String prompt) {
@@ -611,7 +611,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public MultiGraveyardChoice(UUID playerId, java.util.List<Card> cards, int maxCount,
                                     GameText prompt, int minCount,
                                     Integer minimumTotalManaValue, Integer maxTotalManaValue,
-                                    Integer maxTotalPower, StackEntry triggerRecord) {
+                                    Integer maxTotalPower, MultiGraveyardChoiceContext context) {
             this.playerId = playerId;
             this.cards = java.util.List.copyOf(cards);
             this.maxCount = maxCount;
@@ -620,7 +620,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this.minimumTotalManaValue = minimumTotalManaValue;
             this.maxTotalManaValue = maxTotalManaValue;
             this.maxTotalPower = maxTotalPower;
-            this.triggerRecord = triggerRecord;
+            this.context = context;
         }
 
         /** The selectable card IDs, in begin-time order (derived from {@link #cards}). */
@@ -636,6 +636,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds(), minCount, maxCount);
+        }
+
+        @Override
+        public StackEntry triggerRecord() {
+            return context == null ? null : context.triggerRecord();
         }
     }
 

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext.TriggeredModalChoice;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.TriggerTargets;
+import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -111,7 +112,8 @@ class TriggerRecordHolderTest extends BaseCardTest {
                         "Choose targets.")),
                 new Question("target cards in graveyards", (player, trigger) ->
                         new PendingInteraction.MultiGraveyardChoice(player, List.of(new Forest()), 1,
-                                GameText.plain("Choose a card."), 0, null, null, null, trigger)),
+                                GameText.plain("Choose a card."), 0, null, null, null,
+                                new MultiGraveyardChoiceContext.TriggerTargets(trigger))),
                 new Question("a mode", (player, trigger) -> new PendingInteraction.ColorChoice(player, null, null,
                         new TriggeredModalChoice(trigger), List.of("Draw a card"), "Choose one.")),
                 new Question("a division", (player, trigger) -> new PendingInteraction.ColorChoice(player, null, null,

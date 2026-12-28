@@ -39,6 +39,22 @@ public record GraveyardTargets(Card card, UUID controllerId, List<CardSubject.Ta
     public record Source(UUID cardId, String gainLink, StackEntry onStack) {
     }
 
+    /**
+     * One target group of a spell as its caster chooses for it.
+     *
+     * @param group         the group
+     * @param cards         the cards it may take
+     * @param min           the fewest of them it takes
+     * @param max           the most of them it may take, however many there are
+     * @param mostManaValue the most their mana values may add up to, or {@code null} for no cap
+     */
+    public record TargetQuestion(CardSubject.TargetGraveyardCards group, List<Card> cards, int min, int max,
+                                 Integer mostManaValue) {
+        public TargetQuestion {
+            cards = List.copyOf(cards);
+        }
+    }
+
     /** Those of any spell without such target groups, as most are: none of them needs a description of its own. */
     private static final GraveyardTargets NONE =
             new GraveyardTargets(null, null, List.of(), 0, null, false, false, null, null);

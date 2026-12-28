@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -22,9 +23,8 @@ import java.util.UUID;
  * {@link #ALTERNATIVE_COST}, {@link #COST_OBJECT}, {@link #GRAVEYARD_TARGETS} or {@link #DEATH_REPLACEMENT} for a question a cast stops for outside
  * its steps), and {@code cancellable} whether its caster may give the cast up now ({@link CastSessionService#cancel}):
  * not a cast an effect makes them make if able ({@link CastSource.ResolutionCast#mustCast}), nor one asking another
- * player to help pay ({@link CastStep#ASSIST}), nor one waiting on its
- * graveyard targets or a death replacement, whose questions hold state of their own. Read from the interaction and the
- * cast it holds alone, so it adds no state.
+ * player to help pay ({@link CastStep#ASSIST}), nor one waiting on a death replacement, whose
+ * question holds state of its own. Read from the interaction and the cast it holds alone, so it adds no state.
  */
 public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, boolean cancellable) {
 
@@ -65,8 +65,11 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
             };
             case PendingInteraction.DiscardChoice discard -> discard.followUp().castCostReplay() == null ? null
                     : of(discard.followUp().castCostReplay(), COST_OBJECT);
-            case PendingInteraction.MultiGraveyardChoice ignored -> ofGraveyardChoice(gameData);
-            case PendingInteraction.GraveyardChoice ignored -> ofGraveyardChoice(gameData);
+            case PendingInteraction.MultiGraveyardChoice choice -> switch (choice.context()) {
+                case MultiGraveyardChoiceContext.CastCostCards cards -> of(cards.cast(), cards.step().name());
+                case MultiGraveyardChoiceContext.SpellTargets targets -> of(targets.cast(), GRAVEYARD_TARGETS);
+                case null, default -> null;
+            };
             default -> null;
         };
         if (question == null && gameData.pendingDeathReplacementChoiceReplay instanceof GameData.SpellCastReplay cast
@@ -110,15 +113,6 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
             case PermanentChoiceContext.CastCostChoice cost -> of(cost.cast(), COST_OBJECT);
             case null, default -> null;
         };
-    }
-
-    private static StoppedCastQuestion ofGraveyardChoice(GameData gameData) {
-        var operation = gameData.graveyardTargetOperation;
-        if (operation.castCostCards != null) {
-            return of(operation.castCostCards.cast(), operation.castCostCards.step().name());
-        }
-        return operation.spellTargets == null ? null
-                : new StoppedCastQuestion(operation.spellTargets.cast(), GRAVEYARD_TARGETS, false);
     }
 
     /**

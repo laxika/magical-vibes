@@ -104,7 +104,7 @@ import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
+import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
 import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.LibrarySearchScope;
@@ -2382,7 +2382,8 @@ class GameDataDeepCopyTest {
     void deepCopyKeepsTheRecordOfATargetGraveyardCardsChoiceIndependently() {
         StackEntry record = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Enters ability", List.of());
         gd.interaction.beginInteraction(new PendingInteraction.MultiGraveyardChoice(player1.getId(), List.of(), 1,
-                com.github.laxika.magicalvibes.model.text.GameText.empty(), 0, null, null, null, record));
+                GameText.empty(), 0, null, null, null,
+                new MultiGraveyardChoiceContext.TriggerTargets(record)));
 
         GameData copy = gd.simulationCopy();
         StackEntry copied = copy.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).triggerRecord();
@@ -2440,23 +2441,51 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy gives an open choice of cards exiled as a permanent enters its own entering permanent")
+    void deepCopyCopiesTheEnteringPermanentOfAGraveyardExile() {
+        Permanent entering = new Permanent(new GrizzlyBears());
+        BattlefieldEntryRequest request = new BattlefieldEntryRequest(player1.getId(), entering, Set.of(), List.of(),
+                0, false, List.of());
+        for (MultiGraveyardChoiceContext context : List.of(
+                new MultiGraveyardChoiceContext.AsEntersGraveyardExile(request, player1.getId(), 3, List.of()),
+                new MultiGraveyardChoiceContext.AsEntersOpponentExileToGraveyard(request, 4))) {
+            gd.interaction.beginInteraction(new PendingInteraction.MultiGraveyardChoice(player1.getId(), List.of(), 1,
+                    GameText.empty(), 0, null, null, null, context));
+
+            MultiGraveyardChoiceContext copied = gd.simulationCopy().interaction
+                    .activeInteraction(PendingInteraction.MultiGraveyardChoice.class).context();
+            Permanent copiedEntering = switch (copied) {
+                case MultiGraveyardChoiceContext.AsEntersGraveyardExile exile -> exile.entryRequest().permanent();
+                case MultiGraveyardChoiceContext.AsEntersOpponentExileToGraveyard exile ->
+                        exile.entryRequest().permanent();
+                default -> throw new AssertionError(copied);
+            };
+            copiedEntering.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, 2);
+
+            assertThat(copiedEntering.getId()).isEqualTo(entering.getId());
+            assertThat(entering.takeInstructedEntryCounters()).isEmpty();
+        }
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the graveyard targets chosen so far for a stopped cast")
     void deepCopyKeepsTheGraveyardTargetsOfAStoppedCast() {
         Card spell = new GrizzlyBears();
         CardSubject.TargetGraveyardCards group = CardSubject.TargetGraveyardCards.upTo(null,
                 GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new Fixed(1));
-        GraveyardTargetOperationState.TargetQuestion question =
-                new GraveyardTargetOperationState.TargetQuestion(group, List.of(spell), 0, 1, null);
-        gd.graveyardTargetOperation.spellTargets = new GraveyardTargetOperationState.SpellTargetChoice(
+        GraveyardTargets.TargetQuestion question =
+                new GraveyardTargets.TargetQuestion(group, List.of(spell), 0, 1, null);
+        gd.interaction.beginInteraction(new PendingInteraction.MultiGraveyardChoice(player1.getId(), List.of(spell), 1,
+                GameText.plain("Choose a card."), 0, null, null, null, new MultiGraveyardChoiceContext.SpellTargets(
                 new GraveyardTargets(spell, player1.getId(), List.of(group, group), 0, null, false, false, null, null),
-                List.of(question, question), null, List.of());
+                List.of(question, question), null, List.of(List.of(spell.getId())))));
 
         GameData copy = gd.simulationCopy();
-        copy.graveyardTargetOperation.spellTargets =
-                copy.graveyardTargetOperation.spellTargets.choosing(List.of(spell.getId()));
+        gd.interaction.clearAwaitingInput();
 
-        assertThat(copy.graveyardTargetOperation.spellTargets.chosen()).containsExactly(List.of(spell.getId()));
-        assertThat(gd.graveyardTargetOperation.spellTargets.chosen()).isEmpty();
+        assertThat(copy.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).context())
+                .isInstanceOfSatisfying(MultiGraveyardChoiceContext.SpellTargets.class,
+                        targets -> assertThat(targets.chosen()).containsExactly(List.of(spell.getId())));
     }
 
     @Test
