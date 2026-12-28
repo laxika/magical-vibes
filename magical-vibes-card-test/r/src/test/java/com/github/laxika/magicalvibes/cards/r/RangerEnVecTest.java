@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -46,7 +47,7 @@ class RangerEnVecTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Ranger en-Vec from lethal combat damage")
     void regenSavesFromLethalCombat() {
         Permanent perm = addCreatureReady(player1, new RangerEnVec());
-        gd.addRegenerationShields(perm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, perm.getId(), 1);
         perm.setBlocking(true);
 
         Permanent attacker = addHeartwoodTreefolkReady(player2, 5, 5);

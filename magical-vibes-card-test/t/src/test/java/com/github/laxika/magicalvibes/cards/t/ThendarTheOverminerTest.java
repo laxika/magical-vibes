@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.i.ImprisonedInTheMoon;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.StoneRain;
 import com.github.laxika.magicalvibes.cards.w.Wastes;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -208,7 +209,7 @@ class ThendarTheOverminerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(findPermanent(player2, "Wastes")).isNotNull();
-        assertThat(landControllerEvokers.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(ownEvokers.getPlusOnePlusOneCounters()).isZero();
+        assertThat(landControllerEvokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(ownEvokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 }

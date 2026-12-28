@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -69,7 +70,7 @@ class PhyrexianMonitorTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Phyrexian Monitor from lethal combat damage")
     void regenerationSavesFromLethalCombat() {
         Permanent monitor = addCreatureReady(player1, new PhyrexianMonitor());
-        gd.addRegenerationShields(monitor.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, monitor.getId(), 1);
         monitor.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new HulkingOgre());
@@ -87,7 +88,7 @@ class PhyrexianMonitorTest extends BaseCardTest {
     @DisplayName("Regeneration shield is not spent by nonlethal combat damage")
     void nonlethalCombatDamageDoesNotSpendShield() {
         Permanent monitor = addCreatureReady(player1, new PhyrexianMonitor());
-        gd.addRegenerationShields(monitor.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, monitor.getId(), 1);
         monitor.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new SquirmingMass());

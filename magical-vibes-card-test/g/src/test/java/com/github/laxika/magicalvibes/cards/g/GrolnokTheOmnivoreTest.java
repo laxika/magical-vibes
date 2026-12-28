@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,7 @@ class GrolnokTheOmnivoreTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.CROAK).keySet()).contains(forest.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.CROAK).keySet()).contains(forest.getId());
     }
 
     @Test
@@ -90,7 +91,7 @@ class GrolnokTheOmnivoreTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(shock);
         assertThat(gd.findExiledCard(bear.getId())).isNotNull();
         assertThat(gd.findExiledCard(forest.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.CROAK).keySet())
+        assertThat(ExiledCards.withCounter(gd, CounterType.CROAK).keySet())
                 .containsExactlyInAnyOrder(bear.getId(), forest.getId());
     }
 
@@ -107,7 +108,7 @@ class GrolnokTheOmnivoreTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(library);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.CROAK).keySet()).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.CROAK).keySet()).isEmpty();
     }
 
     @Test
@@ -134,7 +135,7 @@ class GrolnokTheOmnivoreTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getCard().getId().equals(forest.getId()));
         assertThat(gd.findExiledCard(bear.getId())).isNull();
         assertThat(gd.findExiledCard(forest.getId())).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.CROAK).keySet()).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.CROAK).keySet()).isEmpty();
     }
 
     @Test

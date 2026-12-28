@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,7 @@ class CarnassidTest extends BaseCardTest {
     @DisplayName("A regeneration shield saves Carnassid from lethal combat damage")
     void regenerationShieldSavesFromLethalCombatDamage() {
         Permanent carnassid = addCreatureReady(player1, new Carnassid());
-        gd.addRegenerationShields(carnassid.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, carnassid.getId(), 1);
         Permanent attacker = addCreatureReady(player2, new SpinedWurm());
 
         declareAttackersAndPrepareBlockers(player2, List.of(0));

@@ -30,7 +30,7 @@ class RibaldShantyTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, target.getId());
 
         assertThat(target.getMarkedDamage()).isEqualTo(2);
-        assertThat(gd.getCardIntensity(shanty.getId())).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(shanty.getId(), 0)).isEqualTo(3);
     }
 
     @Test
@@ -46,9 +46,9 @@ class RibaldShantyTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, target.getId());
 
-        assertThat(gd.getCardIntensity(shanty.getId())).isEqualTo(3);
-        assertThat(gd.getCardIntensity(otherShanty.getId())).isEqualTo(3);
-        assertThat(gd.getCardIntensity(opponentShanty.getId())).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(shanty.getId(), 0)).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(otherShanty.getId(), 0)).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(opponentShanty.getId(), 0)).isZero();
     }
 
     @Test
@@ -77,8 +77,8 @@ class RibaldShantyTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(secondTarget);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(secondTarget.getCard());
-        assertThat(gd.getCardIntensity(first.getId())).isEqualTo(4);
-        assertThat(gd.getCardIntensity(second.getId())).isEqualTo(4);
+        assertThat(gd.cardIntensities.getOrDefault(first.getId(), 0)).isEqualTo(4);
+        assertThat(gd.cardIntensities.getOrDefault(second.getId(), 0)).isEqualTo(4);
     }
 
     @Test
@@ -99,11 +99,11 @@ class RibaldShantyTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, target.getId());
 
-        assertThat(gd.getCardIntensity(libraryCard.getId())).isEqualTo(3);
-        assertThat(gd.getCardIntensity(graveyardCard.getId())).isEqualTo(3);
-        assertThat(gd.getCardIntensity(exiledCard.getId())).isEqualTo(3);
-        assertThat(gd.getCardIntensity(opponentCard.getId())).isZero();
-        assertThat(gd.getCardIntensity(nonChorus.getId())).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(libraryCard.getId(), 0)).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(graveyardCard.getId(), 0)).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(exiledCard.getId(), 0)).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(opponentCard.getId(), 0)).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(nonChorus.getId(), 0)).isZero();
     }
 
     @Test

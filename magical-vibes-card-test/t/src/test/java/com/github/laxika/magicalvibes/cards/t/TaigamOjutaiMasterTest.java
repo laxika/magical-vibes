@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -95,7 +96,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(divination.getId())).isNotNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isNotEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isNotEmpty();
     }
 
     @Test
@@ -111,7 +112,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(divination.getId())).isNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
         harness.assertInGraveyard(player1, "Divination");
     }
 
@@ -134,7 +135,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Taigam, Ojutai Master");
         assertThat(gd.findExiledCard(divination.getId())).isNotNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isNotEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isNotEmpty();
     }
 
     @Test
@@ -158,7 +159,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(divination.getId())).isNull();
         harness.assertInGraveyard(player1, "Divination");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
     }
 
@@ -179,7 +180,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(divination.getId())).isNotNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -228,7 +229,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Dragon Hatchling");
         assertThat(gd.findExiledCard(dragon.getId())).isNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -244,7 +245,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(protection.getId())).isNotNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -262,7 +263,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(gd.findExiledCard(doomBlade.getId())).isNotNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isNotEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isNotEmpty();
     }
 
     @Test
@@ -286,6 +287,6 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Doom Blade");
         assertThat(gd.findExiledCard(doomBlade.getId())).isNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 }

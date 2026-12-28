@@ -23,6 +23,7 @@ import java.util.List;
 import com.github.laxika.magicalvibes.cards.g.GreaterGargadon;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -217,6 +218,6 @@ class HarshMentorTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(gargadon.getId(), 9);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(gargadon.getId(), 9);
     }
 }

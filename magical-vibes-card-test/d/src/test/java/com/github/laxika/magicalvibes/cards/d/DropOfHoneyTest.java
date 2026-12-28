@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -58,7 +59,7 @@ class DropOfHoneyTest extends BaseCardTest {
     @DisplayName("The destroyed creature cannot be regenerated")
     void destroyedCreatureCannotBeRegenerated() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addRegenerationShields(creature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creature.getId(), 1);
         harness.addToBattlefield(player1, new DropOfHoney());
 
         advanceToUpkeep(player1);

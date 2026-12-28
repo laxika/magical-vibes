@@ -21,7 +21,7 @@ class ColossalChorusTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .hasSize(2)
                 .allMatch(permanent -> permanent.getCard() instanceof ColossalDreadmaw);
-        assertThat(gd.getCardIntensity(chorus.getId())).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(chorus.getId(), 0)).isEqualTo(3);
     }
 
     @Test
@@ -32,8 +32,8 @@ class ColossalChorusTest extends BaseCardTest {
         harness.castFromHand(player1, chorus, "{6}{G}{G}");
         harness.passBothPriorities();
 
-        assertThat(gd.getCardIntensity(chorus.getId())).isEqualTo(3);
-        assertThat(gd.getCardIntensity(otherChorus.getId())).isEqualTo(4);
+        assertThat(gd.cardIntensities.getOrDefault(chorus.getId(), 0)).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(otherChorus.getId(), 0)).isEqualTo(4);
     }
 
     @Test
@@ -52,8 +52,8 @@ class ColossalChorusTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .hasSize(5)
                 .allMatch(permanent -> permanent.getCard() instanceof ColossalDreadmaw);
-        assertThat(gd.getCardIntensity(first.getId())).isEqualTo(4);
-        assertThat(gd.getCardIntensity(second.getId())).isEqualTo(4);
+        assertThat(gd.cardIntensities.getOrDefault(first.getId(), 0)).isEqualTo(4);
+        assertThat(gd.cardIntensities.getOrDefault(second.getId(), 0)).isEqualTo(4);
     }
 
     @Test
@@ -72,9 +72,9 @@ class ColossalChorusTest extends BaseCardTest {
         harness.setHand(player1, List.of(inHand));
         harness.passBothPriorities();
 
-        assertThat(gd.getCardIntensity(inHand.getId())).isEqualTo(3);
-        assertThat(gd.getCardIntensity(inGraveyard.getId())).isEqualTo(3);
-        assertThat(gd.getCardIntensity(inExile.getId())).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(inHand.getId(), 0)).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(inGraveyard.getId(), 0)).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(inExile.getId(), 0)).isEqualTo(3);
         assertThat(gd.cardIntensities).doesNotContainKeys(opponentsChorus.getId(), nonChorus.getId());
     }
 

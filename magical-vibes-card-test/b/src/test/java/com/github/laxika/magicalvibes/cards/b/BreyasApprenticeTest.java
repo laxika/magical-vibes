@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
@@ -41,7 +42,7 @@ class BreyasApprenticeTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(topCard);
         assertThat(gd.exiledCards).extracting(entry -> entry.card()).contains(topCard);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(apprentice.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(apprentice);
     }
@@ -121,15 +122,15 @@ class BreyasApprenticeTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(land.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(land.getId(), player1.getId());
         assertThatThrownBy(() -> harness.castFromExile(player1, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(land.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(land.getId(), player1.getId());
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(land.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(land.getId());
         assertThat(gd.exiledCards).extracting(entry -> entry.card()).contains(land);
     }
 
@@ -215,10 +216,10 @@ class BreyasApprenticeTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(land.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(land.getId(), player1.getId());
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(land.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(land.getId());
         assertThat(gd.exiledCards).extracting(entry -> entry.card()).contains(land);
     }
 

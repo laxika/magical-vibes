@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -80,7 +81,7 @@ class OketrasAvengerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(avenger.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(avenger.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, avenger.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -92,7 +93,7 @@ class OketrasAvengerTest extends BaseCardTest {
             declareAttackers(List.of(0));
             harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.nextUntapStepsSkipped(avenger.getId())).isPositive();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, avenger.getId())).isPositive();
             assertThat(Prevention.combatDamagePrevented(gd)).doesNotContain(avenger.getId());
         });
     }

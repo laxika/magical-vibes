@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -291,8 +292,8 @@ class AgencyOutfitterTest extends BaseCardTest {
         harness.handleCardFound(player2, cap);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(glass, cap);
-        assertThat(gd.exilePlayPermissionHolder(glass.getId())).isEqualTo(player2.getId());
-        assertThat(gd.exilePlayPermissionHolder(cap.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, glass.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, cap.getId())).isEqualTo(player2.getId());
         harness.assertNotOnBattlefield(player1, "Magnifying Glass");
         harness.assertNotOnBattlefield(player1, "Thinking Cap");
     }

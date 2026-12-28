@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -136,7 +137,7 @@ class ClosingStatementTest extends BaseCardTest {
     @Test
     void omittedCounterTargetDoesNotReceiveCounterAfterRegeneration() {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addRegenerationShields(opponentCreature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, opponentCreature.getId(), 1);
         prepareForReducedCast();
 
         harness.castInstant(player1, 0, opponentCreature.getId());

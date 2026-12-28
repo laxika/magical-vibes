@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -32,7 +33,7 @@ class CheekyHouseMouseTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(3);
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -113,7 +114,7 @@ class CheekyHouseMouseTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(card.getId()));
         assertThat(gd.findExiledCard(card.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(2);
     }
@@ -132,7 +133,7 @@ class CheekyHouseMouseTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);
         assertThat(gd.findExiledCard(card.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
     }
 
     @Test

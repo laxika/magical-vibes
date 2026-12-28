@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -54,8 +55,8 @@ class IceCauldronTest extends BaseCardTest {
         GameData gd = harness.getGameData();
 
         harness.assertNotInHand(player1, "Balduvian Bears");
-        assertThat(gd.exilePlayPermissionHolder(bears.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).doesNotContain(bears.getId());
+        assertThat(ExilePlayPermissions.holder(gd, bears.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).doesNotContain(bears.getId());
     }
 
     @Test
@@ -222,7 +223,7 @@ class IceCauldronTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getId)
                 .containsExactlyInAnyOrder(firstCard.getId(), secondCard.getId());
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(firstCard.getId(), player1.getId())
                 .containsEntry(secondCard.getId(), player1.getId());
     }

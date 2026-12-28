@@ -159,7 +159,7 @@ class MasterfulReplicationTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(7);
         assertThat(gqs.getEffectivePower(gd, key)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, key)).isEqualTo(4);
-        assertThat(key.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(key.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test

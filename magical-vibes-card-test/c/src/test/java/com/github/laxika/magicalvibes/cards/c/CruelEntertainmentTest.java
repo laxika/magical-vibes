@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class CruelEntertainmentTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, List.of(player1.getId(), player2.getId()));
 
-        assertThat(gd.pendingTurnControl())
+        assertThat(WaitingEffects.turnControl(gd))
                 .containsEntry(player1.getId(), player2.getId())
                 .containsEntry(player2.getId(), player1.getId());
     }

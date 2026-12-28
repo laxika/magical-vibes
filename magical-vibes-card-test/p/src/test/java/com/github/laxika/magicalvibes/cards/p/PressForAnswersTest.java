@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class PressForAnswersTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, bears.getId());
 
         assertThat(bears.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isEqualTo(1);
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
     }
 

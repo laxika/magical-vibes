@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -78,7 +79,7 @@ class TripWireTest extends BaseCardTest {
     @DisplayName("Allows a creature with horsemanship to regenerate")
     void allowsRegeneration() {
         Permanent horseman = harness.addToBattlefieldAndReturn(player2, new ShuCavalry());
-        gd.addRegenerationShields(horseman.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, horseman.getId(), 1);
         harness.setHand(player1, List.of(new TripWire()));
         harness.addMana(player1, ManaColor.GREEN, 3);
 

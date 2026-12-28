@@ -110,9 +110,9 @@ class GrowingRanksTest extends BaseCardTest {
         assertThat(copy.getCard().isToken()).isTrue();
         assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, copy)).isEqualTo(3);
-        assertThat(copy.getPlusOnePlusOneCounters()).isZero();
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(copy.isTapped()).isFalse();
-        assertThat(original.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(original.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(original.isTapped()).isTrue();
     }
 

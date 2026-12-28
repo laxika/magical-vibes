@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.u.UrborgSkeleton;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -79,7 +80,7 @@ class ObliterateTest extends BaseCardTest {
     @DisplayName("Destroyed creatures cannot be regenerated")
     void destroyedCreaturesCannotBeRegenerated() {
         var bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.addRegenerationShields(bears.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, bears.getId(), 1);
 
         harness.castFromHand(player1, new Obliterate(), "{6}{R}{R}");
         harness.passBothPriorities();

@@ -10,10 +10,12 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -54,7 +56,7 @@ class KeeperOfTheCrownTest extends BaseCardTest {
         assertThat(new ManaCost("{2}{L}").canPay(mana, 0)).isFalse();
         mana.add(ManaColor.COLORLESS, 2);
         assertThat(new ManaCost("{2}{L}").canPay(mana, 0)).isTrue();
-        new ManaCost("{2}{L}").pay(mana, 0);
+        new ManaCost("{2}{L}").pay(mana, ManaSpendContext.NONE, 0);
         assertThat(mana.getTotalAllMana()).isZero();
         assertThat(keeper).isNotNull();
     }
@@ -72,7 +74,7 @@ class KeeperOfTheCrownTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player1.getId());
         assertThat(gqs.hasEffectiveSubtype(gd, target, CardSubtype.BEAR)).isTrue();
         harness.activateAbility(player1, 0, null, null);
         harness.handleListChoice(player1, "BLUE");
@@ -140,7 +142,7 @@ class KeeperOfTheCrownTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(drawn);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);
         assertThat(gd.findExiledCard(card.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
     }
 
     @Test

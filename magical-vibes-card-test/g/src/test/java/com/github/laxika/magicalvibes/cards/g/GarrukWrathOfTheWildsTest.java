@@ -209,7 +209,7 @@ class GarrukWrathOfTheWildsTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(
                 permanent -> permanent.getCard().getId().equals(choice.cards().getFirst().getId()));
-        assertThat(evokers.getPlusOnePlusOneCounters()).isZero();
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     private void chooseHandCard(com.github.laxika.magicalvibes.model.Player player, int index) {

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,7 @@ class NihilithTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 7);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 7);
     }
 
     @Test
@@ -42,7 +43,7 @@ class NihilithTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 6);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 6);
     }
 
     @Test
@@ -54,7 +55,7 @@ class NihilithTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 7);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 7);
     }
 
     @Test
@@ -65,7 +66,7 @@ class NihilithTest extends BaseCardTest {
         castOwnPact();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 7);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 7);
     }
 
     @Test
@@ -73,7 +74,7 @@ class NihilithTest extends BaseCardTest {
         Nihilith card = suspendCard();
         advanceToUpkeep(player1);
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 6);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 6);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
@@ -82,7 +83,7 @@ class NihilithTest extends BaseCardTest {
         Nihilith card = suspendCard();
         advanceToUpkeep(player2);
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 7);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 7);
     }
 
     @Test
@@ -92,7 +93,7 @@ class NihilithTest extends BaseCardTest {
         castOpponentPact();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -115,7 +116,7 @@ class NihilithTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
 
         castOpponentPact();
 
@@ -143,7 +144,7 @@ class NihilithTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 6);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 6);
         assertThat(gd.stack).hasSize(1);
         harness.assertInGraveyard(player2, "Augur of Skulls");
     }
@@ -164,11 +165,11 @@ class NihilithTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 5);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 5);
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 5);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 5);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
     }
 
@@ -202,7 +203,7 @@ class NihilithTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 5);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 5);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
     }
 
@@ -225,7 +226,7 @@ class NihilithTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
     }
 
@@ -239,7 +240,7 @@ class NihilithTest extends BaseCardTest {
         harness.runStateBasedActions();
         resolveAllTriggers();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 6);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 6);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         harness.assertNotOnBattlefield(player2, "Giant");

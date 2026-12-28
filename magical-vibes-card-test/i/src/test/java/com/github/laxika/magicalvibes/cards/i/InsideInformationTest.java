@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.Test;
 
@@ -33,9 +34,9 @@ class InsideInformationTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(first, second);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(first.getId(), player1.getId())
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(first.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId());
-        assertThat(gd.exilePlayForLifeCardIds()).contains(first.getId(), second.getId());
+        assertThat(ExilePlayPermissions.forLifeCardIds(gd)).contains(first.getId(), second.getId());
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
     }
 
@@ -78,8 +79,8 @@ class InsideInformationTest extends BaseCardTest {
 
         GameTestEngineContext.get().getBean(TurnCleanupService.class).applyCleanupResets(gd);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(shock.getId());
-        assertThat(gd.exilePlayForLifeCardIds()).doesNotContain(shock.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(shock.getId());
+        assertThat(ExilePlayPermissions.forLifeCardIds(gd)).doesNotContain(shock.getId());
     }
 
     @Test

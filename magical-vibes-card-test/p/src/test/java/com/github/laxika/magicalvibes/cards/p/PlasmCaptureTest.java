@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +56,7 @@ class PlasmCaptureTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Kraul Warrior");
         harness.assertInGraveyard(player1, "Kraul Warrior");
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.PRECOMBAT_MAIN_PHASE))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE))
                 .allMatch(delayed -> delayed.controllerId().equals(player2.getId()));
 
         harness.forceActivePlayer(player2);
@@ -63,7 +64,7 @@ class PlasmCaptureTest extends BaseCardTest {
         harness.clearPriorityPassed();
         gs.advanceStep(gd);
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).isEmpty();
 
         // Mandatory: the delayed ability resolves straight into the color picks, one per mana.
         harness.passBothPriorities();
@@ -91,7 +92,7 @@ class PlasmCaptureTest extends BaseCardTest {
         gs.advanceStep(gd);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).hasSize(1);
     }
 
     private void resolveManaReward(int amount) {
@@ -167,7 +168,7 @@ class PlasmCaptureTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Kraul Warrior");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).hasSize(1);
         resolveManaReward(2);
     }
 
@@ -180,7 +181,7 @@ class PlasmCaptureTest extends BaseCardTest {
         harness.clearPriorityPassed();
         gs.advanceStep(gd);
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).hasSize(1);
         assertThat(gd.stack).isEmpty();
         resolveManaReward(2);
     }

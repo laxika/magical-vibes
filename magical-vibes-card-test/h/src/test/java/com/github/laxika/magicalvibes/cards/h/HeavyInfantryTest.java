@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class HeavyInfantryTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(bears.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isZero();
         harness.assertOnBattlefield(player1, "Heavy Infantry");
     }
 
@@ -68,7 +69,7 @@ class HeavyInfantryTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(wolf.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(wolf.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, wolf.getId())).isZero();
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Heavy Infantry");
     }

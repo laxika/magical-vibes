@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -29,7 +30,7 @@ class SurrealMemoirTest extends BaseCardTest {
         harness.assertInHand(player1, "Staggershock");
         harness.assertNotInHand(player1, "Ogre Sentry");
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isNotEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isNotEmpty();
     }
 
     @Test
@@ -50,7 +51,7 @@ class SurrealMemoirTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(card.getId())).isNull();
         harness.assertInGraveyard(player1, "Surreal Memoir");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -83,7 +84,7 @@ class SurrealMemoirTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isNotEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isNotEmpty();
     }
 
     @Test
@@ -121,7 +122,7 @@ class SurrealMemoirTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(instant);
         harness.assertInGraveyard(player1, "Surreal Memoir");
         assertThat(gd.findExiledCard(card.getId())).isNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -141,6 +142,6 @@ class SurrealMemoirTest extends BaseCardTest {
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(instant);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 }

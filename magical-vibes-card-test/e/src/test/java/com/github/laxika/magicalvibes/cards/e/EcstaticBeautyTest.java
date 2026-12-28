@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -33,13 +35,13 @@ class EcstaticBeautyTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .contains(newlyExiledSuspended, nonSuspended, anotherNonSuspended);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsEntry(alreadySuspended.getId(), 2)
                 .containsEntry(newlyExiledSuspended.getId(), 4)
                 .doesNotContainKeys(nonSuspended.getId(), anotherNonSuspended.getId());
         for (Card card : List.of(newlyExiledSuspended, nonSuspended, anotherNonSuspended)) {
-            assertThat(gd.exilePlayPermissionHolders()).containsEntry(card.getId(), player1.getId());
-            assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(card.getId());
+            assertThat(ExilePlayPermissions.holders(gd)).containsEntry(card.getId(), player1.getId());
+            assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(card.getId());
         }
     }
 
@@ -52,7 +54,7 @@ class EcstaticBeautyTest extends BaseCardTest {
         harness.activateHandAbility(player1, 0, null);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 4);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 4);
     }
 
     private ProfaneTutor suspendProfaneTutor() {
@@ -104,7 +106,7 @@ class EcstaticBeautyTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 4);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 4);
     }
 
     @Test
@@ -125,8 +127,8 @@ class EcstaticBeautyTest extends BaseCardTest {
 
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 4);
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 4);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
     }
 
@@ -146,7 +148,7 @@ class EcstaticBeautyTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 4);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 4);
     }
 
     @Test
@@ -169,7 +171,7 @@ class EcstaticBeautyTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
         harness.assertNotInGraveyard(player1, "Ecstatic Beauty");
     }
 
@@ -183,15 +185,15 @@ class EcstaticBeautyTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 4);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 4);
 
         for (int remaining = 3; remaining >= 0; remaining--) {
             advanceToUpkeep(player1);
             harness.passBothPriorities();
             if (remaining > 0) {
-                assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), remaining);
+                assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), remaining);
             } else {
-                assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+                assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
                 harness.passBothPriorities();
             }
         }

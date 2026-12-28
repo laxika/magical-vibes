@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -66,8 +67,8 @@ class PolterheistTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(chosenId)).isNotNull();
         assertThat(gd.findExiledCard(chosenId).faceDown()).isTrue();
-        assertThat(gd.exilePlayPermissionHolder(chosenId)).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(chosenId);
+        assertThat(ExilePlayPermissions.holder(gd, chosenId)).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(chosenId);
         assertThat(gd.playerDecks.get(player2.getId()))
                 .hasSize(3)
                 .contains(land)

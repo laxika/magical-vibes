@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -45,12 +46,12 @@ class RevekaWizardSavantTest extends BaseCardTest {
         assertThat(reveka.isTapped()).isTrue();
 
         harness.passBothPriorities();
-        assertThat(gd.nextUntapStepsSkipped(reveka.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, reveka.getId())).isEqualTo(1);
 
         advanceToUpkeep(player1);
 
         assertThat(reveka.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(reveka.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, reveka.getId())).isZero();
     }
 
     @Test

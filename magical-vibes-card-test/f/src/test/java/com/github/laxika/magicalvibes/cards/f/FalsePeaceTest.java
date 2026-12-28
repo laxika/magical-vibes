@@ -46,9 +46,9 @@ class FalsePeaceTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(FloatingCombatRules.skipsNextTurn(gd, player2.getId(), SkipStepOrPhaseKind.COMBAT_PHASE)).isTrue();
         assertThat(FloatingCombatRules.skipsNextTurn(gd, player1.getId(), SkipStepOrPhaseKind.COMBAT_PHASE)).isFalse();
-        assertThat(gd.skipNextCount(null, SkipKind.TURN)).isZero();
-        assertThat(gd.skipNextCount(null, SkipKind.UNTAP_STEP)).isZero();
-        assertThat(gd.skipNextCount(null, SkipKind.DRAW_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.UNTAP_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.DRAW_STEP)).isZero();
     }
 
     @Test
@@ -66,7 +66,7 @@ class FalsePeaceTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.POSTCOMBAT_MAIN);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(0);
     }
 
     @Test

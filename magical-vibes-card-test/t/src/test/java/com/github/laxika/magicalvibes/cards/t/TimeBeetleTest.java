@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -118,13 +119,13 @@ class TimeBeetleTest extends BaseCardTest {
             declareAttackers(List.of(1));
             resolveAllTriggers();
         });
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(suspended.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(suspended.getId(), 3);
 
         resolveCombat();
         resolveAllTriggers();
         harness.handleListChoice(player1, "REMOVE");
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(suspended.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(suspended.getId(), 2);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

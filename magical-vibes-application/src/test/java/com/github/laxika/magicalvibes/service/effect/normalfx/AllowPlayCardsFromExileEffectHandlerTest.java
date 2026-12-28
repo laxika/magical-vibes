@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService.LocatedCard;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -203,8 +204,8 @@ class AllowPlayCardsFromExileEffectHandlerTest {
 
         handler.resolve(gd, entry, effect);
 
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(found.getId(), playerId);
-        assertThat(gd.exilePlayPermissionDuration(found.getId())).isEqualTo(Duration.WHILE_SOURCE_REMAINS);
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(found.getId(), playerId);
+        assertThat(ExilePlayPermissions.duration(gd, found.getId())).isEqualTo(Duration.WHILE_SOURCE_REMAINS);
     }
 
     @Test

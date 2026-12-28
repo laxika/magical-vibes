@@ -18,6 +18,7 @@ import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTur
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({ChanceForGlory.class, GrizzlyBears.class, PlatinumAngel.class})
 class ChanceForGloryTest extends BaseCardTest {
@@ -56,7 +57,7 @@ class ChanceForGloryTest extends BaseCardTest {
         castChanceForGlory();
 
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
-        List<TemporaryGlobalTriggeredAbility> pending = gd.delayedStepAbilities(StepTrigger.Moment.END_STEP);
+        List<TemporaryGlobalTriggeredAbility> pending = WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP);
         assertThat(pending).hasSize(1);
         assertThat(pending.getFirst().controllerId()).isEqualTo(player1.getId());
         assertThat(pending.getFirst().referents().extraTurnSequence()).isNotNegative();
@@ -173,8 +174,8 @@ class ChanceForGloryTest extends BaseCardTest {
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player2.getId());
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP).getFirst().controllerId())
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP).getFirst().controllerId())
                     .isEqualTo(player1.getId());
             harness.passBothPriorities();
             assertThat(gd.status).isEqualTo(GameStatus.FINISHED);

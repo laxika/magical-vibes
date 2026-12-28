@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -242,7 +243,7 @@ class WoodenStakeTest extends BaseCardTest {
         Permanent stake = addStake(player2);
         stake.setAttachedTo(creature.getId());
         Permanent vampire = addReadyVampire(player1);
-        gd.addRegenerationShields(vampire.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, vampire.getId(), 1);
         vampire.setAttacking(true);
 
         prepareDeclareBlockers();

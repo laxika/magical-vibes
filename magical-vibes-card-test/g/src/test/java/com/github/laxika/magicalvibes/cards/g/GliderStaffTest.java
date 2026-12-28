@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -58,7 +59,7 @@ class GliderStaffTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(creature.getOriginalCard().getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(creature.getOriginalCard().getId()))
+        assertThat(ExilePlayPermissions.holder(gd, creature.getOriginalCard().getId()))
                 .isEqualTo(player2.getId());
     }
 

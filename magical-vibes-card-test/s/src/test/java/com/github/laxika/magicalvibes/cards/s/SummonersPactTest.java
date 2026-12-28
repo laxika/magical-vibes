@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class SummonersPactTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(greenCreature);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(land, blueCreature);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).singleElement()
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).singleElement()
                 .satisfies(action -> {
                     assertThat(action.controllerId()).isEqualTo(player1.getId());
                 });
@@ -56,7 +57,7 @@ class SummonersPactTest extends BaseCardTest {
         castPact();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(land, blueCreature);
     }
 
@@ -69,7 +70,7 @@ class SummonersPactTest extends BaseCardTest {
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.UPKEEP);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).singleElement()
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).singleElement()
                 .satisfies(action -> {
                     assertThat(action.controllerId()).isEqualTo(player1.getId());
                 });
@@ -89,7 +90,7 @@ class SummonersPactTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test

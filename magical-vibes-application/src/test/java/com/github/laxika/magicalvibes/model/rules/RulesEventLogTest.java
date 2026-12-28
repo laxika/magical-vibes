@@ -303,7 +303,7 @@ class RulesEventLogTest {
         Permanent permanent = new Permanent(card);
         UUID controller = UUID.randomUUID();
 
-        log.entered(permanent, owner, controller);
+        log.entered(permanent, owner, controller, null);
 
         ZoneChangeEvent event = onlyEvent();
         assertThat(event.from()).isEqualTo(Zone.STACK);
@@ -318,7 +318,7 @@ class RulesEventLogTest {
         Card card = new Card();
         log.track(card, null, Zone.STACK);
         Permanent permanent = new Permanent(card);
-        log.entered(permanent, owner, null);
+        log.entered(permanent, owner, null, null);
 
         log.retractEntry(permanent.getId());
         log.arrived(card, owner, Zone.EXILE);
@@ -455,16 +455,16 @@ class RulesEventLogTest {
     void heldTokenEntriesAreReleasedAsOneBatch() {
         log.holdTokenEntries();
         log.beginBatch();
-        log.entered(new Permanent(token()), owner, null);
+        log.entered(new Permanent(token()), owner, null, null);
         log.endBatch();
-        log.entered(new Permanent(new Card()), owner, null);
-        log.entered(new Permanent(token()), owner, null);
+        log.entered(new Permanent(new Card()), owner, null, null);
+        log.entered(new Permanent(token()), owner, null, null);
 
         assertThat(log.drain()).singleElement().satisfies(batch -> assertThat(batch.events()).singleElement()
                 .matches(event -> !((ZoneChangeEvent) event).permanent().getCard().isToken()));
 
         log.releaseTokenEntries();
-        log.entered(new Permanent(token()), owner, null);
+        log.entered(new Permanent(token()), owner, null, null);
 
         List<RulesEventBatch> drained = log.drain();
         assertThat(drained).hasSize(2);
@@ -476,7 +476,7 @@ class RulesEventLogTest {
     @DisplayName("Released token entries join the open batch")
     void releasedTokenEntriesJoinTheOpenBatch() {
         log.holdTokenEntries();
-        log.entered(new Permanent(token()), owner, null);
+        log.entered(new Permanent(token()), owner, null, null);
         log.beginBatch();
         log.arrived(new Card(), owner, Zone.GRAVEYARD);
 
@@ -492,7 +492,7 @@ class RulesEventLogTest {
     void aHeldTokenEntryCanBeRetracted() {
         Permanent permanent = new Permanent(token());
         log.holdTokenEntries();
-        log.entered(permanent, owner, null);
+        log.entered(permanent, owner, null, null);
 
         log.retractEntry(permanent.getId());
         log.releaseTokenEntries();
@@ -505,11 +505,11 @@ class RulesEventLogTest {
     @DisplayName("A copy keeps the held token entries, sharing no snapshot, and goes on holding")
     void aCopyKeepsHeldTokenEntries() {
         log.holdTokenEntries();
-        log.entered(new Permanent(token()), owner, null);
+        log.entered(new Permanent(token()), owner, null, null);
 
         RulesEventLog copy = new RulesEventLog();
         StateCopier.fill(RulesEventLog.class, log, copy);
-        copy.entered(new Permanent(token()), owner, null);
+        copy.entered(new Permanent(token()), owner, null, null);
         assertThat(copy.pending()).isEmpty();
         copy.releaseTokenEntries();
         log.releaseTokenEntries();

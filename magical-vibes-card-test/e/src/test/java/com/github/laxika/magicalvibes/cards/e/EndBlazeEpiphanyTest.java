@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -48,8 +49,8 @@ class EndBlazeEpiphanyTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
 
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(second.getId(), player1.getId());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(first.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(second.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(first.getId());
     }
 
     @Test
@@ -178,9 +179,9 @@ class EndBlazeEpiphanyTest extends BaseCardTest {
         resolveUntilChoiceOrDone();
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
         harness.passUntil(player2, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(chosen.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(chosen.getId(), player1.getId());
         harness.passUntil(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(chosen.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(chosen.getId(), player1.getId());
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.RED, 1);
 

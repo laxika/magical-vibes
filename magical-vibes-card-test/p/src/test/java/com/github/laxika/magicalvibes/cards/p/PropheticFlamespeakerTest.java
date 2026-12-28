@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -56,9 +57,9 @@ class PropheticFlamespeakerTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(top.getId()));
-        assertThat(gd.exilePlayPermissionHolder(top.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(top.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(top.getId());
+        assertThat(ExilePlayPermissions.holder(gd, top.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(top.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(top.getId());
     }
 
     @Test
@@ -68,13 +69,13 @@ class PropheticFlamespeakerTest extends BaseCardTest {
         Card top = putSpellOnTop("Exiled Spell");
 
         resolveCombatDamageTrigger();
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(top.getId());
 
         harness.inMutationScope(
                 () -> GameTestEngineContext.get().getBean(TurnCleanupService.class).applyCleanupResets(gd));
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).doesNotContain(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).doesNotContain(top.getId());
     }
 
     @Test
@@ -91,7 +92,7 @@ class PropheticFlamespeakerTest extends BaseCardTest {
         harness.assertLife(player2, 18);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first, second);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(first.getId(), player1.getId())
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(first.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId());
     }
 

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,7 +26,7 @@ class ThalakosLowlandsTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(lowlands.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(lowlands.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, lowlands.getId())).isZero();
         // Mana ability — does not use the stack
         assertThat(gd.stack).isEmpty();
     }
@@ -39,7 +40,7 @@ class ThalakosLowlandsTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
         assertThat(lowlands.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(lowlands.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, lowlands.getId())).isGreaterThan(0);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -52,7 +53,7 @@ class ThalakosLowlandsTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(lowlands.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(lowlands.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, lowlands.getId())).isGreaterThan(0);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -67,7 +68,7 @@ class ThalakosLowlandsTest extends BaseCardTest {
         harness.performUntapStep(player1);
 
         assertThat(activatedLowlands.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(activatedLowlands.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, activatedLowlands.getId())).isZero();
         assertThat(otherLowlands.isTapped()).isFalse();
 
         harness.performUntapStep(player1);
@@ -86,7 +87,7 @@ class ThalakosLowlandsTest extends BaseCardTest {
         advanceToNextTurn(player1);
         advanceToNextTurn(player2);
         assertThat(lowlands.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(lowlands.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, lowlands.getId())).isZero();
 
         advanceToNextTurn(player1);
         advanceToNextTurn(player2);

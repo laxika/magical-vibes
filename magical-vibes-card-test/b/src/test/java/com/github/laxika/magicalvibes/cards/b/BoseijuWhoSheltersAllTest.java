@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -73,7 +74,7 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(1);
-        assertThat(pool.getRiderManaTotal(new ManaRider.CantBeCountered(true))).isEqualTo(1);
+        assertThat(ManaPools.riderManaTotal(pool, new ManaRider.CantBeCountered(true))).isEqualTo(1);
     }
 
     @Test
@@ -257,7 +258,7 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
         assertThat(findPermanent(player1, "Boseiju, Who Shelters All").isTapped()).isTrue();
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(2);
-        assertThat(pool.getRiderManaTotal(new ManaRider.CantBeCountered(true))).isEqualTo(2);
+        assertThat(ManaPools.riderManaTotal(pool, new ManaRider.CantBeCountered(true))).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -272,7 +273,7 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(pool.get(ManaColor.COLORLESS)).isZero();
-        assertThat(pool.getRiderManaTotal(new ManaRider.CantBeCountered(true))).isEqualTo(1);
+        assertThat(ManaPools.riderManaTotal(pool, new ManaRider.CantBeCountered(true))).isEqualTo(1);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -306,7 +307,7 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLACK)).isEqualTo(3);
-        assertThat(pool.getRiderMana(new ManaRider.CantBeCountered(true), ManaColor.BLACK)).isEqualTo(1);
+        assertThat(ManaPools.riderMana(pool, new ManaRider.CantBeCountered(true), ManaColor.BLACK)).isEqualTo(1);
         assertThat(pool.getUnits()).containsEntry(ManaUnit.plain(ManaColor.BLACK), 2);
     }
 
@@ -331,7 +332,7 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLUE)).isEqualTo(3);
-        assertThat(pool.getRiderMana(new ManaRider.CantBeCountered(true), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(ManaPools.riderMana(pool, new ManaRider.CantBeCountered(true), ManaColor.BLUE)).isEqualTo(1);
         assertThat(pool.getUnits()).containsEntry(ManaUnit.plain(ManaColor.BLUE), 2);
     }
 
@@ -357,7 +358,7 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(pool.get(ManaColor.COLORLESS)).isZero();
-        assertThat(pool.getRiderManaTotal(new ManaRider.CantBeCountered(true))).isEqualTo(1);
+        assertThat(ManaPools.riderManaTotal(pool, new ManaRider.CantBeCountered(true))).isEqualTo(1);
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -24,7 +25,7 @@ class VeilingOddityTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 4);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 4);
     }
 
     @Test
@@ -36,7 +37,7 @@ class VeilingOddityTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsValue(3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsValue(3);
         assertThat(gqs.hasCantBeBlocked(gd, ownCreature)).isFalse();
         assertThat(gqs.hasCantBeBlocked(gd, opposingCreature)).isFalse();
     }
@@ -112,7 +113,7 @@ class VeilingOddityTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 4);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 4);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -152,7 +153,7 @@ class VeilingOddityTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
         assertThat(gqs.hasCantBeBlocked(gd, ownCreature)).isTrue();
         assertThat(gqs.hasCantBeBlocked(gd, opposingCreature)).isTrue();

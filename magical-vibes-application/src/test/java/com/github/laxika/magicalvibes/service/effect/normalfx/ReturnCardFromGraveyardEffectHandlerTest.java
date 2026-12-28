@@ -64,6 +64,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @ExtendWith(MockitoExtension.class)
 class ReturnCardFromGraveyardEffectHandlerTest {
@@ -315,8 +316,8 @@ class ReturnCardFromGraveyardEffectHandlerTest {
 
         support.finishReturnedEntries(gd, returned);
 
-        assertThat(gd.delayedStepAbilities(DelayedPermanentActionKind.EXILE_AT_END_STEP.moment())).hasSize(2);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).singleElement()
+        assertThat(WaitingEffects.stepAbilities(gd, DelayedPermanentActionKind.EXILE_AT_END_STEP.moment())).hasSize(2);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).singleElement()
                 .satisfies(upkeep -> assertThat(upkeep.referents().permanentIds()).containsExactlyElementsOf(
                         returned.stream().map(r -> r.permanent().getId()).toList()));
     }

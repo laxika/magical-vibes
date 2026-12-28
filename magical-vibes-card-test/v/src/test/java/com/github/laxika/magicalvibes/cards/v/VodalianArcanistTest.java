@@ -178,7 +178,7 @@ class VodalianArcanistTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.COLORLESS)).isEqualTo(1);
 
         // Drain non-persistent mana (simulates phase transition)
-        gd.playerManaPools.get(player1.getId()).drainNonPersistent();
+        gd.playerManaPools.get(player1.getId()).drainNonPersistent(Set.of());
 
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.COLORLESS)).isEqualTo(0);
     }

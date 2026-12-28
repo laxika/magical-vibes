@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,10 +36,10 @@ class WrennsResolveTest extends BaseCardTest {
                 .extracting(Card::getId)
                 .containsExactlyInAnyOrder(first.getId(), second.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(first.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId());
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_END_OF_YOUR_NEXT_TURN))
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_END_OF_YOUR_NEXT_TURN))
                 .containsEntry(first.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId());
     }
@@ -54,7 +55,7 @@ class WrennsResolveTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(only);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(only.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(only.getId(), player1.getId());
     }
 
     @Test
@@ -68,13 +69,13 @@ class WrennsResolveTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(top.getId());
 
         harness.passUntil(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(top.getId());
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(top);
         assertThatThrownBy(() -> harness.castFromExile(player1, top.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -191,12 +192,12 @@ class WrennsResolveTest extends BaseCardTest {
         int currentTurn = gd.turnNumber;
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         assertThat(gd.turnNumber).isEqualTo(currentTurn + 1);
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(top.getId());
         harness.passUntil(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(top.getId());
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(top);
     }
 }

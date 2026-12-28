@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SoulSummons;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -70,7 +71,7 @@ class AinokSurvivalistTest extends BaseCardTest {
         turnFaceUp(survivalist);
 
         assertThat(survivalist.isFaceDown()).isFalse();
-        assertThat(survivalist.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(survivalist.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -82,7 +83,7 @@ class AinokSurvivalistTest extends BaseCardTest {
 
         turnFaceUp(survivalist);
 
-        assertThat(survivalist.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(survivalist.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         harness.assertOnBattlefield(player2, "Glorious Anthem");
         harness.handlePermanentChosen(player1, enchantment.getId());
         harness.passBothPriorities();
@@ -99,7 +100,7 @@ class AinokSurvivalistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent survivalist = findPermanent(player1, "Ainok Survivalist");
-        assertThat(survivalist.getPlusOnePlusOneCounters()).isZero();
+        assertThat(survivalist.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player2, "Fountain of Youth");
@@ -121,7 +122,7 @@ class AinokSurvivalistTest extends BaseCardTest {
         harness.handleListChoice(player1, chosenCost);
 
         assertThat(survivalist.isFaceDown()).isFalse();
-        assertThat(survivalist.getPlusOnePlusOneCounters()).isEqualTo(expectedCounters);
+        assertThat(survivalist.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(expectedCounters);
         harness.handlePermanentChosen(player1, artifact.getId());
         harness.passBothPriorities();
 
@@ -142,7 +143,7 @@ class AinokSurvivalistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Fountain of Youth");
-        assertThat(survivalist.getPlusOnePlusOneCounters()).isZero();
+        assertThat(survivalist.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test

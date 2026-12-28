@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -68,7 +69,7 @@ class PrideSovereignTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.nextUntapStepsSkipped(sovereign.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, sovereign.getId())).isGreaterThan(0);
 
         var cats = findPermanents(player1, "Cat");
         assertThat(cats).hasSize(2);

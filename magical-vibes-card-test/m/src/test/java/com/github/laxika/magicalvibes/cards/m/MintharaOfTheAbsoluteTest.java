@@ -25,7 +25,7 @@ class MintharaOfTheAbsoluteTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent minthara = findPermanent(player1, "Minthara of the Absolute");
-        assertThat(gd.getCardIntensity(minthara.getCard().getId())).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(minthara.getCard().getId(), 0)).isEqualTo(1);
         assertThat(gqs.getEffectivePower(gd, minthara)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, remainingBears)).isEqualTo(3);
     }
@@ -43,7 +43,7 @@ class MintharaOfTheAbsoluteTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent minthara = findPermanent(player1, "Minthara of the Absolute");
-        assertThat(gd.getCardIntensity(minthara.getCard().getId())).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(minthara.getCard().getId(), 0)).isEqualTo(1);
     }
 
     @Test
@@ -56,7 +56,7 @@ class MintharaOfTheAbsoluteTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent minthara = findPermanent(player1, "Minthara of the Absolute");
-        assertThat(gd.getCardIntensity(minthara.getCard().getId())).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(minthara.getCard().getId(), 0)).isZero();
     }
 
     @Test
@@ -68,7 +68,7 @@ class MintharaOfTheAbsoluteTest extends BaseCardTest {
         leaveBattlefield(minthara);
         harness.passBothPriorities();
 
-        assertThat(gd.getCardIntensity(cardId)).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(cardId, 0)).isEqualTo(1);
     }
 
     @Test
@@ -88,10 +88,10 @@ class MintharaOfTheAbsoluteTest extends BaseCardTest {
         leaveBattlefield(bears);
         harness.passBothPriorities();
 
-        assertThat(gd.getCardIntensity(handCopy.getId())).isEqualTo(1);
-        assertThat(gd.getCardIntensity(graveyardCopy.getId())).isEqualTo(1);
-        assertThat(gd.getCardIntensity(exiledCopy.getId())).isEqualTo(1);
-        assertThat(gd.getCardIntensity(opponentCopy.getId())).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(handCopy.getId(), 0)).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(graveyardCopy.getId(), 0)).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(exiledCopy.getId(), 0)).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(opponentCopy.getId(), 0)).isZero();
     }
 
     @Test
@@ -105,7 +105,7 @@ class MintharaOfTheAbsoluteTest extends BaseCardTest {
         leaveBattlefield(minthara);
         harness.passBothPriorities();
 
-        assertThat(gd.getCardIntensity(minthara.getCard().getId())).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(minthara.getCard().getId(), 0)).isEqualTo(1);
     }
 
     private void leaveBattlefield(Permanent permanent) {

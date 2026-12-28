@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.d.DepartTheRealm;
 import com.github.laxika.magicalvibes.cards.g.GoldveinPick;
 import com.github.laxika.magicalvibes.cards.j.JasperaSentinel;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -37,7 +38,7 @@ class LittjaraKinseekersTest extends BaseCardTest {
 
         Permanent kinseekers = findPermanent(player1, "Littjara Kinseekers");
         assertThat(gqs.getEffectivePower(gd, kinseekers)).isEqualTo(3);
-        assertThat(kinseekers.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(kinseekers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.Scry.class);
 
         gs.handleInteractionAnswer(gd, player1,
@@ -73,7 +74,7 @@ class LittjaraKinseekersTest extends BaseCardTest {
         castKinseekers();
 
         assertThat(gd.stack).isEmpty();
-        assertThat(findPermanent(player1, "Littjara Kinseekers").getPlusOnePlusOneCounters()).isZero();
+        assertThat(findPermanent(player1, "Littjara Kinseekers").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -85,7 +86,7 @@ class LittjaraKinseekersTest extends BaseCardTest {
         castKinseekers();
 
         assertThat(gd.stack).isEmpty();
-        assertThat(findPermanent(player1, "Littjara Kinseekers").getPlusOnePlusOneCounters()).isZero();
+        assertThat(findPermanent(player1, "Littjara Kinseekers").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -101,7 +102,7 @@ class LittjaraKinseekersTest extends BaseCardTest {
         bounce(findPermanent(player1, "Jaspera Sentinel"));
         resolveAllTriggers();
 
-        assertThat(findPermanent(player1, "Littjara Kinseekers").getPlusOnePlusOneCounters()).isZero();
+        assertThat(findPermanent(player1, "Littjara Kinseekers").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top);
@@ -138,7 +139,7 @@ class LittjaraKinseekersTest extends BaseCardTest {
         castKinseekers();
         resolveAllTriggers();
 
-        assertThat(findPermanent(player1, "Littjara Kinseekers").getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(findPermanent(player1, "Littjara Kinseekers").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.Scry.class);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(next);
         gs.handleInteractionAnswer(gd, player1,
@@ -156,7 +157,7 @@ class LittjaraKinseekersTest extends BaseCardTest {
         castKinseekers();
         resolveAllTriggers();
 
-        assertThat(findPermanent(player1, "Littjara Kinseekers").getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(findPermanent(player1, "Littjara Kinseekers").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }

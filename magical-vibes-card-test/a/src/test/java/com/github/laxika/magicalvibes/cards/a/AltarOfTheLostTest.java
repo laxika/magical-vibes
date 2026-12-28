@@ -17,6 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -192,7 +193,7 @@ class AltarOfTheLostTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.BLUE)).isEqualTo(2);
 
         // Drain non-persistent mana (simulating phase transition)
-        gd.playerManaPools.get(player1.getId()).drainNonPersistent();
+        gd.playerManaPools.get(player1.getId()).drainNonPersistent(Set.of());
 
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.BLUE)).isEqualTo(0);
     }

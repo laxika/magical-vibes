@@ -934,8 +934,8 @@ class CombatDamageServiceTest {
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.records(gameData.turnHistory()))).contains(attacker.getId());
-            assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.records(gameData.turnHistory()))).contains(blocker.getId());
+            assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.since(gameData.turnHistory(), 0))).contains(attacker.getId());
+            assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.since(gameData.turnHistory(), 0))).contains(blocker.getId());
         }
 
         @Test

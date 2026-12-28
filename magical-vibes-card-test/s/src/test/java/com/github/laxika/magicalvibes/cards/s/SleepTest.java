@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -48,7 +49,7 @@ class SleepTest extends BaseCardTest {
 
             castAndResolveSleep(player2.getId());
 
-            assertThat(battlefield).allMatch(p -> gd.nextUntapStepsSkipped(p.getId()) == 1);
+            assertThat(battlefield).allMatch(p -> WaitingEffects.nextUntapStepsSkipped(gd, p.getId()) == 1);
         }
 
         @Test
@@ -61,7 +62,7 @@ class SleepTest extends BaseCardTest {
             castAndResolveSleep(player2.getId());
 
             assertThat(artifact.isTapped()).isFalse();
-            assertThat(gd.nextUntapStepsSkipped(artifact.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, artifact.getId())).isZero();
         }
 
         @Test
@@ -75,7 +76,7 @@ class SleepTest extends BaseCardTest {
             castAndResolveSleep(player2.getId());
 
             assertThat(bears.isTapped()).isTrue();
-            assertThat(gd.nextUntapStepsSkipped(bears.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isEqualTo(1);
         }
 
         @Test
@@ -88,7 +89,7 @@ class SleepTest extends BaseCardTest {
             castAndResolveSleep(player2.getId());
 
             assertThat(casterCreature.isTapped()).isFalse();
-            assertThat(gd.nextUntapStepsSkipped(casterCreature.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, casterCreature.getId())).isZero();
         }
 
         @Test
@@ -100,7 +101,7 @@ class SleepTest extends BaseCardTest {
             castAndResolveSleep(player1.getId());
 
             assertThat(ownCreature.isTapped()).isTrue();
-            assertThat(gd.nextUntapStepsSkipped(ownCreature.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, ownCreature.getId())).isEqualTo(1);
         }
 
         @Test

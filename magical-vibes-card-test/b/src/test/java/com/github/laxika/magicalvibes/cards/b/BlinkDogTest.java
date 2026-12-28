@@ -87,7 +87,7 @@ class BlinkDogTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(dog);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(armor);
         assertThat(armor.getAttachedTo()).isEqualTo(dog.getId());
-        assertThat(dog.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(dog.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test

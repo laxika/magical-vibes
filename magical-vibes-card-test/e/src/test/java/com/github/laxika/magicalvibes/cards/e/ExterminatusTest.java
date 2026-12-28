@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -68,7 +69,7 @@ class ExterminatusTest extends BaseCardTest {
     void permitsRegenerationAfterRemovingIndestructible() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new SolRing());
         PermanentGrants.keywordUntilEndOfTurn(gd, artifact, Keyword.INDESTRUCTIBLE);
-        gd.addRegenerationShields(artifact.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, artifact.getId(), 1);
 
         harness.castFromHand(player1, new Exterminatus(), "{5}{W}{B}");
         harness.passBothPriorities();

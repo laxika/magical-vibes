@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -159,7 +160,7 @@ class KjeldoranDeadTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Kjeldoran Dead from lethal combat damage")
     void regenerationSavesFromLethalCombat() {
         Permanent perm = addCreatureReady(player1, new KjeldoranDead());
-        gd.addRegenerationShields(perm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, perm.getId(), 1);
         perm.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());

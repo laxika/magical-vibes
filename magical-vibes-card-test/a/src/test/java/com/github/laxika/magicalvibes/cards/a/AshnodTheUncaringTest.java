@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
@@ -102,7 +103,7 @@ class AshnodTheUncaringTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.pendingMayAbilities).isEmpty();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(gargadon.getId(), 9);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(gargadon.getId(), 9);
     }
 
     @Test

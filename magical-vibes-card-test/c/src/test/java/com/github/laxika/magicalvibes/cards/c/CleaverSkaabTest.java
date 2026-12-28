@@ -100,7 +100,7 @@ class CleaverSkaabTest extends BaseCardTest {
                 .hasSize(3)
                 .allSatisfy(copy -> {
                     assertThat(copy.getCard().isToken()).isTrue();
-                    assertThat(copy.getPlusOnePlusOneCounters()).isZero();
+                    assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
                     assertThat(copy.isTapped()).isFalse();
                     assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(2);
                     assertThat(gqs.getEffectiveToughness(gd, copy)).isEqualTo(2);

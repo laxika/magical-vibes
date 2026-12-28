@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -81,7 +82,7 @@ class PolymorphTest extends BaseCardTest {
     @DisplayName("Polymorph destroys a creature despite a regeneration shield")
     void cannotBeRegenerated() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new DrudgeSkeletons());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
         harness.setHand(player1, List.of(new Polymorph()));
         harness.addMana(player1, ManaColor.BLUE, 4);
         harness.setLibrary(player1, List.of(new GrizzlyBears()));

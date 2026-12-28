@@ -77,11 +77,6 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
         return xValue != null ? xValue : 0;
     }
 
-    /** Whether the request announces an X (or a modal ability's mode selection). */
-    public boolean announcesX() {
-        return xValue != null;
-    }
-
     /** The objects the request names to pay {@code key}: its entry, or one naming nothing when it has none. */
     public CostPayment payment(CostKey key) {
         return CostPayment.findOrEmpty(costPayments, key);
@@ -196,12 +191,6 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
          */
         public Builder payMore(CostPayment payment) {
             this.costPayments = CostPayment.adding(costPayments, payment);
-            return this;
-        }
-
-        /** Names {@code costPayments} in place of every payment named so far. */
-        public Builder costPayments(List<CostPayment> costPayments) {
-            this.costPayments = costPayments == null ? List.of() : costPayments;
             return this;
         }
 

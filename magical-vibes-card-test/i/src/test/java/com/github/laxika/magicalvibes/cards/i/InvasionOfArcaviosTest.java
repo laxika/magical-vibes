@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -71,7 +72,7 @@ class InvasionOfArcaviosTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(libraryCard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(libraryCard);
-        assertThat(gd.exilePlayPermissionHolder(libraryCard.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, libraryCard.getId())).isEqualTo(player2.getId());
     }
 
     @Test

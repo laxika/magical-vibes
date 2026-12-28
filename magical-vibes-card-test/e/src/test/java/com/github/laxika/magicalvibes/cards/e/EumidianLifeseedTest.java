@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AdagiaWindsweptBastion;
 import com.github.laxika.magicalvibes.cards.b.BlastZone;
@@ -100,7 +101,7 @@ class EumidianLifeseedTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).singleElement()
                 .satisfies(card -> assertThat(card.isConjured()).isFalse());
-        assertThat(evokers.getPlusOnePlusOneCounters()).isZero();
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
     }
 

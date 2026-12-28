@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -48,8 +49,8 @@ class ThievingAvenTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(chosen.getId())).isNotNull();
         assertThat(gd.findExiledCard(chosen.getId()).faceDown()).isTrue();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(chosen.getId(), player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(chosen.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(chosen.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(chosen.getId());
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(3);
     }
 

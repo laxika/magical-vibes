@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -58,14 +60,14 @@ class GrinningTotemTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(c -> c.getId().equals(swamp.getId()));
         assertThat(gd.findExiledCard(swamp.getId()).faceDown()).isFalse();
-        assertThat(gd.exilePlayPermissionHolder(swamp.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, swamp.getId())).isEqualTo(player1.getId());
         assertThat(gd.playerDecks.get(player2.getId()))
                 .noneMatch(c -> c.getId().equals(swamp.getId()));
         assertThat(gameLogContains("shuffles their library.")).isTrue();
 
         // Cleanup is scheduled for the caster's next upkeep, targeting the true owner's graveyard.
         List<TemporaryGlobalTriggeredAbility> scheduled =
-                gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP);
+                WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP);
         assertThat(scheduled).hasSize(1);
         assertThat(scheduled.getFirst().controllerId()).isEqualTo(player1.getId());
         assertThat(scheduled.getFirst().referents().cardIds()).containsExactly(swamp.getId());
@@ -91,10 +93,10 @@ class GrinningTotemTest extends BaseCardTest {
         // Card leaves exile, loses permission, and enters its owner's (player2's) graveyard.
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .noneMatch(c -> c.getId().equals(swamp.getId()));
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(swamp.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(swamp.getId());
         assertThat(gd.playerGraveyards.get(player2.getId()))
                 .anyMatch(c -> c.getId().equals(swamp.getId()));
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -111,8 +113,8 @@ class GrinningTotemTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(c -> c.getId().equals(swamp.getId()));
-        assertThat(gd.exilePlayPermissionHolder(swamp.getId())).isEqualTo(player1.getId());
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(ExilePlayPermissions.holder(gd, swamp.getId())).isEqualTo(player1.getId());
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
     }
 
     @Test
@@ -150,7 +152,7 @@ class GrinningTotemTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(grizzlyBears.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(grizzlyBears.getId());
 
         advanceToUpkeep(player1);
 
@@ -189,7 +191,7 @@ class GrinningTotemTest extends BaseCardTest {
         assertThat(gameLogContains("searches " + player2.getUsername()
                 + "'s library but it is empty.")).isTrue();
         assertThat(gameLogContains("shuffles their library.")).isTrue();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
         harness.assertNotOnBattlefield(player1, "Grinning Totem");
         harness.assertInGraveyard(player1, "Grinning Totem");
     }
@@ -247,7 +249,7 @@ class GrinningTotemTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         advanceToUpkeep(player1);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(swamp.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(swamp.getId());
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(swamp);
         harness.assertNotInGraveyard(player2, "Swamp");
         assertThat(gd.stack).hasSize(1);

@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -48,7 +49,7 @@ class FaeOfWishesTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(chosen);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(ineligible);
         assertThat(gd.findExiledCard(fae.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(fae.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, fae.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -88,7 +89,7 @@ class FaeOfWishesTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(available);
         assertThat(gd.findExiledCard(fae.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(fae.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, fae.getId())).isEqualTo(player1.getId());
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
@@ -120,7 +121,7 @@ class FaeOfWishesTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anySatisfy(permanent -> assertThat(permanent.getCard().getId()).isEqualTo(fae.getId()));
         assertThat(gd.findExiledCard(fae.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(fae.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(fae.getId());
     }
 
     @Test

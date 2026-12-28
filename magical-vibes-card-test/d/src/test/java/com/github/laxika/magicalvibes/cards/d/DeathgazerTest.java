@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,7 +45,7 @@ class DeathgazerTest extends BaseCardTest {
 
         // Resolving it schedules the blocker for destruction at end of combat
         resolveAllTriggers();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(spider.getId()));
     }
 
@@ -68,7 +69,7 @@ class DeathgazerTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
                 .containsExactlyInAnyOrder(firstBlocker.getId(), secondBlocker.getId());
     }
@@ -106,7 +107,7 @@ class DeathgazerTest extends BaseCardTest {
         assertThat(gd.stack)
                 .noneMatch(se -> se.getEntryType() == StackEntryType.TRIGGERED_ABILITY
                         && se.getCard().getName().equals("Deathgazer"));
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
     }
 
     @Test
@@ -126,7 +127,7 @@ class DeathgazerTest extends BaseCardTest {
                         && se.getTargetId().equals(attacker.getId()));
 
         resolveAllTriggers();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(attacker.getId()));
     }
 
@@ -143,7 +144,7 @@ class DeathgazerTest extends BaseCardTest {
         assertThat(gd.stack)
                 .noneMatch(se -> se.getEntryType() == StackEntryType.TRIGGERED_ABILITY
                         && se.getCard().getName().equals("Deathgazer"));
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
     }
 
     @Test
@@ -186,7 +187,7 @@ class DeathgazerTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
                 .containsExactlyInAnyOrder(firstBlocker.getId(), secondBlocker.getId());
     }
@@ -203,7 +204,7 @@ class DeathgazerTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
                 .containsExactly(hengeGuardian.getId());
     }
@@ -230,10 +231,10 @@ class DeathgazerTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
                 .containsExactly(nonblackBlocker.getId());
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
                 .doesNotContain(blackBlocker.getId());
     }

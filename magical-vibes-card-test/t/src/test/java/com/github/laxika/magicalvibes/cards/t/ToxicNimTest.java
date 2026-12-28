@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -131,7 +132,7 @@ class ToxicNimTest extends BaseCardTest {
     void regenerationSavesFromLethalCombatDamage() {
         // Toxic Nim (4/1) with regen shield blocks Grizzly Bears (2/2)
         Permanent nimPerm = addToxicNimReady(player1);
-        gd.addRegenerationShields(nimPerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, nimPerm.getId(), 1);
         nimPerm.setBlocking(true);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());

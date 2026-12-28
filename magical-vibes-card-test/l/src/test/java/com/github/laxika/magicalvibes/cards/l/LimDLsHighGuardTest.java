@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +56,7 @@ class LimDLsHighGuardTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves it from lethal combat damage")
     void shieldSavesFromCombatDamage() {
         Permanent guard = addCreatureReady(player1, new LimDLsHighGuard());
-        gd.addRegenerationShields(guard.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, guard.getId(), 1);
         guard.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new GorillaChieftain());

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -37,7 +38,7 @@ class BrazenBorrowerTest extends BaseCardTest {
         assertThat(harness.getGameData().playerBattlefields.get(player2.getId())).doesNotContain(target);
         assertThat(harness.getGameData().playerHands.get(player2.getId())).contains(target.getCard());
         assertThat(harness.getGameData().findExiledCard(card.getId())).isNotNull();
-        assertThat(harness.getGameData().exilePlayPermissionHolder(card.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(harness.getGameData(), card.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -108,7 +109,7 @@ class BrazenBorrowerTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);
         assertThat(gd.findExiledCard(card.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
     }
 
     @Test
@@ -149,7 +150,7 @@ class BrazenBorrowerTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anySatisfy(permanent -> assertThat(permanent.getCard()).isSameAs(card));
         assertThat(gd.findExiledCard(card.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
     }
 
     @Test

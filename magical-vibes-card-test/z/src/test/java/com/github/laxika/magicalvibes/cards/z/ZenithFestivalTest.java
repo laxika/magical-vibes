@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -35,7 +36,7 @@ class ZenithFestivalTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactly(first, second, third);
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(first.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId())
                 .containsEntry(third.getId(), player1.getId());
@@ -59,7 +60,7 @@ class ZenithFestivalTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first, second, spell);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(first.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId());
     }
@@ -76,7 +77,7 @@ class ZenithFestivalTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell);
     }
 
@@ -91,7 +92,7 @@ class ZenithFestivalTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(top);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(top.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(top.getId(), player1.getId());
     }
 
     @Test
@@ -144,12 +145,12 @@ class ZenithFestivalTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 1);
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(exiled.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(exiled.getId(), player1.getId());
         harness.passUntil(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(exiled.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(exiled.getId(), player1.getId());
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiled.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(exiled);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, exiled.getId(), null, null))
@@ -169,7 +170,7 @@ class ZenithFestivalTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(top, spell);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(top.getId(), player1.getId())
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(top.getId(), player1.getId())
                 .doesNotContainKey(spell.getId());
     }
 

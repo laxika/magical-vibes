@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,7 +38,7 @@ class EtrataTheSilencerTest extends BaseCardTest {
         resolveEtrataTrigger(opposingCreature);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(opposingCreature.getCard());
-        assertThat(gd.exiledCardsWithCounter(CounterType.HIT)).containsEntry(opposingCreature.getCard().getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.HIT)).containsEntry(opposingCreature.getCard().getId(), 1);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(etrata);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownCreature);
         assertThat(gd.playerDecks.get(player1.getId())).contains(etrata.getCard());
@@ -72,7 +73,7 @@ class EtrataTheSilencerTest extends BaseCardTest {
         resolveEtrataTrigger(opposingCreature);
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
-        assertThat(gd.exiledCardsWithCounter(CounterType.HIT)).containsEntry(opposingCreature.getCard().getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.HIT)).containsEntry(opposingCreature.getCard().getId(), 1);
         assertThat(gd.playerDecks.get(player1.getId())).contains(etrata.getCard());
     }
 
@@ -166,7 +167,7 @@ class EtrataTheSilencerTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(borrowed);
         assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(borrowed);
-        assertThat(gd.exiledCardsWithCounter(CounterType.HIT)).containsEntry(borrowed.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.HIT)).containsEntry(borrowed.getId(), 1);
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
     }
 

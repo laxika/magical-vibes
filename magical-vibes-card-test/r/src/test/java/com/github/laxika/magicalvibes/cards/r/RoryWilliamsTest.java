@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -34,7 +35,7 @@ class RoryWilliamsTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(rory);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -64,7 +65,7 @@ class RoryWilliamsTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(amy);
         assertThat(findPermanents(player1, "Clue")).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
     }
 
     @Test
@@ -98,7 +99,7 @@ class RoryWilliamsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(rory);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).contains(
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).contains(
                 Map.entry(rory.getId(), 3));
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
         assertThat(gd.stack).isEmpty();
@@ -119,6 +120,6 @@ class RoryWilliamsTest extends BaseCardTest {
 
         assertThat(findPermanent(player1, "Rory Williams")).isNotNull();
         assertThat(findPermanents(player1, "Clue")).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(rory.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(rory.getId());
     }
 }

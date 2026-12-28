@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -29,7 +30,7 @@ class HandsOfBindingTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
         harness.assertInGraveyard(player1, "Hands of Binding");
     }
 
@@ -56,7 +57,7 @@ class HandsOfBindingTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
         assertThat(gd.exiledCards).hasSize(1);
     }
 
@@ -143,7 +144,7 @@ class HandsOfBindingTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.exiledCards).hasSize(1);
         harness.assertNotInGraveyard(player1, "Hands of Binding");
@@ -167,7 +168,7 @@ class HandsOfBindingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
         assertThat(gd.exiledCards).hasSize(1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }

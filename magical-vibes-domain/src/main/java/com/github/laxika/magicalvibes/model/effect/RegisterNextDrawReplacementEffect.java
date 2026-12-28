@@ -55,11 +55,6 @@ public record RegisterNextDrawReplacementEffect(PlayerSubject drawer, List<CardE
         return new RegisterNextDrawReplacementEffect(drawer, List.of(effects), null, null, 0);
     }
 
-    /** This replacement as it is registered: with the ability's last-known source card and its target. */
-    public RegisterNextDrawReplacementEffect bound(Card sourceCard, UUID targetId) {
-        return bound(sourceCard, targetId, 0);
-    }
-
     /** This replacement as it is registered: with the ability's last-known source card, its target and its X. */
     public RegisterNextDrawReplacementEffect bound(Card sourceCard, UUID targetId, int xValue) {
         return new RegisterNextDrawReplacementEffect(drawer, effects, sourceCard, targetId, xValue);

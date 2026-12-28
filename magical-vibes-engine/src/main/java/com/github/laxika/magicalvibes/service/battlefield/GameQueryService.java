@@ -6138,7 +6138,6 @@ public class GameQueryService {
         List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> modifiers = new ArrayList<>();
         gameData.forEachBattlefield((sourceControllerId, battlefield) -> {
             boolean sourceControlsAffected = Objects.equals(sourceControllerId, affectedControllerId);
-            boolean sourceControllerIsPlacing = Objects.equals(sourceControllerId, placingPlayerId);
             for (Permanent source : battlefield) {
                 for (CardEffect effect : staticEffectsIncludingTemporary(
                         gameData, source, sourceControllerId)) {
@@ -6153,9 +6152,6 @@ public class GameQueryService {
                                 cause);
                     } else if (replacement.appliesToAllPermanents()) {
                         applies = replacement.appliesTo(counterType, creature, artifact);
-                    } else if (replacement.appliesGlobally()) {
-                        applies = replacement.appliesTo(counterType, creature, sourceControlsAffected,
-                                sourceControllerIsPlacing, false);
                     } else {
                         applies = sourceControlsAffected && replacement.appliesTo(
                                 counterType, creature, artifact, source, permanent);
@@ -6315,7 +6311,6 @@ public class GameQueryService {
         final int[] result = {count};
         gameData.forEachBattlefield((sourceControllerId, battlefield) -> {
             boolean sourceControlsAffected = Objects.equals(sourceControllerId, controllerId);
-            boolean sourceControllerIsPlacing = Objects.equals(sourceControllerId, placingPlayerId);
             for (Permanent source : battlefield) {
                 for (CardEffect effect : staticEffectsIncludingTemporary(
                         gameData, source, sourceControllerId)) {
@@ -6328,9 +6323,6 @@ public class GameQueryService {
                                 cause);
                     } else if (replacement.appliesToAllPermanents()) {
                         applies = replacement.appliesTo(counterType, creature, artifact);
-                    } else if (replacement.appliesGlobally()) {
-                        applies = replacement.appliesTo(counterType, creature, sourceControlsAffected,
-                                sourceControllerIsPlacing, false);
                     } else {
                         applies = sourceControlsAffected && replacement.appliesTo(
                                 counterType, creature, artifact, source, permanent);

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -52,9 +53,9 @@ class GontiNightMinisterTest extends BaseCardTest {
         assertThat(entry.faceDown()).isTrue();
         assertThat(entry.ownerId()).isEqualTo(player2.getId());
         assertThat(entry.exilerId()).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).doesNotContain(topCard.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(topCard.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).doesNotContain(topCard.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(topCard.getId());
     }
 
     @Test
@@ -68,7 +69,7 @@ class GontiNightMinisterTest extends BaseCardTest {
         resolveCombatAndTrigger();
         gd.playerBattlefields.get(player1.getId()).remove(gonti);
 
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
     }
 
@@ -120,7 +121,7 @@ class GontiNightMinisterTest extends BaseCardTest {
 
         resolveCombatAndTrigger();
 
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -156,7 +157,7 @@ class GontiNightMinisterTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player2.getId());
         assertThat(gd.findExiledCard(topCard.getId()).exilerId()).isEqualTo(player2.getId());
     }
 

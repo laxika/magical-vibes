@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
@@ -57,9 +58,9 @@ class FluttershyTest extends BaseCardTest {
 
         activate(fluttershy, List.of(player2.getId()));
 
-        assertThat(tailedCreature.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(taillessCreature.getPlusOnePlusOneCounters()).isZero();
-        assertThat(fluttershy.getPlusOnePlusOneCounters()).isZero();
+        assertThat(tailedCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(taillessCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(fluttershy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -72,10 +73,10 @@ class FluttershyTest extends BaseCardTest {
 
         activate(fluttershy, List.of(player1.getId(), opposingBear.getId()));
 
-        assertThat(fluttershy.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(firstBear.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(secondBear.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(opposingBear.getPlusOnePlusOneCounters()).isZero();
+        assertThat(fluttershy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(firstBear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(secondBear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(opposingBear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(fluttershy.isTapped()).isTrue();
     }
 

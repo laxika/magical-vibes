@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -48,7 +49,7 @@ class AhnCropCrasherTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), CantBlockEffect.class)).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(crasher.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, crasher.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -61,7 +62,7 @@ class AhnCropCrasherTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), CantBlockEffect.class)).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(crasher.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, crasher.getId())).isZero();
     }
 
     @Test
@@ -112,7 +113,7 @@ class AhnCropCrasherTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.nextUntapStepsSkipped(crasher.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, crasher.getId())).isGreaterThan(0);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
 
         harness.handlePermanentChosen(player1, target.getId());
@@ -192,7 +193,7 @@ class AhnCropCrasherTest extends BaseCardTest {
         harness.performUntapStep(player1);
 
         assertThat(crasher.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(crasher.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, crasher.getId())).isZero();
     }
 
     @Test

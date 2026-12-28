@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -37,7 +38,7 @@ class SharktocrabTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(opponentCreature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(opponentCreature.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentCreature.getId())).isEqualTo(1);
     }
 
     @Test
@@ -72,7 +73,7 @@ class SharktocrabTest extends BaseCardTest {
         assertThat(sharktocrab.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(opponentCreature.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentCreature.getId())).isEqualTo(1);
     }
 
     @Test
@@ -157,7 +158,7 @@ class SharktocrabTest extends BaseCardTest {
 
         assertThat(sharktocrab.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(opponentCreature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(opponentCreature.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentCreature.getId())).isEqualTo(1);
     }
 
     @Test
@@ -174,7 +175,7 @@ class SharktocrabTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(opponentCreature.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(opponentCreature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentCreature.getId())).isZero();
         assertThat(gd.stack).isEmpty();
     }
 

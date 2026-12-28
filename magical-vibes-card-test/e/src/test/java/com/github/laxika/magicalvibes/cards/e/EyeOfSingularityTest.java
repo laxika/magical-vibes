@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -65,7 +66,7 @@ class EyeOfSingularityTest extends BaseCardTest {
     @DisplayName("ETB destruction can't be regenerated")
     void etbDestructionCannotBeRegenerated() {
         Permanent shielded = addCreatureReady(player1, new RiverBoa());
-        gd.addRegenerationShields(shielded.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, shielded.getId(), 1);
         harness.addToBattlefield(player2, new RiverBoa());
 
         harness.castFromHand(player1, new EyeOfSingularity(), "{3}{W}");
@@ -82,7 +83,7 @@ class EyeOfSingularityTest extends BaseCardTest {
     void enteringDestroysOthersWithSameName() {
         harness.addToBattlefield(player1, new EyeOfSingularity());
         Permanent shielded = addCreatureReady(player2, new RiverBoa());
-        gd.addRegenerationShields(shielded.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, shielded.getId(), 1);
         harness.addToBattlefield(player2, new RiverBoa());
 
         harness.castFromHand(player1, new RiverBoa(), "{1}{G}");

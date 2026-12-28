@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +46,7 @@ class InfiniteCourseworkTest extends BaseCardTest {
         assertThat(firesinger.isTapped()).isTrue();
         assertThat(firesinger.isPrepared()).isFalse();
         assertThat(gd.findExiledCard(copyId)).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(copyId);
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(copyId);
     }
 
     @Test

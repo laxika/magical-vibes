@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +40,7 @@ class DreadSpecterTest extends BaseCardTest {
                         && se.getTargetId().equals(scout.getId()));
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(scout.getId()));
     }
 
@@ -77,7 +78,7 @@ class DreadSpecterTest extends BaseCardTest {
                         && se.getCard().getName().equals("Dread Specter"));
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
     }
 
     @Test
@@ -98,7 +99,7 @@ class DreadSpecterTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(blocker.getId()));
 
         harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
@@ -121,7 +122,7 @@ class DreadSpecterTest extends BaseCardTest {
                         && se.getTargetId().equals(attacker.getId()));
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(attacker.getId()));
     }
 
@@ -140,7 +141,7 @@ class DreadSpecterTest extends BaseCardTest {
                         && se.getCard().getName().equals("Dread Specter"));
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
     }
 
     @Test
@@ -158,7 +159,7 @@ class DreadSpecterTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
                 .containsExactlyInAnyOrder(first.getId(), second.getId());
     }
@@ -176,7 +177,7 @@ class DreadSpecterTest extends BaseCardTest {
                 new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
         resolveAllTriggers();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
                 .containsExactly(scout.getId());
     }

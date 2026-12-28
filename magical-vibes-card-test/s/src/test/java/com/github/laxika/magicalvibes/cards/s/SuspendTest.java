@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,7 +31,7 @@ class SuspendTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .extracting(card -> card.getName())
                 .containsExactly("Grizzly Bears");
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getCard().getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getCard().getId(), 2);
     }
 
     @Test
@@ -41,13 +42,13 @@ class SuspendTest extends BaseCardTest {
         castSuspend(target);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(targetCard.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(targetCard.getId(), 1);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(targetCard.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(targetCard.getId());
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
         harness.handleMayAbilityChosen(player1, true);
@@ -68,11 +69,11 @@ class SuspendTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(targetCard.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(targetCard.getId(), 2);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(targetCard.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(targetCard.getId(), 1);
         advanceToUpkeep(player2);
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -98,7 +99,7 @@ class SuspendTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(target.getCard().getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(target.getCard().getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(target.getCard());
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
     }

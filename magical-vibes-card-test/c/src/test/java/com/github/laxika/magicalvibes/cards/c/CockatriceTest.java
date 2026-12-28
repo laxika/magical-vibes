@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class CockatriceTest extends BaseCardTest {
                         && se.getTargetId().equals(spider.getId()));
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(spider.getId()));
     }
 
@@ -81,7 +82,7 @@ class CockatriceTest extends BaseCardTest {
                         && se.getCard() instanceof Cockatrice);
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
     }
 
     @Test
@@ -100,7 +101,7 @@ class CockatriceTest extends BaseCardTest {
                         && se.getTargetId().equals(attacker.getId()));
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(attacker.getId()));
     }
 
@@ -124,7 +125,7 @@ class CockatriceTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(spider.getId()))
                 .noneMatch(a -> a.watchedPermanentId().equals(wall.getId()));
     }
@@ -171,7 +172,7 @@ class CockatriceTest extends BaseCardTest {
         assertThat(gqs.hasEffectiveSubtype(gd, spider, CardSubtype.WALL)).isTrue();
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(spider.getId()));
     }
 
@@ -193,7 +194,7 @@ class CockatriceTest extends BaseCardTest {
         // Nobody has anything to do once the trigger has resolved, so priority passes on to end of combat, where the
         // scheduled destruction is put onto the stack; either way it was not dropped when the blocker stopped being
         // a creature.
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT).stream()
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT).stream()
                 .anyMatch(a -> a.watchedPermanentId().equals(spider.getId()))
                 || gd.stack.stream().anyMatch(se -> se.getEntryType() == StackEntryType.TRIGGERED_ABILITY
                 && se.getCard() instanceof Cockatrice && spider.getId().equals(se.getTargetId()))).isTrue();

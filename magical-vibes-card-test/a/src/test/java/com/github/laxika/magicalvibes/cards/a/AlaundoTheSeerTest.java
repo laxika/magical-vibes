@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class AlaundoTheSeerTest extends BaseCardTest {
 
         activateAndChoose(alaundo);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsEntry(chosen.getId(), 2)
                 .containsEntry(otherOwned.getId(), 1)
                 .containsEntry(opponentOwned.getId(), 2);
@@ -60,7 +61,7 @@ class AlaundoTheSeerTest extends BaseCardTest {
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(alaundo), null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(otherOwned.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(otherOwned.getId(), 1);
     }
 
     @Test
@@ -74,7 +75,7 @@ class AlaundoTheSeerTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(chosen.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(chosen.getId(), 2);
     }
 
     @Test
@@ -99,7 +100,7 @@ class AlaundoTheSeerTest extends BaseCardTest {
 
         Permanent cast = findPermanent(player1, "Grizzly Bears");
         assertThat(gqs.hasKeyword(gd, cast, Keyword.HASTE)).isTrue();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(other.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(other.getId());
     }
 
     @Test
@@ -134,7 +135,7 @@ class AlaundoTheSeerTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.findExiledCard(unrelated.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(unrelated.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(unrelated.getId());
     }
 
     @Test
@@ -148,7 +149,7 @@ class AlaundoTheSeerTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(exiled.getId(), 6);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(exiled.getId(), 6);
     }
 
     @Test
@@ -186,7 +187,7 @@ class AlaundoTheSeerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(exiled.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(exiled.getId());
         harness.assertNotOnBattlefield(player1, "Gnoll Hunter");
     }
 
@@ -226,7 +227,7 @@ class AlaundoTheSeerTest extends BaseCardTest {
         activateAndChoose(alaundo);
 
         assertThat(gd.findExiledCard(land.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(land.getId()).containsEntry(other.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(land.getId()).containsEntry(other.getId(), 1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
     }

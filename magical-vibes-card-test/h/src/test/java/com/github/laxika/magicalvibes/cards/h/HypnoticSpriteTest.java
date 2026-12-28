@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -42,7 +43,7 @@ class HypnoticSpriteTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Centaur Courser");
         assertThat(harness.getGameData().findExiledCard(card.getId())).isNotNull();
-        assertThat(harness.getGameData().exilePlayPermissionHolder(card.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(harness.getGameData(), card.getId())).isEqualTo(player2.getId());
     }
 
     @Test
@@ -148,7 +149,7 @@ class HypnoticSpriteTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(counter);
         assertThat(gd.findExiledCard(counter.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(counter.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(counter.getId());
         assertThat(gd.findExiledCard(response.getId())).isNotNull();
         harness.assertOnBattlefield(player1, "Hypnotic Sprite");
     }
@@ -176,7 +177,7 @@ class HypnoticSpriteTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(counter);
         assertThat(gd.findExiledCard(counter.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(counter.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(counter.getId());
         assertThat(gd.findExiledCard(response.getId())).isNotNull();
     }
 }

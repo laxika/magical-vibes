@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -81,7 +82,7 @@ class SealOfCleansingTest extends BaseCardTest {
     void respectsRegenerationShield() {
         harness.addToBattlefield(player1, new SealOfCleansing());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BottleGnomes());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();

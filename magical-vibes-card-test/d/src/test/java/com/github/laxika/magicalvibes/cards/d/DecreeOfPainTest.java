@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +38,7 @@ class DecreeOfPainTest extends BaseCardTest {
     @DisplayName("Cycling kills small creatures before its draw resolves, despite regeneration shields")
     void cyclingTriggerResolvesBeforeDraw() {
         Permanent scout = harness.addToBattlefieldAndReturn(player1, new TreetopScout());
-        gd.addRegenerationShields(scout.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, scout.getId(), 1);
         harness.addToBattlefield(player2, new TreetopScout());
         harness.setHand(player1, List.of(new DecreeOfPain()));
         harness.setLibrary(player1, List.of(new DawnElemental()));
@@ -85,7 +86,7 @@ class DecreeOfPainTest extends BaseCardTest {
     @DisplayName("Counts only creatures actually destroyed and ignores regeneration shields")
     void countsOnlyActuallyDestroyedCreatures() {
         Permanent creatureWithRegenerationShield = harness.addToBattlefieldAndReturn(player1, new TreetopScout());
-        gd.addRegenerationShields(creatureWithRegenerationShield.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creatureWithRegenerationShield.getId(), 1);
         harness.addToBattlefield(player2, new TreetopScout());
         harness.addToBattlefield(player2, new ManorGargoyle());
         harness.addToBattlefield(player1, new TempleOfTheFalseGod());

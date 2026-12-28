@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.d.DressDown;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -48,7 +49,7 @@ class GraywatersFixerTest extends BaseCardTest {
         assertThat(token.isAttacking()).isFalse();
         assertThat(token.isTapped()).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(token.getId(), MustAttackEffect.class)).isTrue();
-        assertThat(gd.mustAttackDefender(token.getId())).isEqualTo(player2.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, token.getId())).isEqualTo(player2.getId());
         assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue();
     }
 

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +45,7 @@ class MetathranZombieTest extends BaseCardTest {
     @DisplayName("A regeneration shield saves Metathran Zombie from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent zombie = addCreatureReady(player1, new MetathranZombie());
-        gd.addRegenerationShields(zombie.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, zombie.getId(), 1);
         zombie.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new KavuTitan());

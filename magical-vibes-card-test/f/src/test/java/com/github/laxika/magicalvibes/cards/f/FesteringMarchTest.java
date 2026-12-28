@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +34,7 @@ class FesteringMarchTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, enemyCreature)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, enemyCreature)).isEqualTo(2);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(march);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(march.getId(), 3));
     }
 
@@ -62,7 +63,7 @@ class FesteringMarchTest extends BaseCardTest {
         FesteringMarch march = suspendMarch();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(march);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(march.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(march.getId(), 3);
 
         for (int i = 0; i < 3; i++) {
             advanceToUpkeep(player1);
@@ -74,7 +75,7 @@ class FesteringMarchTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, enemyCreature)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, enemyCreature)).isEqualTo(2);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(march.getId(), 3));
     }
 
@@ -95,8 +96,8 @@ class FesteringMarchTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, enemyCreature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, enemyCreature)).isEqualTo(3);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(march);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(march.getId());
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(march.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
     }
 
     @Test
@@ -122,7 +123,7 @@ class FesteringMarchTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(march);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(march.getId(), 3));
     }
 

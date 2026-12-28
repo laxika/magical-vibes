@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -153,7 +154,7 @@ class CorrosionTest extends BaseCardTest {
     void rustDestructionCannotBeRegenerated() {
         harness.addToBattlefield(player1, new Corrosion());
         Permanent mine = harness.addToBattlefieldAndReturn(player2, new MagmaMine());
-        gd.addRegenerationShields(mine.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, mine.getId(), 1);
 
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, player2.getId());

@@ -77,12 +77,10 @@ public record PermanentView(
                 lines, exiledWithCards, faceDownExiledCount, faceDownExiledCards, hiddenCard);
     }
 
-    /** A permitted player's copy of this view: visible face-down cards replace part of the
-     *  anonymous card-back count. */
-    public PermanentView withFaceDownRevealed(List<CardView> cards) {
-        return withFaceDownRevealed(cards, 0);
-    }
-
+    /**
+     * A permitted player's copy of this view: {@code cards}, the face-down cards they may see, replace part of the
+     * anonymous card-back count, which leaves {@code remainingHiddenCount}.
+     */
     public PermanentView withFaceDownRevealed(List<CardView> cards, int remainingHiddenCount) {
         return new PermanentView(id, card, tapped, attacking, blocking, blockingTargets, summoningSick,
                 powerModifier, toughnessModifier, grantedKeywords, grantedAbilities, removedKeywords, effectivePower,

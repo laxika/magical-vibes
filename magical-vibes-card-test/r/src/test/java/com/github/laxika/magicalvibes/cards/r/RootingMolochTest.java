@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -48,7 +49,7 @@ class RootingMolochTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(cyclingCard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(cyclingCard);
-        assertThat(gd.exilePlayPermissionHolder(cyclingCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, cyclingCard.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -112,7 +113,7 @@ class RootingMolochTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(cyclingCard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(cyclingCard);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(cyclingCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(cyclingCard.getId());
     }
 
     @Test
@@ -126,12 +127,12 @@ class RootingMolochTest extends BaseCardTest {
         harness.setHand(player2, List.of());
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(cyclingCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(cyclingCard.getId(), player1.getId());
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(cyclingCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(cyclingCard.getId(), player1.getId());
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(cyclingCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(cyclingCard.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(cyclingCard);
         harness.forceActivePlayer(player1);
         harness.addMana(player1, ManaColor.WHITE, 2);

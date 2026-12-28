@@ -214,6 +214,6 @@ class LurkerInTheDeepTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(Permanent::isManifested);
-        assertThat(evokers.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

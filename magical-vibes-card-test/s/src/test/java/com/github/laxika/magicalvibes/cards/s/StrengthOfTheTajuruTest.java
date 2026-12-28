@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.ArborElf;
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.e.EverflowingChalice;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -53,7 +54,7 @@ class StrengthOfTheTajuruTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(4);
         assertThat(gqs.getEffectivePower(gd, giant)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, giant)).isEqualTo(6);
-        assertThat(third.getPlusOnePlusOneCounters()).isEqualTo(3);
+        assertThat(third.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
     }
 
     @Test
@@ -90,7 +91,7 @@ class StrengthOfTheTajuruTest extends BaseCardTest {
         castWithTargets(5, List.of(creature.getId()), List.of());
         harness.passBothPriorities();
 
-        assertThat(creature.getPlusOnePlusOneCounters()).isEqualTo(5);
+        assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
     }
 
     @Test
@@ -103,8 +104,8 @@ class StrengthOfTheTajuruTest extends BaseCardTest {
         castWithTargets(1, List.of(first.getId(), second.getId()), List.of("{1}"));
         harness.passBothPriorities();
 
-        assertThat(first.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(second.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -116,7 +117,7 @@ class StrengthOfTheTajuruTest extends BaseCardTest {
         castWithTargets(0, List.of(creature.getId()), List.of());
         harness.passBothPriorities();
 
-        assertThat(creature.getPlusOnePlusOneCounters()).isZero();
+        assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         harness.assertInGraveyard(player1, "Strength of the Tajuru");
     }
 
@@ -161,8 +162,8 @@ class StrengthOfTheTajuruTest extends BaseCardTest {
         gd.playerBattlefields.get(player2.getId()).remove(second);
         harness.passBothPriorities();
 
-        assertThat(first.getPlusOnePlusOneCounters()).isEqualTo(2);
-        assertThat(second.getPlusOnePlusOneCounters()).isZero();
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     private void castWithTargets(int xValue, List<UUID> targets, List<String> repeatedCosts) {

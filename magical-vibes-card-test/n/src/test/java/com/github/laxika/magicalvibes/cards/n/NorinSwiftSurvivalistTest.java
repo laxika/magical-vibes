@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -45,8 +46,8 @@ class NorinSwiftSurvivalistTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).anyMatch(card -> card.getId().equals(attackerCardId));
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(attackerCardId, player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(attackerCardId);
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(attackerCardId, player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(attackerCardId);
         assertThat(blocker.getMarkedDamage()).isZero();
 
         harness.forceActivePlayer(player1);
@@ -78,7 +79,7 @@ class NorinSwiftSurvivalistTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).noneMatch(card -> card.getId().equals(attackerCardId));
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(attackerCardId);
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(attackerCardId);
     }
 
     @Test

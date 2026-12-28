@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -104,7 +105,7 @@ class DefeatTest extends BaseCardTest {
     @DisplayName("Allows regeneration")
     void regeneratedCreatureSurvives() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
         castDefeat(target);
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");

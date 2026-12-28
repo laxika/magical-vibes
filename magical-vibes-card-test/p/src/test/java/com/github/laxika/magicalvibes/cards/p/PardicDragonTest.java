@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -27,7 +28,7 @@ class PardicDragonTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(dragon);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(dragon.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(dragon.getId(), 2);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -38,11 +39,11 @@ class PardicDragonTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(dragon.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(dragon.getId(), 2);
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(dragon.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(dragon.getId(), 1);
     }
 
     @Test
@@ -54,7 +55,7 @@ class PardicDragonTest extends BaseCardTest {
         advanceToUpkeep(player1);
         resolveAllTriggers();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(dragon.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(dragon.getId());
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(choice).isNotNull();
@@ -84,7 +85,7 @@ class PardicDragonTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(dragon);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(dragon.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(dragon.getId());
         harness.assertNotOnBattlefield(player1, "Pardic Dragon");
     }
 
@@ -96,7 +97,7 @@ class PardicDragonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
     }
 
     @Test
@@ -132,7 +133,7 @@ class PardicDragonTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, true);
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(dragon.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(dragon.getId(), 3);
     }
 
     @Test
@@ -149,7 +150,7 @@ class PardicDragonTest extends BaseCardTest {
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         harness.handleMayAbilityChosen(player2, false);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(dragon.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(dragon.getId(), 2);
     }
 
     @Test
@@ -162,7 +163,7 @@ class PardicDragonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(dragon.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(dragon.getId());
 
         harness.passBothPriorities();
     }
@@ -179,7 +180,7 @@ class PardicDragonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(dragon.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(dragon.getId(), 2);
     }
 
     private PardicDragon suspendCard() {

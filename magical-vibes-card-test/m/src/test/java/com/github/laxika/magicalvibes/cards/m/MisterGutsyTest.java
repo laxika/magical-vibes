@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -143,9 +144,9 @@ class MisterGutsyTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         harness.passBothPriorities();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(top);
-        assertThat(gd.exilePlayPermissionHolder(top.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(top.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(top.getId());
+        assertThat(ExilePlayPermissions.holder(gd, top.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(top.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(top.getId());
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.inMutationScope(() -> harness.getSpellCastingService()

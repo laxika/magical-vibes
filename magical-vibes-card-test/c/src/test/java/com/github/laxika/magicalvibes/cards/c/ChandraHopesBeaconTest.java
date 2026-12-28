@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -74,7 +75,7 @@ class ChandraHopesBeaconTest extends BaseCardTest {
         assertThat(chandra.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
         assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getId)
                 .containsExactly(bolt.getId(), bears.getId(), opt.getId(), secondBolt.getId(), secondOpt.getId());
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(bolt.getId(), player1.getId())
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(bolt.getId(), player1.getId())
                 .containsEntry(opt.getId(), player1.getId())
                 .containsEntry(secondBolt.getId(), player1.getId())
                 .containsEntry(secondOpt.getId(), player1.getId())
@@ -137,7 +138,7 @@ class ChandraHopesBeaconTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(giant);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(giant.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(giant.getId(), player1.getId());
     }
 
     @Test

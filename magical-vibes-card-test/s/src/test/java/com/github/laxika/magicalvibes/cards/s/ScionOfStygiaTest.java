@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandl
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -46,7 +47,7 @@ class ScionOfStygiaTest extends BaseCardTest {
         castScion(target);
 
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
     }
 
     @Test
@@ -58,7 +59,7 @@ class ScionOfStygiaTest extends BaseCardTest {
         castScion(target);
 
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
     }
 
     @Test
@@ -95,11 +96,11 @@ class ScionOfStygiaTest extends BaseCardTest {
         castScion(target);
         harness.performUntapStep(player1);
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
 
         harness.performUntapStep(player2);
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
 
         harness.performUntapStep(player2);
         assertThat(target.isTapped()).isFalse();

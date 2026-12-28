@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -104,7 +105,7 @@ class PhageTheUntouchableTest extends BaseCardTest {
         Permanent phage = addCreatureReady(player1, new PhageTheUntouchable());
         phage.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new MahamotiDjinn());
-        gd.addRegenerationShields(blocker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, blocker.getId(), 1);
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
 

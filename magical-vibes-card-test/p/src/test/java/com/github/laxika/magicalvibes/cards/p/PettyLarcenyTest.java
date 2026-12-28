@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.networking.message.GameStateMessage;
 import com.github.laxika.magicalvibes.service.JacksonConfig;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,9 +34,9 @@ class PettyLarcenyTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(first, second);
         assertThat(gd.findExiledCard(first.getId()).faceDown()).isTrue();
         assertThat(gd.findExiledCard(second.getId()).faceDown()).isTrue();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(first.getId(), player1.getId());
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(second.getId(), player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds())
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(first.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(second.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd))
                 .containsExactlyInAnyOrder(first.getId(), second.getId());
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(third);

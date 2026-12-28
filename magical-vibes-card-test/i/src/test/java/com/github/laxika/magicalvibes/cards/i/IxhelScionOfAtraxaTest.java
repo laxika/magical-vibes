@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,9 +45,9 @@ class IxhelScionOfAtraxaTest extends BaseCardTest {
         ExiledCardEntry exiled = gd.findExiledCard(topCard.getId());
         assertThat(exiled).isNotNull();
         assertThat(exiled.ownerId()).isEqualTo(player2.getId());
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).doesNotContain(topCard.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(topCard.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).doesNotContain(topCard.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(topCard.getId());
     }
 
     @Test

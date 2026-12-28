@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -155,7 +156,7 @@ class JuggernautPeddlerTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).extracting(Card::getName)
                 .containsExactly("Juggernaut");
-        assertThat(targetEvokers.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(ownEvokers.getPlusOnePlusOneCounters()).isZero();
+        assertThat(targetEvokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(ownEvokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 }

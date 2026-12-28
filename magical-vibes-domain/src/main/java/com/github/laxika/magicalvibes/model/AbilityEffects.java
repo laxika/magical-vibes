@@ -15,20 +15,6 @@ public final class AbilityEffects {
     private AbilityEffects() {
     }
 
-    /**
-     * {@code ability} with {@code effect} as its only effect: a static ability keeps its zones and a triggered ability
-     * its trigger conditions and options. Grants use it to grant an ability whose effect they adjusted.
-     */
-    public static Ability withEffect(Ability ability, CardEffect effect) {
-        return switch (ability) {
-            case StaticAbility statik -> new StaticAbility(List.of(effect), statik.zones());
-            case TriggeredAbility triggered -> triggered.withEffects(List.of(new EffectRegistration(effect)));
-            case SpellAbility spell -> throw new IllegalArgumentException("A spell ability isn't granted");
-            case ActivatedAbility activated -> throw new IllegalArgumentException(
-                    "Activated abilities are granted as activated abilities");
-        };
-    }
-
     /** The effects of {@code ability}, in order. */
     public static List<CardEffect> effectsOf(Ability ability) {
         return switch (ability) {

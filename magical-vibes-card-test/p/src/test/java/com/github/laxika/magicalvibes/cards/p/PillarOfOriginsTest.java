@@ -18,6 +18,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -163,7 +164,7 @@ class PillarOfOriginsTest extends BaseCardTest {
 
         assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE)::equals, ManaColor.WHITE)).isEqualTo(2);
 
-        pool.drainNonPersistent();
+        pool.drainNonPersistent(Set.of());
 
         assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE)::equals, ManaColor.WHITE)).isEqualTo(0);
     }

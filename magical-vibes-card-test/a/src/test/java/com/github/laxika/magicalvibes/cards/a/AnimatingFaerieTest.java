@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -137,7 +138,7 @@ class AnimatingFaerieTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Golden Egg");
         harness.assertInGraveyard(player1, "Animating Faerie");
         assertThat(gd.findExiledCard(card.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
     }
 
     @Test

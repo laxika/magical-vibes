@@ -26,7 +26,7 @@ class TeysaOfTheGhostCouncilTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        assertThat(gd.getCardIntensity(teysa.getCard().getId())).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(teysa.getCard().getId(), 0)).isEqualTo(1);
         assertThat(spirit.getCard().getColors())
                 .containsExactlyInAnyOrder(CardColor.WHITE, CardColor.BLACK);
         assertThat(spirit.getCard().getSubtypes()).containsExactly(CardSubtype.SPIRIT);

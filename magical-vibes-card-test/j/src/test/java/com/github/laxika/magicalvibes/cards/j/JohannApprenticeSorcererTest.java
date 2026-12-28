@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -213,7 +214,7 @@ class JohannApprenticeSorcererTest extends BaseCardTest {
         harness.castAndResolveAdventureFromLibraryTop(player1);
 
         assertThat(gd.findExiledCard(druid.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(druid.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(druid.getId(), player1.getId());
         assertThat(gd.findExiledCard(firstBears.getId())).isNotNull();
         assertThat(gd.findExiledCard(secondBears.getId())).isNotNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(thirdBears);
@@ -262,7 +263,7 @@ class JohannApprenticeSorcererTest extends BaseCardTest {
 
         harness.assertLife(player2, 18);
         assertThat(gd.findExiledCard(giant.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(giant.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(giant.getId(), player1.getId());
     }
 
     @Test

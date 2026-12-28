@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -37,7 +38,7 @@ class YoungBlueDragonTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -62,7 +63,7 @@ class YoungBlueDragonTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(nextCard);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player1.getId());
     }
 
     @Test

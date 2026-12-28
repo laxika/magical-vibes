@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -34,10 +35,10 @@ class HexMagicTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnLand, drawnCreature);
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactlyInAnyOrder(exiledLand, exiledCreature);
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(exiledLand.getId(), player1.getId())
                 .containsEntry(exiledCreature.getId(), player1.getId());
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_END_OF_YOUR_NEXT_TURN))
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_END_OF_YOUR_NEXT_TURN))
                 .containsEntry(exiledLand.getId(), player1.getId())
                 .containsEntry(exiledCreature.getId(), player1.getId());
     }
@@ -82,14 +83,14 @@ class HexMagicTest extends BaseCardTest {
     void permissionLastsThroughNextTurnAndLeavesUnplayedCardsExiled() {
         Card land = resolveWithExiledLand();
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(land.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(land.getId(), player1.getId());
         assertThatThrownBy(() -> harness.castFromExile(player2, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(land.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(land.getId(), player1.getId());
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(land.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(land.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(land);
         assertThatThrownBy(() -> harness.castFromExile(player1, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -101,9 +102,9 @@ class HexMagicTest extends BaseCardTest {
         gd.addExtraTurn(player1.getId());
         harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(land.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(land.getId(), player1.getId());
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(land.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(land.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(land);
     }
 

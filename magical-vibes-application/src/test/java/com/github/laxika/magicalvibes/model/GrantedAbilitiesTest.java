@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -34,22 +35,21 @@ class GrantedAbilitiesTest {
     private static final CardEffect GAIN_ONE = new GainLifeEffect(1);
 
     @Test
-    void aTriggeredAbilityKeepsItsTriggerWithAnotherEffect() {
+    @DisplayName("A triggered ability's effects and label are read")
+    void aTriggeredAbilitysEffectsAreRead() {
         Ability ability = new TriggeredAbility(LOSES_CONTROL, DRAW_ONE);
 
         assertThat(AbilityEffects.effectsOf(ability)).containsExactly(DRAW_ONE);
         assertThat(AbilityEffects.label(ability)).isEqualTo("TRIGGERED");
-        assertThat(AbilityEffects.withEffect(ability, GAIN_ONE)).isEqualTo(new TriggeredAbility(LOSES_CONTROL, GAIN_ONE));
     }
 
     @Test
-    void aStaticAbilityKeepsItsZonesWithAnotherEffect() {
+    @DisplayName("A static ability's effects and label are read, whatever zone it functions in")
+    void aStaticAbilitysEffectsAreRead() {
         StaticAbility statik = new StaticAbility(List.of(DRAW_ONE), AbilityZones.COMMAND);
 
         assertThat(AbilityEffects.effectsOf(statik)).containsExactly(DRAW_ONE);
         assertThat(AbilityEffects.label(statik)).isEqualTo("STATIC");
-        assertThat(AbilityEffects.withEffect(statik, GAIN_ONE))
-                .isEqualTo(new StaticAbility(List.of(GAIN_ONE), AbilityZones.COMMAND));
     }
 
     @Test
@@ -106,7 +106,7 @@ class GrantedAbilitiesTest {
         gameData.grantPerpetualAbility(cardId, StaticAbility.of(DRAW_ONE));
 
         assertThat(gameData.perpetualStaticEffects(cardId)).containsExactly(DRAW_ONE, DRAW_ONE);
-        assertThat(gameData.perpetualTriggerEffects(cardId, LOSES_CONTROL, Zone.BATTLEFIELD)).containsExactly(GAIN_ONE);
+        assertThat(PermanentGrants.perpetualTriggerEffects(gameData, cardId, LOSES_CONTROL, Zone.BATTLEFIELD)).containsExactly(GAIN_ONE);
     }
 
     @Test
@@ -132,9 +132,9 @@ class GrantedAbilitiesTest {
         gameData.grantPerpetualAbilityOnce(cardId, castDraw);
         gameData.grantPerpetualAbilityOnce(cardId, new TriggeredAbility(LOSES_CONTROL, GAIN_ONE));
 
-        assertThat(gameData.perpetualTriggerEffects(cardId, Triggers.youCastThisSpell(), Zone.STACK))
+        assertThat(PermanentGrants.perpetualTriggerEffects(gameData, cardId, Triggers.youCastThisSpell(), Zone.STACK))
                 .containsExactly(DRAW_ONE, DRAW_ONE);
-        assertThat(gameData.perpetualTriggerEffects(cardId, LOSES_CONTROL, Zone.BATTLEFIELD)).containsExactly(GAIN_ONE);
+        assertThat(PermanentGrants.perpetualTriggerEffects(gameData, cardId, LOSES_CONTROL, Zone.BATTLEFIELD)).containsExactly(GAIN_ONE);
     }
 
     @Test
@@ -145,7 +145,7 @@ class GrantedAbilitiesTest {
         gameData.grantPerpetualAbility(cardId, new TriggeredAbility(GAINS_CONTROL, DRAW_ONE));
 
         gameData.removePerpetualAbilitiesIf(cardId, LOSES_CONTROL, DrawCardEffect.class::isInstance);
-        assertThat(gameData.perpetualTriggerEffects(cardId, GAINS_CONTROL, Zone.BATTLEFIELD)).containsExactly(DRAW_ONE);
+        assertThat(PermanentGrants.perpetualTriggerEffects(gameData, cardId, GAINS_CONTROL, Zone.BATTLEFIELD)).containsExactly(DRAW_ONE);
 
         gameData.removePerpetualAbilitiesIf(cardId, GAINS_CONTROL, DrawCardEffect.class::isInstance);
         assertThat(gameData.perpetualAbilityGrants).doesNotContainKey(cardId);

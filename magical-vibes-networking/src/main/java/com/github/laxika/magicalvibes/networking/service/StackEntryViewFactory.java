@@ -31,10 +31,6 @@ public class StackEntryViewFactory {
 
     private final CardViewFactory cardViewFactory;
 
-    public StackEntryView create(StackEntry entry) {
-        return create(entry, List.of(), null, (card, view) -> view);
-    }
-
     /**
      * Creates a StackEntryView with additional granted subtypes applied to creature spells.
      *

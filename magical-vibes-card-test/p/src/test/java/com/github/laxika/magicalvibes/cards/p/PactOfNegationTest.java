@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +45,7 @@ class PactOfNegationTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Nessian Courser");
         harness.assertInGraveyard(player1, "Nessian Courser");
 
-        List<TemporaryGlobalTriggeredAbility> scheduled = gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP);
+        List<TemporaryGlobalTriggeredAbility> scheduled = WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP);
         assertThat(scheduled).hasSize(1);
         assertThat(scheduled.getFirst().controllerId()).isEqualTo(player2.getId());
     }
@@ -57,7 +58,7 @@ class PactOfNegationTest extends BaseCardTest {
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.UPKEEP);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
     }
 
     @Test
@@ -75,7 +76,7 @@ class PactOfNegationTest extends BaseCardTest {
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isZero();
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.WHITE)).isZero();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -124,7 +125,7 @@ class PactOfNegationTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Nessian Courser");
         harness.assertInGraveyard(player2, "Pact of Negation");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP))
                 .singleElement().satisfies(action -> assertThat(action.controllerId()).isEqualTo(player1.getId()));
     }
 
@@ -145,7 +146,7 @@ class PactOfNegationTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Nessian Courser");
         harness.assertInGraveyard(player2, "Pact of Negation");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP))
                 .singleElement().satisfies(action -> assertThat(action.controllerId()).isEqualTo(player1.getId()));
     }
 

@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
 import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -61,7 +62,7 @@ class AmysHomeTest extends BaseCardTest {
         harness.handleCardChosen(player1, 1);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 2);
     }
 
     @Test
@@ -84,7 +85,7 @@ class AmysHomeTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 2);
     }
 
     @Test
@@ -102,7 +103,7 @@ class AmysHomeTest extends BaseCardTest {
         harness.handleListChoice(player1, "ADD");
 
         assertThat(permanent.getCounterCount(CounterType.TIME)).isZero();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(suspendedCard.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(suspendedCard.getId(), 3);
     }
 
     @Test
@@ -117,7 +118,7 @@ class AmysHomeTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(card);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
     }
 
     @Test
@@ -135,7 +136,7 @@ class AmysHomeTest extends BaseCardTest {
         harness.handleCardChosen(player2, 0);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(theirs);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(theirs.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(theirs.getId(), 2);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(mine);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
@@ -166,7 +167,7 @@ class AmysHomeTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 3);
         assertThat(gd.isSuspended(card.getId())).isTrue();
     }
 
@@ -204,7 +205,7 @@ class AmysHomeTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(permanent.getCounterCount(CounterType.TIME)).isEqualTo(1);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(suspendedCard.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(suspendedCard.getId(), 2);
     }
 
     private void beginUpkeep() {

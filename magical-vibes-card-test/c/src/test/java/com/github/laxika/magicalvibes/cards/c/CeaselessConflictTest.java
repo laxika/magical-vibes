@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +44,7 @@ class CeaselessConflictTest extends BaseCardTest {
         Permanent indestructible = addCreatureReady(player1, new GrizzlyBears());
         PermanentGrants.keywordUntilEndOfTurn(gd, indestructible, Keyword.INDESTRUCTIBLE);
         Permanent regenerating = addCreatureReady(player2, new GrizzlyBears());
-        gd.addRegenerationShields(regenerating.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, regenerating.getId(), 1);
 
         castCeaselessConflict();
 
@@ -80,7 +81,7 @@ class CeaselessConflictTest extends BaseCardTest {
     @DisplayName("A regenerated creature controlled by the caster does not contribute to the Spirit count")
     void casterRegenerationDoesNotCountAsDestruction() {
         Permanent regenerating = addCreatureReady(player1, new GrizzlyBears());
-        gd.addRegenerationShields(regenerating.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, regenerating.getId(), 1);
         addCreatureReady(player1, new GrizzlyBears());
 
         castCeaselessConflict();

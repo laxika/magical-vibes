@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -32,7 +33,7 @@ class GameServiceMutationCoordinatorTest extends BaseCardTest {
 
         gs.payDelayedTriggerCost(gd, player1, source.getId(), player1.getId());
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.DRAW_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.DRAW_STEP)).isEmpty();
         assertThat(gd.domainStateVersion()).isEqualTo(versionBeforeAction + 1);
     }
 
@@ -51,7 +52,7 @@ class GameServiceMutationCoordinatorTest extends BaseCardTest {
         assertThat(gqs.getPriorityPlayerId(gd)).isEqualTo(player2.getId());
         gs.payDelayedTriggerCost(gd, player2, source.getId(), player2.getId());
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.DRAW_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.DRAW_STEP)).isEmpty();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
     }
 
@@ -67,7 +68,7 @@ class GameServiceMutationCoordinatorTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.payDelayedTriggerCost(gd, player2, source.getId(), player2.getId()))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("priority");
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.DRAW_STEP)).containsExactly(obligation);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.DRAW_STEP)).containsExactly(obligation);
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isEqualTo(1);
     }
 

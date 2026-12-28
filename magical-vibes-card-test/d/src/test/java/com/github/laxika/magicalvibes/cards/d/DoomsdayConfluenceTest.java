@@ -4,9 +4,9 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ModeEncodings;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,7 +23,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.BLACK, 7);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3, 1, 1, 2);
+        int modes = ModeEncodings.repeatedUpTo(Integer.MAX_VALUE, 3, 1, 1, 2);
         casts.playModalXCard(player1, 0, modes, 3, null, List.of());
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);
@@ -40,7 +40,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DoomsdayConfluence()));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3, 0);
+        int modes = ModeEncodings.repeatedUpTo(Integer.MAX_VALUE, 3, 0);
         casts.playModalXCard(player1, 0, modes, 1, null, List.of());
         harness.passBothPriorities();
 
@@ -54,7 +54,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DoomsdayConfluence()));
         harness.addMana(player1, ManaColor.BLACK, 7);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3, 1, 2);
+        int modes = ModeEncodings.repeatedUpTo(Integer.MAX_VALUE, 3, 1, 2);
         assertThatThrownBy(() -> casts.playModalXCard(player1, 0, modes, 3, null, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -65,7 +65,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         harness.setHand(player2, List.of(new DoomsdayConfluence()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3);
+        int modes = ModeEncodings.repeatedUpTo(Integer.MAX_VALUE, 3);
         casts.playModalXCard(player1, 0, modes, 0, null, List.of());
         harness.passBothPriorities();
 
@@ -79,7 +79,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DoomsdayConfluence(), new DoomsdayConfluence()));
         harness.addMana(player1, ManaColor.BLACK, 6);
 
-        int tokenMode = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3, 1);
+        int tokenMode = ModeEncodings.repeatedUpTo(Integer.MAX_VALUE, 3, 1);
         casts.playModalXCard(player1, 0, tokenMode, 1, null, List.of());
         harness.passBothPriorities();
 
@@ -88,7 +88,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, dalek)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, dalek, Keyword.MENACE)).isTrue();
 
-        int sacrificeMode = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3, 0);
+        int sacrificeMode = ModeEncodings.repeatedUpTo(Integer.MAX_VALUE, 3, 0);
         casts.playModalXCard(player1, 0, sacrificeMode, 1, null, List.of());
         harness.passBothPriorities();
 
@@ -101,7 +101,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         harness.setHand(player2, List.of(new DoomsdayConfluence()));
         harness.addMana(player1, ManaColor.BLACK, 7);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3, 1, 2, 2);
+        int modes = ModeEncodings.repeatedUpTo(Integer.MAX_VALUE, 3, 1, 2, 2);
         casts.playModalXCard(player1, 0, modes, 3, null, List.of());
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);
@@ -119,7 +119,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         harness.setHand(player2, List.of(new DoomsdayConfluence()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3, 2, 1);
+        int modes = ModeEncodings.repeatedUpTo(Integer.MAX_VALUE, 3, 2, 1);
         casts.playModalXCard(player1, 0, modes, 2, null, List.of());
         harness.passBothPriorities();
 

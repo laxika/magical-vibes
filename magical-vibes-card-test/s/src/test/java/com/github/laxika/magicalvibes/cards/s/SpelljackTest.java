@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,8 +34,8 @@ class SpelljackTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(hawk.getId()));
-        assertThat(gd.exilePlayPermissionHolder(hawk.getId())).isEqualTo(player2.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(hawk.getId());
+        assertThat(ExilePlayPermissions.holder(gd, hawk.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(hawk.getId());
         harness.assertNotInGraveyard(player1, "Suntail Hawk");
         harness.assertNotOnBattlefield(player1, "Suntail Hawk");
     }
@@ -134,7 +135,7 @@ class SpelljackTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(mentalNote.getId()));
-        assertThat(gd.exilePlayPermissionHolder(mentalNote.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, mentalNote.getId())).isEqualTo(player2.getId());
         harness.assertNotInGraveyard(player1, "Mental Note");
     }
 
@@ -200,8 +201,8 @@ class SpelljackTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(3);
         assertThat(gd.findExiledCard(mentalNote.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(mentalNote.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(mentalNote.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(mentalNote.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(mentalNote.getId());
     }
 
     @Test

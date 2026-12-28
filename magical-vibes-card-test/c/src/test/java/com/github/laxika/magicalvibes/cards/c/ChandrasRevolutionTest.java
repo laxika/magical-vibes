@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +31,7 @@ class ChandrasRevolutionTest extends BaseCardTest {
 
         assertThat(creature.getMarkedDamage()).isEqualTo(4);
         assertThat(land.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(land.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, land.getId())).isEqualTo(1);
     }
 
     @Test
@@ -121,7 +122,7 @@ class ChandrasRevolutionTest extends BaseCardTest {
 
         assertThat(creature.getMarkedDamage()).isEqualTo(4);
         assertThat(creature.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isZero();
         harness.assertInGraveyard(player1, "Chandra's Revolution");
     }
 

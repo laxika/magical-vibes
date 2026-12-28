@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class ApesOfRathTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(apes.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(apes.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, apes.getId())).isEqualTo(1);
     }
 
     @Test
@@ -49,7 +50,7 @@ class ApesOfRathTest extends BaseCardTest {
     void noSkipUntapWithoutAttacking() {
         Permanent apes = addCreatureReady(player1, new ApesOfRath());
 
-        assertThat(gd.nextUntapStepsSkipped(apes.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, apes.getId())).isZero();
     }
 
     @Test
@@ -65,7 +66,7 @@ class ApesOfRathTest extends BaseCardTest {
         harness.performUntapStep(player1);
 
         assertThat(apes.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(apes.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, apes.getId())).isZero();
         assertThat(otherApes.isTapped()).isFalse();
 
         harness.performUntapStep(player1);

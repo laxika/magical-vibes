@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class ConsumeTheMeekTest extends BaseCardTest {
     @DisplayName("Destroyed creatures cannot be regenerated")
     void cannotBeRegenerated() {
         Permanent skeletons = harness.addToBattlefieldAndReturn(player2, new DrudgeSkeletons());
-        gd.addRegenerationShields(skeletons.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skeletons.getId(), 1);
 
         castConsumeTheMeek();
 

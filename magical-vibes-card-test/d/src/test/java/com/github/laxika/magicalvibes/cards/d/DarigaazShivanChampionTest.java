@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,7 @@ class DarigaazShivanChampionTest extends BaseCardTest {
                 .satisfies(entry -> {
                     assertThat(entry.card().isConjured()).isTrue();
                     assertThat(entry.faceDown()).isTrue();
-                    assertThat(gd.exiledCardsWithCounter(CounterType.EGG)).containsEntry(entry.card().getId(), 3);
+                    assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).containsEntry(entry.card().getId(), 3);
                 });
     }
 
@@ -92,13 +93,13 @@ class DarigaazShivanChampionTest extends BaseCardTest {
                 .orElseThrow();
 
         triggerUpkeep(player1);
-        assertThat(gd.exiledCardsWithCounter(CounterType.EGG)).containsEntry(conjuredCard.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).containsEntry(conjuredCard.getId(), 2);
         triggerUpkeep(player1);
-        assertThat(gd.exiledCardsWithCounter(CounterType.EGG)).containsEntry(conjuredCard.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).containsEntry(conjuredCard.getId(), 1);
         triggerUpkeep(player1);
         answerEntryChoice();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.EGG)).doesNotContainKey(conjuredCard.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).doesNotContainKey(conjuredCard.getId());
         assertThat(gd.exiledCards).noneMatch(entry -> entry.card().getId().equals(conjuredCard.getId()));
         harness.assertOnBattlefield(player1, conjuredCard.getName());
         assertThat(EntryHistory.createdToken(gd.turnHistory(), player1.getId())).isFalse();
@@ -126,7 +127,7 @@ class DarigaazShivanChampionTest extends BaseCardTest {
         harness.passUntil(TurnStep.UPKEEP);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.EGG)).containsEntry(card.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).containsEntry(card.getId(), 3);
     }
 
     @Test
@@ -154,7 +155,7 @@ class DarigaazShivanChampionTest extends BaseCardTest {
 
         triggerUpkeep(player1);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.EGG)).containsEntry(card.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).containsEntry(card.getId(), 2);
     }
 
     private Card conjureCard() {
@@ -194,6 +195,6 @@ class DarigaazShivanChampionTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_STEP);
         resolveAllTriggers();
 
-        assertThat(evokers.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

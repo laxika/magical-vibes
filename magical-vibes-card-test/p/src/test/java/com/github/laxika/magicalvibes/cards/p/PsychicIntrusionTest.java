@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -60,8 +61,8 @@ class PsychicIntrusionTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
         harness.handleMultipleCardsChosen(player1, List.of(exiledCard.getId()));
 
-        assertThat(gd.exilePlayPermissionHolder(exiledCard.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(exiledCard.getId());
+        assertThat(ExilePlayPermissions.holder(gd, exiledCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(exiledCard.getId());
 
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.castFromExile(player1, exiledCard.getId());

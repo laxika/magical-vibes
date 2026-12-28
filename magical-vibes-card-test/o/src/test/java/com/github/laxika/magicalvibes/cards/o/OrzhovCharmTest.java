@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -208,7 +209,7 @@ class OrzhovCharmTest extends BaseCardTest {
         void losesLifeWhenCreatureRegenerates() {
             harness.setLife(player1, 20);
             Permanent spider = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
-            gd.addRegenerationShields(spider.getId(), 1);
+            WaitingEffects.addRegenerationShields(gd, spider.getId(), 1);
             harness.setHand(player1, List.of(new OrzhovCharm()));
             addWB();
 

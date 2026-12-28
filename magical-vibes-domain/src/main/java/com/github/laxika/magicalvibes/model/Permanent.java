@@ -451,10 +451,6 @@ public class Permanent {
             enteredFromZone = Zone.GRAVEYARD;
         }
     }
-
-    public boolean isMotivated() {
-        return motivatedByPlayerId != null;
-    }
     /** Whether this permanent's Case has been solved. Permanent state; never cleared by the cleanup step. */
     @Setter private boolean solved;
     /** Whether this permanent is harnessed. Permanent state; never cleared by the cleanup step. */
@@ -619,14 +615,6 @@ public class Permanent {
         updateOwnChoices(choices -> choices.withPlayer(playerId));
     }
 
-    /**
-     * The player who secretly chose this permanent's own abilities' player as it entered (Guardian Archon). Only that
-     * player can reveal the choice, so a later controller can't pay a reveal cost.
-     */
-    public UUID getAsEntersPlayerChooserId() {
-        return ownChoices().playerChooser();
-    }
-
     /** The modes this permanent's own abilities chose as it entered ("choose Khans or Dragons"). Unmodifiable. */
     public Set<String> getAsEntersModes() {
         return ownChoices().modes();
@@ -645,21 +633,6 @@ public class Permanent {
     /** Records {@code mode} as the mode {@code playerId} chose for this permanent's own abilities. */
     public void setChosenModeOfPlayer(UUID playerId, String mode) {
         updateOwnChoices(choices -> choices.withModeOfPlayer(playerId, mode));
-    }
-
-    /** The ten digits this permanent's own abilities wrote down as it entered (Duelists' Convocation International). */
-    public List<Integer> getChosenNumberDigits() {
-        return ownChoices().digits();
-    }
-
-    /** The positions of the digits this permanent's own abilities wrote down that were crossed out since. */
-    public Set<Integer> getCrossedNumberDigitPositions() {
-        return ownChoices().crossedDigitPositions();
-    }
-
-    /** Records the digits this permanent's own abilities wrote down, none of them crossed out. */
-    public void setChosenNumberDigits(List<Integer> digits) {
-        updateOwnChoices(choices -> choices.withDigitsWritten(digits));
     }
 
     /**
@@ -946,10 +919,6 @@ public class Permanent {
         this.tapped = false;
     }
 
-    public boolean isReturnToHandAtNextUntap() {
-        return returnToHandAtNextUntapPlayerId != null;
-    }
-
     public void untap() {
         // Stun counters (CR 122.1d): if a tapped permanent would become untapped,
         // remove a stun counter from it instead. This is the single funnel point for all
@@ -1196,10 +1165,6 @@ public class Permanent {
     /** Returns the total number of counters on this permanent, regardless of counter type. */
     public int getTotalCounterCount() {
         return counters.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    public int getPlusOnePlusOneCounters() {
-        return getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
     }
 
     /**
@@ -1553,10 +1518,6 @@ public class Permanent {
         return ownChoices().secondSubtype();
     }
 
-    public void setSecondChosenSubtype(CardSubtype chosenSubtype) {
-        updateOwnChoices(choices -> choices.withSecondSubtype(chosenSubtype));
-    }
-
     public CardType getChosenCardType() {
         return ownChoices().cardType();
     }
@@ -1579,10 +1540,6 @@ public class Permanent {
 
     public ManaValueParity getChosenManaValueParity() {
         return ownChoices().manaValueParity();
-    }
-
-    public void setChosenManaValueParity(ManaValueParity parity) {
-        updateOwnChoices(choices -> choices.withManaValueParity(parity));
     }
 
     public boolean isRoomDoorUnlocked(int doorIndex) {
@@ -1613,18 +1570,6 @@ public class Permanent {
      */
     public boolean isAlternateCost() {
         return alternativeCost != null && !grantedAlternativeCost;
-    }
-
-    /**
-     * Records that an alternative cost was paid ({@code true}) or that none was; a kind already recorded is kept
-     * when {@code alternateCost} is {@code true}.
-     */
-    public void setAlternateCost(boolean alternateCost) {
-        if (!alternateCost) {
-            this.alternativeCost = null;
-        } else if (this.alternativeCost == null) {
-            this.alternativeCost = AlternativeCostKind.OTHER;
-        }
     }
 
     /**

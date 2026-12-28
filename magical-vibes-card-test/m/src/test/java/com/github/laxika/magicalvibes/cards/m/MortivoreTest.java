@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -264,7 +265,7 @@ class MortivoreTest extends BaseCardTest {
     void regenerationSavesFromLethalCombatDamage() {
         Permanent mortPerm = addCreatureReady(player1, new Mortivore());
         harness.setGraveyard(player1, createCreatureCards(2)); // Mortivore is 2/2
-        gd.addRegenerationShields(mortPerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, mortPerm.getId(), 1);
         mortPerm.setBlocking(true);
 
         // Grizzly Bears (2/2) deals 2 damage — lethal to 2-toughness Mortivore

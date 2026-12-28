@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -73,8 +74,8 @@ class TersaLightshatterTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(6);
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(1);
         Card exiled = gd.getPlayerExiledCards(player1.getId()).getFirst();
-        assertThat(gd.exilePlayPermissionHolder(exiled.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(exiled.getId());
+        assertThat(ExilePlayPermissions.holder(gd, exiled.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(exiled.getId());
 
         harness.setLife(player2, 20);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -228,7 +229,7 @@ class TersaLightshatterTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(exiled);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiled.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         assertThatThrownBy(() -> harness.castFromExile(player1, exiled.getId()))

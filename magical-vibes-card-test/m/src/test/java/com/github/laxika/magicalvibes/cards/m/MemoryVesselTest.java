@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -44,7 +45,7 @@ class MemoryVesselTest extends BaseCardTest {
         assertThat(gd.findExiledCard(player1Spell.getId())).isNotNull();
         assertThat(gd.findExiledCard(player2Land.getId())).isNotNull();
         assertThat(gd.findExiledCard(player2Spell.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(player1Spell.getId(), player1.getId())
                 .containsEntry(player2Spell.getId(), player2.getId());
         assertThat(playersAffectedBy(PlayerRestrictionEffect.class))
@@ -89,7 +90,7 @@ class MemoryVesselTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_YOUR_NEXT_TURN))
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_YOUR_NEXT_TURN))
                 .containsEntry(player1Spell.getId(), player1.getId())
                 .containsEntry(player2Spell.getId(), player1.getId());
     }
@@ -114,7 +115,7 @@ class MemoryVesselTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
         harness.passUntil(player1, TurnStep.UPKEEP);
 
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .doesNotContainKey(player1Top.getId())
                 .doesNotContainKey(player2Top.getId());
         assertThat(playersAffectedBy(PlayerRestrictionEffect.class)).isEmpty();

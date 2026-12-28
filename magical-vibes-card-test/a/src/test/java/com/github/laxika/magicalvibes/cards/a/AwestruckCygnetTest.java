@@ -40,12 +40,12 @@ class AwestruckCygnetTest extends BaseCardTest {
 
         castFlyingCreature(player1);
 
-        assertThat(gd.getCardIntensity(first.getCard().getId())).isEqualTo(2);
-        assertThat(gd.getCardIntensity(second.getCard().getId())).isEqualTo(2);
+        assertThat(gd.cardIntensities.getOrDefault(first.getCard().getId(), 0)).isEqualTo(2);
+        assertThat(gd.cardIntensities.getOrDefault(second.getCard().getId(), 0)).isEqualTo(2);
         castFlyingCreature(player1);
 
-        assertThat(gd.getCardIntensity(first.getCard().getId())).isEqualTo(3);
-        assertThat(gd.getCardIntensity(second.getCard().getId())).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(first.getCard().getId(), 0)).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(second.getCard().getId(), 0)).isEqualTo(3);
         assertTransformed(first);
         assertTransformed(second);
     }
@@ -58,8 +58,8 @@ class AwestruckCygnetTest extends BaseCardTest {
 
         castFlyingCreature(player1);
 
-        assertThat(gd.getCardIntensity(own.getCard().getId())).isEqualTo(1);
-        assertThat(gd.getCardIntensity(opponent.getCard().getId())).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(own.getCard().getId(), 0)).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(opponent.getCard().getId(), 0)).isZero();
     }
 
     @Test
@@ -69,14 +69,14 @@ class AwestruckCygnetTest extends BaseCardTest {
 
         castFlyingCreature(player1);
         castFlyingCreature(player1);
-        assertThat(gd.getCardIntensity(cygnet.getCard().getId())).isEqualTo(2);
+        assertThat(gd.cardIntensities.getOrDefault(cygnet.getCard().getId(), 0)).isEqualTo(2);
         assertThat(gqs.getEffectiveName(gd, cygnet)).isEqualTo("Awestruck Cygnet");
         assertThat(gqs.hasKeyword(gd, cygnet, Keyword.FLYING)).isFalse();
 
         castFlyingCreature(player1);
         assertTransformed(cygnet);
         castFlyingCreature(player1);
-        assertThat(gd.getCardIntensity(cygnet.getCard().getId())).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(cygnet.getCard().getId(), 0)).isEqualTo(3);
     }
 
     @Test
@@ -89,7 +89,7 @@ class AwestruckCygnetTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player2, new AceFlockbringer());
         resolveAllTriggers();
 
-        assertThat(gd.getCardIntensity(cygnet.getCard().getId())).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(cygnet.getCard().getId(), 0)).isZero();
     }
 
     @Test
@@ -111,13 +111,13 @@ class AwestruckCygnetTest extends BaseCardTest {
         }
 
         for (AwestruckCygnet card : List.of(hand, library, graveyard, exile)) {
-            assertThat(gd.getCardIntensity(card.getId())).isEqualTo(3);
+            assertThat(gd.cardIntensities.getOrDefault(card.getId(), 0)).isEqualTo(3);
         }
         harness.setHand(player1, List.of());
         Permanent swan = harness.enterBattlefieldAndReturn(player1, hand);
         resolveAllTriggers();
         assertTransformed(swan);
-        assertThat(gd.getCardIntensity(hand.getId())).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(hand.getId(), 0)).isEqualTo(3);
     }
 
     @Test
@@ -131,8 +131,8 @@ class AwestruckCygnetTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertTransformed(swan);
-        assertThat(gd.getCardIntensity(cygnet.getCard().getId())).isEqualTo(1);
-        assertThat(gd.getCardIntensity(transformed.getId())).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(cygnet.getCard().getId(), 0)).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(transformed.getId(), 0)).isEqualTo(3);
     }
 
     @Test
@@ -148,7 +148,7 @@ class AwestruckCygnetTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         resolveAllTriggers();
-        assertThat(gd.getCardIntensity(cygnet.getCard().getId())).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(cygnet.getCard().getId(), 0)).isZero();
     }
 
     @Test
@@ -164,7 +164,7 @@ class AwestruckCygnetTest extends BaseCardTest {
         assertThat(gqs.getEffectiveName(gd, cygnet)).isEqualTo("Ace Flockbringer");
         resolveAllTriggers();
 
-        assertThat(gd.getCardIntensity(cygnet.getCard().getId())).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(cygnet.getCard().getId(), 0)).isZero();
     }
 
     @Test
@@ -183,8 +183,8 @@ class AwestruckCygnetTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Awestruck Cygnet");
         resolveAllTriggers();
 
-        assertThat(gd.getCardIntensity(inHand.getId())).isEqualTo(1);
-        assertThat(gd.getCardIntensity(source.getId())).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(inHand.getId(), 0)).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(source.getId(), 0)).isEqualTo(1);
     }
 
     @Test

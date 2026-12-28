@@ -56,7 +56,7 @@ class ManaChoiceNarrowingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GorgerWurm()));
         setUpBoard(3, true);
 
-        harness.activateAbilityToPayFor(player1, birdsIndex(), ManaPaymentIntent.forCast(0, 0));
+        harness.activateAbilityToPayFor(player1, birdsIndex(), new ManaPaymentIntent(0, 0, null, null));
 
         PendingInteraction.ColorChoice choice = activeColorChoice();
         assertThat(choice.options()).containsExactly("WHITE", "BLUE", "BLACK", "RED", "GREEN");
@@ -68,7 +68,7 @@ class ManaChoiceNarrowingTest extends BaseCardTest {
     void disabledColorRemainsAnswerable() {
         harness.setHand(player1, List.of(new GorgerWurm()));
         setUpBoard(3, true);
-        harness.activateAbilityToPayFor(player1, birdsIndex(), ManaPaymentIntent.forCast(0, 0));
+        harness.activateAbilityToPayFor(player1, birdsIndex(), new ManaPaymentIntent(0, 0, null, null));
         assertThat(activeColorChoice().disabledOptions()).contains("WHITE");
 
         harness.handleListChoice(player1, "WHITE");
@@ -87,7 +87,7 @@ class ManaChoiceNarrowingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GorgerWurm()));
         setUpBoard(3, false);
 
-        harness.activateAbilityToPayFor(player1, birdsIndex(), ManaPaymentIntent.forCast(0, 0));
+        harness.activateAbilityToPayFor(player1, birdsIndex(), new ManaPaymentIntent(0, 0, null, null));
 
         assertThat(activeColorChoice().disabledOptions()).isEmpty();
     }
@@ -111,7 +111,7 @@ class ManaChoiceNarrowingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GorgerWurm()));
         setUpBoard(1, false);
 
-        harness.activateAbilityToPayFor(player1, birdsIndex(), ManaPaymentIntent.forCast(0, 0));
+        harness.activateAbilityToPayFor(player1, birdsIndex(), new ManaPaymentIntent(0, 0, null, null));
 
         assertThat(activeColorChoice().disabledOptions()).isEmpty();
     }

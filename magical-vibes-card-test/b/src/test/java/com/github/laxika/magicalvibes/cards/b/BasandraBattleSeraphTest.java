@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -70,7 +71,7 @@ class BasandraBattleSeraphTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isTrue();
-        assertThat(gd.mustAttackDefender(target.getId())).isNull();
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, target.getId())).isNull();
     }
 
     @Test
@@ -133,7 +134,7 @@ class BasandraBattleSeraphTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.hasFloatingEffectOnPermanent(basandra.getId(), MustAttackEffect.class)).isTrue();
-        assertThat(gd.mustAttackDefender(basandra.getId())).isNull();
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, basandra.getId())).isNull();
     }
 
     @Test

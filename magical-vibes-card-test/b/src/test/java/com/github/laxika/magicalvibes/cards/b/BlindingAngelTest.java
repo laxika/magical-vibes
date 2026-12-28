@@ -37,7 +37,7 @@ class BlindingAngelTest extends BaseCardTest {
         // Resolve the triggered ability
         harness.passBothPriorities();
 
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
     }
 
     @Test
@@ -49,10 +49,10 @@ class BlindingAngelTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(0);
-        assertThat(gd.skipNextCount(null, SkipKind.TURN)).isZero();
-        assertThat(gd.skipNextCount(null, SkipKind.UNTAP_STEP)).isZero();
-        assertThat(gd.skipNextCount(null, SkipKind.DRAW_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.UNTAP_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.DRAW_STEP)).isZero();
     }
 
     @Test
@@ -68,7 +68,7 @@ class BlindingAngelTest extends BaseCardTest {
 
         resolveCombat();
 
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(0);
     }
 
     @Test
@@ -83,7 +83,7 @@ class BlindingAngelTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(0);
     }
 
     /** Gives player2 a creature that can attack, so normal combat halts in the combat phase. */
@@ -102,7 +102,7 @@ class BlindingAngelTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(2);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(2);
     }
 
     @Test
@@ -117,7 +117,7 @@ class BlindingAngelTest extends BaseCardTest {
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
         // The skip was consumed
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(0);
     }
 
     @Test
@@ -144,7 +144,7 @@ class BlindingAngelTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(player2, TurnStep.END_STEP);
 
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isZero();
     }
 
     @Test
@@ -159,7 +159,7 @@ class BlindingAngelTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isZero();
     }
 
     @Test
@@ -171,7 +171,7 @@ class BlindingAngelTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, this::resolveCombat);
         harness.addMana(player1, ManaColor.RED, 2);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isZero();
         harness.castInstant(player1, 0, angel.getId());
         harness.castInstant(player1, 0, angel.getId());
         harness.passBothPriorities();
@@ -180,7 +180,7 @@ class BlindingAngelTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Blinding Angel");
         harness.passBothPriorities();
 
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
     }
 
     @Test
@@ -194,16 +194,16 @@ class BlindingAngelTest extends BaseCardTest {
 
         resolveCombat();
         harness.passBothPriorities();
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(2);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(2);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(player2, TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
 
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(player2, TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isZero();
 
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(player2, TurnStep.BEGINNING_OF_COMBAT);

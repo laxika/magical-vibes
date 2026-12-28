@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -78,7 +79,7 @@ class PhyrexianBloodstockTest extends BaseCardTest {
     @DisplayName("LTB destroys the chosen white creature even with a regeneration shield")
     void leavesBattlefieldDestroysTargetWhiteCreature() {
         Permanent whiteCreature = addCreatureReady(player2, new AuroraGriffin());
-        gd.addRegenerationShields(whiteCreature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, whiteCreature.getId(), 1);
         Permanent bloodstock = harness.addToBattlefieldAndReturn(player1, new PhyrexianBloodstock());
 
         harness.inMutationScope(

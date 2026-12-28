@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -165,7 +166,7 @@ class TrollAsceticTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Troll Ascetic from lethal combat damage")
     void regenSavesFromLethalCombatDamage() {
         Permanent trollPerm = addCreatureReady(player1, new TrollAscetic());
-        gd.addRegenerationShields(trollPerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, trollPerm.getId(), 1);
         trollPerm.setBlocking(true);
 
         // 4/4 attacker deals lethal to 3/2 Troll Ascetic

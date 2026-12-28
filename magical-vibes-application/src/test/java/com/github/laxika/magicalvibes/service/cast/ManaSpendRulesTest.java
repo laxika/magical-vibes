@@ -55,7 +55,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -193,8 +192,8 @@ class ManaSpendRulesTest {
             when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(land), any())).thenReturn(true);
             when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(artifact), any())).thenReturn(false);
 
-            assertThat(rules.accepts(gd, playerId, landAbilities, ManaPaidFor.ability(land, false))).isTrue();
-            assertThat(rules.accepts(gd, playerId, landAbilities, ManaPaidFor.ability(artifact, false))).isFalse();
+            assertThat(rules.accepts(gd, playerId, landAbilities, ManaPaidFor.ability(land, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
+            assertThat(rules.accepts(gd, playerId, landAbilities, ManaPaidFor.ability(artifact, ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
             assertThat(rules.accepts(gd, playerId, landAbilities, activatedAbility)).isFalse();
         }
 
@@ -210,8 +209,8 @@ class ManaSpendRulesTest {
             lenient().when(predicateEvaluationService.matchesCardPredicate(eq(elementalCard), any(), any(), eq(gd),
                     eq(playerId))).thenReturn(true);
 
-            assertThat(rules.accepts(gd, playerId, elementals, ManaPaidFor.ability(elemental, false))).isTrue();
-            assertThat(rules.accepts(gd, playerId, elementals, ManaPaidFor.ability(goblin, false))).isFalse();
+            assertThat(rules.accepts(gd, playerId, elementals, ManaPaidFor.ability(elemental, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
+            assertThat(rules.accepts(gd, playerId, elementals, ManaPaidFor.ability(goblin, ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
             assertThat(rules.accepts(gd, playerId, elementals,
                     new ManaPaidFor.Ability(elementalCard, null, ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
             assertThat(rules.accepts(gd, playerId, elementals, new ManaPaidFor.SpecialAction())).isFalse();
@@ -234,7 +233,7 @@ class ManaSpendRulesTest {
                     new ManaPaidFor.Ability(dinosaurCard, null, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
             assertThat(rules.accepts(gd, playerId, dinosaurSources,
                     new ManaPaidFor.Ability(goblinCard, null, ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
-            assertThat(rules.accepts(gd, playerId, dinosaurSources, ManaPaidFor.ability(dinosaur, false))).isTrue();
+            assertThat(rules.accepts(gd, playerId, dinosaurSources, ManaPaidFor.ability(dinosaur, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
         }
 
         @Test
@@ -248,7 +247,7 @@ class ManaSpendRulesTest {
             lenient().when(predicateEvaluationService.matchesCardPredicate(eq(printedAlly), any(), any(), eq(gd),
                     eq(playerId))).thenReturn(true);
 
-            assertThat(rules.accepts(gd, playerId, allySources, ManaPaidFor.ability(noLongerAnAlly, false))).isFalse();
+            assertThat(rules.accepts(gd, playerId, allySources, ManaPaidFor.ability(noLongerAnAlly, ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
         }
 
         @Test
@@ -467,7 +466,7 @@ class ManaSpendRulesTest {
             lenient().when(gameQueryService.cardHasType(creatureCard, CardType.CREATURE, gd, playerId))
                     .thenReturn(true);
 
-            assertThat(rules.accepts(gd, playerId, creatureAbilities, ManaPaidFor.ability(creature, false))).isTrue();
+            assertThat(rules.accepts(gd, playerId, creatureAbilities, ManaPaidFor.ability(creature, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
             assertThat(rules.accepts(gd, playerId, creatureAbilities, new ManaPaidFor.Ability(creatureCard, null,
                     ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
         }
@@ -486,7 +485,7 @@ class ManaSpendRulesTest {
             when(predicateEvaluationService.matchesCardPredicate(sorceryCard, new CardTypePredicate(CardType.CREATURE),
                     null, gd, playerId)).thenReturn(false);
 
-            assertThat(rules.accepts(gd, playerId, creatureSources, ManaPaidFor.ability(creature, false))).isTrue();
+            assertThat(rules.accepts(gd, playerId, creatureSources, ManaPaidFor.ability(creature, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
             assertThat(rules.accepts(gd, playerId, creatureSources, new ManaPaidFor.Ability(creatureCard, null,
                     ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
             assertThat(rules.accepts(gd, playerId, creatureSources, new ManaPaidFor.Ability(sorceryCard, null,
@@ -1087,7 +1086,7 @@ class ManaSpendRulesTest {
             when(gameQueryService.canSpendWhiteManaAsRed(gd, playerId)).thenReturn(true);
 
             ManaSpendContext context = rules.contextFor(gd, playerId, pool, new ManaPaidFor.ResolutionCost(),
-                    ManaSpendPermissions.blueManaAsAnyColor());
+                    new ManaSpendPermissions(false, false, false, AnyManaSpending.NONE, false, true));
 
             assertThat(context.permissions()).isEqualTo(
                     new ManaSpendPermissions(true, false, false, AnyManaSpending.NONE, false, true));

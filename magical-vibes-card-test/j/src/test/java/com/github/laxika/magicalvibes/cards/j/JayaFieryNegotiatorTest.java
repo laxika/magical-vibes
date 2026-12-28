@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,8 +56,8 @@ class JayaFieryNegotiatorTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
 
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(first.getId(), player1.getId());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(second.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(first.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(second.getId());
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castFromExile(player1, first.getId(), player2.getId());
         harness.passBothPriorities();
@@ -127,7 +128,7 @@ class JayaFieryNegotiatorTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -139,7 +140,7 @@ class JayaFieryNegotiatorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(card);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(card.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(card.getId(), player1.getId());
     }
 
     @Test

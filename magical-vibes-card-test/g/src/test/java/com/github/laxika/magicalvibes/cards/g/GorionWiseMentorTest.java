@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -128,7 +129,7 @@ class GorionWiseMentorTest extends BaseCardTest {
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 18);
         assertThat(gd.findExiledCard(adventureCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsOnlyKeys(adventureCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsOnlyKeys(adventureCard.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 }

@@ -893,7 +893,7 @@ class ValidTargetServiceTest {
             ), 2));
             Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
 
-            int encoded = ChooseOneEffect.encodeModeSelection(2, 0, 1);
+            int encoded = ChooseOneEffect.encodeModeSelection(2, 2, new int[]{0, 1});
             ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
                     gameData, spell, player1Id, List.of(), encoded);
 
@@ -975,7 +975,7 @@ class ValidTargetServiceTest {
             Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
 
             ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
-                    gameData, spell, player1Id, List.of(), ChooseOneEffect.encodeModeSelection(2, 0, 1), false, 2);
+                    gameData, spell, player1Id, List.of(), ChooseOneEffect.encodeModeSelection(2, 2, new int[]{0, 1}), false, 2);
 
             assertThat(response.validPermanentIds()).containsExactly(creature.getId());
         }

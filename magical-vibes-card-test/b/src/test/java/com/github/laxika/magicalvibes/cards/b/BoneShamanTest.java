@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,7 @@ class BoneShamanTest extends BaseCardTest {
         Permanent shaman = addCreatureReady(player1, new BoneShaman());
         shaman.setAttacking(true);
         Permanent gnats = addCreatureReady(player2, new YavimayaGnats());
-        gd.addRegenerationShields(gnats.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, gnats.getId(), 1);
 
         activateAbility();
 
@@ -74,7 +75,7 @@ class BoneShamanTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
         harness.passBothPriorities();
 
-        gd.addRegenerationShields(wall.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, wall.getId(), 1);
         activateAbility();
         harness.activateAbility(player1, 1, null, wall.getId());
         harness.passBothPriorities();
@@ -90,7 +91,7 @@ class BoneShamanTest extends BaseCardTest {
         Permanent shaman = addCreatureReady(player1, new BoneShaman());
         shaman.setAttacking(true);
         Permanent gnats = addCreatureReady(player2, new YavimayaGnats());
-        gd.addRegenerationShields(gnats.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, gnats.getId(), 1);
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -107,7 +108,7 @@ class BoneShamanTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
         bears.setAttacking(true);
         Permanent gnats = addCreatureReady(player2, new YavimayaGnats());
-        gd.addRegenerationShields(gnats.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, gnats.getId(), 1);
 
         activateAbility();
 
@@ -136,7 +137,7 @@ class BoneShamanTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player2, 0, shaman.getId());
 
-        gd.addRegenerationShields(wall.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, wall.getId(), 1);
         harness.activateAbility(player1, 1, null, wall.getId());
         harness.passBothPriorities();
 

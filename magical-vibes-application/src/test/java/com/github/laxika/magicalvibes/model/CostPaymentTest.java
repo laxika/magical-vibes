@@ -81,7 +81,7 @@ class CostPaymentTest {
             assertThat(one.cardId()).isEqualTo(FIRST);
             assertThat(one.isEmpty()).isFalse();
             assertThat(several.cardId()).isNull();
-            assertThat(CostPayment.of(CostKey.ability(0), null, null, null, List.of(FIRST))).isEqualTo(one);
+            assertThat(new CostPayment(CostKey.ability(0), null, null, null, List.of(FIRST))).isEqualTo(one);
             assertThat(new CostPayment(IMPOSED, null, null, null, null).cardIds()).isEmpty();
             assertThat(CostPayment.permanent(IMPOSED, FIRST).cardIds()).isEmpty();
             assertThat(CostPayment.card(CostKey.ability(0), null)).isNull();

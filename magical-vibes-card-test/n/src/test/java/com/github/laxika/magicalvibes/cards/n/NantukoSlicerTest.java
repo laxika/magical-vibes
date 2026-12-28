@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.cards.e.EleshNornGrandCenobite;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -271,6 +272,6 @@ class NantukoSlicerTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .contains("Grizzly Bears");
-        assertThat(evokers.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -81,7 +82,7 @@ class DeepSpawnTest extends BaseCardTest {
 
         assertThat(PermanentGrants.keywordsOf(gd, spawn)).contains(Keyword.SHROUD);
         assertThat(spawn.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(spawn.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, spawn.getId())).isEqualTo(1);
     }
 
     @Test
@@ -101,7 +102,7 @@ class DeepSpawnTest extends BaseCardTest {
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
 
         assertThat(spawn.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(spawn.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, spawn.getId())).isZero();
 
         if (gd.interaction.activeInteraction() == null) {
             harness.passBothPriorities();

@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -237,7 +238,7 @@ class GaeasBalanceTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(plains, forest);
-        assertThat(gd.exilePlayPermissionHolder(plains.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, plains.getId())).isEqualTo(player2.getId());
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
     }
 

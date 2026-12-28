@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -50,8 +51,8 @@ class NahirisWarcraftingTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(shock);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(forest1, forest2);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(shock.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(shock.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(shock.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(shock.getId());
     }
 
     @Test
@@ -86,8 +87,8 @@ class NahirisWarcraftingTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(forest, shock);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(forest.getId());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(shock.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(forest.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(shock.getId());
     }
 
     @Test
@@ -312,7 +313,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, shock.getId(), player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(shock);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(shock.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(shock.getId());
     }
 
     private void prepareSpell() {

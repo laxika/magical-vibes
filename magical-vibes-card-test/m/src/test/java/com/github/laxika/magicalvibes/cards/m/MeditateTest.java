@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -45,8 +46,8 @@ class MeditateTest extends BaseCardTest {
     void queuesSkipNextTurn() {
         castMeditate();
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isEqualTo(0);
     }
 
     @Test
@@ -54,9 +55,9 @@ class MeditateTest extends BaseCardTest {
     void queuesNothingButTheTurnSkip() {
         castMeditate();
 
-        assertThat(gd.skipNextCount(null, SkipKind.UNTAP_STEP)).isZero();
-        assertThat(gd.skipNextCount(null, SkipKind.DRAW_STEP)).isZero();
-        assertThat(gd.skipNextCount(null, SkipKind.COMBAT_PHASE)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.UNTAP_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.DRAW_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.COMBAT_PHASE)).isZero();
     }
 
     @Test
@@ -66,11 +67,11 @@ class MeditateTest extends BaseCardTest {
 
         advanceTurn();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
 
         advanceTurn();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(0);
     }
 
     @Test
@@ -84,7 +85,7 @@ class MeditateTest extends BaseCardTest {
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         advanceTurn();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
 
         harness.forceStep(TurnStep.CLEANUP);
         harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
@@ -97,15 +98,15 @@ class MeditateTest extends BaseCardTest {
         castMeditate();
         castMeditate();
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(2);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(2);
         advanceTurn();
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(2);
-        advanceTurn();
-        assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(2);
         advanceTurn();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        advanceTurn();
+        assertThat(gd.activePlayerId).isEqualTo(player2.getId());
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
 
         harness.forceStep(TurnStep.CLEANUP);
         harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);

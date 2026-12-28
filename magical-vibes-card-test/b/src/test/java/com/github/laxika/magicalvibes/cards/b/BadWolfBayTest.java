@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
 import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -166,7 +167,7 @@ class BadWolfBayTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertNotOnBattlefield(player1, "Temple of Malice");
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(temple);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(temple.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(temple.getId(), player1.getId());
     }
 
     @Test

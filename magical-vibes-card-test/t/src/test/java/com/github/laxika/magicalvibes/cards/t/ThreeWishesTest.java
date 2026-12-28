@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.networking.message.GameStateMessage;
 import com.github.laxika.magicalvibes.service.JacksonConfig;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -52,13 +54,13 @@ class ThreeWishesTest extends BaseCardTest {
         assertThat(gd.findExiledCard(a.getId()).faceDown()).isTrue();
         assertThat(gd.findExiledCard(b.getId()).faceDown()).isTrue();
         assertThat(gd.findExiledCard(c.getId()).faceDown()).isTrue();
-        assertThat(gd.exilePlayPermissionHolder(a.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayPermissionHolder(b.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayPermissionHolder(c.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, a.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, b.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, c.getId())).isEqualTo(player1.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(leftover);
 
         List<TemporaryGlobalTriggeredAbility> scheduled =
-                gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP);
+                WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP);
         // The three exiled cards are one delayed ability, whose cards are the ones the spell exiled (CR 603.7a).
         assertThat(scheduled).hasSize(1);
         assertThat(scheduled.getFirst().controllerId()).isEqualTo(player1.getId());
@@ -82,12 +84,12 @@ class ThreeWishesTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .noneMatch(card -> List.of(a.getId(), b.getId(), c.getId()).contains(card.getId()));
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .doesNotContainKeys(a.getId(), b.getId(), c.getId());
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .extracting(Card::getId)
                 .contains(a.getId(), b.getId(), c.getId());
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -105,8 +107,8 @@ class ThreeWishesTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getId)
                 .containsExactlyInAnyOrder(a.getId(), b.getId(), c.getId());
-        assertThat(gd.exilePlayPermissionHolder(a.getId())).isEqualTo(player1.getId());
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(ExilePlayPermissions.holder(gd, a.getId())).isEqualTo(player1.getId());
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
     }
 
     @Test
@@ -150,7 +152,7 @@ class ThreeWishesTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .noneMatch(card -> card.getId().equals(spell.getId()));
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(spell.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(spell.getId());
     }
 
     @Test
@@ -164,7 +166,7 @@ class ThreeWishesTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getId)
                 .containsExactly(only.getId());
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
     }
 
@@ -176,7 +178,7 @@ class ThreeWishesTest extends BaseCardTest {
         castThreeWishes();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test

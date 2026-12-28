@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,8 +45,8 @@ class ChronatogTest extends BaseCardTest {
         harness.activateAbility(player1, battlefieldIndex(chronatog), null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isEqualTo(0);
     }
 
     @Test
@@ -61,12 +62,12 @@ class ChronatogTest extends BaseCardTest {
         // End player1's turn → player2's turn begins normally.
         advanceTurn(player2);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
 
         // End player2's turn → player1 would act but is skipped, so player2 acts again.
         advanceTurn(player2);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(0);
     }
 
     @Test
@@ -80,7 +81,7 @@ class ChronatogTest extends BaseCardTest {
         harness.clearPriorityPassed();
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(chronatog), null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
     }
 
     @Test
@@ -104,7 +105,7 @@ class ChronatogTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, chronatog)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, chronatog)).isEqualTo(5);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
     }
 
     @Test
@@ -117,12 +118,12 @@ class ChronatogTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(chronatog), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
 
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, chronatog)).isEqualTo(4);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
     }
 
     @Test
@@ -141,15 +142,15 @@ class ChronatogTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, chronatog)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, chronatog)).isEqualTo(5);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(2);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(2);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isZero();
 
         advanceTurn(player2);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
         advanceTurn(player2);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
         advanceTurn(player1);
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
     }
@@ -173,7 +174,7 @@ class ChronatogTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, first)).isEqualTo(5);
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, second)).isEqualTo(5);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(2);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(2);
     }
 
     private int battlefieldIndex(Permanent permanent) {

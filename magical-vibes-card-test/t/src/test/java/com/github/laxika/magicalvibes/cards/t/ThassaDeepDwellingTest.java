@@ -160,7 +160,7 @@ class ThassaDeepDwellingTest extends BaseCardTest {
         assertThat(returned.getId()).isNotEqualTo(courser.getId());
         assertThat(returned.getCard().getOwnerId()).isEqualTo(player2.getId());
         assertThat(returned.isTapped()).isFalse();
-        assertThat(returned.getPlusOnePlusOneCounters()).isZero();
+        assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(findPermanents(player2, "Nyxborn Courser")).isEmpty();
     }
 

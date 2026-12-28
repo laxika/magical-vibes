@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -101,7 +102,7 @@ class NimShamblerTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Nim Shambler from lethal combat damage")
     void regeneratesFromLethalCombatDamage() {
         Permanent nim = addCreatureReady(player1, new NimShambler());
-        gd.addRegenerationShields(nim.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, nim.getId(), 1);
         nim.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new DrossProwler());

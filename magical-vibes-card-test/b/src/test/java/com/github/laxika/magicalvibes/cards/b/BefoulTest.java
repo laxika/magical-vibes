@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ class BefoulTest extends BaseCardTest {
     @DisplayName("Resolving Befoul destroys a nonblack creature and it can't be regenerated")
     void destroysNonblackCreatureWithoutRegeneration() {
         Permanent kami = harness.addToBattlefieldAndReturn(player2, new KamiOfOldStone());
-        gd.addRegenerationShields(kami.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, kami.getId(), 1);
 
         harness.setHand(player1, List.of(new Befoul()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -113,7 +114,7 @@ class BefoulTest extends BaseCardTest {
     @DisplayName("Befoul prevents a land's regeneration")
     void destroysLandWithoutRegeneration() {
         Permanent swamp = harness.addToBattlefieldAndReturn(player2, new Swamp());
-        gd.addRegenerationShields(swamp.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, swamp.getId(), 1);
         harness.setHand(player1, List.of(new Befoul()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 

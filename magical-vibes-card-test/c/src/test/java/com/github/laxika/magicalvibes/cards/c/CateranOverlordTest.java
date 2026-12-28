@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,7 +22,7 @@ class CateranOverlordTest extends BaseCardTest {
     @Test
     void canSacrificeItselfButRegenerationDoesNotReturnIt() {
         Permanent overlord = addCreatureReady(player1, new CateranOverlord());
-        gd.addRegenerationShields(overlord.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, overlord.getId(), 1);
 
         // It's the only creature, so the sacrifice cost picks it automatically
         harness.activateAbility(player1, 0, null, null);
@@ -153,7 +154,7 @@ class CateranOverlordTest extends BaseCardTest {
     @Test
     void regenerationShieldSavesCateranOverlordFromLethalCombatDamage() {
         Permanent overlord = addCreatureReady(player1, new CateranOverlord());
-        gd.addRegenerationShields(overlord.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, overlord.getId(), 1);
         overlord.setAttacking(true);
 
         Permanent firstBlocker = addCreatureReady(player2, new HiredGiant());

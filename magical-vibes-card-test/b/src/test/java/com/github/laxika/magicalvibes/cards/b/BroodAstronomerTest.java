@@ -169,7 +169,7 @@ class BroodAstronomerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, chosenName).getCard().isConjured()).isFalse();
-        assertThat(evokers.getPlusOnePlusOneCounters()).isZero();
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gameLogContains("puts " + chosenName + " onto the battlefield.")).isTrue();
     }
 }

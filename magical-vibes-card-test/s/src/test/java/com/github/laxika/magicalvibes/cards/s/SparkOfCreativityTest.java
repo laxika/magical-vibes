@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +36,7 @@ class SparkOfCreativityTest extends BaseCardTest {
 
         assertThat(target.getMarkedDamage()).isEqualTo(2);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
     }
 
     @Test
@@ -49,8 +50,8 @@ class SparkOfCreativityTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(topCard.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(topCard.getId());
     }
 
     @Test
@@ -77,7 +78,7 @@ class SparkOfCreativityTest extends BaseCardTest {
 
         assertThat(target.getMarkedDamage()).isZero();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
     }
 
     @Test
@@ -131,7 +132,7 @@ class SparkOfCreativityTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
     }
 

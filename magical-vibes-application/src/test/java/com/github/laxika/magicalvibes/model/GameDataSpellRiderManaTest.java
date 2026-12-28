@@ -23,7 +23,7 @@ class GameDataSpellRiderManaTest {
         gameData.playerManaPools.put(playerId, pool);
         spell = new Card();
         pool.add(ManaUnit.plain(ManaColor.RED).withRider(new ManaRider.Riot()), 1);
-        new ManaCost("{R}").pay(pool, ManaSpendContext.spell(spell), 0);
+        new ManaCost("{R}").pay(pool, ManaSpendContext.NONE.withPurpose(ManaSpendContext.Purpose.SPELL, spell), 0);
     }
 
     @Test

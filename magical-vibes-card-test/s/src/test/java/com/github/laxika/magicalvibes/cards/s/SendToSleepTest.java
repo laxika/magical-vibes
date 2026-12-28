@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,8 +56,8 @@ class SendToSleepTest extends BaseCardTest {
 
         castSendToSleep(List.of(a.getId(), b.getId()));
 
-        assertThat(gd.nextUntapStepsSkipped(a.getId())).isZero();
-        assertThat(gd.nextUntapStepsSkipped(b.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, a.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, b.getId())).isZero();
     }
 
     @Test
@@ -70,8 +71,8 @@ class SendToSleepTest extends BaseCardTest {
 
         assertThat(a.isTapped()).isTrue();
         assertThat(b.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(a.getId())).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(b.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, a.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, b.getId())).isEqualTo(1);
     }
 
     @Test
@@ -83,7 +84,7 @@ class SendToSleepTest extends BaseCardTest {
         castSendToSleep(List.of(a.getId()));
 
         assertThat(a.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(a.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, a.getId())).isZero();
     }
 
     @Test
@@ -95,7 +96,7 @@ class SendToSleepTest extends BaseCardTest {
         castSendToSleep(List.of(a.getId()));
 
         assertThat(a.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(a.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, a.getId())).isEqualTo(1);
     }
 
     @Test
@@ -119,7 +120,7 @@ class SendToSleepTest extends BaseCardTest {
         castSendToSleep(List.of());
 
         assertThat(creature.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isZero();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card instanceof SendToSleep);

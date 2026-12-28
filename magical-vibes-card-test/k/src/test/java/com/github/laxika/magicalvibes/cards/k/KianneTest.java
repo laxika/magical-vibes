@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.cards.a.ArchwayCommons;
 import com.github.laxika.magicalvibes.cards.c.ChargeThrough;
 import com.github.laxika.magicalvibes.cards.s.ScurridColony;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,7 +31,7 @@ class KianneTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Archway Commons");
-        assertThat(gd.exiledCardsWithCounter(CounterType.STUDY).keySet()).doesNotContain(forest.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.STUDY).keySet()).doesNotContain(forest.getId());
     }
 
     @Test
@@ -43,7 +44,7 @@ class KianneTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(bears);
-        assertThat(gd.exiledCardsWithCounter(CounterType.STUDY).keySet()).contains(bears.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.STUDY).keySet()).contains(bears.getId());
     }
 
     @Test
@@ -89,7 +90,7 @@ class KianneTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(chosen);
-        assertThat(gd.exiledCardsWithCounter(CounterType.STUDY).keySet()).contains(
+        assertThat(ExiledCards.withCounter(gd, CounterType.STUDY).keySet()).contains(
                 gd.getPlayerExiledCards(player1.getId()).stream()
                         .filter(card -> card instanceof ScurridColony)
                         .findFirst().orElseThrow().getId());
@@ -113,7 +114,7 @@ class KianneTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(chosen);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(remaining, unmarked);
-        assertThat(gd.exiledCardsWithCounter(CounterType.STUDY).keySet()).contains(remaining.getId()).doesNotContain(chosen.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.STUDY).keySet()).contains(remaining.getId()).doesNotContain(chosen.getId());
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
     }
 
@@ -131,7 +132,7 @@ class KianneTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(land, spell);
-        assertThat(gd.exiledCardsWithCounter(CounterType.STUDY).keySet()).contains(land.getId(), spell.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.STUDY).keySet()).contains(land.getId(), spell.getId());
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }

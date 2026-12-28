@@ -123,7 +123,7 @@ class NanogeneConversionTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, copy)).isEqualTo(4);
-        assertThat(copy.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(copy.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(6);
     }
@@ -174,7 +174,7 @@ class NanogeneConversionTest extends BaseCardTest {
         harness.performUntapStep(player1);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(copy);
-        assertThat(copy.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, copy)).isEqualTo(3);
     }

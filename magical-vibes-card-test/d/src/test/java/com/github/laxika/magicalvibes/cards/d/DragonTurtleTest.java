@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,9 +26,9 @@ class DragonTurtleTest extends BaseCardTest {
 
         assertThat(findDragonTurtle()).isNotNull();
         assertThat(findDragonTurtle().isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(findDragonTurtle().getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, findDragonTurtle().getId())).isEqualTo(1);
         assertThat(creature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isEqualTo(1);
     }
 
     @Test
@@ -43,9 +44,9 @@ class DragonTurtleTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findDragonTurtle().isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(findDragonTurtle().getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, findDragonTurtle().getId())).isEqualTo(1);
         assertThat(creature.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isZero();
     }
 
     @Test
@@ -69,12 +70,12 @@ class DragonTurtleTest extends BaseCardTest {
 
         harness.performUntapStep(player2);
         assertThat(creature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isZero();
-        assertThat(gd.nextUntapStepsSkipped(turtle.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, turtle.getId())).isEqualTo(1);
 
         harness.performUntapStep(player1);
         assertThat(turtle.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(turtle.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, turtle.getId())).isZero();
 
         harness.performUntapStep(player2);
         harness.performUntapStep(player1);
@@ -95,7 +96,7 @@ class DragonTurtleTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findDragonTurtle().isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(findDragonTurtle().getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, findDragonTurtle().getId())).isZero();
     }
 
     @Test

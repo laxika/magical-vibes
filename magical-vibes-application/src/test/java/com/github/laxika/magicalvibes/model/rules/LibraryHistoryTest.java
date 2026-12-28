@@ -67,8 +67,8 @@ class LibraryHistoryTest {
         assertThat(LibraryHistory.countDiscarded(history, player)).isEqualTo(2);
         assertThat(LibraryHistory.countNonlandDiscarded(history, player)).isEqualTo(1);
         assertThat(LibraryHistory.countCycled(history, player)).isEqualTo(1);
-        assertThat(LibraryHistory.discarded(history, opponent)).isTrue();
-        assertThat(LibraryHistory.discarded(history, UUID.randomUUID())).isFalse();
+        assertThat(LibraryHistory.discardsBy(history, opponent).findAny().isPresent()).isTrue();
+        assertThat(LibraryHistory.discardsBy(history, UUID.randomUUID()).findAny().isPresent()).isFalse();
     }
 
     @Test

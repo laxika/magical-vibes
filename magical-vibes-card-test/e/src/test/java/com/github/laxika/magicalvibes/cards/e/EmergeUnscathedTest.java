@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +36,7 @@ class EmergeUnscathedTest extends BaseCardTest {
 
         assertThat(PermanentGrants.protectionColorsOf(gd, bear)).contains(CardColor.RED);
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isNotEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isNotEmpty();
     }
 
     @Test
@@ -60,7 +61,7 @@ class EmergeUnscathedTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(card.getId())).isNull();
         harness.assertInGraveyard(player1, "Emerge Unscathed");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -109,7 +110,7 @@ class EmergeUnscathedTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Knight of Cliffhaven");
         harness.assertInGraveyard(player1, "Emerge Unscathed");
         assertThat(gd.findExiledCard(card.getId())).isNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
@@ -143,7 +144,7 @@ class EmergeUnscathedTest extends BaseCardTest {
         assertThat(PermanentGrants.protectionColorsOf(gd, creature)).containsExactly(CardColor.WHITE);
         harness.passUntil(player2, TurnStep.UPKEEP);
         assertThat(PermanentGrants.protectionColorsOf(gd, creature)).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isNotEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isNotEmpty();
     }
 
     @Test
@@ -165,7 +166,7 @@ class EmergeUnscathedTest extends BaseCardTest {
         assertThat(PermanentGrants.protectionColorsOf(gd, other)).containsExactly(CardColor.GREEN);
         assertThat(PermanentGrants.protectionColorsOf(gd, original)).doesNotContain(CardColor.GREEN);
         harness.assertInGraveyard(player1, "Emerge Unscathed");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -188,7 +189,7 @@ class EmergeUnscathedTest extends BaseCardTest {
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
         harness.assertNotInGraveyard(player1, "Emerge Unscathed");
 
         advanceToUpkeep(player1);

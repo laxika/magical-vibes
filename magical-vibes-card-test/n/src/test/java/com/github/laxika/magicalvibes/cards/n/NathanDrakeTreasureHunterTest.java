@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -195,7 +196,7 @@ class NathanDrakeTreasureHunterTest extends BaseCardTest {
         // Stomp's 2 damage, then Nathan Drake's 3 combat damage.
         harness.assertLife(player2, 15);
         assertThat(gd.findExiledCard(giant.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(giant.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, giant.getId())).isEqualTo(player1.getId());
     }
 
     @Test

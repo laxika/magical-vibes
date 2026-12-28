@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -89,7 +90,7 @@ class RampageOfTheClansTest extends BaseCardTest {
     @DisplayName("A regenerated artifact creature survives and does not earn a Centaur")
     void regeneratedArtifactCreatureCreatesNoToken() {
         Permanent sphinx = harness.addToBattlefieldAndReturn(player2, new SphinxOfTheGuildpact());
-        gd.addRegenerationShields(sphinx.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, sphinx.getId(), 1);
         harness.addToBattlefield(player2, new GlassOfTheGuildpact());
 
         castRampageOfTheClans();

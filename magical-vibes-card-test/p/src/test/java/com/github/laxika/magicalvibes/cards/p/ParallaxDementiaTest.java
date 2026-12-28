@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -72,7 +73,7 @@ class ParallaxDementiaTest extends BaseCardTest {
     @DisplayName("When Parallax Dementia leaves, it destroys the enchanted creature without regeneration")
     void destroysEnchantedCreatureWhenAuraLeaves() {
         Permanent thug = addCreatureReady(player2, new SpinelessThug());
-        gd.addRegenerationShields(thug.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, thug.getId(), 1);
         harness.addToBattlefieldAndReturn(player1, new SealOfCleansing());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new ParallaxDementia());
         aura.setAttachedTo(thug.getId());

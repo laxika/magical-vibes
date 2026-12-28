@@ -23,6 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({AlchemistsGambit.class, PersistentSpecimen.class, WashAway.class, GalvanicIteration.class,
         UginsNexus.class})
@@ -47,7 +48,7 @@ class AlchemistsGambitTest extends BaseCardTest {
         AlchemistsGambit card = castNormally();
 
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
     }
 
@@ -57,7 +58,7 @@ class AlchemistsGambitTest extends BaseCardTest {
         AlchemistsGambit card = castCleaved();
 
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
     }
 
@@ -182,7 +183,7 @@ class AlchemistsGambitTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Alchemist's Gambit");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.extraTurns).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
     }
 
     @Test
@@ -200,7 +201,7 @@ class AlchemistsGambitTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(card);
     }
 
@@ -216,7 +217,7 @@ class AlchemistsGambitTest extends BaseCardTest {
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.extraTurns).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
         assertThat(gd.damageCantBePreventedThisTurn()).isFalse();
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
     }

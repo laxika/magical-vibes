@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -35,7 +36,7 @@ class HexKellansCompanionTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(hex.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.FETCH).keySet()).contains(hex.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.FETCH).keySet()).contains(hex.getId());
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
@@ -45,7 +46,7 @@ class HexKellansCompanionTest extends BaseCardTest {
         Permanent returnedHex = findPermanent(player1, "Hex, Kellan's Companion");
         assertThat(gqs.getEffectivePower(gd, returnedHex)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, returnedHex)).isEqualTo(2);
-        assertThat(gd.exiledCardsWithCounter(CounterType.FETCH).keySet()).doesNotContain(hex.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.FETCH).keySet()).doesNotContain(hex.getId());
         assertThat(gd.findExiledCard(hex.getId())).isNull();
     }
 
@@ -64,7 +65,7 @@ class HexKellansCompanionTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .anyMatch(permanent -> permanent.getCard() == hex)).isTrue();
         assertThat(gd.findExiledCard(hex.getId())).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.FETCH).keySet()).doesNotContain(hex.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.FETCH).keySet()).doesNotContain(hex.getId());
     }
 
     @Test
@@ -75,7 +76,7 @@ class HexKellansCompanionTest extends BaseCardTest {
         YoungBlueDragon secondDragon = castAndResolveAdventure(player1);
 
         assertThat(gd.findExiledCard(hex.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.FETCH).keySet()).contains(hex.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.FETCH).keySet()).contains(hex.getId());
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castFromExile(player1, secondDragon.getId());
@@ -85,7 +86,7 @@ class HexKellansCompanionTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, returnedHex)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, returnedHex)).isEqualTo(3);
         assertThat(returnedHex.isTapped()).isFalse();
-        assertThat(gd.exiledCardsWithCounter(CounterType.FETCH).keySet()).doesNotContain(hex.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.FETCH).keySet()).doesNotContain(hex.getId());
     }
 
     @Test
@@ -99,7 +100,7 @@ class HexKellansCompanionTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(hex.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.FETCH).keySet()).doesNotContain(hex.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.FETCH).keySet()).doesNotContain(hex.getId());
         harness.assertNotOnBattlefield(player1, "Hex, Kellan's Companion");
 
         gd.removeFromExile(hex.getId());
@@ -120,7 +121,7 @@ class HexKellansCompanionTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(hex.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.FETCH).keySet()).contains(hex.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.FETCH).keySet()).contains(hex.getId());
         harness.assertNotOnBattlefield(player1, "Hex, Kellan's Companion");
     }
 

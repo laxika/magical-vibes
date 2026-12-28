@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -163,7 +164,7 @@ class VanquishTheFoulTest extends BaseCardTest {
     @Test
     void regenerationSavesTargetAndDoesNotPreventScry() {
         Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
-        gd.addRegenerationShields(elemental.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, elemental.getId(), 1);
         harness.setLibrary(player1, List.of(new VanquishTheFoul()));
 
         addManaAndCast(elemental.getId());

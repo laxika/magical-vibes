@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -120,7 +121,7 @@ class IncinerateTest extends BaseCardTest {
     void nonlethalDamageStillPreventsRegeneration() {
         Permanent skelePerm = addCreatureReady(player2, new DrudgeSkeletons());
         PermanentGrants.setToughnessBoost(gd, skelePerm, 3);
-        gd.addRegenerationShields(skelePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skelePerm.getId(), 1);
 
         harness.setHand(player1, List.of(new Incinerate()));
         harness.addMana(player1, ManaColor.RED, 2);
@@ -143,7 +144,7 @@ class IncinerateTest extends BaseCardTest {
     void creatureCannotRegenerateFromIncinerate() {
         // Drudge Skeletons (1/1) with regeneration shield
         Permanent skelePerm = addCreatureReady(player2, new DrudgeSkeletons());
-        gd.addRegenerationShields(skelePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skelePerm.getId(), 1);
 
         harness.setHand(player1, List.of(new Incinerate()));
         harness.addMana(player1, ManaColor.RED, 2);
@@ -159,7 +160,7 @@ class IncinerateTest extends BaseCardTest {
     @DisplayName("Creature dealt lethal damage by Incinerate cannot be regenerated even with multiple shields")
     void creatureCannotRegenerateEvenWithMultipleShields() {
         Permanent skelePerm = addCreatureReady(player2, new DrudgeSkeletons());
-        gd.addRegenerationShields(skelePerm.getId(), 3);
+        WaitingEffects.addRegenerationShields(gd, skelePerm.getId(), 3);
 
         harness.setHand(player1, List.of(new Incinerate()));
         harness.addMana(player1, ManaColor.RED, 2);
@@ -174,7 +175,7 @@ class IncinerateTest extends BaseCardTest {
     @DisplayName("Fully prevented Incinerate damage does not stop regeneration this turn")
     void fullyPreventedDamageDoesNotStopRegeneration() {
         Permanent skelePerm = addCreatureReady(player2, new DrudgeSkeletons());
-        gd.addRegenerationShields(skelePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skelePerm.getId(), 1);
         Prevention.preventNext(gd, skelePerm.getId(), 3);
 
         harness.setHand(player1, List.of(new Incinerate()));
@@ -198,7 +199,7 @@ class IncinerateTest extends BaseCardTest {
     @DisplayName("Partially prevented Incinerate damage still prevents regeneration")
     void partiallyPreventedDamageStillPreventsRegeneration() {
         Permanent skelePerm = addCreatureReady(player2, new DrudgeSkeletons());
-        gd.addRegenerationShields(skelePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skelePerm.getId(), 1);
         Prevention.preventNext(gd, skelePerm.getId(), 2);
 
         harness.setHand(player1, List.of(new Incinerate()));
@@ -214,7 +215,7 @@ class IncinerateTest extends BaseCardTest {
     @DisplayName("Damage redirected to another creature still prevents its regeneration")
     void redirectedDamagePreventsRegeneration() {
         Permanent enchantedCreature = addCreatureReady(player1, new DrudgeSkeletons());
-        gd.addRegenerationShields(enchantedCreature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, enchantedCreature.getId(), 1);
         Permanent originalTarget = addCreatureReady(player1, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new SavingGrace()));
@@ -256,7 +257,7 @@ class IncinerateTest extends BaseCardTest {
     @DisplayName("Incinerate damage redirected from a player prevents regeneration")
     void damageRedirectedFromPlayerPreventsRegeneration() {
         Permanent skeleton = addCreatureReady(player1, new DrudgeSkeletons());
-        gd.addRegenerationShields(skeleton.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skeleton.getId(), 1);
         harness.setLife(player1, 20);
         harness.setHand(player1, List.of(new SavingGrace()));
         harness.addMana(player1, ManaColor.WHITE, 2);

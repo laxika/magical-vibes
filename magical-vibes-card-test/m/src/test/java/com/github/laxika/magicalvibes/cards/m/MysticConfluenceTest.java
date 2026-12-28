@@ -5,9 +5,9 @@ import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ModeEncodings;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -24,7 +24,7 @@ class MysticConfluenceTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         addMana(player1);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 2, 2, 2);
+        int modes = ModeEncodings.repeated(3, 2, 2, 2);
         harness.castAndResolveSorcery(player1, 0, modes);
 
         harness.assertInHand(player1, "Grizzly Bears");
@@ -41,7 +41,7 @@ class MysticConfluenceTest extends BaseCardTest {
         addMana(player2);
 
         harness.passPriority(player1);
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 2, 2);
+        int modes = ModeEncodings.repeated(3, 0, 2, 2);
         harness.castInstant(player2, 0, modes, bears.getId());
         harness.passBothPriorities();
 
@@ -56,7 +56,7 @@ class MysticConfluenceTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         addMana(player1);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 2, 2);
+        int modes = ModeEncodings.repeated(3, 1, 2, 2);
         harness.castSorcery(player1, 0, modes, List.of(creature.getId()));
         harness.passBothPriorities();
 
@@ -71,7 +71,7 @@ class MysticConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MysticConfluence()));
         addMana(player1);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 2, 2);
+        int modes = ModeEncodings.repeated(3, 1, 2, 2);
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, modes, List.of(artifact.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -85,7 +85,7 @@ class MysticConfluenceTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         addMana(player1);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 1, 1);
+        int modes = ModeEncodings.repeated(3, 1, 1, 1);
         harness.castModalInstant(player1, 0, modes, List.of(first.getId(), second.getId(), third.getId()));
         harness.passBothPriorities();
 
@@ -103,7 +103,7 @@ class MysticConfluenceTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Spellbook()));
         addMana(player1);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 1, 2);
+        int modes = ModeEncodings.repeated(3, 1, 1, 2);
         harness.castModalInstant(player1, 0, modes, List.of(creature.getId(), creature.getId()));
         harness.passBothPriorities();
 
@@ -122,7 +122,7 @@ class MysticConfluenceTest extends BaseCardTest {
         addMana(player2);
         harness.passPriority(player1);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 0, 2);
+        int modes = ModeEncodings.repeated(3, 0, 0, 2);
         harness.castModalInstant(player2, 0, modes, List.of(bears.getId(), bears.getId()));
         harness.passBothPriorities();
 
@@ -148,7 +148,7 @@ class MysticConfluenceTest extends BaseCardTest {
         addMana(player2);
         harness.passPriority(player1);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 0, 2);
+        int modes = ModeEncodings.repeated(3, 0, 0, 2);
         harness.castModalInstant(player2, 0, modes, List.of(bears.getId(), bears.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -169,7 +169,7 @@ class MysticConfluenceTest extends BaseCardTest {
         addMana(player2);
         harness.passPriority(player1);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 1, 2);
+        int modes = ModeEncodings.repeated(3, 0, 1, 2);
         harness.castModalInstant(player2, 0, modes, List.of(spell.getId(), creature.getId()));
         harness.passBothPriorities();
 
@@ -190,10 +190,10 @@ class MysticConfluenceTest extends BaseCardTest {
         addMana(player1);
         addMana(player2);
 
-        int originalModes = ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 1, 2);
+        int originalModes = ModeEncodings.repeated(3, 1, 1, 2);
         harness.castModalInstant(player1, 0, originalModes, List.of(first.getId(), second.getId()));
         harness.passPriority(player1);
-        int responseModes = ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 2, 2);
+        int responseModes = ModeEncodings.repeated(3, 1, 2, 2);
         harness.castModalInstant(player2, 0, responseModes, List.of(first.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -213,7 +213,7 @@ class MysticConfluenceTest extends BaseCardTest {
         addMana(player1);
         addMana(player2);
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 2, 2);
+        int modes = ModeEncodings.repeated(3, 1, 2, 2);
         harness.castModalInstant(player1, 0, modes, List.of(creature.getId()));
         harness.passPriority(player1);
         harness.castModalInstant(player2, 0, modes, List.of(creature.getId()));

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.b.BoostedSloop;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -26,8 +27,8 @@ class CloudspireSkycycleTest extends BaseCardTest {
         castCloudspireSkycycle(List.of(creature.getId(), vehicle.getId()));
         resolveAllTriggers();
 
-        assertThat(creature.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(vehicle.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(vehicle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -37,7 +38,7 @@ class CloudspireSkycycleTest extends BaseCardTest {
         castCloudspireSkycycle(List.of(creature.getId()));
         resolveAllTriggers();
 
-        assertThat(creature.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test
@@ -68,8 +69,8 @@ class CloudspireSkycycleTest extends BaseCardTest {
         castCloudspireSkycycle(List.of(first.getId(), second.getId()));
         resolveAllTriggers();
 
-        assertThat(first.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(second.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.isCreature(gd, first)).isFalse();
         assertThat(gqs.isCreature(gd, second)).isFalse();
     }
@@ -84,8 +85,8 @@ class CloudspireSkycycleTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(second);
         resolveAllTriggers();
 
-        assertThat(first.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(second.getPlusOnePlusOneCounters()).isZero();
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -99,8 +100,8 @@ class CloudspireSkycycleTest extends BaseCardTest {
         gd.playerBattlefields.get(player2.getId()).add(second);
         resolveAllTriggers();
 
-        assertThat(first.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(second.getPlusOnePlusOneCounters()).isZero();
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -112,7 +113,7 @@ class CloudspireSkycycleTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(findPermanent(player1, "Cloudspire Skycycle"));
         resolveAllTriggers();
 
-        assertThat(target.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test
@@ -121,7 +122,7 @@ class CloudspireSkycycleTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Cloudspire Skycycle");
-        assertThat(findPermanent(player1, "Cloudspire Skycycle").getPlusOnePlusOneCounters()).isZero();
+        assertThat(findPermanent(player1, "Cloudspire Skycycle").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

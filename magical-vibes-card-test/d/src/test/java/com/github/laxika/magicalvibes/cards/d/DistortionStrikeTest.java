@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,7 @@ class DistortionStrikeTest extends BaseCardTest {
         assertThat(PermanentGrants.toughnessBoostOf(gd, bear)).isZero();
         assertThat(gqs.hasCantBeBlocked(gd, bear)).isTrue();
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isNotEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isNotEmpty();
     }
 
     @Test
@@ -77,7 +78,7 @@ class DistortionStrikeTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, bear)).isEqualTo(1);
         assertThat(gqs.hasCantBeBlocked(gd, bear)).isTrue();
         harness.assertInGraveyard(player1, "Distortion Strike");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -116,7 +117,7 @@ class DistortionStrikeTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Distortion Strike");
         assertThat(gd.findExiledCard(card.getId())).isNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -132,7 +133,7 @@ class DistortionStrikeTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isNotEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isNotEmpty();
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
 
         advanceToUpkeep(player1);
@@ -146,7 +147,7 @@ class DistortionStrikeTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, second)).isEqualTo(1);
         assertThat(gqs.hasCantBeBlocked(gd, second)).isTrue();
         harness.assertInGraveyard(player1, "Distortion Strike");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -167,7 +168,7 @@ class DistortionStrikeTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
         harness.assertNotInGraveyard(player1, "Distortion Strike");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
 
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
         advanceToUpkeep(player1);
@@ -197,7 +198,7 @@ class DistortionStrikeTest extends BaseCardTest {
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
         harness.assertNotInGraveyard(player1, "Distortion Strike");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
 
         harness.addToBattlefield(player1, new NestInvader());
         harness.passUntil(player2, TurnStep.UPKEEP);

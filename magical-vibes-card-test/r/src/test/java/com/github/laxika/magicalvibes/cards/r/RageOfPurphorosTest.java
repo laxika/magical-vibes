@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +44,7 @@ class RageOfPurphorosTest extends BaseCardTest {
     @DisplayName("Lethal damage cannot be stopped by regeneration")
     void lethalDamageCannotBeRegenerated() {
         Permanent target = addCreatureReady(player2, new AirElemental());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
 
         castRage(target);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(0), List.of()));

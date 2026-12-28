@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -108,7 +109,7 @@ class SabertoothCobraTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(poison()).isEqualTo(1);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
     }
 
     @Test
@@ -148,7 +149,7 @@ class SabertoothCobraTest extends BaseCardTest {
         dealCombatDamageToPlayer2();
 
         assertThat(poison()).isZero();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -177,7 +178,7 @@ class SabertoothCobraTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(poison()).isEqualTo(1);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
 
         advanceToPlayer2UpkeepObligation();
 
@@ -232,7 +233,7 @@ class SabertoothCobraTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.WHITE, 2);
         gs.payDelayedTriggerCost(gd, player2, cobraCard.getId(), player2.getId());
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.WHITE)).isZero();
 
         advanceToPlayer2UpkeepObligation();
@@ -258,6 +259,6 @@ class SabertoothCobraTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.payDelayedTriggerCost(gd, player2, cobraCard.getId(), player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
     }
 }

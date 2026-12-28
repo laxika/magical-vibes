@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -70,8 +71,8 @@ class GeistflameReservoirTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(top);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(top.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(top.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(top.getId());
         assertThat(reservoir.isTapped()).isTrue();
     }
 
@@ -214,7 +215,7 @@ class GeistflameReservoirTest extends BaseCardTest {
 
         assertThat(reservoir.isTapped()).isTrue();
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
         harness.assertLife(player1, 20);
     }
 
@@ -287,7 +288,7 @@ class GeistflameReservoirTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(top);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
         assertThatThrownBy(() -> harness.castFromExile(player1, top.getId(), player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +50,7 @@ class JokulhaupsTest extends BaseCardTest {
     @DisplayName("Destroyed permanents can't be regenerated")
     void destroyedPermanentsCannotBeRegenerated() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new BalduvianBears());
-        gd.addRegenerationShields(bears.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, bears.getId(), 1);
 
         harness.castFromHand(player1, new Jokulhaups(), "{4}{R}{R}");
         harness.passBothPriorities();
@@ -76,8 +77,8 @@ class JokulhaupsTest extends BaseCardTest {
     void artifactsAndLandsCannotBeRegenerated() {
         Permanent orb = harness.addToBattlefieldAndReturn(player1, new ZuranOrb());
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
-        gd.addRegenerationShields(orb.getId(), 1);
-        gd.addRegenerationShields(forest.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, orb.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, forest.getId(), 1);
 
         harness.castFromHand(player1, new Jokulhaups(), "{4}{R}{R}");
         harness.passBothPriorities();

@@ -346,7 +346,7 @@ class DispenseJusticeTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player2, List.of(bears.getId()));
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player2.getId())).isTrue();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), player2.getId()).findAny().isPresent()).isTrue();
     }
 
     @Test

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -54,7 +55,7 @@ class ScorchingLavaTest extends BaseCardTest {
     @Test
     void kickedDamagePreventsRegeneration() {
         Permanent skeletons = harness.addToBattlefieldAndReturn(player2, new MetathranZombie());
-        gd.addRegenerationShields(skeletons.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skeletons.getId(), 1);
         castOnPermanent(true, skeletons);
 
         harness.assertNotOnBattlefield(player2, "Metathran Zombie");
@@ -66,7 +67,7 @@ class ScorchingLavaTest extends BaseCardTest {
     @Test
     void kickedDamagePreventsRegenerationEvenWhenDamageIsPrevented() {
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new MetathranZombie());
-        gd.addRegenerationShields(zombie.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, zombie.getId(), 1);
         Prevention.preventNext(gd, zombie.getId(), 2);
         castOnPermanent(true, zombie);
 

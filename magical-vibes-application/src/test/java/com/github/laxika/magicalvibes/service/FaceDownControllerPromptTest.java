@@ -77,7 +77,7 @@ class FaceDownControllerPromptTest extends BaseCardTest {
         PendingInteraction.CombatDamageAssignment first = assignment();
         assertThat(first.playerId()).isEqualTo(player1.getId());
         assertThat(latestAssignment(player1).get("attackerName").asString()).isEqualTo("Exalted Angel");
-        assertThat(first.attackerName()).isEqualTo(MASKED);
+        assertThat(first.attacker().renderPublic()).isEqualTo(MASKED);
 
         harness.handleCombatDamageAssigned(player1, first.attackerIndex(),
                 Map.of(first.validTargets().getFirst().id(), 2));

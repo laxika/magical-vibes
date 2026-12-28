@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
@@ -51,7 +52,7 @@ class SawInHalfTest extends BaseCardTest {
     @DisplayName("Creates no copies when regeneration prevents the creature from dying")
     void doesNotCreateCopiesWhenTargetRegenerates() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
 
         castSawInHalf(target);
 

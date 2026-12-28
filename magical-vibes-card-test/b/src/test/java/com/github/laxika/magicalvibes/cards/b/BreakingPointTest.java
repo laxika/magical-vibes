@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -103,7 +104,7 @@ class BreakingPointTest extends BaseCardTest {
     @DisplayName("Creatures destroyed by the decline branch cannot be regenerated")
     void destructionCannotBeRegenerated() {
         var skeletons = harness.addToBattlefieldAndReturn(player2, new DrudgeSkeletons());
-        gd.addRegenerationShields(skeletons.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skeletons.getId(), 1);
 
         castBreakingPoint();
         harness.handleMayAbilityChosen(player1, false);

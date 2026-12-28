@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.h.HeartsDesire;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -37,7 +38,7 @@ class LovestruckBeastTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, human)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, human)).isEqualTo(1);
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player1.getId());
     }
 
     @Test

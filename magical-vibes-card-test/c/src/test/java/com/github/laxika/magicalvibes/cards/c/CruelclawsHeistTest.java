@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,7 +26,7 @@ class CruelclawsHeistTest extends BaseCardTest {
         Card stolenCard = setup.stolenCard();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(stolenCard);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(stolenCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(stolenCard.getId());
         assertThat(gd.playerHands.get(player2.getId())).extracting(Card::getId)
                 .containsExactly(setup.remainingLand().getId());
     }
@@ -36,7 +37,7 @@ class CruelclawsHeistTest extends BaseCardTest {
         Card stolenCard = setup.stolenCard();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(stolenCard);
-        assertThat(gd.exilePlayPermissionHolder(stolenCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, stolenCard.getId())).isEqualTo(player1.getId());
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
 
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -70,7 +71,7 @@ class CruelclawsHeistTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(drawnCard);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(land);
-        assertThat(gd.exilePlayPermissionHolder(drawnCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, drawnCard.getId())).isEqualTo(player1.getId());
     }
 
     @Test

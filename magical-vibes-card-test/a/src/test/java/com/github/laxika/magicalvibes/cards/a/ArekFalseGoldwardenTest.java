@@ -23,7 +23,7 @@ class ArekFalseGoldwardenTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.getCardIntensity(arek.getCard().getId())).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(arek.getCard().getId(), 0)).isEqualTo(1);
     }
 
     @Test
@@ -34,7 +34,7 @@ class ArekFalseGoldwardenTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Arek, False Goldwarden");
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.getCardIntensity(arek.getId())).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(arek.getId(), 0)).isZero();
     }
 
     @Test
@@ -44,7 +44,7 @@ class ArekFalseGoldwardenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.getCardIntensity(arek.getCard().getId())).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(arek.getCard().getId(), 0)).isZero();
     }
 
     @Test
@@ -62,11 +62,11 @@ class ArekFalseGoldwardenTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.getCardIntensity(arek.getCard().getId())).isEqualTo(1);
-        assertThat(gd.getCardIntensity(inHand.getId())).isEqualTo(1);
-        assertThat(gd.getCardIntensity(inLibrary.getId())).isEqualTo(1);
-        assertThat(gd.getCardIntensity(inGraveyard.getId())).isEqualTo(1);
-        assertThat(gd.getCardIntensity(opponentsCopy.getId())).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(arek.getCard().getId(), 0)).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(inHand.getId(), 0)).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(inLibrary.getId(), 0)).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(inGraveyard.getId(), 0)).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(opponentsCopy.getId(), 0)).isZero();
     }
 
     @Test
@@ -136,12 +136,12 @@ class ArekFalseGoldwardenTest extends BaseCardTest {
 
         harness.assertLife(player1, 22);
         harness.assertLife(player2, 18);
-        assertThat(gd.getCardIntensity(arek.getCard().getId())).isEqualTo(2);
+        assertThat(gd.cardIntensities.getOrDefault(arek.getCard().getId(), 0)).isEqualTo(2);
 
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Arek, False Goldwarden");
-        assertThat(gd.getCardIntensity(arek.getCard().getId())).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(arek.getCard().getId(), 0)).isEqualTo(3);
     }
 
     @Test
@@ -160,9 +160,9 @@ class ArekFalseGoldwardenTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.getCardIntensity(controllersCopy.getId())).isEqualTo(1);
-        assertThat(gd.getCardIntensity(stolenCard.getId())).isZero();
-        assertThat(gd.getCardIntensity(ownersCopy.getId())).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(controllersCopy.getId(), 0)).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(stolenCard.getId(), 0)).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(ownersCopy.getId(), 0)).isZero();
     }
 
     @Test
@@ -177,8 +177,8 @@ class ArekFalseGoldwardenTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.getCardIntensity(exiled.getId())).isEqualTo(1);
-        assertThat(gd.getCardIntensity(bears.getId())).isZero();
+        assertThat(gd.cardIntensities.getOrDefault(exiled.getId(), 0)).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(bears.getId(), 0)).isZero();
     }
 
     @Test

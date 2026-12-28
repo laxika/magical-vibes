@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -60,7 +61,7 @@ class ChatterstormTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Squirrel")).hasSize(6);
-        assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(3);
+        assertThat(CastHistory.countCast(gd.turnHistory())).isEqualTo(3);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .filteredOn(card -> card instanceof Chatterstorm).hasSize(3);
         assertThat(findPermanents(player2, "Squirrel")).isEmpty();

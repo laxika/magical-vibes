@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.j.JollyGerbils;
 import com.github.laxika.magicalvibes.cards.r.RhysticStudy;
 import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -122,8 +123,8 @@ class ArchivalWhorlTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(countPermanents(player2, "Rhystic Study")).isEqualTo(1);
-        assertThat(opponentEvokers.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(ownEvokers.getPlusOnePlusOneCounters()).isZero();
+        assertThat(opponentEvokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(ownEvokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test

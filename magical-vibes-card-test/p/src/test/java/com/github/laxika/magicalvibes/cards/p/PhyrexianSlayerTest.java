@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class PhyrexianSlayerTest extends BaseCardTest {
     void destroysWhiteBlocker() {
         Permanent slayer = addReadySlayer();
         Permanent blocker = addCreatureReady(player2, new GlimmeringAngel());
-        gd.addRegenerationShields(blocker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, blocker.getId(), 1);
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(slayer)));
         block(blocker);
@@ -118,7 +119,7 @@ class PhyrexianSlayerTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Glimmering Angel");
 
         PermanentGrants.endKeywordGrants(gd, blocker, Keyword.INDESTRUCTIBLE);
-        gd.addRegenerationShields(blocker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, blocker.getId(), 1);
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .tryDestroyPermanent(gd, blocker));
 

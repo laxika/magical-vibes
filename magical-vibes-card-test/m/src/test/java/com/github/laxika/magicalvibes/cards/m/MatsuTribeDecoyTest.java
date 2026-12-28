@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -82,7 +83,7 @@ class MatsuTribeDecoyTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(blocker.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isZero();
     }
 
     @Test

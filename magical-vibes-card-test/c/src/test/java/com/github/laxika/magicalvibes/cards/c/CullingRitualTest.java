@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -82,7 +83,7 @@ class CullingRitualTest extends BaseCardTest {
     @DisplayName("Regeneration saves a matching creature without contributing mana")
     void regeneratedPermanentDoesNotCount() {
         var bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addRegenerationShields(bears.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, bears.getId(), 1);
 
         harness.castFromHand(player1, new CullingRitual(), "{2}{B}{G}");
         harness.passBothPriorities();

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -41,7 +42,7 @@ class ContainmentConstructTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(discarded);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(discarded.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(discarded.getId(), player1.getId());
 
         harness.addMana(player1, ManaColor.RED, 1);
         int lifeBefore = gd.getLife(player2.getId());
@@ -68,7 +69,7 @@ class ContainmentConstructTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(discarded.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(discarded.getId());
     }
 
     @Test
@@ -136,7 +137,7 @@ class ContainmentConstructTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, discarded.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(discarded);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(discarded.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(discarded.getId());
     }
 
     @Test
@@ -176,6 +177,6 @@ class ContainmentConstructTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(discarded);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(discarded.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(discarded.getId());
     }
 }

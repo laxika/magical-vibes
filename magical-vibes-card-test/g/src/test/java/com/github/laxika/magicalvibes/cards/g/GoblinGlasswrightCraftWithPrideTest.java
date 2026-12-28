@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,8 +29,8 @@ class GoblinGlasswrightCraftWithPrideTest extends BaseCardTest {
         UUID copyId = glasswright.getPreparedSpellCardId();
         assertThat(copyId).isNotNull();
         assertThat(gd.findExiledCard(copyId)).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(copyId)).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).doesNotContain(copyId);
+        assertThat(ExilePlayPermissions.holder(gd, copyId)).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).doesNotContain(copyId);
     }
 
     @Test
@@ -46,7 +47,7 @@ class GoblinGlasswrightCraftWithPrideTest extends BaseCardTest {
         assertThat(glasswright.isPrepared()).isFalse();
         assertThat(glasswright.getPreparedSpellCardId()).isNull();
         assertThat(gd.findExiledCard(copyId)).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(copyId);
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(copyId);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().isToken()
                         && permanent.getCard().getName().equals("Treasure")
@@ -65,7 +66,7 @@ class GoblinGlasswrightCraftWithPrideTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(glasswright);
         assertThat(gd.findExiledCard(copyId)).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(copyId);
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(copyId);
     }
 
     private Permanent castGoblinGlasswright() {

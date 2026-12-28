@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.v.VolcanicIsland;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -103,7 +104,7 @@ class BoilingSeasTest extends BaseCardTest {
     @DisplayName("An Island can regenerate from Boiling Seas")
     void islandCanRegenerate() {
         Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
-        gd.addRegenerationShields(island.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, island.getId(), 1);
         harness.addToBattlefield(player2, new Island());
 
         harness.castFromHand(player1, new BoilingSeas(), "{3}{R}");

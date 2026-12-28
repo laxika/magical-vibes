@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,9 +45,9 @@ class CunningRhetoricTest extends BaseCardTest {
         assertThat(entry).isNotNull();
         assertThat(entry.faceDown()).isFalse();
         assertThat(entry.ownerId()).isEqualTo(player2.getId());
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(topCard.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).doesNotContain(topCard.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(topCard.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).doesNotContain(topCard.getId());
     }
 
     @Test
@@ -62,7 +63,7 @@ class CunningRhetoricTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -133,7 +134,7 @@ class CunningRhetoricTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.exiledCards).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -150,7 +151,7 @@ class CunningRhetoricTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -171,7 +172,7 @@ class CunningRhetoricTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anySatisfy(permanent -> assertThat(permanent.getCard().getId()).isEqualTo(topCard.getId()));
         assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
     }
 
     @Test

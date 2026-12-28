@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({Transluminant.class})
 class TransluminantTest extends BaseCardTest {
@@ -28,8 +29,8 @@ class TransluminantTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Transluminant");
         harness.assertInGraveyard(player1, "Transluminant");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP).getFirst().controllerId())
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP).getFirst().controllerId())
                 .isEqualTo(player1.getId());
         harness.assertNotOnBattlefield(player1, "Spirit");
     }
@@ -54,7 +55,7 @@ class TransluminantTest extends BaseCardTest {
         assertThat(token.getCard().getKeywords()).contains(Keyword.FLYING);
         assertThat(token.getCard().getSubtypes()).contains(CardSubtype.SPIRIT);
         assertThat(token.getCard().isToken()).isTrue();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
     }
 
     @Test
@@ -68,7 +69,7 @@ class TransluminantTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Spirit");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
@@ -77,7 +78,7 @@ class TransluminantTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Spirit");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
     }
 
     @Test
@@ -115,10 +116,10 @@ class TransluminantTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Transluminant");
         assertThat(gd.stack).hasSize(1);
         harness.assertNotOnBattlefield(player1, "Spirit");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
     }
 
     @Test

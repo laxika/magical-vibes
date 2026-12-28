@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +40,7 @@ class GlorybringerTest extends BaseCardTest {
         gd.playerBattlefields.get(player2.getId()).remove(sandwurm);
         resolveAllTriggers();
 
-        assertThat(gd.nextUntapStepsSkipped(glorybringer.getId())).isPositive();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, glorybringer.getId())).isPositive();
         harness.performUntapStep(player1);
         assertThat(glorybringer.isTapped()).isTrue();
     }

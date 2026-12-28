@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -29,9 +30,9 @@ class SaibaTrespassersTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(first.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(first.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, first.getId())).isEqualTo(1);
         assertThat(second.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(second.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, second.getId())).isEqualTo(1);
         harness.assertInGraveyard(player1, "Saiba Trespassers");
     }
 
@@ -47,7 +48,7 @@ class SaibaTrespassersTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
     }
 
     @Test
@@ -77,7 +78,7 @@ class SaibaTrespassersTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         harness.passBothPriorities();
         assertThat(untouched.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(untouched.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, untouched.getId())).isZero();
     }
 
     @Test
@@ -91,10 +92,10 @@ class SaibaTrespassersTest extends BaseCardTest {
 
         harness.performUntapStep(player1);
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
         harness.performUntapStep(player2);
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
         harness.performUntapStep(player2);
         assertThat(target.isTapped()).isFalse();
     }

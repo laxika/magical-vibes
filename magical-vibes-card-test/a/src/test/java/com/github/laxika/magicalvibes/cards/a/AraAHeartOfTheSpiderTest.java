@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -60,8 +61,8 @@ class AraAHeartOfTheSpiderTest extends BaseCardTest {
         resolveCombatTrigger();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(topCard.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(topCard.getId());
     }
 
     @Test
@@ -83,7 +84,7 @@ class AraAHeartOfTheSpiderTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(firstCard, secondCard);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remainingCard);
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(firstCard.getId(), secondCard.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(firstCard.getId(), secondCard.getId());
     }
 
     @Test

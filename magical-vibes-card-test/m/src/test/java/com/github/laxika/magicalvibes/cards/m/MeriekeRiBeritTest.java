@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -79,7 +80,7 @@ class MeriekeRiBeritTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player2, new BalduvianBears());
 
         activateSteal(merieke, bears);
-        gd.addRegenerationShields(bears.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, bears.getId(), 1);
 
         harness.setHand(player1, List.of(new Incinerate()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -38,13 +39,13 @@ class KnacksawCliqueTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId()))
                 .noneMatch(c -> c.getId().equals(top.getId()));
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(top);
-        assertThat(gd.exilePlayPermissionHolder(top.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, top.getId())).isEqualTo(player1.getId());
 
         // The controller can actually play the exiled land onto their own battlefield.
         harness.castFromExile(player1, top.getId());
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getCard().getId().equals(top.getId()));
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
     }
 
     @Test
@@ -116,16 +117,16 @@ class KnacksawCliqueTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(top.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(top.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(top.getId());
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(top);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).doesNotContain(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).doesNotContain(top.getId());
     }
 
     @Test
@@ -141,7 +142,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -174,7 +175,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, top.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(top);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(top.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(top.getId(), player1.getId());
 
         harness.addMana(player1, ManaColor.BLUE, 4);
         harness.castFromExile(player1, top.getId());
@@ -183,7 +184,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getCard().getId().equals(top.getId()));
         assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(top);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
     }
 
     @Test

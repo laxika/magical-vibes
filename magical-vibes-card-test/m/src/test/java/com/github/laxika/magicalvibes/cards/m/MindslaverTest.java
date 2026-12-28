@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -81,7 +82,7 @@ class MindslaverTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, opponentId);
         harness.passBothPriorities();
 
-        assertThat(gd.pendingTurnControl()).containsEntry(opponentId, player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(opponentId, player1.getId());
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
@@ -122,7 +123,7 @@ class MindslaverTest extends BaseCardTest {
         assertThat(gd.mindControlledPlayerId()).isEqualTo(opponentId);
         assertThat(gd.mindControllerPlayerId()).isEqualTo(player1.getId());
         // Pending control should be consumed
-        assertThat(gd.pendingTurnControl()).isEmpty();
+        assertThat(WaitingEffects.turnControl(gd)).isEmpty();
     }
 
     // ===== Controller can act for controlled player =====
@@ -222,7 +223,7 @@ class MindslaverTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, selfId);
         harness.passBothPriorities();
 
-        assertThat(gd.pendingTurnControl()).containsEntry(selfId, player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(selfId, player1.getId());
     }
 
     @Test
@@ -237,7 +238,7 @@ class MindslaverTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, opponentId);
         harness.passBothPriorities();
 
-        assertThat(gd.pendingTurnControl()).containsEntry(opponentId, player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(opponentId, player1.getId());
     }
 
     @Test
@@ -254,10 +255,10 @@ class MindslaverTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Mindslaver");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.pendingTurnControl()).isEmpty();
+        assertThat(WaitingEffects.turnControl(gd)).isEmpty();
 
         harness.passBothPriorities();
-        assertThat(gd.pendingTurnControl()).containsEntry(player2.getId(), player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2.getId(), player1.getId());
     }
 
     @Test
@@ -274,7 +275,7 @@ class MindslaverTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Mindslaver");
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.pendingTurnControl()).isEmpty();
+        assertThat(WaitingEffects.turnControl(gd)).isEmpty();
     }
 
     @Test
@@ -290,7 +291,7 @@ class MindslaverTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Mindslaver");
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.pendingTurnControl()).isEmpty();
+        assertThat(WaitingEffects.turnControl(gd)).isEmpty();
     }
 
     @Test
@@ -305,14 +306,14 @@ class MindslaverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.mindControlledPlayerId()).isNull();
-        assertThat(gd.pendingTurnControl()).containsEntry(player2.getId(), player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2.getId(), player1.getId());
         advanceTurn(player1);
         assertThat(gd.mindControlledPlayerId()).isNull();
-        assertThat(gd.pendingTurnControl()).containsEntry(player2.getId(), player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2.getId(), player1.getId());
         advanceTurn(player2);
         assertThat(gd.mindControlledPlayerId()).isEqualTo(player2.getId());
         assertThat(gd.mindControllerPlayerId()).isEqualTo(player1.getId());
-        assertThat(gd.pendingTurnControl()).isEmpty();
+        assertThat(WaitingEffects.turnControl(gd)).isEmpty();
     }
 
     @Test
@@ -620,7 +621,7 @@ class MindslaverTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Another player is making your decisions");
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isEqualTo(1);
     }
 
@@ -633,7 +634,7 @@ class MindslaverTest extends BaseCardTest {
 
         gs.payDelayedTriggerCost(gd, player1, fire.getId(), player2.getId());
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isZero();
     }
 

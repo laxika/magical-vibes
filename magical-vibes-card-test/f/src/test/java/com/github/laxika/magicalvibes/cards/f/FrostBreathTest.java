@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,9 +29,9 @@ class FrostBreathTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, List.of(first.getId(), second.getId()));
 
         assertThat(first.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(first.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, first.getId())).isEqualTo(1);
         assertThat(second.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(second.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, second.getId())).isEqualTo(1);
     }
 
     @Test
@@ -43,7 +44,7 @@ class FrostBreathTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, List.of(bears.getId()));
 
         assertThat(bears.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isEqualTo(1);
     }
 
     @Test
@@ -66,7 +67,7 @@ class FrostBreathTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, List.of());
 
         assertThat(bear.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(bear.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bear.getId())).isZero();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1);
     }

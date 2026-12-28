@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +50,7 @@ class AgonizingDemiseTest extends BaseCardTest {
     @DisplayName("The destruction cannot be regenerated")
     void cannotBeRegenerated() {
         Permanent barbarian = harness.addToBattlefieldAndReturn(player2, new YavimayaBarbarian());
-        gd.addRegenerationShields(barbarian.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, barbarian.getId(), 1);
         cast(barbarian, false);
 
         harness.assertNotOnBattlefield(player2, "Yavimaya Barbarian");
@@ -118,7 +119,7 @@ class AgonizingDemiseTest extends BaseCardTest {
     @DisplayName("Kicked: the destruction cannot be regenerated and damage is dealt")
     void kickedDestructionCannotBeRegenerated() {
         Permanent barbarian = harness.addToBattlefieldAndReturn(player2, new YavimayaBarbarian());
-        gd.addRegenerationShields(barbarian.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, barbarian.getId(), 1);
         cast(barbarian, true);
 
         harness.assertNotOnBattlefield(player2, "Yavimaya Barbarian");

@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class RockBasiliskTest extends BaseCardTest {
                         && se.getTargetId().equals(avatar.getId()));
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(avatar.getId()));
     }
 
@@ -75,7 +76,7 @@ class RockBasiliskTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
     }
 
     @Test
@@ -114,7 +115,7 @@ class RockBasiliskTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(firstAvatar.getId()))
                 .anyMatch(a -> a.watchedPermanentId().equals(secondAvatar.getId()));
     }
@@ -159,7 +160,7 @@ class RockBasiliskTest extends BaseCardTest {
                         && se.getTargetId().equals(attacker.getId()));
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(attacker.getId()));
     }
 
@@ -205,7 +206,7 @@ class RockBasiliskTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
                 .containsExactly(avatar.getId());
     }

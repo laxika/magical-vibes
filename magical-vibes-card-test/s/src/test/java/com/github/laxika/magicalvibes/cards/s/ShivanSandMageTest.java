@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -55,7 +56,7 @@ class ShivanSandMageTest extends BaseCardTest {
 
         cast(REMOVE_MODE, target.getId());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 2);
     }
 
     @Test
@@ -64,7 +65,7 @@ class ShivanSandMageTest extends BaseCardTest {
 
         cast(ADD_MODE, target.getId());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 3);
     }
 
     @Test
@@ -86,7 +87,7 @@ class ShivanSandMageTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 4);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 4);
     }
 
     @Test
@@ -95,7 +96,7 @@ class ShivanSandMageTest extends BaseCardTest {
 
         cast(REMOVE_MODE, target.getId());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(target.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(target.getId());
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
     }
 
@@ -128,7 +129,7 @@ class ShivanSandMageTest extends BaseCardTest {
 
         assertThatThrownBy(() -> cast(REMOVE_MODE, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 3);
     }
 
     @Test
@@ -140,7 +141,7 @@ class ShivanSandMageTest extends BaseCardTest {
 
         assertThatThrownBy(() -> cast(ADD_MODE, target.getId()))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 3);
     }
 
     private Permanent permanentWithTimeCounters(com.github.laxika.magicalvibes.model.Player player, int count) {

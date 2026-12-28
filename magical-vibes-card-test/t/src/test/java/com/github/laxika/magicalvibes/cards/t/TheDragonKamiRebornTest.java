@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.service.JacksonConfig;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +50,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
                 new InteractionAnswer.CardOrder(List.of(1, 0)));
 
         assertThat(gd.findExiledCard(chosen.getId()).faceDown()).isTrue();
-        assertThat(gd.exiledCardsWithCounter(CounterType.HATCHING).keySet()).containsExactly(chosen.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.HATCHING).keySet()).containsExactly(chosen.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(third, first);
         assertThat(saga.isTransformed()).isFalse();
     }
@@ -126,7 +127,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
 
         harness.assertLife(player1, 22);
         assertThat(gd.findExiledCard(card.getId()).faceDown()).isTrue();
-        assertThat(gd.exiledCardsWithCounter(CounterType.HATCHING).keySet()).contains(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.HATCHING).keySet()).contains(card.getId());
     }
 
     @Test
@@ -141,7 +142,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         harness.assertLife(player1, 22);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.findExiledCard(card.getId()).faceDown()).isTrue();
-        assertThat(gd.exiledCardsWithCounter(CounterType.HATCHING).keySet()).containsExactly(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.HATCHING).keySet()).containsExactly(card.getId());
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -154,7 +155,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         triggerChapter();
 
         harness.assertLife(player1, 22);
-        assertThat(gd.exiledCardsWithCounter(CounterType.HATCHING).keySet()).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.HATCHING).keySet()).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -171,7 +172,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
 
         harness.assertLife(player1, 22);
         assertThat(gd.findExiledCard(chosen.getId()).faceDown()).isTrue();
-        assertThat(gd.exiledCardsWithCounter(CounterType.HATCHING).keySet()).containsExactly(chosen.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.HATCHING).keySet()).containsExactly(chosen.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
@@ -220,7 +221,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(first.getId());
         assertThat(gd.findExiledCard(first.getId())).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.HATCHING).keySet()).doesNotContain(first.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.HATCHING).keySet()).doesNotContain(first.getId());
         assertThat(gd.findExiledCard(second.getId()).faceDown()).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.passBothPriorities();
@@ -266,7 +267,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.findExiledCard(creature.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.HATCHING).keySet()).contains(creature.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.HATCHING).keySet()).contains(creature.getId());
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }

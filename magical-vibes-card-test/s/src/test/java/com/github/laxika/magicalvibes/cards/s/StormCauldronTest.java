@@ -122,7 +122,7 @@ class StormCauldronTest extends BaseCardTest {
         }
         harness.setHand(player1, List.of(new RazorGolem()));
 
-        ManaPaymentIntent payForGolem = ManaPaymentIntent.forCast(0, 0);
+        ManaPaymentIntent payForGolem = new ManaPaymentIntent(0, 0, null, null);
         harness.tapPermanentToPayFor(player1, 1, payForGolem);
         harness.tapPermanentToPayFor(player1, 2, payForGolem);
         harness.tapPermanentToPayFor(player1, 3, payForGolem);

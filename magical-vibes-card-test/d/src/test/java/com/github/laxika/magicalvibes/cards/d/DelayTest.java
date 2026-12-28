@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +32,7 @@ class DelayTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Blind Phantasm");
         harness.assertNotInGraveyard(player1, "Blind Phantasm");
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(phantasm);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(phantasm.getId(), 3));
     }
 
@@ -43,7 +44,7 @@ class DelayTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(phantasm.getId(), 2));
     }
 
@@ -61,7 +62,7 @@ class DelayTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.handleMayAbilityChosen(player1, true);
@@ -86,7 +87,7 @@ class DelayTest extends BaseCardTest {
             harness.passBothPriorities();
         }
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(phantasm);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).hasSize(1);
@@ -103,7 +104,7 @@ class DelayTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(phantasm.getId(), 3));
         assertThat(gd.stack).isEmpty();
     }
@@ -123,7 +124,7 @@ class DelayTest extends BaseCardTest {
         advanceToUpkeep(player1);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(phantasm);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
         assertThat(gd.stack).isEmpty();
         harness.assertNotOnBattlefield(player1, "Blind Phantasm");
     }
@@ -138,13 +139,13 @@ class DelayTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.passPriority(player1);
         harness.castAndResolveInstant(player2, 0, chronicler.getId());
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsExactly(Map.entry(chronicler.getId(), 3));
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsExactly(Map.entry(chronicler.getId(), 3));
 
         advanceToUpkeep(player1);
         int handBefore = gd.playerHands.get(player1.getId()).size();
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsExactly(Map.entry(chronicler.getId(), 2));
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsExactly(Map.entry(chronicler.getId(), 2));
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
     }

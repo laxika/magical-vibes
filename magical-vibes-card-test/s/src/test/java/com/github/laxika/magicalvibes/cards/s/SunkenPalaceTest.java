@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -174,7 +175,7 @@ class SunkenPalaceTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 1, null, null);
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLUE)).isEqualTo(2);
-        assertThat(pool.getRiderMana(new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY), ManaColor.BLUE)).isEqualTo(2);
+        assertThat(ManaPools.riderMana(pool, new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY), ManaColor.BLUE)).isEqualTo(2);
 
         harness.activateAbility(player1, 2, 0, null, null);
         resolveAllTriggers();
@@ -226,7 +227,7 @@ class SunkenPalaceTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLACK)).isEqualTo(1);
-        assertThat(pool.getRiderMana(new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY), ManaColor.BLACK)).isEqualTo(1);
+        assertThat(ManaPools.riderMana(pool, new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY), ManaColor.BLACK)).isEqualTo(1);
 
         harness.activateAbility(player1, 2, 0, null, null);
         resolveAllTriggers();
@@ -252,7 +253,7 @@ class SunkenPalaceTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(pool.getRiderMana(new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY), ManaColor.GREEN)).isEqualTo(1);
+        assertThat(ManaPools.riderMana(pool, new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY), ManaColor.GREEN)).isEqualTo(1);
 
         harness.activateAbility(player1, 1, 0, null, null);
         resolveAllTriggers();

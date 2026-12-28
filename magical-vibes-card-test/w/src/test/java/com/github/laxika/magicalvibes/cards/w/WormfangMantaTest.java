@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,7 @@ class WormfangMantaTest extends BaseCardTest {
     void enteringTheBattlefieldSkipsNextTurn() {
         castManta();
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
     }
 
     @Test
@@ -46,10 +47,10 @@ class WormfangMantaTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
 
         harness.passBothPriorities();
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
     }
 
     private Permanent castManta() {
@@ -68,7 +69,7 @@ class WormfangMantaTest extends BaseCardTest {
 
         advanceTurnForJudReview();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
     }
 
     @Test
@@ -82,7 +83,7 @@ class WormfangMantaTest extends BaseCardTest {
         advanceTurnForJudReview();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.extraTurns).isEmpty();
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
 
         advanceTurnForJudReview();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
@@ -130,11 +131,11 @@ class WormfangMantaTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player2, new WormfangManta());
         resolveAllTriggers();
 
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
         advanceTurnForJudReview();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isZero();
     }
     private void advanceTurnForJudReview() {
         harness.forceStep(TurnStep.CLEANUP);

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +39,7 @@ class ClaraOswaldTest extends BaseCardTest {
 
         assertThat(gd.exiledCards).extracting(ExiledCardEntry::card)
                 .containsExactly(first, second);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsEntry(first.getId(), 3)
                 .containsEntry(second.getId(), 3);
     }
@@ -67,7 +68,7 @@ class ClaraOswaldTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.exiledCards).extracting(ExiledCardEntry::card).containsExactly(first);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(first.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(first.getId(), 3);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second);
     }
 
@@ -84,7 +85,7 @@ class ClaraOswaldTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.exiledCards).extracting(ExiledCardEntry::card).containsExactly(first, second);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsEntry(first.getId(), 3)
                 .containsEntry(second.getId(), 3);
     }

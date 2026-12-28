@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -33,7 +34,7 @@ class KnightRampagerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.hasFloatingEffectOnPermanent(knight.getId(), MustAttackEffect.class)).isTrue();
-        assertThat(gd.mustAttackDefender(knight.getId())).isEqualTo(player2.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, knight.getId())).isEqualTo(player2.getId());
 
         assertThatThrownBy(() -> declareAttackers(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class)
@@ -98,7 +99,7 @@ class KnightRampagerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.hasFloatingEffectOnPermanent(knight.getId(), MustAttackEffect.class)).isFalse();
-        assertThat(gd.mustAttackDefender(knight.getId())).isNull();
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, knight.getId())).isNull();
     }
 
     @Test

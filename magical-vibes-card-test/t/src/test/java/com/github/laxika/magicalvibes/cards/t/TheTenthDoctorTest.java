@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -34,7 +35,7 @@ class TheTenthDoctorTest extends BaseCardTest {
 
         assertThat(gd.exiledCards).extracting(ExiledCardEntry::card)
                 .containsExactly(land, nonland);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(nonland.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(nonland.getId(), 3);
     }
 
     @Test
@@ -80,7 +81,7 @@ class TheTenthDoctorTest extends BaseCardTest {
         });
 
         assertThat(gd.exiledCards).extracting(ExiledCardEntry::card).containsExactly(nonland);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(nonland.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(nonland.getId(), 3);
     }
 
     @Test
@@ -113,7 +114,7 @@ class TheTenthDoctorTest extends BaseCardTest {
         });
 
         assertThat(gd.exiledCards).extracting(ExiledCardEntry::card).containsExactly(first, second);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKeys(first.getId(), second.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKeys(first.getId(), second.getId());
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
     }
 
@@ -173,7 +174,7 @@ class TheTenthDoctorTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Sol Ring");
         assertThat(gd.exiledCards).extracting(ExiledCardEntry::card).doesNotContain(suspended);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(suspended.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(suspended.getId());
     }
 
     @Test
@@ -195,7 +196,7 @@ class TheTenthDoctorTest extends BaseCardTest {
         harness.handleListChoice(player1, "ADD");
         harness.handleListChoice(player1, "ADD");
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(suspended.getId(), 6);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(suspended.getId(), 6);
         assertThat(gd.exiledCards).extracting(ExiledCardEntry::card).contains(suspended);
     }
 

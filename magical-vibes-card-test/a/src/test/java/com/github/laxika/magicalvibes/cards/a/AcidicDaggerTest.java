@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -69,7 +70,7 @@ class AcidicDaggerTest extends BaseCardTest {
         Permanent panther = addCreatureReady(player1, new UrborgPanther());
         Permanent dagger = addCreatureReady(player1, new AcidicDagger());
         Permanent mantis = addCreatureReady(player2, new GiantMantis());
-        gd.addRegenerationShields(mantis.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, mantis.getId(), 1);
 
         panther.setAttacking(true);
         enterDeclareAttackers();

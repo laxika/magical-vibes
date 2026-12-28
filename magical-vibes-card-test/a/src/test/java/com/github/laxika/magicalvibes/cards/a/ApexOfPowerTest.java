@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -45,10 +46,10 @@ class ApexOfPowerTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getId)
                 .containsExactlyElementsOf(topCards.stream().map(Card::getId).toList());
-        assertThat(gd.exilePlayPermissionHolders()).containsKeys(
+        assertThat(ExilePlayPermissions.holders(gd)).containsKeys(
                 topCards.get(0).getId(), topCards.get(2).getId(), topCards.get(3).getId(),
                 topCards.get(4).getId(), topCards.get(5).getId(), topCards.get(6).getId());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(land.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(land.getId());
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "BLUE");
@@ -157,7 +158,7 @@ class ApexOfPowerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(divination.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(divination.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(divination);
     }
 

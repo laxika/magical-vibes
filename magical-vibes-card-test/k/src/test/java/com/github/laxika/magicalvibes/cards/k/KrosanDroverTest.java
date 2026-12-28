@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.DecreeOfPain;
 import com.github.laxika.magicalvibes.cards.e.ElvishAberration;
 import com.github.laxika.magicalvibes.cards.f.FeralHydra;
 import com.github.laxika.magicalvibes.cards.r.RootElemental;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -67,8 +68,7 @@ class KrosanDroverTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Feral Hydra");
-        assertThat(gd.playerBattlefields.get(player1.getId()).getLast()
-                .getPlusOnePlusOneCounters()).isEqualTo(5);
+        assertThat(gd.playerBattlefields.get(player1.getId()).getLast().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
     }
 
     @Test

@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -129,12 +130,12 @@ class DiscordRandomCardCopyEffectHandlerTest {
         handler.exileCopyNamed(gameData, entry,
                 new DiscordRandomCardCopyEffectHandler.CardName(bonecrusherPrinting(), false, "Stomp"));
 
-        assertThat(gameData.exilePlayPermissionHolders()).containsValue(controllerId);
-        UUID copyId = gameData.exilePlayPermissionHolders().keySet().iterator().next();
+        assertThat(ExilePlayPermissions.holders(gameData)).containsValue(controllerId);
+        UUID copyId = ExilePlayPermissions.holders(gameData).keySet().iterator().next();
         assertThat(gameData.exilePlayPermission(copyId)).get()
                 .extracting(ExilePlayPermissionEffect::spellFilter)
                 .isEqualTo(new CardNamedPredicate("Stomp"));
-        assertThat(gameData.exilePlayAnyManaTypeCardIds()).contains(copyId);
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gameData)).contains(copyId);
     }
 
     private static CardPrinting bonecrusherPrinting() {

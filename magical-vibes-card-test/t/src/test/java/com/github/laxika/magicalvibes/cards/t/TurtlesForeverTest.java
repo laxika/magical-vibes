@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -205,7 +206,7 @@ class TurtlesForeverTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsAll(found);
         assertThat(found).allSatisfy(card ->
-                assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player2.getId()));
+                assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player2.getId()));
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerSideboards.get(player1.getId())).isEmpty();
     }

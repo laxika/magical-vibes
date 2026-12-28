@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,8 +31,8 @@ class ClockworkPercussionistTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(topCard);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_END_OF_YOUR_NEXT_TURN)).containsKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_END_OF_YOUR_NEXT_TURN)).containsKey(topCard.getId());
     }
 
     @Test
@@ -46,8 +47,8 @@ class ClockworkPercussionistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(topCard);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player2.getId());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainValue(player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player2.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainValue(player1.getId());
     }
 
     @Test
@@ -93,7 +94,7 @@ class ClockworkPercussionistTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Clockwork Percussionist");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -108,12 +109,12 @@ class ClockworkPercussionistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
         harness.passUntil(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
     }
 }

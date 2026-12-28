@@ -100,7 +100,7 @@ class DanceOfTheSkywiseTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(6);
-        assertThat(bear.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(bear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gqs.hasColor(gd, bear, CardColor.BLUE)).isTrue();
         assertThat(gqs.hasColor(gd, bear, CardColor.GREEN)).isFalse();
     }

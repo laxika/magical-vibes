@@ -179,7 +179,7 @@ class AshlingsCommandTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .toList();
         assertThat(copies).hasSize(1);
-        assertThat(copies.getFirst().getPlusOnePlusOneCounters()).isZero();
+        assertThat(copies.getFirst().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(countPermanents(player1, "Treasure")).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }

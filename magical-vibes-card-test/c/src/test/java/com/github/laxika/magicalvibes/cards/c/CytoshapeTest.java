@@ -110,7 +110,7 @@ class CytoshapeTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();
         assertThat(target.isTapped()).isTrue();
         assertThat(chosen.isTapped()).isFalse();
-        assertThat(target.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(2);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);

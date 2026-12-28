@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +25,7 @@ class WorstFearsTest extends BaseCardTest {
         harness.castSorcery(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.pendingTurnControl()).containsEntry(player2.getId(), player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2.getId(), player1.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(card -> card.getName())
                 .contains("Worst Fears");
@@ -40,7 +41,7 @@ class WorstFearsTest extends BaseCardTest {
         harness.castSorcery(player1, 0, player1.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.pendingTurnControl()).containsEntry(player1.getId(), player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(player1.getId(), player1.getId());
     }
 
     @Test
@@ -58,7 +59,7 @@ class WorstFearsTest extends BaseCardTest {
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.mindControlledPlayerId()).isEqualTo(player2.getId());
         assertThat(gd.mindControllerPlayerId()).isEqualTo(player1.getId());
-        assertThat(gd.pendingTurnControl()).isEmpty();
+        assertThat(WaitingEffects.turnControl(gd)).isEmpty();
 
         harness.passUntil(player2, TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.mindControlledPlayerId()).isEqualTo(player2.getId());
@@ -87,7 +88,7 @@ class WorstFearsTest extends BaseCardTest {
         harness.assertNotInHand(player2, "Worst Fears");
         harness.passBothPriorities();
 
-        assertThat(gd.pendingTurnControl()).containsEntry(player1.getId(), player2.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(player1.getId(), player2.getId());
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .extracting(card -> card.getName()).contains("Worst Fears");
     }

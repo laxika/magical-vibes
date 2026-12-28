@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -37,7 +38,7 @@ class ChancellorOfTalesTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Human")).isEqualTo(2);
         assertThat(gd.exiledCards).hasSize(1);
         assertThat(gd.findExiledCard(adventureCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(adventureCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, adventureCard.getId())).isEqualTo(player1.getId());
     }
 
     @Test

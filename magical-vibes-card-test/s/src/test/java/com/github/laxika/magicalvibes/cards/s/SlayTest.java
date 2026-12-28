@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -76,7 +77,7 @@ class SlayTest extends BaseCardTest {
     @DisplayName("Slay destroys the creature even with a regeneration shield")
     void cannotBeRegenerated() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addRegenerationShields(bears.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, bears.getId(), 1);
 
         harness.setHand(player1, List.of(new Slay()));
         harness.addMana(player1, ManaColor.BLACK, 3);

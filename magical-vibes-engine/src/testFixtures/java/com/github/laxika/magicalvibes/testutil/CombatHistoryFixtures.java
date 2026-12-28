@@ -6,16 +6,20 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.rules.AttackEvent;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.rules.BlockEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEvent;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
+import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Sets up the attacks, blocks and activations that already happened this turn: records them in the turn history
@@ -25,6 +29,12 @@ import java.util.UUID;
 public final class CombatHistoryFixtures {
 
     private CombatHistoryFixtures() {
+    }
+
+    /** The players the creature {@code attackerId} attacked in {@code history}, in the order it attacked them. */
+    public static Set<UUID> playersAttackedBy(TurnHistory history, UUID attackerId) {
+        return AttackHistory.attacksOf(history, attackerId).filter(AttackHistory.Attack::attackedPlayer)
+                .map(AttackHistory.Attack::targetId).collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     /** Records that {@code attackingPlayerId} attacked their opponent with a stand-in creature this turn. */

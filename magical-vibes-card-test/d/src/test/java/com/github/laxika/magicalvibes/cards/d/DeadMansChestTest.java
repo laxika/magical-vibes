@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -46,9 +47,9 @@ class DeadMansChestTest extends BaseCardTest {
                 .extracting(Card::getId)
                 .containsExactly(bear.getId(), island.getId());
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(remaining);
-        assertThat(gd.exilePlayPermissionHolder(bear.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(bear.getId());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(island.getId());
+        assertThat(ExilePlayPermissions.holder(gd, bear.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(bear.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(island.getId());
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -58,8 +59,8 @@ class DeadMansChestTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(bear.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(bear.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(bear.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).doesNotContain(bear.getId());
     }
 
     @Test

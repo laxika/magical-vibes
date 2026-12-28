@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +33,7 @@ class SuChiCaveGuardTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(8);
-        assertThat(pool.get(ManaColor.COLORLESS, ManaExpiry.END_OF_TURN)).isEqualTo(8);
+        assertThat(ManaPools.manaLasting(pool, ManaColor.COLORLESS, ManaExpiry.END_OF_TURN)).isEqualTo(8);
 
         pool.add(ManaColor.RED, 2);
         harness.forceActivePlayer(player1);

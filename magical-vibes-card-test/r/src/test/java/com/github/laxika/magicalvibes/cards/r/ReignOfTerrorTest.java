@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -76,7 +77,7 @@ class ReignOfTerrorTest extends BaseCardTest {
     @DisplayName("Green creatures can't be regenerated after the green mode destroys them")
     void cannotBeRegenerated() {
         Permanent greenCreature = harness.addToBattlefieldAndReturn(player2, new GibberingHyenas());
-        gd.addRegenerationShields(greenCreature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, greenCreature.getId(), 1);
 
         castReign(0);
 
@@ -90,7 +91,7 @@ class ReignOfTerrorTest extends BaseCardTest {
     @DisplayName("White creatures cannot regenerate either")
     void whiteModeCannotBeRegenerated() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new IronTuskElephant());
-        gd.addRegenerationShields(creature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creature.getId(), 1);
 
         castReign(1);
 

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,7 @@ class PhyrexianReaperTest extends BaseCardTest {
         Permanent reaper = addCreatureReady(player1, new PhyrexianReaper());
         reaper.setAttacking(true);
         Permanent spider = addCreatureReady(player2, new GiantSpider());
-        gd.addRegenerationShields(spider.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, spider.getId(), 1);
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -66,9 +67,9 @@ class PhyrexianReaperTest extends BaseCardTest {
         Permanent reaper = addCreatureReady(player1, new PhyrexianReaper());
         reaper.setAttacking(true);
         Permanent firstGreenBlocker = addCreatureReady(player2, new PincerSpider());
-        gd.addRegenerationShields(firstGreenBlocker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, firstGreenBlocker.getId(), 1);
         Permanent secondGreenBlocker = addCreatureReady(player2, new PincerSpider());
-        gd.addRegenerationShields(secondGreenBlocker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, secondGreenBlocker.getId(), 1);
         Permanent nonGreenBlocker = addCreatureReady(player2, new ZanamDjinn());
 
         prepareDeclareBlockers();

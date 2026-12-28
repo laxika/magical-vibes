@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class RohirrimChargersTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()))
                 .extracting(Card::getName)
                 .containsExactly("Forest");
-        assertThat(gd.nextUntapStepsSkipped(chargers.getId())).isPositive();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, chargers.getId())).isPositive();
     }
 
     @Test
@@ -53,7 +54,7 @@ class RohirrimChargersTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.nextUntapStepsSkipped(chargers.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, chargers.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard() instanceof LothlorienBlade);
         assertThat(gd.playerDecks.get(player1.getId()))

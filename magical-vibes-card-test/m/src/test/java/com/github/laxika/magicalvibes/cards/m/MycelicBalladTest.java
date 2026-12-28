@@ -30,8 +30,8 @@ class MycelicBalladTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertLife(player1, 12);
-        assertThat(gd.getCardIntensity(findBalladId())).isEqualTo(3);
-        assertThat(gd.getCardIntensity(otherBallad.getId())).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(findBalladId(), 0)).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(otherBallad.getId(), 0)).isEqualTo(3);
     }
 
     @Test
@@ -95,7 +95,7 @@ class MycelicBalladTest extends BaseCardTest {
 
         harness.assertLife(player1, 22);
         harness.assertLife(player2, 20);
-        assertThat(gd.getCardIntensity(findBalladId())).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(findBalladId(), 0)).isEqualTo(3);
     }
 
     @Test
@@ -120,7 +120,7 @@ class MycelicBalladTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertLife(player1, 25);
-        assertThat(gd.getCardIntensity(nextBallad.getId())).isEqualTo(4);
+        assertThat(gd.cardIntensities.getOrDefault(nextBallad.getId(), 0)).isEqualTo(4);
     }
 
     private void castMycelicBallad() {

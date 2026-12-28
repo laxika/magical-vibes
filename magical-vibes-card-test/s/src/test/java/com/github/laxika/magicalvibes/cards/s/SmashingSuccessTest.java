@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -71,7 +72,7 @@ class SmashingSuccessTest extends BaseCardTest {
     @DisplayName("Regeneration prevents destruction and Treasure creation")
     void regeneratedArtifactCreatesNoTreasure() {
         Permanent thopter = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
-        gd.addRegenerationShields(thopter.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, thopter.getId(), 1);
 
         castSmashingSuccess(thopter.getId());
 

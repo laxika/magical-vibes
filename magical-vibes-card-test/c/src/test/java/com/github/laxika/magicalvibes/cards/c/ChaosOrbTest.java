@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class ChaosOrbTest extends BaseCardTest {
     @DisplayName("The source's destruction respects regeneration")
     void sourceDestructionRespectsRegeneration() {
         Permanent orb = harness.addToBattlefieldAndReturn(player1, new ChaosOrb());
-        gd.addRegenerationShields(orb.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, orb.getId(), 1);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);

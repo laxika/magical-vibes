@@ -264,8 +264,7 @@ class ExileCardsEffectHandlerTest {
         when(predicateEvaluationService.matchesCardPredicate(creature, creatureFilter, null, gd)).thenReturn(true);
         when(predicateEvaluationService.matchesCardPredicate(noncreature, creatureFilter, null, gd)).thenReturn(false);
 
-        ExileCardsEffect effect = ExileCardsEffect
-                .targetedFromAnyGraveyardWithEventValue(2, creatureFilter);
+        ExileCardsEffect effect = new ExileCardsEffect(2, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD, null, false, false, false, creatureFilter, false);
         StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, createCard("Kaya"),
                 player1Id, "Kaya", List.of(effect), List.of(creature.getId(), noncreature.getId()));
 

@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +35,7 @@ class DraugrNecromancerTest extends BaseCardTest {
         UUID bearId = destroyOpponentCreature(new GrizzlyBears());
 
         assertThat(gd.findExiledCard(bearId)).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.ICE).keySet()).contains(bearId);
+        assertThat(ExiledCards.withCounter(gd, CounterType.ICE).keySet()).contains(bearId);
         assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(
                 gd.findExiledCard(bearId).card());
     }
@@ -52,7 +53,7 @@ class DraugrNecromancerTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, tokenPermanent.getId());
 
         assertThat(gd.findExiledCard(tokenId)).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.ICE).keySet()).doesNotContain(tokenId);
+        assertThat(ExiledCards.withCounter(gd, CounterType.ICE).keySet()).doesNotContain(tokenId);
         assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(token);
     }
 
@@ -82,7 +83,7 @@ class DraugrNecromancerTest extends BaseCardTest {
     void doesNotGrantPermissionForIceCounterLand() {
         harness.addToBattlefield(player1, new DraugrNecromancer());
         Forest forest = new Forest();
-        gd.addToExileWithIceCounter(player2.getId(), forest);
+        ExiledCards.addWithCounter(gd, player2.getId(), forest, CounterType.ICE);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -105,7 +106,7 @@ class DraugrNecromancerTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(gd.findExiledCard(bear.getId())).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.ICE).keySet()).doesNotContain(bear.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.ICE).keySet()).doesNotContain(bear.getId());
     }
 
     @Test
@@ -133,7 +134,7 @@ class DraugrNecromancerTest extends BaseCardTest {
         Permanent necromancer = gqs.findPermanentById(gd,
                 harness.getPermanentId(player1, "Draugr Necromancer"));
         GrizzlyBears bear = new GrizzlyBears();
-        gd.addToExileWithIceCounter(player2.getId(), bear);
+        ExiledCards.addWithCounter(gd, player2.getId(), bear, CounterType.ICE);
         necromancer.setFaceDown(2, 2, java.util.Set.of(CardType.CREATURE));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -166,7 +167,7 @@ class DraugrNecromancerTest extends BaseCardTest {
     void cannotCastOwnIceCounterCard() {
         harness.addToBattlefield(player1, new DraugrNecromancer());
         GrizzlyBears bear = new GrizzlyBears();
-        gd.addToExileWithIceCounter(player1.getId(), bear);
+        ExiledCards.addWithCounter(gd, player1.getId(), bear, CounterType.ICE);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -224,7 +225,7 @@ class DraugrNecromancerTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Draugr Necromancer");
         assertThat(gd.findExiledCard(bear.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.ICE).keySet()).contains(bear.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.ICE).keySet()).contains(bear.getId());
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
     }
 
@@ -241,7 +242,7 @@ class DraugrNecromancerTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, permanent.getId());
 
         assertThat(gd.findExiledCard(bear.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.ICE).keySet()).contains(bear.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.ICE).keySet()).contains(bear.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

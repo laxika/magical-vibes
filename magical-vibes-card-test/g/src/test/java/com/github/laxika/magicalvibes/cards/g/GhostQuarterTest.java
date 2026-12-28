@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -261,7 +262,7 @@ class GhostQuarterTest extends BaseCardTest {
     void regeneratedLandStillAllowsSearch() {
         harness.addToBattlefield(player1, new GhostQuarter());
         var target = harness.addToBattlefieldAndReturn(player2, new Forest());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
         harness.setLibrary(player2, List.of(new Plains()));
 
         harness.activateAbility(player1, 0, 1, null, target.getId());

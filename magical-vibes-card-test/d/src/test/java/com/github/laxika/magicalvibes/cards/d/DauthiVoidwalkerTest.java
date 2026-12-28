@@ -25,6 +25,9 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -48,7 +51,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
 
         Card exiled = opponentCreature.getCard();
         assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).containsExactly(exiled.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.VOID).keySet()).containsExactly(exiled.getId());
         assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(exiled);
     }
 
@@ -57,8 +60,8 @@ class DauthiVoidwalkerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DauthiVoidwalker());
         Card opponentCard = new GrizzlyBears();
         Card ownCard = new Shock();
-        gd.addToExileWithVoidCounter(player2.getId(), opponentCard);
-        gd.addToExileWithVoidCounter(player1.getId(), ownCard);
+        ExiledCards.addWithCounter(gd, player2.getId(), opponentCard, CounterType.VOID);
+        ExiledCards.addWithCounter(gd, player1.getId(), ownCard, CounterType.VOID);
 
         advanceToUpkeep(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -71,8 +74,8 @@ class DauthiVoidwalkerTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(opponentCard.getId()));
 
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(opponentCard.getId(), player1.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(opponentCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(opponentCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(opponentCard.getId());
 
         harness.castFromExile(player1, opponentCard.getId());
         harness.passBothPriorities();
@@ -80,7 +83,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == opponentCard);
         assertThat(gd.findExiledCard(opponentCard.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(opponentCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(opponentCard.getId());
     }
 
     @Test
@@ -95,7 +98,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(shock);
         assertThat(gd.findExiledCard(shock.getId())).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).doesNotContain(shock.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.VOID).keySet()).doesNotContain(shock.getId());
     }
 
     @Test
@@ -110,7 +113,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, squirrel.getId());
 
         assertThat(DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player2.getId(), card -> true)).isEqualTo(1);
-        assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).doesNotContain(squirrel.getCard().getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.VOID).keySet()).doesNotContain(squirrel.getCard().getId());
     }
 
     @Test
@@ -124,14 +127,14 @@ class DauthiVoidwalkerTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
         assertThat(gd.findExiledCard(shock.getId())).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).doesNotContain(shock.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.VOID).keySet()).doesNotContain(shock.getId());
     }
 
     @Test
     void chosenCreatureCannotBeCastDuringUpkeep() {
         addCreatureReady(player1, new DauthiVoidwalker());
         Card exiled = new GrizzlyBears();
-        gd.addToExileWithVoidCounter(player2.getId(), exiled);
+        ExiledCards.addWithCounter(gd, player2.getId(), exiled, CounterType.VOID);
         advanceToUpkeep(player1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -152,24 +155,24 @@ class DauthiVoidwalkerTest extends BaseCardTest {
     void unusedPermissionExpiresAtEndOfTurnButVoidCounterRemains() {
         addCreatureReady(player1, new DauthiVoidwalker());
         Card exiled = new GrizzlyBears();
-        gd.addToExileWithVoidCounter(player2.getId(), exiled);
+        ExiledCards.addWithCounter(gd, player2.getId(), exiled, CounterType.VOID);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(exiled.getId()));
 
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiled.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiled.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(exiled.getId());
         assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).contains(exiled.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.VOID).keySet()).contains(exiled.getId());
     }
 
     @Test
     void freeCastCannotChooseNonzeroManaCostX() {
         addCreatureReady(player1, new DauthiVoidwalker());
         Card exiled = new WalkingBallista();
-        gd.addToExileWithVoidCounter(player2.getId(), exiled);
+        ExiledCards.addWithCounter(gd, player2.getId(), exiled, CounterType.VOID);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(exiled.getId()));
@@ -230,7 +233,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
         harness.handleListChoice(player2, "Exile it with a void counter (Dauthi Voidwalker)");
 
         assertThat(gd.findExiledCard(bears.getCard().getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).containsExactly(bears.getCard().getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.VOID).keySet()).containsExactly(bears.getCard().getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(permanent -> permanent.getCard().isToken());
     }
 
@@ -255,7 +258,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
             harness.handleListChoice(player2, "Exile it");
 
             assertThat(gd.findExiledCard(shock.getId())).isNotNull();
-            assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).doesNotContain(shock.getId());
+            assertThat(ExiledCards.withCounter(gd, CounterType.VOID).keySet()).doesNotContain(shock.getId());
             assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(shock);
         }
 
@@ -269,7 +272,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
             harness.handleListChoice(player2, "Exile it with a void counter (Dauthi Voidwalker)");
 
             assertThat(gd.findExiledCard(shock.getId())).isNotNull();
-            assertThat(gd.exiledCardsWithCounter(CounterType.VOID)).containsEntry(shock.getId(), 1);
+            assertThat(ExiledCards.withCounter(gd, CounterType.VOID)).containsEntry(shock.getId(), 1);
         }
 
         @Test
@@ -289,7 +292,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
             harness.handleCardChosen(player2, 0);
             harness.handleListChoice(player2, "Exile it with a void counter (Dauthi Voidwalker)");
 
-            assertThat(gd.exiledCardsWithCounter(CounterType.VOID)).containsEntry(discarded.getId(), 1);
+            assertThat(ExiledCards.withCounter(gd, CounterType.VOID)).containsEntry(discarded.getId(), 1);
             assertThat(gd.turnHistory().events(ZoneChangeEvent.class).filter(move -> move.card() == discarded))
                     .singleElement()
                     .satisfies(move -> {
@@ -309,7 +312,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
             assertThat(gd.findExiledCard(shock.getId())).isNotNull();
-            assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).doesNotContain(shock.getId());
+            assertThat(ExiledCards.withCounter(gd, CounterType.VOID).keySet()).doesNotContain(shock.getId());
         }
 
         @Test
@@ -327,7 +330,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
 
             assertThat(gd.getCardsExiledByPermanent(valgavoth.getId()))
                     .anyMatch(card -> card.getId().equals(shock.getId()));
-            assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).doesNotContain(shock.getId());
+            assertThat(ExiledCards.withCounter(gd, CounterType.VOID).keySet()).doesNotContain(shock.getId());
         }
 
         @Test
@@ -346,7 +349,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
 
             harness.handleListChoice(player2, "Exile it with a void counter (Dauthi Voidwalker)");
 
-            assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).containsExactly(bears.getCard().getId());
+            assertThat(ExiledCards.withCounter(gd, CounterType.VOID).keySet()).containsExactly(bears.getCard().getId());
         }
 
         @Test
@@ -368,7 +371,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
 
             harness.handleListChoice(player1, "Exile it with a void counter (Dauthi Voidwalker)");
 
-            assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).containsExactly(bears.getId());
+            assertThat(ExiledCards.withCounter(gd, CounterType.VOID).keySet()).containsExactly(bears.getId());
             assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(bears);
         }
 
@@ -391,7 +394,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
             harness.handleListChoice(player1, "Exile it");
 
             assertThat(gd.findExiledCard(shock.getId())).isNotNull();
-            assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).doesNotContain(shock.getId());
+            assertThat(ExiledCards.withCounter(gd, CounterType.VOID).keySet()).doesNotContain(shock.getId());
         }
 
         private Shock castShockAtPlayer1() {
@@ -421,7 +424,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
 
         harness.handleListChoice(player1, "Exile it with a void counter (Dauthi Voidwalker)");
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.VOID)).containsKey(staggershock.getId());
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.VOID)).containsKey(staggershock.getId());
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 }

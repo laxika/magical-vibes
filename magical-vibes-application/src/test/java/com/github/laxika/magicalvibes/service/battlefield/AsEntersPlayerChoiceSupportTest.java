@@ -37,7 +37,7 @@ class AsEntersPlayerChoiceSupportTest {
 
         assertThat(permanent.getChosenPlayerIds()).containsExactly(opponentId);
         assertThat(permanent.getRememberedTargetPlayerId()).isEqualTo(opponentId);
-        assertThat(permanent.getAsEntersPlayerChooserId()).isEqualTo(controllerId);
+        assertThat(permanent.ownChoices().playerChooser()).isEqualTo(controllerId);
     }
 
     @Test

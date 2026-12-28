@@ -27,9 +27,9 @@ class SacrificeHistoryTest {
                 .append(departure(creature(), ZoneChangeCause.DESTROY, Zone.GRAVEYARD), controller);
 
         assertThat(SacrificeHistory.sacrificesBy(history, controller)).hasSize(1);
-        assertThat(SacrificeHistory.sacrificedBy(history, controller)).isTrue();
-        assertThat(SacrificeHistory.sacrificedBy(history, owner)).isFalse();
-        assertThat(SacrificeHistory.sacrificedBy(history, null)).isFalse();
+        assertThat(SacrificeHistory.sacrificesBy(history, controller).findAny().isPresent()).isTrue();
+        assertThat(SacrificeHistory.sacrificesBy(history, owner).findAny().isPresent()).isFalse();
+        assertThat(SacrificeHistory.sacrificesBy(history, null).findAny().isPresent()).isFalse();
     }
 
     @Test
@@ -38,7 +38,7 @@ class SacrificeHistoryTest {
         TurnHistory history = TurnHistory.EMPTY
                 .append(departure(creature(), ZoneChangeCause.SACRIFICE, Zone.EXILE), controller);
 
-        assertThat(SacrificeHistory.sacrificedBy(history, controller)).isTrue();
+        assertThat(SacrificeHistory.sacrificesBy(history, controller).findAny().isPresent()).isTrue();
     }
 
     @Test
@@ -55,10 +55,9 @@ class SacrificeHistoryTest {
 
         TurnHistory history = TurnHistory.EMPTY.append(departure, controller);
 
-        assertThat(SacrificeHistory.sacrificedBy(history, controller, card -> card.hasType(CardType.ARTIFACT)))
+        assertThat(SacrificeHistory.cardsSacrificedBy(history, controller).anyMatch(card -> card.hasType(CardType.ARTIFACT)))
                 .isTrue();
-        assertThat(SacrificeHistory.sacrificedBy(history, controller,
-                card -> card.getSubtypes().contains(CardSubtype.GOLEM))).isTrue();
+        assertThat(SacrificeHistory.cardsSacrificedBy(history, controller).anyMatch(card -> card.getSubtypes().contains(CardSubtype.GOLEM))).isTrue();
         assertThat(printed.hasType(CardType.ARTIFACT)).isFalse();
     }
 

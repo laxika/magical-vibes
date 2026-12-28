@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -149,7 +150,7 @@ class ChainOfAcidTest extends BaseCardTest {
     @DisplayName("Regeneration saves the target without preventing its controller from copying")
     void regeneratedTargetStillOffersCopy() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Forest());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
         castAt(target.getId());
 
         harness.assertOnBattlefield(player2, "Forest");

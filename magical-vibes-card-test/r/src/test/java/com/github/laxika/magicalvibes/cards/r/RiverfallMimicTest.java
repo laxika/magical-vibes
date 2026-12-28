@@ -138,6 +138,6 @@ class RiverfallMimicTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, mimic)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, mimic)).isEqualTo(5);
         assertThat(gqs.hasCantBeBlocked(gd, mimic)).isTrue();
-        assertThat(mimic.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(mimic.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 }

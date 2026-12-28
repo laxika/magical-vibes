@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.cards.s.StoneboundMentor;
 import com.github.laxika.magicalvibes.cards.s.StoneriseSpirit;
 import com.github.laxika.magicalvibes.cards.s.SummonedDromedary;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -207,6 +208,6 @@ class BloodAgeMusterTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(3);
-        assertThat(evokers.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

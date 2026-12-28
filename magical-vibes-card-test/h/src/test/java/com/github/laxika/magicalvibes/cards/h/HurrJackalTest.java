@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -198,7 +199,7 @@ class HurrJackalTest extends BaseCardTest {
 
     private Permanent addRegeneratingSkeleton(Player player) {
         Permanent perm = addCreatureReady(player, new DrudgeSkeletons());
-        gd.addRegenerationShields(perm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, perm.getId(), 1);
         return perm;
     }
 }

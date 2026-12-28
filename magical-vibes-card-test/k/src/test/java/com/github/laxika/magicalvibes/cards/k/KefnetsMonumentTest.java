@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -76,7 +77,7 @@ class KefnetsMonumentTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, opponentCreature.getId());
         harness.passBothPriorities(); // resolve the trigger
 
-        assertThat(gd.nextUntapStepsSkipped(opponentCreature.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentCreature.getId())).isEqualTo(1);
     }
 
     @Test
@@ -94,7 +95,7 @@ class KefnetsMonumentTest extends BaseCardTest {
         assertThat(gd.stack.stream()
                 .filter(e -> e.getEntryType() == StackEntryType.TRIGGERED_ABILITY)
                 .count()).isZero();
-        assertThat(gd.nextUntapStepsSkipped(ownCreature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, ownCreature.getId())).isZero();
     }
 
     @Test

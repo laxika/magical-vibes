@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Redtooth Vanguard");
         assertThat(gd.findExiledCard(first.getOriginalCard().getId())).isNotNull();
         assertThat(gd.findExiledCard(second.getOriginalCard().getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(first.getOriginalCard().getId(), player2.getId())
                 .containsEntry(second.getOriginalCard().getId(), player2.getId());
     }
@@ -140,7 +141,7 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Redtooth Vanguard");
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -158,7 +159,7 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Redtooth Vanguard");
         harness.assertOnBattlefield(player2, "Redtooth Vanguard");
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(own.getOriginalCard().getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(own.getOriginalCard().getId(), player1.getId());
     }
 
     @Test
@@ -175,7 +176,7 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Dryad Arbor");
         assertThat(gd.findExiledCard(arbor.getOriginalCard().getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(arbor.getOriginalCard().getId(), player2.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(arbor.getOriginalCard().getId(), player2.getId());
     }
 
     @Test

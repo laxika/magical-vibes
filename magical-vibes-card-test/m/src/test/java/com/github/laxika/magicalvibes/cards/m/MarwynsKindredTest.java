@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.b.BessSoulNourisher;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.e.Eviscerate;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -59,7 +60,7 @@ class MarwynsKindredTest extends BaseCardTest {
         resolveAllTriggers();
 
         Permanent marwyn = findPermanent(player1, "Marwyn, the Nurturer");
-        assertThat(marwyn.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(marwyn.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         marwyn.setSummoningSick(false);
         harness.activateAbility(player1, 0, 0, null, null);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(3);
@@ -104,6 +105,6 @@ class MarwynsKindredTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
 
-        assertThat(bess.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(bess.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

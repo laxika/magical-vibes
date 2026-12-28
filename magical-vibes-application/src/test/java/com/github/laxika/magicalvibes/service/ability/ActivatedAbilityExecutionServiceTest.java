@@ -80,6 +80,7 @@ import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityEffectHan
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -746,7 +747,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
-            assertThat(gameData.nextUntapStepsSkipped(perm.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gameData, perm.getId())).isEqualTo(1);
             assertThat(gameData.stack).isEmpty();
             verify(interactionHandlerRegistry).begin(eq(gameData),
                     any(com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice.class));

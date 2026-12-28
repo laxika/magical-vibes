@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -53,7 +54,7 @@ class InvasionOfGobakhanTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(nonland);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(plains);
-        assertThat(gd.exilePlayPermissionHolder(nonland.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, nonland.getId())).isEqualTo(player2.getId());
         ExilePlayCostModifier modifier = gd.exilePlayCostModifier(nonland.getId());
         assertThat(modifier.permittedPlayerId()).isEqualTo(player2.getId());
         assertThat(modifier.sourceControllerId()).isEqualTo(player1.getId());
@@ -181,7 +182,7 @@ class InvasionOfGobakhanTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertOnBattlefield(player2, "Dreg Recycler");
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
     }
 
     @Test

@@ -53,6 +53,7 @@ import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @ExtendWith(MockitoExtension.class)
 class UntapStepServiceTest {
@@ -218,7 +219,7 @@ class UntapStepServiceTest {
         sut.untapPermanents(gd, player1Id, null, true);
 
         assertThat(permanent.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(permanent.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, permanent.getId())).isEqualTo(1);
     }
 
     @Test
@@ -398,7 +399,7 @@ class UntapStepServiceTest {
             sut.untapPermanents(gd, player1Id);
 
             assertThat(perm.isTapped()).isTrue();
-            assertThat(gd.nextUntapStepsSkipped(perm.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, perm.getId())).isEqualTo(1);
         }
 
         @Test

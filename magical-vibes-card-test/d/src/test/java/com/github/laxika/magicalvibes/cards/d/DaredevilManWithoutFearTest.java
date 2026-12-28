@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -111,8 +112,8 @@ class DaredevilManWithoutFearTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(topHero);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remainingCard);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topHero.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(topHero.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topHero.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(topHero.getId());
         assertThat(gqs.getEffectivePower(gd, daredevil)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, daredevil)).isEqualTo(5);
     }
@@ -164,6 +165,6 @@ class DaredevilManWithoutFearTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, daredevil)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, daredevil)).isEqualTo(4);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topHero.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topHero.getId());
     }
 }

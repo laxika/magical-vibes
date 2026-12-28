@@ -97,9 +97,9 @@ class WakeTheReflectionsTest extends BaseCardTest {
                 .filter(p -> !p.getId().equals(original.getId()))
                 .findFirst().orElseThrow();
         assertThat(copy.isTapped()).isFalse();
-        assertThat(copy.getPlusOnePlusOneCounters()).isZero();
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(original.isTapped()).isTrue();
-        assertThat(original.getPlusOnePlusOneCounters()).isEqualTo(3);
+        assertThat(original.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -75,7 +76,7 @@ class BlightMambaTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Blight Mamba from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent mamba = addBlightMambaReady(player1);
-        gd.addRegenerationShields(mamba.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, mamba.getId(), 1);
         mamba.setBlocking(true);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CarapaceForger());
@@ -165,7 +166,7 @@ class BlightMambaTest extends BaseCardTest {
     @DisplayName("Blight Mamba with regen survives combat and still deals -1/-1 counters")
     void regenSurvivesCombatAndStillDealsInfect() {
         Permanent mamba = addBlightMambaReady(player1);
-        gd.addRegenerationShields(mamba.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, mamba.getId(), 1);
         mamba.setAttacking(true);
 
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new CarapaceForger());

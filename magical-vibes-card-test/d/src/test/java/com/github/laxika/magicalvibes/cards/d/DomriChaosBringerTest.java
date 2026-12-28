@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,7 @@ class DomriChaosBringerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "GREEN");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getRiderManaTotal(new ManaRider.Riot())).isEqualTo(1);
+        assertThat(ManaPools.riderManaTotal(gd.playerManaPools.get(player1.getId()), new ManaRider.Riot())).isEqualTo(1);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.setHand(player1, List.of(new TerritorialBoar()));
@@ -70,7 +71,7 @@ class DomriChaosBringerTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(3);
-        assertThat(pool.getRiderMana(new ManaRider.Riot(), ManaColor.GREEN)).isEqualTo(1);
+        assertThat(ManaPools.riderMana(pool, new ManaRider.Riot(), ManaColor.GREEN)).isEqualTo(1);
         assertThat(pool.getUnits()).containsEntry(ManaUnit.plain(ManaColor.GREEN), 2);
     }
 

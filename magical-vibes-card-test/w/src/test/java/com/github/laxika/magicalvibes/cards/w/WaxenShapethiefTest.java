@@ -180,7 +180,7 @@ class WaxenShapethiefTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, original.getId());
 
         Permanent copy = gd.playerBattlefields.get(player1.getId()).get(1);
-        assertThat(copy.getPlusOnePlusOneCounters()).isZero();
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(copy.isTapped()).isFalse();
         assertThat(copy.getCard().getPower()).isEqualTo(2);
         assertThat(copy.getCard().getToughness()).isEqualTo(2);

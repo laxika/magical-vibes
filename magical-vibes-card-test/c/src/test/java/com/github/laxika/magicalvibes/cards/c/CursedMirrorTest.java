@@ -100,7 +100,7 @@ class CursedMirrorTest extends BaseCardTest {
 
         Permanent mirror = findPermanent(player1, "Llanowar Elves");
         assertThat(mirror.isTapped()).isFalse();
-        assertThat(mirror.getPlusOnePlusOneCounters()).isZero();
+        assertThat(mirror.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         harness.tapPermanent(player1, 0);
         assertThat(mirror.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);

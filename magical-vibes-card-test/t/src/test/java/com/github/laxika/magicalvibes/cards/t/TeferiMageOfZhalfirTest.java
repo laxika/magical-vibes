@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -239,7 +240,7 @@ class TeferiMageOfZhalfirTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(card.getId()));
     }
 }

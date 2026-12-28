@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -51,7 +52,7 @@ class AangSwiftSaviorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(target.getOriginalCard().getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(target.getOriginalCard().getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, target.getOriginalCard().getId())).isEqualTo(player2.getId());
     }
 
     @Test
@@ -79,7 +80,7 @@ class AangSwiftSaviorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(lightningStrike.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(lightningStrike.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, lightningStrike.getId())).isEqualTo(player1.getId());
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(lightningStrike.getId())
                 && entry.getEntryType() == StackEntryType.INSTANT_SPELL);
     }

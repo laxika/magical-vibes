@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.i.IcyManipulator;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.t.ThrunTheLastTroll;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -57,10 +58,10 @@ class KadenasSilencerTest extends BaseCardTest {
         harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(silencer));
 
         assertThat(silencer.isFaceDown()).isFalse();
-        assertThat(silencer.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(silencer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
-        assertThat(silencer.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(silencer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test

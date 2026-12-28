@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.s.ScornfulEgotist;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -120,13 +121,13 @@ class TendrilsOfAgonyTest extends BaseCardTest {
 
         // The copies wait off the stack until their targets are decided (CR 707.10c).
         assertThat(gd.stagedCopies).hasSize(1);
-        assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(2);
+        assertThat(CastHistory.countCast(gd.turnHistory())).isEqualTo(2);
         harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();
 
         harness.assertLife(player1, 14);
         harness.assertLife(player2, 16);
-        assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(2);
+        assertThat(CastHistory.countCast(gd.turnHistory())).isEqualTo(2);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .filteredOn(card -> card instanceof TendrilsOfAgony)
                 .hasSize(1);

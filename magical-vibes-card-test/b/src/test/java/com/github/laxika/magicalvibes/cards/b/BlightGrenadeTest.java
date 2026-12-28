@@ -18,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -128,7 +129,7 @@ class BlightGrenadeTest extends BaseCardTest {
     @DisplayName("A regenerated target also receives the reduction")
     void regeneratedTargetIsWeakened() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
 
         castBlightGrenade(target.getId());
 
@@ -143,7 +144,7 @@ class BlightGrenadeTest extends BaseCardTest {
     @DisplayName("Regeneration cannot save a target reduced to zero toughness")
     void regeneratedSmallTargetDiesFromReduction() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addRegenerationShields(target.getId(), 2);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 2);
 
         castBlightGrenade(target.getId());
 

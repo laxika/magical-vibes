@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -50,8 +51,8 @@ class RadiantScrollwielderTest extends BaseCardTest {
                 .extracting(card -> card.getName())
                 .containsExactly("Grizzly Bears");
         assertThat(gd.findExiledCard(shock.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(shock.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(shock.getId());
+        assertThat(ExilePlayPermissions.holder(gd, shock.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(shock.getId());
         assertThat(gd.exilesInsteadOfGraveyard(shock.getId())).isTrue();
     }
 

@@ -92,7 +92,7 @@ class VirtualManaPoolTest {
                 Map.of(ManaUnit.plain(ManaColor.BLACK), 1)));
         ManaPool pool = potential;
 
-        assertThat(new ManaCost("{W/P}{B/P}").payPhyrexianManaAuto(pool.copy(), 0)).isEqualTo(2);
+        assertThat(new ManaCost("{W/P}{B/P}").payPhyrexianManaAuto(pool.copy(), ManaSpendContext.NONE, 0)).isEqualTo(2);
         assertThat(pool.getTotal()).isEqualTo(1);
     }
 

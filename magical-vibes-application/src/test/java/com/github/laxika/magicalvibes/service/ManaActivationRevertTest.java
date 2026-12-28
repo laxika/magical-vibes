@@ -248,7 +248,7 @@ class ManaActivationRevertTest extends BaseCardTest {
         harness.setHand(player1, List.of(createGreenCreature()));
         harness.ensurePriority(player1);
 
-        harness.tapPermanentToPayFor(player1, 0, ManaPaymentIntent.forCast(0, 0));
+        harness.tapPermanentToPayFor(player1, 0, new ManaPaymentIntent(0, 0, null, null));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingManaAbilityTriggers).hasSize(1);
@@ -311,7 +311,7 @@ class ManaActivationRevertTest extends BaseCardTest {
         harness.setHand(player1, List.of(createGreenCreature()));
         harness.ensurePriority(player1);
 
-        harness.tapPermanentToPayFor(player1, 0, ManaPaymentIntent.forCast(0, 0));
+        harness.tapPermanentToPayFor(player1, 0, new ManaPaymentIntent(0, 0, null, null));
         harness.activateAbility(player1, 1, null, null);
         harness.handleListChoice(player1, "RED");
 
@@ -335,7 +335,7 @@ class ManaActivationRevertTest extends BaseCardTest {
         harness.setHand(player1, List.of(createGreenCreature()));
         harness.ensurePriority(player1);
 
-        harness.activateAbilityToPayFor(player1, 0, ManaPaymentIntent.forCast(0, 0));
+        harness.activateAbilityToPayFor(player1, 0, new ManaPaymentIntent(0, 0, null, null));
         harness.handleListChoice(player1, "GREEN");
 
         assertThat(gd.stack).isEmpty();

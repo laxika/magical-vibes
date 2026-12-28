@@ -18,7 +18,7 @@ import java.util.function.Predicate;
  * A player's mana pool (CR 106.4): a count of each kind of {@link ManaUnit}, with its color, spending restriction,
  * riders, provenance and expiry (CR 106.6). {@link #get(ManaColor)} and {@link #getTotal()} count unrestricted mana;
  * restricted mana, mana from a source with a trait and mana carrying a rider are read with
- * {@link #getRestrictedMana}, {@link #getSourceMana} and {@link #getRiderMana}, or any unit with {@link #count}.
+ * {@link #getRestrictedMana} and {@link #getSourceMana}, or unit by unit with {@link #getUnits}.
  * Costs are paid from it through {@link ManaCost}, which spends the units its {@link ManaPaymentSolver} picks.
  */
 @InCopies(InCopies.Treatment.COPIED)
@@ -336,11 +336,6 @@ public class ManaPool {
         return getTotalAllMana();
     }
 
-    /** Units of mana in this pool matching {@code filter}. */
-    public int count(Predicate<ManaUnit> filter) {
-        return units.count(filter);
-    }
-
     /**
      * Mana per color, restricted mana and colorless included. Used to snapshot the pool before and after a
      * payment so the exact types and amounts spent can be noted.
@@ -420,16 +415,6 @@ public class ManaPool {
         spendMatching(candidate -> candidate.withExpiry(ManaExpiry.STEP).equals(kind), amount);
     }
 
-    /** Units of mana in this pool carrying {@code rider}. */
-    public int getRiderManaTotal(ManaRider rider) {
-        return units.count(unit -> unit.has(rider));
-    }
-
-    /** Units of {@code color} mana in this pool carrying {@code rider}. */
-    public int getRiderMana(ManaRider rider, ManaColor color) {
-        return units.count(unit -> unit.color() == color && unit.has(rider));
-    }
-
     /** Every distinct rider the mana in this pool carries. */
     public Set<ManaRider> getRiders() {
         Set<ManaRider> riders = new HashSet<>();
@@ -469,20 +454,6 @@ public class ManaPool {
         return units.count(unit -> unit.has(trait));
     }
 
-    /** {@link #getSourceMana} for every color. */
-    public EnumMap<ManaColor, Integer> getSourceManaByColor(ManaSourceTrait trait) {
-        EnumMap<ManaColor, Integer> byColor = new EnumMap<>(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            byColor.put(color, getSourceMana(trait, color));
-        }
-        return byColor;
-    }
-
-    /** Unrestricted mana of {@code color} that expires at {@code expiry}. */
-    public int get(ManaColor color, ManaExpiry expiry) {
-        return units.count(color, expiry);
-    }
-
     /** Every unit of mana in this pool with its count, in the order the units arrived. */
     public Map<ManaUnit, Integer> getUnits() {
         return units.asMap();
@@ -491,19 +462,6 @@ public class ManaPool {
     /** Adds mana that survives step and phase ends until the end of the turn. */
     public void addPersistentMana(ManaColor color, int amount) {
         add(new ManaUnit(color, ManaExpiry.END_OF_TURN), amount);
-    }
-
-    /** Adds mana that survives step and phase ends until the current combat ends. */
-    public void addManaUntilEndOfCombat(ManaColor color, int amount) {
-        add(new ManaUnit(color, ManaExpiry.END_OF_COMBAT), amount);
-    }
-
-    /**
-     * Turns the colored mana that empties at the end of this step into colorless mana, except mana of
-     * {@code unconvertedColors}, keeping every other property (CR 106.6).
-     */
-    public void convertNonPersistentManaToColorless(Set<ManaColor> unconvertedColors) {
-        convertNonPersistentManaTo(ManaColor.COLORLESS, unconvertedColors);
     }
 
     /**
@@ -522,16 +480,6 @@ public class ManaPool {
     private void recolorDraining(ManaColor color, ManaColor replacementColor) {
         units.takeAll(unit -> unit.color() == color && unit.expiry() == ManaExpiry.STEP)
                 .forEach((unit, amount) -> units.add(unit.withColor(replacementColor), amount));
-    }
-
-    /**
-     * Empties the mana that expires at the end of the current step or phase (CR 106.4). Mana that
-     * lasts until end of combat or end of turn stays.
-     *
-     * @return whether any mana was drained
-     */
-    public boolean drainNonPersistent() {
-        return drainNonPersistent(Set.of());
     }
 
     /**

@@ -201,12 +201,6 @@ public final class CastHistory {
         return cast == null ? null : cast.asCast().colors();
     }
 
-    /** Whether mana a Treasure produced was spent on the card {@code cardId}'s latest cast. */
-    public static boolean castUsingTreasureMana(TurnHistory history, UUID cardId) {
-        SpellEvent.Cast cast = latestCastOf(history, cardId);
-        return cast != null && cast.asCast().treasureManaSpent();
-    }
-
     /** Whether the card {@code cardId}'s latest cast had convoke from a "next spell has convoke" grant. */
     public static boolean castWithConvokeGrant(TurnHistory history, UUID cardId) {
         SpellEvent.Cast cast = latestCastOf(history, cardId);

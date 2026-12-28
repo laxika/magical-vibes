@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -137,7 +138,7 @@ class PhyrexianRebirthTest extends BaseCardTest {
     void regeneratedCreaturesNotCounted() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         Permanent regenerated = gd.playerBattlefields.get(player1.getId()).getFirst();
-        gd.addRegenerationShields(regenerated.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, regenerated.getId(), 1);
         harness.addToBattlefield(player2, new SerraAngel());
         harness.setHand(player1, List.of(new PhyrexianRebirth()));
         harness.addMana(player1, ManaColor.WHITE, 6);

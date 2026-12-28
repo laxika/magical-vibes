@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.c.CrystalBall;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -92,7 +93,7 @@ class DayOfJudgmentTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RuneclawBear());
 
         Permanent bears = findPermanent(player1, "Runeclaw Bear");
-        gd.addRegenerationShields(bears.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, bears.getId(), 1);
 
         harness.setHand(player1, List.of(new DayOfJudgment()));
         harness.addMana(player1, ManaColor.WHITE, 4);

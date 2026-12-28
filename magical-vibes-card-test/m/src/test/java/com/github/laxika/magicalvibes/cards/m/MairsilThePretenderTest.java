@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +36,7 @@ class MairsilThePretenderTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(rodOfRuin.getId()));
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.CAGE).keySet()).contains(rodOfRuin.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.CAGE).keySet()).contains(rodOfRuin.getId());
         assertThat(gd.findExiledCard(rodOfRuin.getId()).sourcePermanentId()).isNull();
 
         Permanent mairsilPermanent = findMairsil(mairsil);
@@ -69,7 +70,7 @@ class MairsilThePretenderTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMultipleCardsChosen(player1, List.of(rodOfRuin.getId()));
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.CAGE).keySet()).contains(rodOfRuin.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.CAGE).keySet()).contains(rodOfRuin.getId());
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId)
                 .containsExactlyElementsOf(library.stream().map(Card::getId).toList());
     }
@@ -87,7 +88,7 @@ class MairsilThePretenderTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMultipleCardsChosen(player1, List.of(rodOfRuin.getId()));
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.CAGE).keySet()).contains(rodOfRuin.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.CAGE).keySet()).contains(rodOfRuin.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +38,7 @@ class SamiteAlchemistTest extends BaseCardTest {
         Permanent trader = findPermanent(player1, "Dwarven Trader");
         assertThat(Prevention.next(gd, trader.getId())).isEqualTo(4);
         assertThat(trader.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(trader.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, trader.getId())).isEqualTo(1);
     }
 
     @Test
@@ -74,7 +75,7 @@ class SamiteAlchemistTest extends BaseCardTest {
         advanceToUpkeep(player1);
 
         assertThat(trader.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(trader.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, trader.getId())).isZero();
     }
 
     @Test

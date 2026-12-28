@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -108,7 +109,7 @@ class ApocalypseChimeTest extends BaseCardTest {
     void regenerationCannotSaveThem() {
         chimeReady();
         Permanent gate = harness.addToBattlefieldAndReturn(player2, new CemeteryGate());
-        gd.addRegenerationShields(gate.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, gate.getId(), 1);
 
         ringChime();
 

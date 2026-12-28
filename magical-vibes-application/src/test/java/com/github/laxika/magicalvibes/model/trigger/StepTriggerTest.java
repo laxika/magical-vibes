@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -66,7 +67,7 @@ class StepTriggerTest {
         gameData.grantPerpetualAbility(cardId,
                 new TriggeredAbility(new TriggerCondition(yourUpkeep, AbilityZones.EXILE), DRAW));
 
-        assertThat(gameData.perpetualTriggerEffects(cardId, yourUpkeep, Zone.EXILE)).containsExactly(DRAW);
-        assertThat(gameData.perpetualTriggerEffects(cardId, yourUpkeep, Zone.BATTLEFIELD)).isEmpty();
+        assertThat(PermanentGrants.perpetualTriggerEffects(gameData, cardId, yourUpkeep, Zone.EXILE)).containsExactly(DRAW);
+        assertThat(PermanentGrants.perpetualTriggerEffects(gameData, cardId, yourUpkeep, Zone.BATTLEFIELD)).isEmpty();
     }
 }

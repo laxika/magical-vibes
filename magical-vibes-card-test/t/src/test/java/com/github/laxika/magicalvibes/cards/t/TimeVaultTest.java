@@ -169,6 +169,6 @@ class TimeVaultTest extends BaseCardTest {
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isZero();
     }
 }

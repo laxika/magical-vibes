@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -99,7 +100,7 @@ class KangeesLieutenantTest extends BaseCardTest {
         assertThat(tokens).hasSize(4).allSatisfy(token -> {
             assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue();
             assertThat(gd.hasFloatingEffectOnPermanent(token.getId(), MustAttackEffect.class)).isTrue();
-            assertThat(gd.mustAttackDefender(token.getId())).isEqualTo(player2.getId());
+            assertThat(FloatingCombatRules.mustAttackDefender(gd, token.getId())).isEqualTo(player2.getId());
         });
 
         List<Integer> tokenIndices = tokens.stream()

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +40,7 @@ class NivixAerieOfTheFiremindTest extends BaseCardTest {
         Card quicken = activateExileAbility(new Quicken());
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(quicken);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(quicken.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(quicken.getId(), player1.getId());
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castFromExile(player1, quicken.getId());
@@ -70,7 +71,7 @@ class NivixAerieOfTheFiremindTest extends BaseCardTest {
         Card creature = activateExileAbility(new SkarrganPitSkulk());
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(creature);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(creature.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(creature.getId());
         assertThatThrownBy(() -> harness.castFromExile(player1, creature.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -84,10 +85,10 @@ class NivixAerieOfTheFiremindTest extends BaseCardTest {
         harness.setHand(player2, List.of());
 
         harness.passUntil(player2, TurnStep.UPKEEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(quicken.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(quicken.getId(), player1.getId());
 
         harness.passUntil(player1, TurnStep.UPKEEP);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(quicken.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(quicken.getId());
         assertThatThrownBy(() -> harness.castFromExile(player1, quicken.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -181,7 +182,7 @@ class NivixAerieOfTheFiremindTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(currentTop);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(originalTop);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(currentTop.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(currentTop.getId(), player1.getId());
     }
 
     @Test

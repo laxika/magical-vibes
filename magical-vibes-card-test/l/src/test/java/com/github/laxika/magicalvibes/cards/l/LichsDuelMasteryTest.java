@@ -50,6 +50,8 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -606,7 +608,7 @@ class LichsDuelMasteryTest extends BaseCardTest {
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getId())
                 .contains(mastery.getCard().getId(), topCard.getId());
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player2.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player2.getId());
         harness.assertLife(player2, 20);
         assertThat(zombieTokens()).isEqualTo(1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -682,8 +684,8 @@ class LichsDuelMasteryTest extends BaseCardTest {
     @DisplayName("Deadly Tempest asks the Mastery after the destruction and before either player loses life")
     void destroyAllThenSimultaneousLossesAskTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
-        gd.addRegenerationShields(mastery.getId(), 1);
-        gd.addRegenerationShields(kalitas().getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, mastery.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, kalitas().getId(), 1);
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         GrizzlyBears tokenCard = new GrizzlyBears();
         tokenCard.setToken(true);
@@ -720,7 +722,7 @@ class LichsDuelMasteryTest extends BaseCardTest {
     @DisplayName("Rain of Daggers' life loss asks the caster's Mastery after the destruction, destroying once")
     void destroyAllThenLifeLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
-        gd.addRegenerationShields(kalitas().getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, kalitas().getId(), 1);
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player2, List.of(new RainOfDaggers()));
         harness.addMana(player2, ManaColor.BLACK, 6);

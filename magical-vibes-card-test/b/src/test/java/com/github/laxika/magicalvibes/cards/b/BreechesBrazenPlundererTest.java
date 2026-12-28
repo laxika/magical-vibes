@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -45,8 +46,8 @@ class BreechesBrazenPlundererTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(topCard.getId());
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(nextCard);
     }
 
@@ -80,7 +81,7 @@ class BreechesBrazenPlundererTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(topCard.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(topCard.getId());
 
         harness.forceActivePlayer(player1);
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.POSTCOMBAT_MAIN);
@@ -123,7 +124,7 @@ class BreechesBrazenPlundererTest extends BaseCardTest {
 
         harness.assertLife(player2, 19);
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
     }
 
     @Test
@@ -157,13 +158,13 @@ class BreechesBrazenPlundererTest extends BaseCardTest {
         declareAttackers(List.of(1));
         resolveCombat();
         resolveAllTriggers();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
 
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).doesNotContain(topCard.getId());
         assertThatThrownBy(() -> harness.castFromExile(player1, topCard.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -197,7 +198,7 @@ class BreechesBrazenPlundererTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -241,7 +242,7 @@ class BreechesBrazenPlundererTest extends BaseCardTest {
         harness.assertLife(player2, 19);
         assertThat(gd.findExiledCard(topCard.getId())).isNull();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(topCard);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
     }
 
     @Test
@@ -265,7 +266,7 @@ class BreechesBrazenPlundererTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Breeches, Brazen Plunderer");
         harness.assertLife(player2, 19);
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +32,7 @@ class KashiTribeReaverTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(mossKami.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(mossKami.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, mossKami.getId())).isEqualTo(1);
     }
 
     @Test
@@ -49,13 +50,13 @@ class KashiTribeReaverTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(mossKami.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(mossKami.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, mossKami.getId())).isZero();
 
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
         assertThat(mossKami.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(mossKami.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, mossKami.getId())).isEqualTo(1);
     }
 
     @Test
@@ -70,7 +71,7 @@ class KashiTribeReaverTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(mossKami.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(mossKami.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, mossKami.getId())).isZero();
     }
 
     @Test
@@ -98,11 +99,11 @@ class KashiTribeReaverTest extends BaseCardTest {
 
         harness.performUntapStep(player1);
         assertThat(mossKami.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(mossKami.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, mossKami.getId())).isEqualTo(1);
 
         harness.performUntapStep(player2);
         assertThat(mossKami.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(mossKami.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, mossKami.getId())).isZero();
 
         harness.performUntapStep(player2);
         assertThat(mossKami.isTapped()).isFalse();
@@ -130,7 +131,7 @@ class KashiTribeReaverTest extends BaseCardTest {
         assertThat(reaver.getMarkedDamage()).isZero();
         assertThat(reaver.isAttacking()).isFalse();
         assertThat(mossKami.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(mossKami.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, mossKami.getId())).isEqualTo(1);
     }
 
 }

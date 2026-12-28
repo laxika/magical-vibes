@@ -24,20 +24,6 @@ class ExileCardsFromGraveyardCostTest {
     }
 
     @Test
-    @DisplayName("Only an exact count reports a fixed number of consumed graveyard cards")
-    void onlyExactCountsReportConsumedCards() {
-        assertThat(new ExileCardsFromGraveyardCost(3, CardType.CREATURE).consumedGraveyardCardCount()).isEqualTo(3);
-        assertThat(ExileCardsFromGraveyardCost.fromSingleGraveyard(2, CardType.CREATURE).consumedGraveyardCardCount())
-                .isEqualTo(2);
-        assertThat(ExileCardsFromGraveyardCost.x(CardType.CREATURE).consumedGraveyardCardCount()).isZero();
-        assertThat(ExileCardsFromGraveyardCost.x(CardType.CREATURE).consumedGraveyardCardType())
-                .isEqualTo(CardType.CREATURE);
-        assertThat(ExileCardsFromGraveyardCost.all().consumedGraveyardCardCount()).isZero();
-        assertThat(ExileCardsFromGraveyardCost.upTo(1, new CardTypePredicate(CardType.CREATURE), 0)
-                .consumedGraveyardCardCount()).isZero();
-    }
-
-    @Test
     @DisplayName("The any-number form keeps its maximum and its per-card reduction")
     void anyNumberKeepsMaximumAndReduction() {
         ExileCardsFromGraveyardCost upToOne = ExileCardsFromGraveyardCost.upTo(
@@ -58,7 +44,6 @@ class ExileCardsFromGraveyardCostTest {
         assertThat(new ExileCardsFromGraveyardCost(2, null).severalFromYourGraveyard()).isTrue();
         assertThat(new ExileCardsFromGraveyardCost(2, null).oneFromYourGraveyard()).isFalse();
         assertThat(ExileCardsFromGraveyardCost.fromSingleGraveyard(1, null, null).oneFromYourGraveyard()).isFalse();
-        assertThat(ExileCardsFromGraveyardCost.one(CardType.CREATURE).consumedGraveyardCardCount()).isEqualTo(1);
     }
 
     @Test

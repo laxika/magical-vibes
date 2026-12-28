@@ -89,7 +89,7 @@ class MirrorformTest extends BaseCardTest {
         assertThat(bears.getCard().getName()).isEqualTo("Hill Giant");
         assertThat(bears.isTapped()).isFalse();
         assertThat(target.isTapped()).isTrue();
-        assertThat(bears.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(6);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);

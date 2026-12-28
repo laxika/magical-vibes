@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.AlternativeCostKind;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -43,7 +44,7 @@ class ConditionEvaluationServiceWebSlingingTest {
     @DisplayName("A permanent cast by returning a creature for web-slinging, its own or a granted one, meets it")
     void castUsingWebSlingingIsMet() {
         Permanent spider = castPermanent();
-        spider.setAlternateCost(true);
+        spider.setAlternativeCost(AlternativeCostKind.OTHER);
         spider.setGrantedAlternativeCost(true);
         spider.setWebSlingingReturnedCreatureManaValue(2);
 
@@ -55,7 +56,7 @@ class ConditionEvaluationServiceWebSlingingTest {
     @DisplayName("Another alternative cost isn't web-slinging")
     void otherAlternativeCostIsNotMet() {
         Permanent spider = castPermanent();
-        spider.setAlternateCost(true);
+        spider.setAlternativeCost(AlternativeCostKind.OTHER);
 
         assertThat(service.isMet(gd, new CastUsingWebSlinging(), ConditionContext.forPermanent(spider, controllerId)))
                 .isFalse();

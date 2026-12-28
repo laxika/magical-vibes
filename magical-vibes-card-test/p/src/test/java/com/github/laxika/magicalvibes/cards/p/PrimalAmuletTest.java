@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -193,7 +194,7 @@ class PrimalAmuletTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isEqualTo(3);
-        assertThat(pool.getRiderMana(new ManaRider.Copy(ManaCopyRider.INSTANT_OR_SORCERY_SPELL), ManaColor.RED))
+        assertThat(ManaPools.riderMana(pool, new ManaRider.Copy(ManaCopyRider.INSTANT_OR_SORCERY_SPELL), ManaColor.RED))
                 .isEqualTo(1);
         assertThat(pool.getUnits()).containsEntry(ManaUnit.plain(ManaColor.RED), 2);
     }

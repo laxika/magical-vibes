@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -86,7 +87,7 @@ class SpinedFlukeTest extends BaseCardTest {
     @DisplayName("A regeneration shield saves Spined Fluke from lethal combat damage")
     void regenerationSavesFromLethalCombat() {
         Permanent perm = addCreatureReady(player1, new SpinedFluke());
-        gd.addRegenerationShields(perm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, perm.getId(), 1);
         perm.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new CoralMerfolk());

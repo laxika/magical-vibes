@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,13 +44,13 @@ class DreamHarvestTest extends BaseCardTest {
                 .containsExactly(firstLand.getId(), firstSpell.getId(), secondLand.getId(),
                         secondSpell.getId(), thirdSpell.getId());
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(remainingCard);
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(firstSpell.getId(), player1.getId())
                 .containsEntry(secondSpell.getId(), player1.getId())
                 .containsEntry(thirdSpell.getId(), player1.getId())
                 .doesNotContainKey(firstLand.getId())
                 .doesNotContainKey(secondLand.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds())
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd))
                 .contains(firstSpell.getId(), secondSpell.getId(), thirdSpell.getId())
                 .doesNotContain(firstLand.getId(), secondLand.getId());
     }
@@ -73,8 +74,8 @@ class DreamHarvestTest extends BaseCardTest {
                 .anyMatch(entry -> entry.getCard().getId().equals(firstSpell.getId())
                         && entry.getEntryType() == StackEntryType.CREATURE_SPELL);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(firstSpell.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(firstSpell.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(firstSpell.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(firstSpell.getId());
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Iron-Shield Elf");
         harness.assertNotOnBattlefield(player2, "Iron-Shield Elf");
@@ -154,8 +155,8 @@ class DreamHarvestTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(spell);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(spell.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(spell.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(spell.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(spell.getId());
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLACK, 2);
         assertThatThrownBy(() -> harness.castFromExile(player1, spell.getId()))

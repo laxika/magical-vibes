@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -64,11 +65,11 @@ class TheWeddingOfRiverSongTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(controllerCard);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(opponentCard);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsEntry(controllerCard.getId(), 2)
                 .containsEntry(opponentCard.getId(), 2);
         harness.handleListChoice(player1, "ADD");
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsEntry(controllerCard.getId(), 3)
                 .containsEntry(opponentCard.getId(), 2);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -116,7 +117,7 @@ class TheWeddingOfRiverSongTest extends BaseCardTest {
         harness.handleListChoice(player1, action);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(exiledCard);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(exiledCard.getId(), remainingCounters);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(exiledCard.getId(), remainingCounters);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 }

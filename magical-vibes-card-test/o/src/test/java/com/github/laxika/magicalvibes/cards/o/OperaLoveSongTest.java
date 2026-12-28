@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,11 +34,11 @@ class OperaLoveSongTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(third);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(first, second);
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(first.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).doesNotContain(first.getId(), second.getId());
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_YOUR_NEXT_END_STEP)).containsKeys(first.getId(), second.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).doesNotContain(first.getId(), second.getId());
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_YOUR_NEXT_END_STEP)).containsKeys(first.getId(), second.getId());
     }
 
     @Test
@@ -106,7 +107,7 @@ class OperaLoveSongTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(only);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(only.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(only.getId(), player1.getId());
     }
 
     @Test
@@ -117,7 +118,7 @@ class OperaLoveSongTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Opera Love Song");
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -163,7 +164,7 @@ class OperaLoveSongTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(exiled);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiled.getId());
     }
 
     @Test
@@ -176,11 +177,11 @@ class OperaLoveSongTest extends BaseCardTest {
         cast(0, List.of());
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(exiled.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(exiled.getId(), player1.getId());
 
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiled.getId());
     }
 
     @Test
@@ -196,7 +197,7 @@ class OperaLoveSongTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(exiled.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(exiled.getId(), player1.getId());
     }
 
     @Test

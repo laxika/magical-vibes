@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.p;
 
 import java.util.Set;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.d.DecorumDissertation;
@@ -97,7 +98,7 @@ class ParadigmShifterTest extends BaseCardTest {
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(shifter.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(shifter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId())
                 .getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.GREEN)).isZero();
     }

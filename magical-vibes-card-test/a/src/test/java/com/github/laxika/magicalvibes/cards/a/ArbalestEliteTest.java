@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -51,7 +52,7 @@ class ArbalestEliteTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(elite.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(elite.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, elite.getId())).isEqualTo(1);
     }
 
     @Test
@@ -103,7 +104,7 @@ class ArbalestEliteTest extends BaseCardTest {
 
         harness.performUntapStep(player1);
 
-        assertThat(gd.nextUntapStepsSkipped(elite.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, elite.getId())).isZero();
     }
 
     @Test

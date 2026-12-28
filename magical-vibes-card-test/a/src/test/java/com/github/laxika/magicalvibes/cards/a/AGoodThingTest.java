@@ -151,7 +151,7 @@ class AGoodThingTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "A Good Thing");
         assertThat(gameLogContains("sacrifices A Good Thing")).isFalse();
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player1.getId())).isFalse();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), player1.getId()).findAny().isPresent()).isFalse();
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import java.util.Set;
 import com.github.laxika.magicalvibes.cards.i.ItOfTheHorridSwarm;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -140,7 +141,7 @@ class CrossroadsConsecratorTest extends BaseCardTest {
     @DisplayName("Requires green mana to activate")
     void rejectsWrongColorMana() {
         Permanent attacker = setupAttackingTarget(new CrossroadsConsecrator());
-        gd.playerManaPools.get(player1.getId()).drainNonPersistent();
+        gd.playerManaPools.get(player1.getId()).drainNonPersistent(Set.of());
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, attacker.getId()))

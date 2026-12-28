@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +44,7 @@ class SlaughterPactTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Blind Phantasm");
         harness.assertInGraveyard(player2, "Blind Phantasm");
 
-        List<TemporaryGlobalTriggeredAbility> scheduled = gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP);
+        List<TemporaryGlobalTriggeredAbility> scheduled = WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP);
         assertThat(scheduled).hasSize(1);
         assertThat(scheduled.getFirst().controllerId()).isEqualTo(player1.getId());
     }
@@ -57,7 +58,7 @@ class SlaughterPactTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, myr.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(myr);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
     }
 
     @Test
@@ -68,7 +69,7 @@ class SlaughterPactTest extends BaseCardTest {
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.UPKEEP);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
     }
 
     @Test
@@ -86,7 +87,7 @@ class SlaughterPactTest extends BaseCardTest {
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -150,7 +151,7 @@ class SlaughterPactTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Slaughter Pact");
         harness.assertInGraveyard(player2, "Blind Phantasm");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP))
                 .singleElement().satisfies(action -> assertThat(action.controllerId()).isEqualTo(player2.getId()));
         advanceToUpkeep(player1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -167,7 +168,7 @@ class SlaughterPactTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Blind Phantasm");
         harness.assertInGraveyard(player1, "Blind Phantasm");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
     }
 
     @Test
@@ -213,7 +214,7 @@ class SlaughterPactTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Zoetic Cavern");
         harness.assertInGraveyard(player1, "Zoetic Cavern");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
     }
 
     @Test
@@ -231,7 +232,7 @@ class SlaughterPactTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Zoetic Cavern");
         harness.assertInGraveyard(player1, "Slaughter Pact");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test

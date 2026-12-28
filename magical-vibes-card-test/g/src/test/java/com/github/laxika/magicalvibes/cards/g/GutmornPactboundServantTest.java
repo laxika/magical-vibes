@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.Distress;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -162,7 +163,7 @@ class GutmornPactboundServantTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
-        assertThat(opponentEvokers.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(ownEvokers.getPlusOnePlusOneCounters()).isZero();
+        assertThat(opponentEvokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(ownEvokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 }

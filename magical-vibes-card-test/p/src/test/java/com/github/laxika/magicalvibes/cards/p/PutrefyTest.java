@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class PutrefyTest extends BaseCardTest {
     @DisplayName("Resolving Putrefy destroys a target creature and it can't be regenerated")
     void destroysTargetCreatureIgnoringRegeneration() {
         Permanent watchwolf = harness.addToBattlefieldAndReturn(player2, new Watchwolf());
-        gd.addRegenerationShields(watchwolf.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, watchwolf.getId(), 1);
 
         harness.setHand(player1, List.of(new Putrefy()));
         harness.addMana(player1, ManaColor.BLACK, 2);

@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -53,7 +54,7 @@ class DelayedStepAbilityTest extends BaseCardTest {
             assertThat(entry.getControllerId()).isEqualTo(player2.getId());
             assertThat(entry.getCard().getName()).isEqualTo("Grizzly Bears");
         });
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
 
         harness.passBothPriorities();
 
@@ -70,7 +71,7 @@ class DelayedStepAbilityTest extends BaseCardTest {
         gs.advanceStep(gd);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -92,7 +93,7 @@ class DelayedStepAbilityTest extends BaseCardTest {
         gs.advanceStep(gd);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
     }
 
     @Test
@@ -107,7 +108,7 @@ class DelayedStepAbilityTest extends BaseCardTest {
 
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getControllerId()).isEqualTo(player1.getId()));
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.CLEANUP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.CLEANUP)).isEmpty();
     }
 
     @Test

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +34,7 @@ class SpectralBearsTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
 
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isEqualTo(1);
     }
 
     @Test
@@ -45,7 +46,7 @@ class SpectralBearsTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
 
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isZero();
     }
 
     @Test
@@ -59,7 +60,7 @@ class SpectralBearsTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
 
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isEqualTo(1);
     }
 
     @Test
@@ -71,7 +72,7 @@ class SpectralBearsTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
 
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isEqualTo(1);
     }
 
     @Test
@@ -82,7 +83,7 @@ class SpectralBearsTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
 
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isEqualTo(1);
     }
 
     @Test
@@ -110,7 +111,7 @@ class SpectralBearsTest extends BaseCardTest {
         addCreatureReady(player2, new BlackCarriage());
         resolveAllTriggers();
 
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isZero();
     }
 
     @Test
@@ -200,6 +201,6 @@ class SpectralBearsTest extends BaseCardTest {
                 .removePermanentToGraveyard(gd, planeswalker));
         resolveAllTriggers();
 
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isZero();
     }
 }

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -63,7 +64,7 @@ class ClockspinningTest extends BaseCardTest {
         harness.handleListChoice(player1, "time counters");
         harness.handleListChoice(player1, "ADD");
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 3);
     }
 
     @Test
@@ -74,7 +75,7 @@ class ClockspinningTest extends BaseCardTest {
         harness.handleListChoice(player1, "time counters");
         harness.handleListChoice(player1, "REMOVE");
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(target.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(target.getId());
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -177,7 +178,7 @@ class ClockspinningTest extends BaseCardTest {
         harness.handleListChoice(player1, "time counters");
         harness.handleListChoice(player1, "REMOVE");
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertInGraveyard(player1, "Clockspinning");
     }
@@ -222,7 +223,7 @@ class ClockspinningTest extends BaseCardTest {
         harness.handleListChoice(player1, "time counters");
         harness.handleListChoice(player1, "ADD");
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 4);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 4);
         harness.assertInGraveyard(player1, "Clockspinning");
     }
 

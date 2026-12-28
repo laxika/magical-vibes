@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSuppo
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -157,7 +158,7 @@ class LibrarySelectionServiceTest {
 
         verify(exileService).exileCard(gd, searcherId, first);
         assertThat(gd.playerDecks.get(searcherId)).containsExactly(other, second);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(first.getId(), opponentId);
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(first.getId(), opponentId);
         assertThat(searching.getResolutionResults().outcome(StepKind.SEARCH).happened()).isFalse();
     }
 

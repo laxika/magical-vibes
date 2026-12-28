@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -24,7 +25,7 @@ class BrainspoilTest extends BaseCardTest {
     @Test
     void destroysAnUnenchantedCreatureWithoutAllowingRegeneration() {
         Permanent gharial = harness.addToBattlefieldAndReturn(player2, new GrayscaledGharial());
-        gd.addRegenerationShields(gharial.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, gharial.getId(), 1);
 
         harness.setHand(player1, List.of(new Brainspoil()));
         harness.addMana(player1, ManaColor.BLACK, 2);

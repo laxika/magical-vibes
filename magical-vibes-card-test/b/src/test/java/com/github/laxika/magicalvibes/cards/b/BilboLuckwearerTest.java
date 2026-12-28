@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -213,7 +214,7 @@ class BilboLuckwearerTest extends BaseCardTest {
         harness.assertInHand(player2, "Hill Giant");
         harness.assertInGraveyard(player1, "Bilbo, Luckwearer");
         assertThat(gd.findExiledCard(bilbo.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(bilbo.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(bilbo.getId());
     }
 
     private void prepareAdventure() {

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianHulk;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -173,7 +174,7 @@ class BlindZealotTest extends BaseCardTest {
         Permanent zealot = addCreatureReady(player1, new BlindZealot());
         zealot.setAttacking(true);
         Permanent victim = addCreatureReady(player2, new PhyrexianHulk());
-        gd.addRegenerationShields(victim.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, victim.getId(), 1);
 
         harness.withAutoStop(TurnStep.POSTCOMBAT_MAIN, () -> {
             resolveCombat();

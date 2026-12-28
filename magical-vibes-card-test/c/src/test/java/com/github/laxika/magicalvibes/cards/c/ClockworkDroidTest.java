@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -46,7 +47,7 @@ class ClockworkDroidTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(0), List.of()));
 
         assertThat(droid.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(droid.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, droid.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -58,7 +59,7 @@ class ClockworkDroidTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gqs.hasCantBeBlocked(gd, droid)).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(droid.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, droid.getId())).isZero();
     }
 
     @Test

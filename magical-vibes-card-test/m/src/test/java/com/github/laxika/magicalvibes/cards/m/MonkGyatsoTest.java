@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +36,7 @@ class MonkGyatsoTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.findExiledCard(knight.getOriginalCard().getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(knight.getOriginalCard().getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, knight.getOriginalCard().getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -55,7 +56,7 @@ class MonkGyatsoTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.findExiledCard(target.getOriginalCard().getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(target.getOriginalCard().getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, target.getOriginalCard().getId())).isEqualTo(player1.getId());
     }
 
     @Test

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -52,8 +53,8 @@ class SavvyTraderTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(permanent);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(permanent);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(permanent.getId(), player1.getId());
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_END_OF_YOUR_NEXT_TURN)).doesNotContainKey(permanent.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(permanent.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_END_OF_YOUR_NEXT_TURN)).doesNotContainKey(permanent.getId());
 
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castFromExile(player1, permanent.getId());

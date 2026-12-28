@@ -17,6 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({GiantCaterpillar.class})
 class GiantCaterpillarTest extends BaseCardTest {
@@ -30,12 +31,12 @@ class GiantCaterpillarTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Giant Caterpillar");
         harness.assertInGraveyard(player1, "Giant Caterpillar");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
 
         harness.passBothPriorities();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP).getFirst().controllerId())
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP).getFirst().controllerId())
                 .isEqualTo(player1.getId());
         harness.assertNotOnBattlefield(player1, "Butterfly");
     }
@@ -61,7 +62,7 @@ class GiantCaterpillarTest extends BaseCardTest {
         assertThat(token.getCard().getKeywords()).contains(Keyword.FLYING);
         assertThat(token.getCard().getSubtypes()).contains(CardSubtype.INSECT);
         assertThat(token.getCard().isToken()).isTrue();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
     }
 
     @Test
@@ -90,7 +91,7 @@ class GiantCaterpillarTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Giant Caterpillar");
         harness.assertInGraveyard(player1, "Giant Caterpillar");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
     }
 
     @Test

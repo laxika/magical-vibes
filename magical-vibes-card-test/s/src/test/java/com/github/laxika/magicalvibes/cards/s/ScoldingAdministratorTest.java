@@ -33,7 +33,7 @@ class ScoldingAdministratorTest extends BaseCardTest {
         UUID giantId = harness.getPermanentId(player2, "Hill Giant");
         harness.castAndResolveInstant(player1, 0, giantId);
 
-        assertThat(admin.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(admin.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -45,7 +45,7 @@ class ScoldingAdministratorTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        assertThat(admin.getPlusOnePlusOneCounters()).isZero();
+        assertThat(admin.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -72,7 +72,7 @@ class ScoldingAdministratorTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve the counter-move trigger
 
         Permanent bears = findPermanent(player1, "Grizzly Bears");
-        assertThat(bears.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test
@@ -95,7 +95,7 @@ class ScoldingAdministratorTest extends BaseCardTest {
                 .filter(e -> e.getEntryType() == StackEntryType.TRIGGERED_ABILITY)
                 .count()).isZero();
         Permanent bears = findPermanent(player1, "Grizzly Bears");
-        assertThat(bears.getPlusOnePlusOneCounters()).isZero();
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -110,7 +110,7 @@ class ScoldingAdministratorTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, bears.getId());
 
-        assertThat(admin.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(admin.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bears);
     }
@@ -125,7 +125,7 @@ class ScoldingAdministratorTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player2, 0, giant.getId());
 
-        assertThat(admin.getPlusOnePlusOneCounters()).isZero();
+        assertThat(admin.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -138,7 +138,7 @@ class ScoldingAdministratorTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, admin.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(admin);
-        assertThat(admin.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(admin.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -158,7 +158,7 @@ class ScoldingAdministratorTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
-        assertThat(bears.getPlusOnePlusOneCounters()).isZero();
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -181,7 +181,7 @@ class ScoldingAdministratorTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
-        assertThat(bears.getPlusOnePlusOneCounters()).isEqualTo(3);
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         assertThat(bears.getCounterCount(CounterType.CHARGE)).isEqualTo(3);
     }
 }

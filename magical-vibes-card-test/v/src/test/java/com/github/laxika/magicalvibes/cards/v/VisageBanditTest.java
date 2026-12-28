@@ -98,7 +98,7 @@ class VisageBanditTest extends BaseCardTest {
         Permanent copy = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getOriginalCard().getId().equals(bandit.getId()))
                 .findFirst().orElseThrow();
-        assertThat(copy.getPlusOnePlusOneCounters()).isZero();
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(copy.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, copy)).isEqualTo(2);

@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -262,7 +263,7 @@ class BoonweaverGiantTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Eternal Thirst");
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(aura);
-        assertThat(gd.exilePlayPermissionHolder(aura.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, aura.getId())).isEqualTo(player2.getId());
     }
 
     @Test

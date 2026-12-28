@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 
 
@@ -70,9 +71,9 @@ class UrzaLordHighArtificerTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(top.getId()));
-        assertThat(gd.exilePlayPermissionHolder(top.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(top.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(top.getId());
+        assertThat(ExilePlayPermissions.holder(gd, top.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(top.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(top.getId());
     }
 
     @Test
@@ -216,8 +217,8 @@ class UrzaLordHighArtificerTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(spell.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(spell.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(spell.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(spell.getId());
         assertThatThrownBy(() -> harness.castFromExile(player1, spell.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -295,8 +296,8 @@ class Mh1UrzaLordHighArtificerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).anyMatch(card -> card.getId().equals(top.getId()));
-        assertThat(gd.exilePlayPermissionHolder(top.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(top.getId());
+        assertThat(ExilePlayPermissions.holder(gd, top.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(top.getId());
 
         gd.playerManaPools.get(player1.getId()).clear();
         harness.castFromExile(player1, top.getId());

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +56,7 @@ class JayaBallardTaskMageTest extends BaseCardTest {
     void dealsDamageAndPreventsRegeneration() {
         addCreatureReady(player1, new JayaBallardTaskMage());
         Permanent reavers = addCreatureReady(player2, new DrudgeReavers());
-        gd.addRegenerationShields(reavers.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, reavers.getId(), 1);
         harness.setHand(player1, List.of(new BenalishCavalry()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -69,7 +70,7 @@ class DetonateTest extends BaseCardTest {
     @Test
     void cannotBeRegenerated() {
         Permanent targetPermanent = harness.addToBattlefieldAndReturn(player2, new RodOfRuin());
-        gd.addRegenerationShields(targetPermanent.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, targetPermanent.getId(), 1);
         UUID target = targetPermanent.getId();
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
         harness.setHand(player1, List.of(new Detonate()));

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class NehebDreadhordeChampionTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(2);
+        assertThat(ManaPools.manaLasting(gd.playerManaPools.get(player1.getId()), ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(2);
 
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);
@@ -107,7 +108,7 @@ class NehebDreadhordeChampionTest extends BaseCardTest {
 
         harness.passUntil(player2, TurnStep.UPKEEP);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isZero();
+        assertThat(ManaPools.manaLasting(gd.playerManaPools.get(player1.getId()), ManaColor.RED, ManaExpiry.END_OF_TURN)).isZero();
     }
 
     @Test

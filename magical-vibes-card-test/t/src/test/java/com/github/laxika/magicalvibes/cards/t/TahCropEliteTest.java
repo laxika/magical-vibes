@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -57,7 +58,7 @@ class TahCropEliteTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(elite.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(elite.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, elite.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -72,7 +73,7 @@ class TahCropEliteTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, elite)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, companion)).isEqualTo(2);
-        assertThat(gd.nextUntapStepsSkipped(elite.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, elite.getId())).isZero();
     }
 
     @Test
@@ -119,7 +120,7 @@ class TahCropEliteTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.nextUntapStepsSkipped(elite.getId())).isPositive();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, elite.getId())).isPositive();
             assertThat(gqs.getEffectivePower(gd, elite)).isEqualTo(2);
             assertThat(gqs.getEffectiveToughness(gd, elite)).isEqualTo(2);
             assertThat(gd.stack).hasSize(1);

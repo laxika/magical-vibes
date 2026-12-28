@@ -135,7 +135,7 @@ class ExtravagantReplicationTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Grizzly Bears"))
                 .filteredOn(p -> p.getCard().isToken())
                 .singleElement().satisfies(token -> {
-                    assertThat(token.getPlusOnePlusOneCounters()).isZero();
+                    assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
                     assertThat(token.getMarkedDamage()).isZero();
                     assertThat(token.isTapped()).isFalse();
                     assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(2);

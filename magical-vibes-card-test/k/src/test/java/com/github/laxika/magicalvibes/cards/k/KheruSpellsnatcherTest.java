@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -49,8 +50,8 @@ class KheruSpellsnatcherTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(card -> card.getId().equals(bears.getId()));
-        assertThat(gd.exilePlayPermissionHolder(bears.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(bears.getId());
+        assertThat(ExilePlayPermissions.holder(gd, bears.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(bears.getId());
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

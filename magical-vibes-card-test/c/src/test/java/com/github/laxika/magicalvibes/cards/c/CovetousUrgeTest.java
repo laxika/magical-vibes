@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 
@@ -56,8 +57,8 @@ class CovetousUrgeTest extends BaseCardTest {
         castCovetousUrge();
         harness.handleMultipleCardsChosen(player1, List.of(exiledCard.getId()));
 
-        assertThat(gd.exilePlayPermissionHolder(exiledCard.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(exiledCard.getId());
+        assertThat(ExilePlayPermissions.holder(gd, exiledCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(exiledCard.getId());
 
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.castFromExile(player1, exiledCard.getId());
@@ -97,8 +98,8 @@ class CovetousUrgeTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Roving Keep");
         harness.assertNotOnBattlefield(player2, "Roving Keep");
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(chosen.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(chosen.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(chosen.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).doesNotContain(chosen.getId());
     }
 
     @Test

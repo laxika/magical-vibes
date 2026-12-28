@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -176,7 +177,7 @@ class OvinomancerTest extends BaseCardTest {
         harness.addToBattlefield(player2, new FlyingMen());
         Permanent flyingMen = findPermanent(player2, "Flying Men");
         UUID targetId = flyingMen.getId();
-        gd.addRegenerationShields(flyingMen.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, flyingMen.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

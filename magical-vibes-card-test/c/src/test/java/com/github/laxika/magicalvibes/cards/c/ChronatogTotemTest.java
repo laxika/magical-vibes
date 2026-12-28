@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -62,7 +63,7 @@ class ChronatogTotemTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, totem)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, totem)).isEqualTo(5);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
 
         harness.clearPriorityPassed();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 2, null, null))
@@ -136,7 +137,7 @@ class ChronatogTotemTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
     }
 
     @Test
@@ -154,7 +155,7 @@ class ChronatogTotemTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, totem)).isEqualTo(4);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
     }
 
     @Test
@@ -171,8 +172,8 @@ class ChronatogTotemTest extends BaseCardTest {
         gd.playerGraveyards.get(player1.getId()).add(totem.getCard());
         harness.passBothPriorities();
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isZero();
     }
 
     private Permanent addReadyTotem() {

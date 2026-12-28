@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.cards.s.StrategicPlanning;
 import com.github.laxika.magicalvibes.cards.u.UnmarkedGrave;
 import com.github.laxika.magicalvibes.cards.w.Wonder;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -182,6 +183,6 @@ class BindToSecrecyTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Grizzly Bears") && card.isConjured());
-        assertThat(evokers.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

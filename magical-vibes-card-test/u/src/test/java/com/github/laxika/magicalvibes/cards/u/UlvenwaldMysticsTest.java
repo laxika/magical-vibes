@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -144,7 +145,7 @@ class UlvenwaldMysticsTest extends BaseCardTest {
         assertThat(mystics.isTransformed()).isTrue();
 
         // Give it a regeneration shield and set up as blocker
-        gd.addRegenerationShields(mystics.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, mystics.getId(), 1);
         mystics.setSummoningSick(false);
         mystics.setBlocking(true);
 

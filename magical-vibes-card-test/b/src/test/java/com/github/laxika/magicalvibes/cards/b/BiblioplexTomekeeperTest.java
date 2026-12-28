@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,7 @@ class BiblioplexTomekeeperTest extends BaseCardTest {
 
             assertThat(firesinger.isPrepared()).isTrue();
             assertThat(firesinger.getPreparedSpellCardId()).isNotNull();
-            assertThat(gd.exilePlayPermissionHolder(firesinger.getPreparedSpellCardId()))
+            assertThat(ExilePlayPermissions.holder(gd, firesinger.getPreparedSpellCardId()))
                     .isEqualTo(player1.getId());
         }
 
@@ -72,7 +73,7 @@ class BiblioplexTomekeeperTest extends BaseCardTest {
             resolveAllTriggers();
 
             assertThat(firesinger.isPrepared()).isTrue();
-            assertThat(gd.exilePlayPermissionHolder(firesinger.getPreparedSpellCardId()))
+            assertThat(ExilePlayPermissions.holder(gd, firesinger.getPreparedSpellCardId()))
                     .isEqualTo(player2.getId());
         }
     }
@@ -96,7 +97,7 @@ class BiblioplexTomekeeperTest extends BaseCardTest {
             assertThat(firesinger.isPrepared()).isFalse();
             assertThat(firesinger.getPreparedSpellCardId()).isNull();
             assertThat(gd.findExiledCard(copyId)).isNull();
-            assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(copyId);
+            assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(copyId);
         }
 
         @Test
@@ -123,7 +124,7 @@ class BiblioplexTomekeeperTest extends BaseCardTest {
             assertThat(firesinger.isPrepared()).isFalse();
             assertThat(firesinger.getPreparedSpellCardId()).isNull();
             assertThat(gd.findExiledCard(copyId)).isNull();
-            assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(copyId);
+            assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(copyId);
         }
     }
 
@@ -157,7 +158,7 @@ class BiblioplexTomekeeperTest extends BaseCardTest {
 
         assertThat(firesinger.isPrepared()).isFalse();
         assertThat(gd.findExiledCard(copyId)).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(copyId);
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(copyId);
     }
 
     private Permanent addPreparedCapableCreature() {

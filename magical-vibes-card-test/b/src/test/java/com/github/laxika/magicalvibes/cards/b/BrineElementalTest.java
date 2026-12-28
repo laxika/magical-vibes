@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -35,8 +36,8 @@ class BrineElementalTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(brineElemental.isFaceDown()).isFalse();
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.UNTAP_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.UNTAP_STEP)).isZero();
 
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -56,7 +57,7 @@ class ValueTownTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw, secondDraw);
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
         assertThat(gd.findExiledCard(valueTown.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(valueTown.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, valueTown.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -80,7 +81,7 @@ class ValueTownTest extends BaseCardTest {
 
         assertThat(findPermanent(player1, "Value Town").isTapped()).isTrue();
         assertThat(gd.findExiledCard(town.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(town.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(town.getId());
         assertThat(gd.landsPlayedThisTurn(player1.getId())).isOne();
         assertThat(gd.stack).isEmpty();
     }
@@ -93,7 +94,7 @@ class ValueTownTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, town.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.findExiledCard(town.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(town.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, town.getId())).isEqualTo(player1.getId());
     }
 
     @Test

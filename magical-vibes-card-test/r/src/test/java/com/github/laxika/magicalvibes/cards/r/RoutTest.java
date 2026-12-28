@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.TestCards;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +46,7 @@ class RoutTest extends BaseCardTest {
     @DisplayName("Destroyed creatures can't be regenerated")
     void destroyedCreaturesCannotRegenerate() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new RazorfootGriffin());
-        gd.addRegenerationShields(bears.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, bears.getId(), 1);
 
         harness.setHand(player1, List.of(new Rout()));
         harness.addMana(player1, ManaColor.WHITE, 2);

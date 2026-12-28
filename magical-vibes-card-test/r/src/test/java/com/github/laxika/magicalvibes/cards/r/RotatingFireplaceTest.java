@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -119,7 +120,7 @@ class RotatingFireplaceTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "ADD");
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(owned.getId(), 3)
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(owned.getId(), 3)
                 .containsEntry(opponent.getId(), 2);
         assertThat(fireplace.getCounterCount(CounterType.TIME)).isZero();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -140,7 +141,7 @@ class RotatingFireplaceTest extends BaseCardTest {
         harness.handleListChoice(player1, "REMOVE");
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(suspended.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(suspended.getId(), 1);
         assertThat(countPermanents(player1, "Dinosaur")).isEqualTo(1);
     }
 

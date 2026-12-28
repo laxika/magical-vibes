@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -69,8 +70,8 @@ class MuerraTrashTacticianTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(forest, bears);
-        assertThat(gd.exilePlayPermissionHolder(forest.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayPermissionHolder(bears.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, forest.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, bears.getId())).isEqualTo(player1.getId());
         harness.assertLife(player1, 23);
     }
 
@@ -189,16 +190,16 @@ class MuerraTrashTacticianTest extends BaseCardTest {
         harness.setHand(player2, List.of());
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsKeys(first.getId(), second.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKeys(first.getId(), second.getId());
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "GREEN");
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsKeys(first.getId(), second.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKeys(first.getId(), second.getId());
 
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKeys(first.getId(), second.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKeys(first.getId(), second.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first, second);
     }
 

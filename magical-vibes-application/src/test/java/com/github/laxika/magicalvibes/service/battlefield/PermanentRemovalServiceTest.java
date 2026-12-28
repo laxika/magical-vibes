@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.service.replacement.ZoneMoveReplacementService;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementOrderService;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
@@ -910,7 +911,7 @@ class PermanentRemovalServiceTest {
 
             prs.removePermanentToExile(gd, source);
 
-            assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiledCardId);
+            assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiledCardId);
         }
 
         @Test

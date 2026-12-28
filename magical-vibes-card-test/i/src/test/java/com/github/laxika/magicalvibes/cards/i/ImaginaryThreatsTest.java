@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,8 +45,8 @@ class ImaginaryThreatsTest extends BaseCardTest {
         castImaginaryThreats(player2.getId());
 
         assertThat(als.getMustAttackRequirementCount(gd, ownBear)).isZero();
-        assertThat(gd.nextUntapStepsSkipped(ownBear.getId())).isZero();
-        assertThat(gd.nextUntapStepsSkipped(enemyArtifact.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, ownBear.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, enemyArtifact.getId())).isZero();
     }
 
     @Test

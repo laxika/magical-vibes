@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,7 @@ class ChronomanticEscapeTest extends BaseCardTest {
         ChronomanticEscape escape = castNormally();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(escape);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(escape.getId(), 3));
     }
 
@@ -64,7 +65,7 @@ class ChronomanticEscapeTest extends BaseCardTest {
     void suspendRecastsForFree() {
         ChronomanticEscape escape = suspendCard();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(escape.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(escape.getId(), 3);
 
         for (int i = 0; i < 3; i++) {
             advanceToUpkeep(player1);
@@ -73,7 +74,7 @@ class ChronomanticEscapeTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(escape.getId(), 3));
     }
 
@@ -90,8 +91,8 @@ class ChronomanticEscapeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(escape);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(escape.getId());
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(escape.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
     }
 
     @Test

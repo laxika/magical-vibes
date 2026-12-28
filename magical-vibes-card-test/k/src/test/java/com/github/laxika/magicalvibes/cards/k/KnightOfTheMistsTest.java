@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -125,7 +126,7 @@ class KnightOfTheMistsTest extends BaseCardTest {
     void destructionCannotBeRegenerated() {
         harness.addToBattlefield(player2, new KnightOfValor());
         Permanent target = findPermanent(player2, "Knight of Valor");
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
 
         castKnightOfTheMists();
         harness.handlePermanentChosen(player1, target.getId());

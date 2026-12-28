@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -57,7 +59,7 @@ class CosimaGodOfTheVoyageTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.VOYAGE)).containsEntry(cosima.getOriginalCard().getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.VOYAGE)).containsEntry(cosima.getOriginalCard().getId(), 1);
 
         Card drawCard = new GrizzlyBears();
         harness.allowAnotherLandPlay(player1);
@@ -74,7 +76,7 @@ class CosimaGodOfTheVoyageTest extends BaseCardTest {
                 .orElseThrow();
         assertThat(returnedCosima.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).contains(drawCard);
-        assertThat(gd.exiledCardsWithCounter(CounterType.VOYAGE)).doesNotContainKey(cosima.getOriginalCard().getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.VOYAGE)).doesNotContainKey(cosima.getOriginalCard().getId());
     }
 
     @Test
@@ -226,6 +228,6 @@ class CosimaGodOfTheVoyageTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getCardsExiledByPermanent(omenkeel.getId())).hasSize(3);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(land.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(land.getId(), player1.getId());
     }
 }

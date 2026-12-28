@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -187,7 +188,7 @@ class GandalfPartyGuestTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).anyMatch(card -> card.getId().equals(spell.getId()));
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(spell.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(spell.getId(), player1.getId());
         harness.assertNotInGraveyard(player1, "Merfolk Secretkeeper");
     }
 

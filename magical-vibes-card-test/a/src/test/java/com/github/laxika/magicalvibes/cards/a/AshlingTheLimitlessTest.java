@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -112,7 +113,7 @@ class AshlingTheLimitlessTest extends BaseCardTest {
         assertThat(token.getCard().isToken()).isTrue();
         assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue();
         assertThat(als.canAttack(gd, token, gd.findControllerOf(token))).isTrue();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP))
                 .hasSize(1);
     }
 
@@ -303,7 +304,7 @@ class AshlingTheLimitlessTest extends BaseCardTest {
                 .allSatisfy(token -> assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue());
         assertThat(findPermanents(player1, "Soldier")).hasSize(2)
                 .allSatisfy(token -> assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue());
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(4);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(4);
     }
 
     @Test
@@ -317,7 +318,7 @@ class AshlingTheLimitlessTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Air Elemental")).hasSize(2);
         assertThat(findPermanents(player1, "Soldier")).hasSize(1);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(3);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(3);
     }
 
     private void evokeAirElementalUnderQueenAndParallelLives() {

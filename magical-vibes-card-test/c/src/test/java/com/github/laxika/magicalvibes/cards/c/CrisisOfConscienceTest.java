@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -145,7 +146,7 @@ class CrisisOfConscienceTest extends BaseCardTest {
         Card protectedCard = modeIndex == 0 ? newToken() : new GrizzlyBears();
         Card unprotectedCard = modeIndex == 0 ? newToken() : new GrizzlyBears();
         Permanent protectedPermanent = harness.addToBattlefieldAndReturn(player1, protectedCard);
-        gd.addRegenerationShields(protectedPermanent.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, protectedPermanent.getId(), 1);
         harness.addToBattlefield(player2, unprotectedCard);
 
         cast(modeIndex);

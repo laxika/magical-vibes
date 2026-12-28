@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,7 @@ class MariTheKillingQuillTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(victim.getCard());
-        assertThat(gd.exiledCardsWithCounter(CounterType.HIT)).containsEntry(victim.getCard().getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.HIT)).containsEntry(victim.getCard().getId(), 1);
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
     }
 
@@ -53,7 +54,7 @@ class MariTheKillingQuillTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(victim.getCard());
-        assertThat(gd.exiledCardsWithCounter(CounterType.HIT)).doesNotContainKey(victim.getCard().getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.HIT)).doesNotContainKey(victim.getCard().getId());
     }
 
     @Test
@@ -75,7 +76,7 @@ class MariTheKillingQuillTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.HIT)).doesNotContainKey(exiled.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.HIT)).doesNotContainKey(exiled.getId());
         assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
         assertThat(findPermanents(player1, "Treasure")).hasSize(2);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);
@@ -111,7 +112,7 @@ class MariTheKillingQuillTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.HIT)).doesNotContainKey(exiled.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.HIT)).doesNotContainKey(exiled.getId());
         assertThat(findPermanents(player1, "Treasure")).hasSize(2);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);
     }
@@ -131,7 +132,7 @@ class MariTheKillingQuillTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.HIT)).containsEntry(exiled.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.HIT)).containsEntry(exiled.getId(), 1);
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore);
     }
@@ -154,7 +155,7 @@ class MariTheKillingQuillTest extends BaseCardTest {
         }
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.exiledCardsWithCounter(CounterType.HIT)).containsEntry(exiled.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.HIT)).containsEntry(exiled.getId(), 1);
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore);
     }
@@ -172,7 +173,7 @@ class MariTheKillingQuillTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(victim.getCard());
         assertThat(gd.findExiledCard(victim.getCard().getId())).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.HIT)).doesNotContainKey(victim.getCard().getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.HIT)).doesNotContainKey(victim.getCard().getId());
     }
 
     @Test
@@ -222,7 +223,7 @@ class MariTheKillingQuillTest extends BaseCardTest {
         assertThat(choice.cards()).extracting(Card::getId).containsExactlyInAnyOrder(chosen.getId(), unchosen.getId());
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.HIT)).containsEntry(chosen.getId(), 1)
+        assertThat(ExiledCards.withCounter(gd, CounterType.HIT)).containsEntry(chosen.getId(), 1)
                 .containsEntry(unchosen.getId(), 1).containsEntry(wrongOwner.getId(), 1);
         assertThat(findPermanents(player1, "Treasure")).hasSize(2);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);

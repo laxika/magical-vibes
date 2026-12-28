@@ -360,7 +360,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
 
             harness.passBothPriorities();
             harness.assertInGraveyard(player2, "Glorious Anthem");
-            assertThat(bears.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         }
 
         @Test

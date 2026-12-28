@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.CanBlockAnyNumberOfCreaturesE
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -211,7 +212,7 @@ class NumaiOutcastTest extends BaseCardTest {
     @DisplayName("The regeneration shield saves Numai Outcast from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent outcast = addCreatureReady(player1, new NumaiOutcast());
-        gd.addRegenerationShields(outcast.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, outcast.getId(), 1);
         outcast.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new HumbleBudoka());

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.l.LizardBlades;
-import com.github.laxika.magicalvibes.model.rules.AttackHistory;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CoralSword;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
@@ -201,7 +201,7 @@ class RaubahnBullOfAlaMhigoTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, raubahn.getId());
         harness.passBothPriorities();
 
-        assertThat(AttackHistory.playersAttackedBy(gd.turnHistory(), raubahn.getId())).contains(player2.getId());
+        assertThat(CombatHistoryFixtures.playersAttackedBy(gd.turnHistory(), raubahn.getId())).contains(player2.getId());
         assertThat(gd.stack).isEmpty();
     }
 

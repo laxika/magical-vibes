@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CopperLonglegs;
 import com.github.laxika.magicalvibes.cards.p.PropheticPrism;
@@ -45,8 +46,8 @@ class BlazingCrescendoTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getId)
                 .contains(topCard.getId());
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(topCard.getId());
     }
 
     @Test
@@ -64,7 +65,7 @@ class BlazingCrescendoTest extends BaseCardTest {
 
         assertThat(PermanentGrants.powerBoostOf(gd, creature)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, creature)).isZero();
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(topCard.getId());
     }
 
     @Test
@@ -164,10 +165,10 @@ class BlazingCrescendoTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         harness.passUntil(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(topCard.getId());
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
     }
 
@@ -186,10 +187,10 @@ class BlazingCrescendoTest extends BaseCardTest {
         harness.setHand(player2, List.of());
 
         harness.passUntil(player1, TurnStep.UPKEEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(topCard.getId());
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
     }
 }

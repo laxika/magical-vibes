@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,7 @@ class DamnTest extends BaseCardTest {
     @DisplayName("Destroys target creature without allowing regeneration")
     void destroysTargetCreatureWithoutRegeneration() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
         harness.setHand(player1, List.of(new Damn()));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
@@ -46,7 +47,7 @@ class DamnTest extends BaseCardTest {
     @DisplayName("Overloaded, destroys every creature without allowing regeneration")
     void overloadDestroysEveryCreatureWithoutRegeneration() {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addRegenerationShields(opponentCreature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, opponentCreature.getId(), 1);
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.setHand(player1, List.of(new Damn()));
@@ -101,7 +102,7 @@ class DamnTest extends BaseCardTest {
 
         harness.castWithOverload(player1, 0);
         Permanent lateCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addRegenerationShields(lateCreature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, lateCreature.getId(), 1);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");

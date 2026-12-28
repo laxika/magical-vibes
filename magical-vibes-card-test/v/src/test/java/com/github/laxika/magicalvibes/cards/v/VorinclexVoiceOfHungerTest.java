@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -84,7 +85,7 @@ class VorinclexVoiceOfHungerTest extends BaseCardTest {
 
         Permanent forest = gd.playerBattlefields.get(player2.getId()).getFirst();
         assertThat(forest.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(forest.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, forest.getId())).isGreaterThan(0);
 
         // Advance to player2's turn (untap step)
         harness.performUntapStep(player2);
@@ -92,7 +93,7 @@ class VorinclexVoiceOfHungerTest extends BaseCardTest {
         // Forest should still be tapped (skipped untap)
         assertThat(forest.isTapped()).isTrue();
         // Flag should now be cleared
-        assertThat(gd.nextUntapStepsSkipped(forest.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, forest.getId())).isZero();
     }
 
     @Test
@@ -110,7 +111,7 @@ class VorinclexVoiceOfHungerTest extends BaseCardTest {
         // First untap step — land should stay tapped, flag cleared
         harness.performUntapStep(player2);
         assertThat(forest.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(forest.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, forest.getId())).isZero();
 
         harness.performUntapStep(player1);
         harness.performUntapStep(player2);
@@ -127,7 +128,7 @@ class VorinclexVoiceOfHungerTest extends BaseCardTest {
         harness.tapPermanent(player1, 1);
 
         Permanent forest = gd.playerBattlefields.get(player1.getId()).get(1);
-        assertThat(gd.nextUntapStepsSkipped(forest.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, forest.getId())).isZero();
 
         // Advance to player1's turn — Forest should untap normally
         harness.performUntapStep(player1);
@@ -149,8 +150,8 @@ class VorinclexVoiceOfHungerTest extends BaseCardTest {
         Permanent forest = gd.playerBattlefields.get(player2.getId()).get(0);
         Permanent mountain = gd.playerBattlefields.get(player2.getId()).get(1);
 
-        assertThat(gd.nextUntapStepsSkipped(forest.getId())).isGreaterThan(0);
-        assertThat(gd.nextUntapStepsSkipped(mountain.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, forest.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, mountain.getId())).isGreaterThan(0);
 
         // Advance to opponent's untap step
         harness.performUntapStep(player2);
@@ -172,7 +173,7 @@ class VorinclexVoiceOfHungerTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
 
         Permanent controllerForest = gd.playerBattlefields.get(player1.getId()).get(1);
-        assertThat(gd.nextUntapStepsSkipped(controllerForest.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, controllerForest.getId())).isZero();
 
         // Opponent taps — should get normal mana, land gets locked
         harness.tapPermanent(player2, 0);
@@ -180,7 +181,7 @@ class VorinclexVoiceOfHungerTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isEqualTo(1);
 
         Permanent opponentForest = gd.playerBattlefields.get(player2.getId()).getFirst();
-        assertThat(gd.nextUntapStepsSkipped(opponentForest.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentForest.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -201,7 +202,7 @@ class VorinclexVoiceOfHungerTest extends BaseCardTest {
         harness.tapPermanent(player2, 0);
         resolveAllTriggers();
         Permanent opponentForest = gd.playerBattlefields.get(player2.getId()).getFirst();
-        assertThat(gd.nextUntapStepsSkipped(opponentForest.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentForest.getId())).isZero();
     }
 
     @Test
@@ -212,7 +213,7 @@ class VorinclexVoiceOfHungerTest extends BaseCardTest {
 
         harness.tapPermanent(player2, 0);
 
-        assertThat(gd.nextUntapStepsSkipped(forest.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, forest.getId())).isZero();
         assertThat(gd.stack.size() + gd.pendingManaAbilityTriggers.size()).isEqualTo(1);
         resolveAllTriggers();
         harness.performUntapStep(player2);

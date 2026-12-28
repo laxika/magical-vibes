@@ -18,6 +18,7 @@ import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTur
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({FinalFortune.class, Counterspell.class, PlatinumAngel.class, UginsNexus.class})
 class FinalFortuneTest extends BaseCardTest {
@@ -45,7 +46,7 @@ class FinalFortuneTest extends BaseCardTest {
         castFinalFortune();
 
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
-        List<TemporaryGlobalTriggeredAbility> pending = gd.delayedStepAbilities(StepTrigger.Moment.END_STEP);
+        List<TemporaryGlobalTriggeredAbility> pending = WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP);
         assertThat(pending).hasSize(1);
         assertThat(pending.getFirst().controllerId()).isEqualTo(player1.getId());
         assertThat(pending.getFirst().referents().extraTurnSequence()).isNotNegative();
@@ -92,7 +93,7 @@ class FinalFortuneTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.extraTurns).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card.getId().equals(finalFortune.getId()));
     }
@@ -107,7 +108,7 @@ class FinalFortuneTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
     }
 
     @Test
@@ -128,7 +129,7 @@ class FinalFortuneTest extends BaseCardTest {
 
             assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
             assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(l -> l.contains("loses the game"));
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
         });
     }
 
@@ -160,7 +161,7 @@ class FinalFortuneTest extends BaseCardTest {
 
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
             assertThat(gd.extraTurns).isEmpty();
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
             assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         });
     }
@@ -221,13 +222,13 @@ class FinalFortuneTest extends BaseCardTest {
             harness.passBothPriorities();
 
             assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(2);
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(2);
 
             advanceTurn();
             advanceToEndStep();
 
             assertThat(gd.stack).hasSize(1);
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
             harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
             assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
 
@@ -235,7 +236,7 @@ class FinalFortuneTest extends BaseCardTest {
             advanceToEndStep();
 
             assertThat(gd.stack).hasSize(1);
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
             harness.passBothPriorities();
             assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         });

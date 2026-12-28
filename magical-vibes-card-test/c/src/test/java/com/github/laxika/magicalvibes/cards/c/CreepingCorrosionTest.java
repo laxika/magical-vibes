@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -71,7 +72,7 @@ class CreepingCorrosionTest extends BaseCardTest {
     void regenerationShieldsProtectArtifacts() {
         harness.addToBattlefield(player1, new Ornithopter());
         Permanent ornithopter = findPermanent(player1, "Ornithopter");
-        gd.addRegenerationShields(ornithopter.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, ornithopter.getId(), 1);
 
         harness.setHand(player2, List.of(new CreepingCorrosion()));
         harness.addMana(player2, ManaColor.GREEN, 4);

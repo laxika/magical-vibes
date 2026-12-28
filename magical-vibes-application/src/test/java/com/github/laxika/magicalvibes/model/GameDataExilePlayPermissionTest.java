@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,11 +32,11 @@ class GameDataExilePlayPermissionTest {
     void permissionEndsAsTheCardLeavesExile() {
         gd.grantExilePlayPermission(exiled.getId(), playerId, Duration.PERMANENT);
 
-        assertThat(gd.exilePlayPermissionHolder(exiled.getId())).isEqualTo(playerId);
+        assertThat(ExilePlayPermissions.holder(gd, exiled.getId())).isEqualTo(playerId);
 
         gd.removeFromExile(exiled.getId());
 
-        assertThat(gd.exilePlayPermissionHolder(exiled.getId())).isNull();
+        assertThat(ExilePlayPermissions.holder(gd, exiled.getId())).isNull();
     }
 
     @Test
@@ -48,7 +49,7 @@ class GameDataExilePlayPermissionTest {
         gd.grantExilePlayPermission(exiled.getId(), playerId, Duration.UNTIL_END_OF_TURN);
 
         assertThat(gd.exilePlayWithoutPayingManaCost(exiled.getId())).isFalse();
-        assertThat(gd.exilePlayPermissionDuration(exiled.getId())).isEqualTo(Duration.UNTIL_END_OF_TURN);
+        assertThat(ExilePlayPermissions.duration(gd, exiled.getId())).isEqualTo(Duration.UNTIL_END_OF_TURN);
         assertThat(gd.floatingEffectsOfTypes(ExilePlayPermissionEffect.class)).hasSize(1);
     }
 
@@ -58,7 +59,7 @@ class GameDataExilePlayPermissionTest {
         gd.setExilePlayWithoutPayingManaCost(exiled.getId(), true);
         gd.setExilePlayCostModifier(exiled.getId(), new ExilePlayCostModifier(playerId, null, 0, "{1}"));
 
-        assertThat(gd.exilePlayPermissionHolder(exiled.getId())).isNull();
+        assertThat(ExilePlayPermissions.holder(gd, exiled.getId())).isNull();
         assertThat(gd.exilePlayWithoutPayingManaCost(exiled.getId())).isTrue();
         assertThat(gd.exilePlayCostModifier(exiled.getId()).replacementManaCost()).isEqualTo("{1}");
 
@@ -73,8 +74,8 @@ class GameDataExilePlayPermissionTest {
     void scheduledPermissionIsInvisibleUntilItBegins() {
         gd.grantExilePlayPermission(exiled.getId(), playerId, Duration.AFTER_THIS_TURN);
 
-        assertThat(gd.exilePlayPermissionHolder(exiled.getId())).isNull();
-        assertThat(gd.exilePlayPermissionDuration(exiled.getId())).isEqualTo(Duration.AFTER_THIS_TURN);
+        assertThat(ExilePlayPermissions.holder(gd, exiled.getId())).isNull();
+        assertThat(ExilePlayPermissions.duration(gd, exiled.getId())).isEqualTo(Duration.AFTER_THIS_TURN);
         assertThat(gd.updateExilePlayPermission(exiled.getId(), granted -> granted.withAnyManaType(true))).isTrue();
 
         gd.startScheduledFloatingEffects(effect -> true);

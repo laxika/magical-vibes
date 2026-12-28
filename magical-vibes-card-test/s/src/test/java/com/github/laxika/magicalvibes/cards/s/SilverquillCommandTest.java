@@ -232,7 +232,7 @@ class SilverquillCommandTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isFalse();
     }
     private void castWithModes(int[] modes, UUID targetId, List<UUID> targetIds) {
-        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(ChooseOneEffect.encodeModeSelection(2, modes))
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(ChooseOneEffect.encodeModeSelection(2, 2, modes))
                 .targetId(targetId).targetIds(targetIds).build());
     }
 

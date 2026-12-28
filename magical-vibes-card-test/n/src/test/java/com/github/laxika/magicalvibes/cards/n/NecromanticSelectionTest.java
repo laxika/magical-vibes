@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -112,7 +113,7 @@ class NecromanticSelectionTest extends BaseCardTest {
     @Test
     void regeneratedCreatureIsNotOfferedForReturn() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.addRegenerationShields(bears.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, bears.getId(), 1);
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         NecromanticSelection selection = new NecromanticSelection();
 

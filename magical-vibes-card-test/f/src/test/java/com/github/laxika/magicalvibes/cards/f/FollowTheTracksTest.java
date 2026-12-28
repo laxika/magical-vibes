@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.g.GateToSeatower;
 import com.github.laxika.magicalvibes.cards.g.GateToTheCitadel;
 import com.github.laxika.magicalvibes.cards.g.GateToTumbledown;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -89,6 +90,6 @@ class FollowTheTracksTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(choice.cards().getFirst().getId()));
         resolveAllTriggers();
 
-        assertThat(evokers.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

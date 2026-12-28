@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -29,7 +30,7 @@ class GiantKillerTest extends BaseCardTest {
 
         assertThat(harness.getGameData().playerBattlefields.get(player2.getId())).doesNotContain(wurm);
         assertThat(harness.getGameData().findExiledCard(card.getId())).isNotNull();
-        assertThat(harness.getGameData().exilePlayPermissionHolder(card.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(harness.getGameData(), card.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -85,7 +86,7 @@ class GiantKillerTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Giant Killer");
         harness.assertInGraveyard(player2, "Craw Wurm");
         assertThat(gd.findExiledCard(card.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
     }
 
     @Test
@@ -119,7 +120,7 @@ class GiantKillerTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Craw Wurm");
         harness.assertInGraveyard(player1, "Giant Killer");
         assertThat(gd.findExiledCard(card.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
     }
 
     @Test

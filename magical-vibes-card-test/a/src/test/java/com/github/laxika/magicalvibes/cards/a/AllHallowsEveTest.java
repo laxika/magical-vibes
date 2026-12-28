@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,7 @@ class AllHallowsEveTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.SCREAM)).containsEntry(card.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.SCREAM)).containsEntry(card.getId(), 2);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(card);
     }
 
@@ -40,11 +41,11 @@ class AllHallowsEveTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-        assertThat(gd.exiledCardsWithCounter(CounterType.SCREAM)).containsEntry(card.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.SCREAM)).containsEntry(card.getId(), 2);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        assertThat(gd.exiledCardsWithCounter(CounterType.SCREAM)).containsEntry(card.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.SCREAM)).containsEntry(card.getId(), 1);
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
     }
 
@@ -57,7 +58,7 @@ class AllHallowsEveTest extends BaseCardTest {
         gd.removeFromExile(card.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.SCREAM)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.SCREAM)).doesNotContainKey(card.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(card);
     }
 
@@ -74,7 +75,7 @@ class AllHallowsEveTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.SCREAM)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.SCREAM)).doesNotContainKey(card.getId());
         assertThat(gd.findExiledCard(card.getId())).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(player1Creature.getId()));
@@ -103,7 +104,7 @@ class AllHallowsEveTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.SCREAM)).containsEntry(card.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.SCREAM)).containsEntry(card.getId(), 1);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(firstCreature, secondCreature);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(opposingCreature);
         harness.assertNotOnBattlefield(player1, "Headless Horseman");
@@ -150,7 +151,7 @@ class AllHallowsEveTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(card.getId())).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.SCREAM)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.SCREAM)).doesNotContainKey(card.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(card);
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -187,7 +188,7 @@ class AllHallowsEveTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.SCREAM)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.SCREAM)).doesNotContainKey(card.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         harness.assertOnBattlefield(player1, "Headless Horseman");

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -79,7 +80,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(chosenId));
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(1);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(chosenId);
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(chosenId);
     }
 
     @Test
@@ -119,7 +120,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
 
         assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiCardPick(choice.validCardIds(), 0, 1));
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(1);
     }
 
@@ -181,7 +182,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(creature.getId()));
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(creature);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(creature.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(creature.getId());
 
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Grizzly Bears");

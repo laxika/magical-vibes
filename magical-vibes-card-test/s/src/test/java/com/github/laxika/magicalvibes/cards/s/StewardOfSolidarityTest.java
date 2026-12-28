@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -51,7 +52,7 @@ class StewardOfSolidarityTest extends BaseCardTest {
         assertThat(steward.isTapped()).isTrue();
 
         harness.passBothPriorities();
-        assertThat(gd.nextUntapStepsSkipped(steward.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, steward.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -77,7 +78,7 @@ class StewardOfSolidarityTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(steward.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(steward.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, steward.getId())).isEqualTo(1);
         assertThat(findPermanents(player1, "Warrior")).isEmpty();
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Warrior")).hasSize(1);

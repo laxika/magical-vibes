@@ -3078,7 +3078,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(p -> p.getCard() == sentinels)
                     .singleElement().satisfies(permanent ->
-                            assertThat(permanent.getPlusOnePlusOneCounters()).isEqualTo(1));
+                            assertThat(permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1));
         }
 
         @Test
@@ -3094,7 +3094,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(p -> p.getCard() == sentinels)
                     .singleElement().satisfies(permanent ->
-                            assertThat(permanent.getPlusOnePlusOneCounters()).isZero());
+                            assertThat(permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero());
         }
 
         @Test

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,12 +42,12 @@ class ExtractPowerTest extends BaseCardTest {
         assertThat(opponentEntry.faceDown()).isTrue();
         assertThat(ownEntry.exilerId()).isEqualTo(player1.getId());
         assertThat(opponentEntry.exilerId()).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(ownTop.getId(), player1.getId())
                 .containsEntry(opponentTop.getId(), player1.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds())
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd))
                 .contains(ownTop.getId(), opponentTop.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN))
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN))
                 .doesNotContain(ownTop.getId(), opponentTop.getId());
         assertThat(gd.exileLookViewers(ownTop.getId())).contains(player1.getId());
         assertThat(gd.exileLookViewers(opponentTop.getId())).contains(player1.getId());

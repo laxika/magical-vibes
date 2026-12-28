@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -26,7 +27,7 @@ class SecretOfBloodbendingTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-        assertThat(gd.pendingCombatControl()).containsEntry(player2.getId(), player1.getId());
+        assertThat(WaitingEffects.combatControl(gd)).containsEntry(player2.getId(), player1.getId());
         assertThat(gd.exiledCards).anyMatch(entry -> entry.card() instanceof SecretOfBloodbending);
 
         advanceToPlayer2Combat();
@@ -60,8 +61,8 @@ class SecretOfBloodbendingTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(sources).allMatch(Permanent::isTapped);
-        assertThat(gd.pendingTurnControl()).containsEntry(player2.getId(), player1.getId());
-        assertThat(gd.pendingCombatControl()).isEmpty();
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2.getId(), player1.getId());
+        assertThat(WaitingEffects.combatControl(gd)).isEmpty();
 
         harness.forceStep(TurnStep.CLEANUP);
         harness.clearPriorityPassed();
@@ -129,8 +130,8 @@ class SecretOfBloodbendingTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.pendingCombatControl()).isEmpty();
-        assertThat(gd.pendingTurnControl()).isEmpty();
+        assertThat(WaitingEffects.combatControl(gd)).isEmpty();
+        assertThat(WaitingEffects.turnControl(gd)).isEmpty();
     }
 
     private void castWithWaterbendUsingMana() {

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.networking.message.GameStateMessage;
 import com.github.laxika.magicalvibes.service.JacksonConfig;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,8 +33,8 @@ class OutrageousRobberyTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(spell);
         assertThat(gd.findExiledCard(spell.getId()).faceDown()).isTrue();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(spell.getId(), player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(spell.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(spell.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(spell.getId());
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(land);
     }
 

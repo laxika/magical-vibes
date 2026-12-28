@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.z;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -85,7 +86,7 @@ class ZimonesHypothesisTest extends BaseCardTest {
         harness.handleListChoice(player1, "ODD");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(elf);
-        assertThat(elf.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(elf.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         harness.assertInGraveyard(player1, "Zimone's Hypothesis");
     }
 

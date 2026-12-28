@@ -162,7 +162,7 @@ class TheMomentTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(protectedCreature);
         assertThat(protectedCreature.isTapped()).isFalse();
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player1.getId())).isFalse();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), player1.getId()).findAny().isPresent()).isFalse();
     }
 
     @Test

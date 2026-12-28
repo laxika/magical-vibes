@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +46,7 @@ class ManaColorChoiceProvenanceTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         for (ManaColor color : List.of(ManaColor.RED, ManaColor.GREEN)) {
             assertThat(pool.getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, color)).isEqualTo(1);
-            assertThat(pool.getRiderMana(copyRider, color)).isEqualTo(1);
+            assertThat(ManaPools.riderMana(pool, copyRider, color)).isEqualTo(1);
             assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, color)).isEqualTo(1);
             assertThat(pool.getSourceMana(ManaSourceTrait.ARTIFACT, color)).isEqualTo(1);
         }
@@ -61,7 +62,7 @@ class ManaColorChoiceProvenanceTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getRiderMana(new ManaRider.CommanderCounters(), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(ManaPools.riderMana(pool, new ManaRider.CommanderCounters(), ManaColor.BLUE)).isEqualTo(1);
         assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.BLUE)).isEqualTo(1);
         assertThat(pool.getSourceMana(ManaSourceTrait.ARTIFACT, ManaColor.BLUE)).isEqualTo(1);
     }

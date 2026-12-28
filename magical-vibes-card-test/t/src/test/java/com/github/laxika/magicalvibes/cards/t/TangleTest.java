@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,8 +26,8 @@ class TangleTest extends BaseCardTest {
         castAndResolve();
 
         assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(nonAttacker.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, nonAttacker.getId())).isZero();
 
         advanceToUpkeep(player2);
 
@@ -62,7 +63,7 @@ class TangleTest extends BaseCardTest {
         resolveCombat(player2);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
-        assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
     }
 
     @Test

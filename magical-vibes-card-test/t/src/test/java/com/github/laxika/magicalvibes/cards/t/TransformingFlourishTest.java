@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -173,7 +174,7 @@ class TransformingFlourishTest extends BaseCardTest {
     @DisplayName("A regenerated permanent isn't destroyed, so nothing is exiled or cast")
     void regenerationPreventsTheExileAndFreeCast() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
         Card top = new GrizzlyBears();
         harness.setLibrary(player2, List.of(top));
         harness.setHand(player1, List.of(new TransformingFlourish()));

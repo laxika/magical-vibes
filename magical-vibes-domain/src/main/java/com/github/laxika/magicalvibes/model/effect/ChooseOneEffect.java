@@ -286,18 +286,8 @@ public record ChooseOneEffect(List<ChooseOneOption> options, boolean optional, i
     }
 
     /**
-     * Encodes a modal selection for casting. Exact choose-one ({@code choicesRequired == choicesMax == 1})
-     * uses a 0-based mode index; any multi-mode or variable-count spell uses a negative bitmask
-     * ({@code -(1 << mode0 | 1 << mode1 | ...)}), including selecting a single mode of a
-     * "choose one or more" spell.
-     */
-    public static int encodeModeSelection(int choicesRequired, int... modeIndices) {
-        return encodeModeSelection(choicesRequired, choicesRequired, modeIndices);
-    }
-
-    /**
      * Encodes a selection of {@code modal}'s modes as {@link #decodeModeIndices(int, int)} reads it: as the ranged
-     * selection of {@link #encodeModeSelection(int, int, int...)}, by budget for a budgeted modal, and with no mode
+     * selection of {@link #encodeModeSelection(int, int, int[])}, by budget for a budgeted modal, and with no mode
      * as 0 for a spell that may "choose any number instead" (CR 107.1c: any number may be zero), legal only when its
      * condition is met.
      */
@@ -330,41 +320,11 @@ public record ChooseOneEffect(List<ChooseOneOption> options, boolean optional, i
         return (int) (-encoded - 1);
     }
 
-    public static int encodeBudgetedModeSelection(int modeBudget, List<Integer> modeCosts,
-                                                   int... modeIndices) {
-        if (modeBudget < 1 || modeCosts == null || modeCosts.isEmpty()) {
-            throw new IllegalArgumentException("Budgeted modal requires a positive budget and modes");
-        }
-        long encoded = 0;
-        long base = (long) modeBudget + 1;
-        int totalCost = 0;
-        int[] counts = new int[modeCosts.size()];
-        for (int modeIndex : modeIndices) {
-            if (modeIndex < 0 || modeIndex >= modeCosts.size()) {
-                throw new IllegalArgumentException("Invalid mode index: " + modeIndex);
-            }
-            Integer modeCost = modeCosts.get(modeIndex);
-            if (modeCost == null || modeCost < 1) {
-                throw new IllegalArgumentException("Mode costs must be positive");
-            }
-            counts[modeIndex]++;
-            totalCost += modeCost;
-            if (totalCost > modeBudget) {
-                throw new IllegalArgumentException("Mode selections exceed the modal budget");
-            }
-        }
-        long place = 1;
-        for (int count : counts) {
-            encoded += place * count;
-            place *= base;
-        }
-        if (encoded > Integer.MAX_VALUE - 1L) {
-            throw new IllegalArgumentException("Modal selection encoding exceeds integer range");
-        }
-        return (int) (-encoded - 1);
-    }
-
-    /** Variable-count / ranged modal encoding ({@code choicesMin}..{@code choicesMax}). */
+    /**
+     * Encodes a selection of {@code choicesMin} to {@code choicesMax} modes for casting. An exact choose-one uses the
+     * 0-based mode index; any other choice uses a negative bitmask ({@code -(1 << mode0 | 1 << mode1 | ...)}), a single
+     * mode of a "choose one or more" spell included.
+     */
     public static int encodeModeSelection(int choicesMin, int choicesMax, int[] modeIndices) {
         if (choicesMin == 1 && choicesMax == 1) {
             if (modeIndices.length != 1) {
@@ -381,17 +341,6 @@ public record ChooseOneEffect(List<ChooseOneOption> options, boolean optional, i
             mask |= (1 << modeIndex);
         }
         return -mask;
-    }
-
-    /** Encodes an ordered modal selection that may contain repeated mode indices. */
-    public static int encodeRepeatedModeSelectionInRange(int choicesMin, int choicesMax, int optionCount,
-                                                  int... modeIndices) {
-        if (modeIndices.length < choicesMin || modeIndices.length > choicesMax) {
-            throw new IllegalArgumentException(
-                    "Expected between " + choicesMin + " and " + choicesMax + " mode indices");
-        }
-        return repeatedEncoding(1, optionCount, modeIndices)
-                .orElseThrow(() -> new IllegalArgumentException("Mode selection is too large to encode"));
     }
 
     /**
@@ -548,15 +497,6 @@ public record ChooseOneEffect(List<ChooseOneOption> options, boolean optional, i
                             + " modes, got " + chosen.size());
         }
         return ModeSelection.of(chosen);
-    }
-
-    /** Encodes repeated modal selections using a positional representation that preserves duplicates. */
-    public static int encodeRepeatedModeSelection(int optionCount, int... modeIndices) {
-        if (modeIndices.length < 1) {
-            throw new IllegalArgumentException("At least one mode index is required");
-        }
-        return repeatedEncoding(0, optionCount, modeIndices)
-                .orElseThrow(() -> new IllegalArgumentException("Mode selection does not fit in an integer"));
     }
 
     public Condition additionalModesCondition() {

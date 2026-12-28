@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class GrotesqueHybridTest extends BaseCardTest {
     void combatDamageDestroysWithoutRegeneration() {
         addCreatureReady(player1, new GrotesqueHybrid());
         Permanent gurzigost = addCreatureReady(player2, new Gurzigost());
-        gd.addRegenerationShields(gurzigost.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, gurzigost.getId(), 1);
 
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));

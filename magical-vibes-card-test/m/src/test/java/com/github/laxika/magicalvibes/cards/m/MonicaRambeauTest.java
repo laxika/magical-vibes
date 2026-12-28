@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -59,8 +60,8 @@ class MonicaRambeauTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, monica)).isEqualTo(photonPowerBefore + 1);
-        assertThat(bear.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(monica.getPlusOnePlusOneCounters()).isZero();
+        assertThat(bear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(monica.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -76,8 +77,8 @@ class MonicaRambeauTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, monica)).isEqualTo(photonPowerBefore);
-        assertThat(bear.getPlusOnePlusOneCounters()).isZero();
-        assertThat(monica.getPlusOnePlusOneCounters()).isZero();
+        assertThat(bear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(monica.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -110,7 +111,7 @@ class MonicaRambeauTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, photon)).isEqualTo(photonPowerBefore);
-        assertThat(bear.getPlusOnePlusOneCounters()).isZero();
+        assertThat(bear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
         int monicaPowerAfterOwnSpell = gqs.getEffectivePower(gd, monica);
         harness.forceActivePlayer(player2);
@@ -120,7 +121,7 @@ class MonicaRambeauTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, monica)).isEqualTo(monicaPowerAfterOwnSpell);
-        assertThat(monica.getPlusOnePlusOneCounters()).isZero();
+        assertThat(monica.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -137,16 +138,16 @@ class MonicaRambeauTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
         resolveAllTriggers();
 
-        assertThat(firstBear.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(secondBear.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(opposingBear.getPlusOnePlusOneCounters()).isZero();
-        assertThat(photon.getPlusOnePlusOneCounters()).isZero();
+        assertThat(firstBear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(secondBear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(opposingBear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(photon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
 
         assertThat(gqs.getEffectivePower(gd, photon)).isEqualTo(powerBefore);
         assertThat(gqs.getEffectiveToughness(gd, photon)).isEqualTo(toughnessBefore);
-        assertThat(firstBear.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(secondBear.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(firstBear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(secondBear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test

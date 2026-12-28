@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -20,7 +21,7 @@ class SilumgarSpellEaterTest extends BaseCardTest {
         turnFaceUp(spellEater);
 
         assertThat(spellEater.isFaceDown()).isFalse();
-        assertThat(spellEater.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(spellEater.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }
@@ -32,7 +33,7 @@ class SilumgarSpellEaterTest extends BaseCardTest {
 
         turnFaceUp(spellEater);
 
-        assertThat(spellEater.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(spellEater.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(shock.getId());
     }
@@ -61,7 +62,7 @@ class SilumgarSpellEaterTest extends BaseCardTest {
 
         Permanent spellEater = findPermanent(player1, "Silumgar Spell-Eater");
         assertThat(spellEater.isFaceDown()).isFalse();
-        assertThat(spellEater.getPlusOnePlusOneCounters()).isZero();
+        assertThat(spellEater.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }

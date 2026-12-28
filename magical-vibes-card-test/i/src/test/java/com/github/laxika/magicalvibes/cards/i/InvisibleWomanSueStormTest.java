@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.j.JusticeVanceAstrovik;
 import com.github.laxika.magicalvibes.cards.p.PracticedOffense;
 import com.github.laxika.magicalvibes.cards.t.TemptWithGlory;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -94,7 +95,7 @@ class InvisibleWomanSueStormTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();
 
-        assertThat(hero.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(hero.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(findPermanents(player1, "Wall")).isEmpty();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -108,7 +109,7 @@ class InvisibleWomanSueStormTest extends BaseCardTest {
 
         putCounter(player1, hero);
 
-        assertThat(hero.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(hero.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(findPermanents(player1, "Wall")).isEmpty();
@@ -143,9 +144,9 @@ class InvisibleWomanSueStormTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
 
-        assertThat(coulson.getPlusOnePlusOneCounters()).isZero();
-        assertThat(maria.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(justice.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(coulson.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(maria.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(justice.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         resolveAllTriggers();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
@@ -168,8 +169,8 @@ class InvisibleWomanSueStormTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
 
-        assertThat(maria.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(justice.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(maria.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(justice.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
@@ -192,8 +193,8 @@ class InvisibleWomanSueStormTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, List.of(player1.getId(), maria.getId()));
         harness.handleListChoice(player1, "LIFELINK");
 
-        assertThat(maria.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(justice.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(maria.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(justice.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();

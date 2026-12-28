@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -346,7 +347,7 @@ class MycosynthLatticeTest extends BaseCardTest {
                 .hasSize(1);
         gs.payDelayedTriggerCost(gd, player2, fire.getId(), player2.getId());
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
     }
 }

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,8 +42,8 @@ class GhituEmbercoilerTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(greaterManaValue);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(greaterManaValue.getId(), player1.getId());
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_END_OF_YOUR_NEXT_TURN)).containsKey(greaterManaValue.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(greaterManaValue.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_END_OF_YOUR_NEXT_TURN)).containsKey(greaterManaValue.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(equalManaValue);
     }
 
@@ -209,17 +210,17 @@ class GhituEmbercoilerTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passUntil(player2, TurnStep.UPKEEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(sought.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(sought.getId(), player1.getId());
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.UPKEEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(sought.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(sought.getId(), player1.getId());
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passUntil(player2, TurnStep.UPKEEP);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(sought.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(sought.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(sought);
     }
 

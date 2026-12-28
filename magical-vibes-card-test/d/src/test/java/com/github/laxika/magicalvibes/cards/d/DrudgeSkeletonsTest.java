@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -199,7 +200,7 @@ class DrudgeSkeletonsTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Drudge Skeletons from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
-        gd.addRegenerationShields(skelePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skelePerm.getId(), 1);
         skelePerm.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
@@ -235,7 +236,7 @@ class DrudgeSkeletonsTest extends BaseCardTest {
     @DisplayName("Regeneration removes damage marked on Drudge Skeletons")
     void regenerationRemovesMarkedDamage() {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
-        gd.addRegenerationShields(skelePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skelePerm.getId(), 1);
         skelePerm.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
@@ -251,7 +252,7 @@ class DrudgeSkeletonsTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves attacking Drudge Skeletons from lethal blocker damage")
     void regenerationSavesAttackingCreature() {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
-        gd.addRegenerationShields(skelePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skelePerm.getId(), 1);
         skelePerm.setAttacking(true);
 
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
@@ -271,7 +272,7 @@ class DrudgeSkeletonsTest extends BaseCardTest {
     @DisplayName("Regeneration logs that the creature regenerates")
     void regenerationLogsCombat() {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
-        gd.addRegenerationShields(skelePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skelePerm.getId(), 1);
         skelePerm.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
@@ -287,7 +288,7 @@ class DrudgeSkeletonsTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Drudge Skeletons from destruction")
     void regenerationSavesFromDestruction() {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
-        gd.addRegenerationShields(skelePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skelePerm.getId(), 1);
         skelePerm.tap();
 
         harness.forceActivePlayer(player2);
@@ -306,7 +307,7 @@ class DrudgeSkeletonsTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Drudge Skeletons from lethal noncombat damage")
     void regenerationSavesFromNoncombatDamage() {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
-        gd.addRegenerationShields(skelePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skelePerm.getId(), 1);
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -381,7 +382,7 @@ class DrudgeSkeletonsTest extends BaseCardTest {
     @DisplayName("Wrath of God destroys Drudge Skeletons even with regeneration shield")
     void wrathOfGodIgnoresRegenerationShield() {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
-        gd.addRegenerationShields(skelePerm.getId(), 2);
+        WaitingEffects.addRegenerationShields(gd, skelePerm.getId(), 2);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -417,7 +418,7 @@ class DrudgeSkeletonsTest extends BaseCardTest {
     @DisplayName("Only one regeneration shield is consumed per lethal damage event")
     void onlyOneShieldConsumedPerLethalEvent() {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
-        gd.addRegenerationShields(skelePerm.getId(), 3);
+        WaitingEffects.addRegenerationShields(gd, skelePerm.getId(), 3);
         skelePerm.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
@@ -434,7 +435,7 @@ class DrudgeSkeletonsTest extends BaseCardTest {
     @DisplayName("Regeneration clears blocking state")
     void regenerationClearsBlockingState() {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
-        gd.addRegenerationShields(skelePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skelePerm.getId(), 1);
         skelePerm.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());

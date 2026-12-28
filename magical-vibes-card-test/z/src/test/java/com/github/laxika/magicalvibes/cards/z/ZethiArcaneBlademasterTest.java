@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class ZethiArcaneBlademasterTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(nonInstant);
         assertThat(gd.findExiledCard(instant.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.KICK).keySet()).contains(instant.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.KICK).keySet()).contains(instant.getId());
     }
 
     @Test
@@ -136,7 +137,7 @@ class ZethiArcaneBlademasterTest extends BaseCardTest {
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Dark Ritual"));
         assertThat(gd.findExiledCard(ritual.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.KICK).keySet()).contains(ritual.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.KICK).keySet()).contains(ritual.getId());
     }
 
     @Test
@@ -162,7 +163,7 @@ class ZethiArcaneBlademasterTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponents);
         assertThat(gd.findExiledCard(first.getId())).isNotNull();
         assertThat(gd.findExiledCard(second.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.KICK).keySet()).contains(first.getId(), second.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.KICK).keySet()).contains(first.getId(), second.getId());
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -27,7 +28,7 @@ class HollowScavengerTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Food");
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -130,7 +131,7 @@ class HollowScavengerTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, scavenger)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, scavenger)).isEqualTo(2);
         assertThat(gd.findExiledCard(adventure.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(adventure.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, adventure.getId())).isEqualTo(player1.getId());
 
         harness.setHand(player2, List.of());
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);

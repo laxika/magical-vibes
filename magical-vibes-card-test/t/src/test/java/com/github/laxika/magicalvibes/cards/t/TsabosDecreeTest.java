@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +32,7 @@ class TsabosDecreeTest extends BaseCardTest {
     void discardsAndDestroysChosenType() {
         Permanent ownBear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent targetBear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addRegenerationShields(targetBear.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, targetBear.getId(), 1);
         harness.addToBattlefield(player2, new HillGiant());
         harness.setHand(player2, new ArrayList<>(List.of(
                 new GrizzlyBears(), new HillGiant(), new Forest(), new GrizzlyBears(), new AvianChangeling())));

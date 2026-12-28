@@ -139,11 +139,6 @@ public final class EntryHistory {
         return List.copyOf(cardsEnteredByController(history).getOrDefault(controllerId, List.of()));
     }
 
-    /** The cards every permanent that entered entered as. */
-    public static Stream<Card> cardsEntered(TurnHistory history) {
-        return cardsEnteredByController(history).values().stream().flatMap(List::stream);
-    }
-
     /** Whether a permanent entered as the card {@code cardId}, under any player's control. */
     public static boolean entered(TurnHistory history, UUID cardId) {
         return cardId != null && history.fold(ENTERED_CARD_IDS).contains(cardId);

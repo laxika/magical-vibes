@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -57,7 +58,7 @@ class TatteredDrakeTest extends BaseCardTest {
     @DisplayName("A regeneration shield saves Tattered Drake from lethal combat damage")
     void regenerationShieldSavesFromLethalCombatDamage() {
         Permanent drake = addCreatureReady(player1, new TatteredDrake());
-        gd.addRegenerationShields(drake.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, drake.getId(), 1);
         drake.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new TatteredDrake());

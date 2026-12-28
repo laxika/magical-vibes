@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.cards.m.MinimusContainment;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.v.VeteranDungeoneer;
 import com.github.laxika.magicalvibes.model.Dungeon;
@@ -99,8 +100,8 @@ class HamaPasharRuinSeekerTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, findPermanent(player1, "Veteran Dungeoneer").getId());
         resolveAllTriggers();
 
-        assertThat(hama.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(findPermanent(player1, "Veteran Dungeoneer").getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(hama.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(findPermanent(player1, "Veteran Dungeoneer").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.playerDungeonProgress.get(player1.getId()))
                 .isEqualTo(new DungeonProgress(Dungeon.LOST_MINE_OF_PHANDELVER, 3));
         assertThat(gd.stack).isEmpty();

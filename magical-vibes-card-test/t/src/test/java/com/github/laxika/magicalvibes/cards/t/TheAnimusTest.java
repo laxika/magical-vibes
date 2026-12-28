@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -35,7 +36,7 @@ class TheAnimusTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .extracting(Card::getId)
                 .containsExactly(legendaryCreature.getId());
-        assertThat(gd.exiledCardsWithCounter(CounterType.MEMORY).keySet()).contains(legendaryCreature.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.MEMORY).keySet()).contains(legendaryCreature.getId());
     }
 
     @Test
@@ -68,7 +69,7 @@ class TheAnimusTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(legendaryCreature);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.MEMORY).keySet()).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.MEMORY).keySet()).isEmpty();
     }
 
     @Test
@@ -117,7 +118,7 @@ class TheAnimusTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.MEMORY).keySet()).doesNotContain(eligible.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.MEMORY).keySet()).doesNotContain(eligible.getId());
     }
 
     @Test
@@ -138,7 +139,7 @@ class TheAnimusTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(victim);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(victim.getOriginalCard());
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(exiled);
-        assertThat(gd.exiledCardsWithCounter(CounterType.MEMORY).keySet()).contains(exiled.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.MEMORY).keySet()).contains(exiled.getId());
     }
 
     @Test

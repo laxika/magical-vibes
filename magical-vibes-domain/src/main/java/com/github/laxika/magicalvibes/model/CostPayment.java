@@ -110,12 +110,6 @@ public record CostPayment(CostKey key, List<UUID> permanentIds, List<Integer> ha
                 : new CostPayment(key, List.of(), List.of(), graveyardCardIndices);
     }
 
-    /** A payment of {@code key} naming these objects, and {@code cardIds} by id. */
-    public static CostPayment of(CostKey key, List<UUID> permanentIds, List<Integer> handCardIndices,
-                                 List<Integer> graveyardCardIndices, List<UUID> cardIds) {
-        return new CostPayment(key, permanentIds, handCardIndices, graveyardCardIndices, cardIds);
-    }
-
     /** A payment of {@code key} naming the one card {@code cardId} by id, or {@code null} when it is null. */
     public static CostPayment card(CostKey key, UUID cardId) {
         return cardId == null ? null : new CostPayment(key, List.of(), List.of(), List.of(), List.of(cardId));

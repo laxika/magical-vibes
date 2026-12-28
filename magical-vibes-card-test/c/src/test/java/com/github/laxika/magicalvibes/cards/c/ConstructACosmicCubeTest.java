@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -67,7 +68,7 @@ class ConstructACosmicCubeTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Construct a Cosmic Cube");
         harness.assertInGraveyard(player1, "Construct a Cosmic Cube");
-        assertThat(gd.pendingTurnControl()).containsEntry(player2.getId(), player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2.getId(), player1.getId());
     }
 
     @Test
@@ -88,7 +89,7 @@ class ConstructACosmicCubeTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
         resolveTopOfStack();
-        assertThat(gd.pendingTurnControl()).containsEntry(player2.getId(), player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2.getId(), player1.getId());
     }
 
     @Test
@@ -134,7 +135,7 @@ class ConstructACosmicCubeTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Villain")).hasSize(1);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.pendingTurnControl()).isEmpty();
+        assertThat(WaitingEffects.turnControl(gd)).isEmpty();
     }
 
     private void draw(Player player) {

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.service.JacksonConfig;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -50,10 +51,10 @@ class KaylasMusicBoxTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(land.getId(), player1.getId())
                 .containsEntry(spell.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN))
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN))
                 .contains(land.getId(), spell.getId());
 
         harness.forceActivePlayer(player1);
@@ -88,7 +89,7 @@ class KaylasMusicBoxTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(own.getId(), player1.getId())
                 .doesNotContainKey(opponents.getId());
     }
@@ -108,7 +109,7 @@ class KaylasMusicBoxTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(later.getId()).sourcePermanentId()).isEqualTo(musicBox.getId());
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(later.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(later.getId(), player1.getId());
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

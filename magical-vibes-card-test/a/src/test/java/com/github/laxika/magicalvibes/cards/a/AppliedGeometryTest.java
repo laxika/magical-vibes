@@ -50,7 +50,7 @@ class AppliedGeometryTest extends BaseCardTest {
         assertThat(token.getCard().getType()).isEqualTo(CardType.CREATURE);
         assertThat(token.getCard().getPower()).isEqualTo(0);
         assertThat(token.getCard().getToughness()).isEqualTo(0);
-        assertThat(token.getPlusOnePlusOneCounters()).isEqualTo(6);
+        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(6);
     }
 
     @Test
@@ -73,7 +73,7 @@ class AppliedGeometryTest extends BaseCardTest {
         assertThat(token.getCard().getType()).isEqualTo(CardType.ARTIFACT);
         assertThat(token.getCard().getAdditionalTypes()).contains(CardType.CREATURE);
         assertThat(token.getCard().getSubtypes()).contains(CardSubtype.FRACTAL);
-        assertThat(token.getPlusOnePlusOneCounters()).isEqualTo(6);
+        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(6);
         assertThat(token.getCard().getActivatedAbilities(Zone.BATTLEFIELD)).isNotEmpty();
     }
 
@@ -146,10 +146,10 @@ class AppliedGeometryTest extends BaseCardTest {
         assertThat(token.getCard().hasType(CardType.CREATURE)).isTrue();
         assertThat(token.getCard().getSubtypes()).contains(CardSubtype.FOREST, CardSubtype.FRACTAL);
         assertThat(token.isTapped()).isFalse();
-        assertThat(token.getPlusOnePlusOneCounters()).isEqualTo(6);
+        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(6);
         assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(6);
-        assertThat(original.getPlusOnePlusOneCounters()).isEqualTo(4);
+        assertThat(original.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
     }
 
     @Test
@@ -161,7 +161,7 @@ class AppliedGeometryTest extends BaseCardTest {
 
         List<Permanent> bears = findPermanents(player1, "Grizzly Bears");
         assertThat(bears).hasSize(2);
-        assertThat(bears.getLast().getPlusOnePlusOneCounters()).isEqualTo(6);
+        assertThat(bears.getLast().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(6);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -194,10 +194,10 @@ class AppliedGeometryTest extends BaseCardTest {
         Permanent secondToken = forests.getLast();
         assertThat(secondToken.getCard().getSubtypes())
                 .containsExactlyInAnyOrder(CardSubtype.FOREST, CardSubtype.FRACTAL);
-        assertThat(secondToken.getPlusOnePlusOneCounters()).isEqualTo(6);
+        assertThat(secondToken.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(6);
         assertThat(gqs.getEffectivePower(gd, secondToken)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, secondToken)).isEqualTo(6);
-        assertThat(firstToken.getPlusOnePlusOneCounters()).isEqualTo(6);
+        assertThat(firstToken.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(6);
     }
 
     private void castAppliedGeometry(Permanent target) {

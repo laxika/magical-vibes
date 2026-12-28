@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -46,9 +47,9 @@ class VancesBlastingCannonsTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve trigger
 
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId()))
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId()))
                 .isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN))
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN))
                 .contains(topCard.getId());
     }
 
@@ -64,7 +65,7 @@ class VancesBlastingCannonsTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c.getId().equals(land.getId()));
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(land.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(land.getId());
     }
 
     @Test
@@ -90,7 +91,7 @@ class VancesBlastingCannonsTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve trigger
 
         // Verify permission is active
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(topCard.getId());
 
         // Advance to cleanup step to clear permissions
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -98,8 +99,8 @@ class VancesBlastingCannonsTest extends BaseCardTest {
         harness.passBothPriorities(); // advance to end step
         harness.passBothPriorities(); // advance to cleanup
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).isEmpty();
     }
 
     @Test

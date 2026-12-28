@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -132,7 +133,7 @@ class StormOfMemoriesTest extends BaseCardTest {
 
         assertThat(cards).allSatisfy(card -> assertThat(gd.findExiledCard(card.getId())).isNotNull());
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(3);
+        assertThat(CastHistory.countCast(gd.turnHistory())).isEqualTo(3);
     }
     @Test
     @DisplayName("Casts a sorcery with mana value exactly three without paying its cost")

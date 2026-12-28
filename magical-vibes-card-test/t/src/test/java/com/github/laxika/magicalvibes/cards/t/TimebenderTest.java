@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -53,7 +54,7 @@ class TimebenderTest extends BaseCardTest {
 
         chooseModeAndTarget("Remove two time counters", target.getId());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 1);
     }
 
     @Test
@@ -65,7 +66,7 @@ class TimebenderTest extends BaseCardTest {
 
         chooseModeAndTarget("Put two time counters", target.getId());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 3);
     }
 
     @Test
@@ -77,7 +78,7 @@ class TimebenderTest extends BaseCardTest {
         chooseModeAndTarget("Remove two time counters", target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(target.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(target.getId());
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
     }
 
@@ -94,7 +95,7 @@ class TimebenderTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 3);
     }
 
     private Permanent turnFaceUp() {
@@ -168,7 +169,7 @@ class TimebenderTest extends BaseCardTest {
 
         chooseModeAndTarget("Remove two time counters", target.getId());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsExactly(
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsExactly(
                 Map.entry(target.getId(), 1));
     }
 
@@ -181,7 +182,7 @@ class TimebenderTest extends BaseCardTest {
 
         chooseModeAndTarget("Put two time counters", target.getId());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsExactly(
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsExactly(
                 Map.entry(target.getId(), 5));
     }
 

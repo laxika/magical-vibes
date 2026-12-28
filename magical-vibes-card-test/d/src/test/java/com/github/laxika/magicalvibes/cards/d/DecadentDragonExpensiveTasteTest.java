@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -42,7 +43,7 @@ class DecadentDragonExpensiveTasteTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.findExiledCard(first.getId()).faceDown()).isTrue();
         assertThat(gd.findExiledCard(second.getId()).faceDown()).isTrue();
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(first.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId());
 
@@ -125,7 +126,7 @@ class DecadentDragonExpensiveTasteTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(dragon.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(dragon.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(dragon.getId(), player1.getId());
         harness.assertNotInGraveyard(player1, "Decadent Dragon");
     }
 

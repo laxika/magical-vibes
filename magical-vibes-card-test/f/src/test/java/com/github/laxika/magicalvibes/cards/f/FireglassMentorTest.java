@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
@@ -45,9 +46,9 @@ class FireglassMentorTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(chosen.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(chosen.getId());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(other.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(chosen.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(chosen.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(other.getId());
     }
 
     @Test
@@ -176,7 +177,7 @@ class FireglassMentorTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(chosen);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(chosen.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(chosen.getId());
         assertThatThrownBy(() -> harness.castFromExile(player1, chosen.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -194,7 +195,7 @@ class FireglassMentorTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(chosen);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(chosen.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(chosen.getId(), player1.getId());
     }
 
     @Test

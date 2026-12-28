@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -59,7 +60,7 @@ class GloryBoundInitiateTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(initiate.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(initiate.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, initiate.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -74,7 +75,7 @@ class GloryBoundInitiateTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, initiate)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, initiate)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, initiate, Keyword.LIFELINK)).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(initiate.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, initiate.getId())).isZero();
     }
 
     @Test
@@ -87,7 +88,7 @@ class GloryBoundInitiateTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.nextUntapStepsSkipped(initiate.getId())).isPositive();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, initiate.getId())).isPositive();
             assertThat(gqs.getEffectivePower(gd, initiate)).isEqualTo(3);
             assertThat(gqs.hasKeyword(gd, initiate, Keyword.LIFELINK)).isFalse();
         });

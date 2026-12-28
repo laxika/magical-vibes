@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -46,8 +47,8 @@ class AvizoaTest extends BaseCardTest {
         harness.activateAbility(player1, battlefieldIndex(avizoa), null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.UNTAP_STEP)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.UNTAP_STEP)).isEqualTo(0);
     }
 
     @Test
@@ -68,7 +69,7 @@ class AvizoaTest extends BaseCardTest {
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(avizoa.isTapped()).isTrue();
         assertThat(otherAvizoa.isTapped()).isTrue();
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(0);
 
         advanceTurn();
         advanceTurn();
@@ -87,7 +88,7 @@ class AvizoaTest extends BaseCardTest {
         harness.clearPriorityPassed();
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(avizoa), null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
     }
 
     @Test
@@ -108,7 +109,7 @@ class AvizoaTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, avizoa)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, avizoa)).isEqualTo(4);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
     }
 
     @Test
@@ -125,7 +126,7 @@ class AvizoaTest extends BaseCardTest {
         assertThat(avizoa.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, avizoa)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, avizoa)).isEqualTo(4);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
     }
 
     @Test
@@ -138,12 +139,12 @@ class AvizoaTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(avizoa), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.UNTAP_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.UNTAP_STEP)).isZero();
 
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, avizoa)).isEqualTo(4);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
     }
 
     @Test
@@ -233,7 +234,7 @@ class AvizoaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
     }
 
     private int battlefieldIndex(Permanent permanent) {

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -74,7 +75,7 @@ class AttackHistoryTest {
                 Map.of(attacker.getId(), planeswalkerId), List.of(new Permanent(attacker)), Map.of(),
                 Map.of(planeswalkerId, new AttackEvent.AttackedPermanent(defending, true, false))), attacking);
 
-        assertThat(AttackHistory.playersAttackedBy(history, attacker.getId())).isEmpty();
+        assertThat(CombatHistoryFixtures.playersAttackedBy(history, attacker.getId())).isEmpty();
         assertThat(AttackHistory.attackedPlayer(history, attacker.getId(), defending)).isFalse();
         assertThat(AttackHistory.playersWhoAttackedPlayer(history, defending)).isEmpty();
         assertThat(AttackHistory.playersWhoAttackedPlayerOrPlaneswalker(history, defending)).containsExactly(attacking);
@@ -92,7 +93,7 @@ class AttackHistoryTest {
 
         assertThat(AttackHistory.attackedBattle(history, attacker.getId())).isTrue();
         assertThat(AttackHistory.playersWhoAttackedPlayerOrPlaneswalker(history, defending)).isEmpty();
-        assertThat(AttackHistory.playersAttackedBy(history, attacker.getId())).isEmpty();
+        assertThat(CombatHistoryFixtures.playersAttackedBy(history, attacker.getId())).isEmpty();
     }
 
     @Test
@@ -101,7 +102,7 @@ class AttackHistoryTest {
         Permanent attacker = creature();
         TurnHistory history = TurnHistory.EMPTY.append(attack(attacking, defending, attacker), attacking);
 
-        assertThat(AttackHistory.playersAttackedBy(history, attacker.getId())).containsExactly(defending);
+        assertThat(CombatHistoryFixtures.playersAttackedBy(history, attacker.getId())).containsExactly(defending);
         assertThat(AttackHistory.attackedPlayer(history, attacker.getId(), defending)).isTrue();
         assertThat(AttackHistory.playersWhoAttackedPlayer(history, defending)).containsExactly(attacking);
         assertThat(AttackHistory.playersWhoAttackedPlayerOrPlaneswalker(history, defending)).containsExactly(attacking);

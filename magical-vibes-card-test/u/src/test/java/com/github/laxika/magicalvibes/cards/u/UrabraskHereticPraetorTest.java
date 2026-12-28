@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import org.junit.jupiter.api.DisplayName;
@@ -36,8 +37,8 @@ class UrabraskHereticPraetorTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(topCard);
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(topCard.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(topCard.getId());
     }
 
     @Test
@@ -55,8 +56,8 @@ class UrabraskHereticPraetorTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player2.getId()));
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(replacedCard);
-        assertThat(gd.exilePlayPermissionHolder(replacedCard.getId())).isEqualTo(player2.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(replacedCard.getId());
+        assertThat(ExilePlayPermissions.holder(gd, replacedCard.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(replacedCard.getId());
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(laterCard);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
     }

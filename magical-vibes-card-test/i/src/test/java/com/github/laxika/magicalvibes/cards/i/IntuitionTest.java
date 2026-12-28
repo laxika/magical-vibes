@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -218,8 +219,8 @@ class IntuitionTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getId)
                 .containsExactlyInAnyOrderElementsOf(found);
         for (UUID cardId : found) {
-            assertThat(gd.exilePlayPermissionHolder(cardId)).isEqualTo(player2.getId());
-            assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(cardId);
+            assertThat(ExilePlayPermissions.holder(gd, cardId)).isEqualTo(player2.getId());
+            assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(cardId);
         }
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getId)
@@ -240,7 +241,7 @@ class IntuitionTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getId)
                 .containsExactly(only.getId());
-        assertThat(gd.exilePlayPermissionHolder(only.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, only.getId())).isEqualTo(player2.getId());
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();

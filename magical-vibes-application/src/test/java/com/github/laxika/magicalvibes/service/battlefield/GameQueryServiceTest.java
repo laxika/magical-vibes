@@ -1836,7 +1836,7 @@ class GameQueryServiceTest {
         @DisplayName("global marker doubles +1/+1 counters on an opponent's creature")
         void globalMarkerDoublesCountersOnOpponentCreature() {
             Card primalVigor = createEnchantment("Primal Vigor");
-            primalVigor.addStaticEffect(DoublePlusOnePlusOneCountersEffect.global());
+            primalVigor.addStaticEffect(new DoublePlusOnePlusOneCountersOnAllCreaturesEffect());
             addPermanent(player1Id, primalVigor);
             Permanent bears = addPermanent(player2Id,
                     createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
@@ -2449,7 +2449,7 @@ class GameQueryServiceTest {
             Card targetCard = createCreatureWithStaticEffect("Lavabrink Venturer", 3, 3, CardColor.WHITE,
                     ProtectionFromManaValueEffect.chosenParity());
             Permanent target = addPermanent(player1Id, targetCard);
-            target.setChosenManaValueParity(ManaValueParity.EVEN);
+            target.updateOwnChoices(choices -> choices.withManaValueParity(ManaValueParity.EVEN));
 
             Card evenSourceCard = createCreature("Even Source", 2, 2, CardColor.GREEN);
             evenSourceCard.setManaCost("{1}{G}");

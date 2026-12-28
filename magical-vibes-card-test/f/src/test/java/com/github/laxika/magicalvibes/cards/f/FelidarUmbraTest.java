@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -141,7 +142,7 @@ class FelidarUmbraTest extends BaseCardTest {
     void umbraArmorAndRegenerationRequireCreatureControllersChoice() {
         Permanent creature = readyCreature(player1);
         Permanent aura = attachAura(player1, creature);
-        gd.addRegenerationShields(creature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creature.getId(), 1);
         creature.setMarkedDamage(2);
 
         harness.runStateBasedActions();

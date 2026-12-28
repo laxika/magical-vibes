@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BearDown;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -36,7 +37,7 @@ class StormkeldVanguardTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Zuran Orb");
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -143,7 +144,7 @@ class StormkeldVanguardTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Stormkeld Vanguard");
         assertThat(gd.findExiledCard(card.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
     }
 
     @Test

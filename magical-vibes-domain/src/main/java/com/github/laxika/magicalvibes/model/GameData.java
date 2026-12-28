@@ -803,8 +803,7 @@ public class GameData {
      * The counters on cards in exile (CR 122.1), by card id and kind: "exile it with an ice counter on it", "with three
      * egg counters on it", "a card you own in exile with a silver counter on it", suspend's time counters. One store for
      * every kind; read and written only through {@link #exiledCardCounterCount},
-     * {@link #exiledCardHasCounter}, {@link #addExiledCardCounters}, {@link #setExiledCardCounters} and
-     * {@link #exiledCardsWithCounter}. A card that leaves exile is a new object with none of them (CR 400.7), so leaving
+     * {@link #exiledCardHasCounter}, {@link #addExiledCardCounters} and {@link #setExiledCardCounters}. A card that leaves exile is a new object with none of them (CR 400.7), so leaving
      * exile forgets its entry. Each value is an immutable map replaced on every change, so a copy of the entries is a
      * deep copy.
      */
@@ -3300,25 +3299,6 @@ public class GameData {
         return true;
     }
 
-    /**
-     * How many "skip your next …" effects of {@code kind} wait on {@code playerId}, or on every player when
-     * {@code playerId} is {@code null}.
-     */
-    public int skipNextCount(UUID playerId, com.github.laxika.magicalvibes.model.effect.SkipKind kind) {
-        int count = 0;
-        synchronized (floatingEffects) {
-            for (FloatingContinuousEffect effect : floatingEffects) {
-                if (effect.effect() instanceof com.github.laxika.magicalvibes.model.effect.SkipNextEffect skip
-                        && skip.kind() == kind && !skip.allCombatPhasesOfNextTurn()
-                        && effect.affectedPlayerId() != null
-                        && (playerId == null || playerId.equals(effect.affectedPlayerId()))) {
-                    count++;
-                }
-            }
-        }
-        return count;
-    }
-
     private FloatingContinuousEffect nextSkip(UUID playerId, com.github.laxika.magicalvibes.model.effect.SkipKind kind) {
         FloatingContinuousEffect next = null;
         for (FloatingContinuousEffect effect : floatingEffectsOnPlayer(playerId,
@@ -3597,12 +3577,6 @@ public class GameData {
                 && endsAtThisCleanup(delayed));
     }
 
-    private static <T> List<T> synchronizedCopy(List<T> list) {
-        synchronized (list) {
-            return new ArrayList<>(list);
-        }
-    }
-
     /** Marks the beginning of an upkeep for effects that last through the end of that upkeep. */
     public void markUpkeepStart() {
         upkeepStartTimestamp = timestampCounter + 1;
@@ -3872,18 +3846,6 @@ public class GameData {
                 .filter(fe -> ((com.github.laxika.magicalvibes.model.effect.DoesntUntapDuringNextUntapStepsEffect) fe.effect())
                         .appliesDuringUntapStepOf(activePlayerId))
                 .toList();
-    }
-
-    /**
-     * For how many of its next untap steps the permanent {@code permanentId} won't untap, by the resolved "doesn't untap
-     * during its next untap step" effects on it: the most any of them still applies to, or 0 for none.
-     */
-    public int nextUntapStepsSkipped(UUID permanentId) {
-        return floatingEffectsOnPermanent(permanentId,
-                com.github.laxika.magicalvibes.model.effect.DoesntUntapDuringNextUntapStepsEffect.class).stream()
-                .mapToInt(fe -> ((com.github.laxika.magicalvibes.model.effect.DoesntUntapDuringNextUntapStepsEffect)
-                        fe.effect()).untapSteps())
-                .max().orElse(0);
     }
 
     /**
@@ -4176,24 +4138,6 @@ public class GameData {
     }
 
     /**
-     * The player the newest "attacks that player if able" requirement on {@code permanentId} names
-     * ({@link com.github.laxika.magicalvibes.model.effect.MustAttackEffect#requiredAttackTargetId()}), or {@code null} when
-     * none names one.
-     */
-    public UUID mustAttackDefender(UUID permanentId) {
-        UUID defender = null;
-        for (FloatingContinuousEffect fe : floatingEffectsOnPermanent(permanentId,
-                com.github.laxika.magicalvibes.model.effect.MustAttackEffect.class)) {
-            UUID named = ((com.github.laxika.magicalvibes.model.effect.MustAttackEffect) fe.effect())
-                    .requiredAttackTargetId();
-            if (named != null) {
-                defender = named;
-            }
-        }
-        return defender;
-    }
-
-    /**
      * How many creatures beyond one the permanent {@code permanentId} can block by the resolved "can block an
      * additional creature this turn" effects on it, {@link Integer#MAX_VALUE} once one lets it block any number.
      */
@@ -4378,33 +4322,6 @@ public class GameData {
      */
     public Map<UUID, UUID> pendingTurnControl() {
         return pendingPlayerControl(com.github.laxika.magicalvibes.model.effect.Duration.Start.AFFECTED_PLAYERS_NEXT_TURN);
-    }
-
-    /** The control effects waiting for the controlled player's next combat phase, as controlled player to controller. */
-    public Map<UUID, UUID> pendingCombatControl() {
-        return pendingPlayerControl(com.github.laxika.magicalvibes.model.effect.Duration.Start.AFFECTED_CONTROLLERS_NEXT_COMBAT);
-    }
-
-    /** The controlled player of each waiting control effect that promises an extra turn after it (Emrakul). */
-    public List<UUID> pendingTurnControlExtraTurns() {
-        synchronized (scheduledFloatingEffects) {
-            return scheduledFloatingEffects.stream()
-                    .filter(fe -> fe.effect() instanceof com.github.laxika.magicalvibes.model.effect.ControlPlayerEffect control && control.extraTurnAfter())
-                    .map(FloatingContinuousEffect::affectedPlayerId)
-                    .toList();
-        }
-    }
-
-    private Map<UUID, UUID> pendingPlayerControl(com.github.laxika.magicalvibes.model.effect.Duration.Start start) {
-        Map<UUID, UUID> pending = new HashMap<>();
-        synchronized (scheduledFloatingEffects) {
-            for (FloatingContinuousEffect fe : scheduledFloatingEffects) {
-                if (fe.effect() instanceof com.github.laxika.magicalvibes.model.effect.ControlPlayerEffect control && fe.duration().start() == start) {
-                    pending.put(fe.affectedPlayerId(), control.controllerPlayerId());
-                }
-            }
-        }
-        return pending;
     }
 
     /** The player being controlled by another player now, or {@code null}. */
@@ -4733,15 +4650,6 @@ public class GameData {
                 sourceCardName, sourcePermanentId, controllerId, shield, playerId, duration));
     }
 
-    /** Ends every shield of {@code type} that {@code which} matches. */
-    public final <T extends CardEffect> void endShields(Class<T> type, Predicate<T> which) {
-        for (FloatingContinuousEffect fe : shieldEffects(type)) {
-            if (which.test(type.cast(fe.effect()))) {
-                endFloatingEffect(fe);
-            }
-        }
-    }
-
     /**
      * Uses part of a shield: puts {@code reduced} in place of the shield {@code used}, keeping its place in the list and
      * its timestamp.
@@ -4761,13 +4669,6 @@ public class GameData {
     /** How many regeneration shields the permanent {@code permanentId} has. */
     public final int regenerationShieldCount(UUID permanentId) {
         return regenerationShields(permanentId).size();
-    }
-
-    /** Gives the permanent {@code permanentId} {@code count} regeneration shields with no rider and no card behind them. */
-    public final void addRegenerationShields(UUID permanentId, int count) {
-        for (int i = 0; i < count; i++) {
-            addEffectOnPermanent("", null, null, RegenerationShield.PLAIN, permanentId, Duration.UNTIL_END_OF_TURN);
-        }
     }
 
     /**
@@ -5711,17 +5612,6 @@ public class GameData {
     }
 
     /**
-     * The delayed triggered abilities waiting for the beginning of the step or phase {@code moment} ("at the beginning
-     * of the next end step"), in the order they were made.
-     */
-    public List<TemporaryGlobalTriggeredAbility> delayedStepAbilities(StepTrigger.Moment moment) {
-        return synchronizedCopy(temporaryGlobalTriggeredAbilities).stream()
-                .filter(delayed -> delayed.ability().conditions().stream().anyMatch(condition ->
-                        condition.trigger() instanceof StepTrigger step && step.moment() == moment))
-                .toList();
-    }
-
-    /**
      * Records a spell cast by the given player this turn.
      */
     public void recordSpellCast(UUID playerId, Card card) {
@@ -6416,11 +6306,6 @@ public class GameData {
         spellCastManaSpentByColor.put(spellCardId, new java.util.EnumMap<>(manaSpentByColor));
     }
 
-    public int getSpellCastManaSpentByColor(UUID spellCardId, ManaColor color) {
-        java.util.EnumMap<ManaColor, Integer> spent = spellCastManaSpentByColor.get(spellCardId);
-        return spent == null ? 0 : spent.getOrDefault(color, 0);
-    }
-
     public void clearSpellCastManaSpentByColor(UUID spellCardId) {
         spellCastManaSpentByColor.remove(spellCardId);
     }
@@ -6590,13 +6475,6 @@ public class GameData {
     }
 
     /**
-     * Returns the total number of spells cast by all players this turn (used by the Storm keyword).
-     */
-    public int getTotalSpellsCastThisTurnCount() {
-        return CastHistory.countCast(turnHistory());
-    }
-
-    /**
      * Total lands the given player may play this turn: the normal one, plus any granted for the turn
      * ({@link PlaysAdditionalLandEachTurnEffect} floated on the player), plus one for each
      * {@link EachPlayerPlaysAdditionalLandEffect} static permanent on any battlefield (Storm Cauldron — symmetric, benefits every player), plus
@@ -6683,13 +6561,6 @@ public class GameData {
      */
     public Card getMostRecentSpellCastThisTurn() {
         return CastHistory.mostRecentSpell(turnHistory());
-    }
-
-    /**
-     * Returns true if no spells have been cast by any player this turn.
-     */
-    public boolean isSpellsCastThisTurnEmpty() {
-        return getTotalSpellsCastThisTurnCount() == 0;
     }
 
     /**
@@ -8102,18 +7973,6 @@ public class GameData {
         });
     }
 
-    /** The cards in exile with at least one {@code kind} counter, each with its count: a snapshot. */
-    public Map<UUID, Integer> exiledCardsWithCounter(CounterType kind) {
-        Map<UUID, Integer> withKind = new LinkedHashMap<>();
-        exiledCardCounters.forEach((cardId, counters) -> {
-            Integer count = counters.get(kind);
-            if (count != null && count > 0) {
-                withKind.put(cardId, count);
-            }
-        });
-        return Collections.unmodifiableMap(withKind);
-    }
-
     /**
      * Whether {@code card}, a card in exile, has suspend there: printed (its "suspend from hand" ability), or gained, as
      * every card exiled with time counters does unless an effect exiled it with time counters and no suspend (Alaundo
@@ -8139,32 +7998,6 @@ public class GameData {
         if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
         addToExile(ownerId, card);
         addExiledCardCounters(card.getId(), CounterType.STASH, 1);
-    }
-
-    /** Adds a card to exile and marks it with an ice counter. */
-    public void addToExileWithIceCounter(UUID ownerId, Card card) {
-        if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
-        addToExile(ownerId, card);
-        addExiledCardCounters(card.getId(), CounterType.ICE, 1);
-    }
-
-    /** Adds a card to exile and marks it with a void counter. */
-    public void addToExileWithVoidCounter(UUID ownerId, Card card) {
-        addToExile(ownerId, card);
-        addExiledCardCounters(card.getId(), CounterType.VOID, 1);
-    }
-
-    /** Adds a card to exile with a fetch counter and records the player whose ability exiled it. */
-    public void addToExileWithFetchCounter(UUID ownerId, Card card, UUID exilerId) {
-        addToExileWithFetchCounter(ownerId, card, null, exilerId);
-    }
-
-    /** Adds a card to exile with a fetch counter and source-permanent tracking. */
-    public void addToExileWithFetchCounter(UUID ownerId, Card card, UUID sourcePermanentId,
-                                           UUID exilerId) {
-        if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
-        addToExile(ownerId, card, sourcePermanentId, false, exilerId);
-        addExiledCardCounters(card.getId(), CounterType.FETCH, 1);
     }
 
     /** Adds a card to exile with a collection counter and records the exiling ability's controller. */
@@ -8728,17 +8561,6 @@ public class GameData {
         return fe == null ? Optional.empty() : Optional.of((ExilePlayPermissionEffect) fe.effect());
     }
 
-    /** The player who holds the play permission that applies now to the exiled card {@code cardId}, or {@code null}. */
-    public UUID exilePlayPermissionHolder(UUID cardId) {
-        return exilePlayPermission(cardId).map(ExilePlayPermissionEffect::holderId).orElse(null);
-    }
-
-    /** The duration of the play permission on the exiled card {@code cardId}, or {@code null} when it has none. */
-    public Duration exilePlayPermissionDuration(UUID cardId) {
-        FloatingContinuousEffect fe = findExilePlayPermissionEffect(cardId, true);
-        return fe == null ? null : fe.duration();
-    }
-
     /**
      * Grants {@code holderId} the permission to play the exiled card for {@code duration}, in place of any permission
      * the card has. "Your" in a duration (the next turn, the next end step) is {@code holderId}'s.
@@ -8811,69 +8633,6 @@ public class GameData {
                 && fe.effect() instanceof ExilePlayPermissionEffect permission && permission.untilAnotherCard());
     }
 
-    /** The cards that have a play permission now, each with the player who holds it. */
-    public Map<UUID, UUID> exilePlayPermissionHolders() {
-        Map<UUID, UUID> holders = new HashMap<>();
-        for (FloatingContinuousEffect fe : floatingEffectsOfTypes(ExilePlayPermissionEffect.class)) {
-            holders.put(fe.affectedCardId(), ((ExilePlayPermissionEffect) fe.effect()).holderId());
-        }
-        return holders;
-    }
-
-    /** The cards whose play permission has {@code duration}, begun or waiting to begin. */
-    public Set<UUID> exilePlayCardsWithDuration(Duration duration) {
-        return exilePlayDurationPlayers(duration).keySet();
-    }
-
-    /**
-     * The cards whose play permission has {@code duration}, begun or waiting to begin, each with the player the
-     * duration's "your" names.
-     */
-    public Map<UUID, UUID> exilePlayDurationPlayers(Duration duration) {
-        Map<UUID, UUID> players = new HashMap<>();
-        List<FloatingContinuousEffect> all = new ArrayList<>(floatingEffects);
-        all.addAll(scheduledFloatingEffects);
-        for (FloatingContinuousEffect fe : all) {
-            if (fe.effect() instanceof ExilePlayPermissionEffect && duration.equals(fe.duration())) {
-                players.put(fe.affectedCardId(), fe.controllerId());
-            }
-        }
-        return players;
-    }
-
-    /** The cards whose play permission lets them be played without paying their mana cost. */
-    public Set<UUID> exilePlayWithoutPayingCardIds() {
-        Set<UUID> cardIds = exilePlayCardIds(ExilePlayPermissionEffect::withoutPayingManaCost);
-        for (FloatingContinuousEffect fe : floatingEffectsOfTypes(ExileCastWithoutPayingManaCostEffect.class)) {
-            cardIds.add(fe.affectedCardId());
-        }
-        return cardIds;
-    }
-
-    /** The cards that may be cast spending mana of any type, by their play permission or on their own. */
-    public Set<UUID> exilePlayAnyManaTypeCardIds() {
-        Set<UUID> cardIds = exilePlayCardIds(ExilePlayPermissionEffect::anyManaType);
-        for (FloatingContinuousEffect fe : floatingEffectsOfTypes(ExileAnyManaTypeEffect.class)) {
-            cardIds.add(fe.affectedCardId());
-        }
-        return cardIds;
-    }
-
-    /** The cards whose play permission lets them be cast by paying life equal to their mana value. */
-    public Set<UUID> exilePlayForLifeCardIds() {
-        return exilePlayCardIds(ExilePlayPermissionEffect::forLifeEqualToManaValue);
-    }
-
-    private Set<UUID> exilePlayCardIds(java.util.function.Predicate<ExilePlayPermissionEffect> matches) {
-        Set<UUID> cardIds = new HashSet<>();
-        for (FloatingContinuousEffect fe : floatingEffectsOfTypes(ExilePlayPermissionEffect.class)) {
-            if (matches.test((ExilePlayPermissionEffect) fe.effect())) {
-                cardIds.add(fe.affectedCardId());
-            }
-        }
-        return cardIds;
-    }
-
     /**
      * Lets mana of any type be spent to cast the exiled card {@code cardId} for {@code duration}, whichever permission
      * lets it be cast. {@code controllerId} is the player a duration's "your" names.
@@ -8898,11 +8657,6 @@ public class GameData {
     /** Lets mana of any type be spent to cast the exiled card {@code cardId} for {@code duration}. */
     public void grantExileAnyManaType(UUID cardId, Duration duration) {
         grantExileAnyManaType(cardId, null, duration);
-    }
-
-    /** Whether mana of any type may be spent to cast the exiled card {@code cardId} whichever permission casts it. */
-    public boolean hasExileAnyManaType(UUID cardId) {
-        return hasFloatingEffectOnCard(cardId, ExileAnyManaTypeEffect.class);
     }
 
     /** How the any-mana effects on the exiled card {@code cardId} let mana be spent to cast it, the widest first. */
@@ -9168,20 +8922,9 @@ public class GameData {
 
     /**
      * Queues a may ability while keeping its controller distinct from the choosing player, asked as "{source} - "
-     * followed by the choice's own prompt. {@code source} is a reference to the asking ability's source, made with the
-     * engine's {@code FaceDownVisibility} so a face-down source is named only to a player who may look at it
-     * (CR 708.5); its card is the ability's source card.
-     */
-    public void queueMayAbilityForPlayer(GameText.ObjectRef source, UUID controllerId, MayEffect may,
-                                         UUID targetCardId, UUID sourcePermanentId, UUID choicePlayerId,
-                                         Permanent sourcePermanentSnapshot) {
-        queueMayAbilityForPlayer(source, controllerId, may, GameText.plain(may.prompt()), targetCardId,
-                sourcePermanentId, choicePlayerId, sourcePermanentSnapshot);
-    }
-
-    /**
-     * {@link #queueMayAbilityForPlayer(GameText.ObjectRef, UUID, MayEffect, UUID, UUID, UUID, Permanent)} asking
-     * {@code question} in place of the choice's own prompt, for a question that names an object itself.
+     * followed by {@code question}. {@code source} is a reference to the asking ability's source, made with the engine's
+     * {@code FaceDownVisibility} so a face-down source is named only to a player who may look at it (CR 708.5); its card
+     * is the ability's source card.
      */
     public void queueMayAbilityForPlayer(GameText.ObjectRef source, UUID controllerId, MayEffect may,
                                          GameText question, UUID targetCardId, UUID sourcePermanentId,
@@ -9216,10 +8959,6 @@ public class GameData {
      */
     public GameData simulationCopy() {
         return session.simulationCopy(id);
-    }
-
-    public int getCardIntensity(UUID cardId) {
-        return cardId == null ? 0 : cardIntensities.getOrDefault(cardId, 0);
     }
 
     public int getCardIntensity(Card card) {
@@ -9650,20 +9389,6 @@ public class GameData {
     /** The perpetual grants of the card {@code cardId}, in grant order. */
     public List<Ability> perpetualAbilities(UUID cardId) {
         return perpetualAbilityGrants.getOrDefault(cardId, List.of());
-    }
-
-    /**
-     * The effects of the triggered abilities perpetually granted to the card {@code cardId} that have {@code trigger}
-     * as a trigger condition functioning in {@code zone}, in grant order.
-     */
-    public List<CardEffect> perpetualTriggerEffects(UUID cardId, Trigger trigger, Zone zone) {
-        List<CardEffect> effects = new ArrayList<>();
-        for (Ability ability : perpetualAbilities(cardId)) {
-            if (ability instanceof TriggeredAbility triggered && triggered.hasTrigger(trigger, zone)) {
-                triggered.effects().forEach(registration -> effects.add(registration.effect()));
-            }
-        }
-        return effects;
     }
 
     /** The effects of the static abilities perpetually granted to the card {@code cardId}, in grant order. */

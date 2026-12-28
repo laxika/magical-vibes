@@ -51,7 +51,7 @@ class TextbookTabulatorTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(tabulator.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(tabulator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -134,7 +134,7 @@ class TextbookTabulatorTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
-        assertThat(tabulator.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(tabulator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test
@@ -150,7 +150,7 @@ class TextbookTabulatorTest extends BaseCardTest {
         tabulator.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.passBothPriorities();
 
-        assertThat(tabulator.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(tabulator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test
@@ -165,6 +165,6 @@ class TextbookTabulatorTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
-        assertThat(tabulator.getPlusOnePlusOneCounters()).isZero();
+        assertThat(tabulator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 }

@@ -2009,15 +2009,6 @@ public class Card {
     }
 
     /**
-     * The registrations of this card's triggered abilities that have {@code trigger} as one of their trigger
-     * conditions, in the order the abilities were added, with their trigger modes.
-     */
-    public List<EffectRegistration> getTriggerEffectRegistrations(Trigger trigger) {
-        TriggerView view = abilityIndex().byTrigger().get(trigger);
-        return view == null ? List.of() : view.registrations();
-    }
-
-    /**
      * The effects of this card's "when this enters" abilities ({@link TriggeredAbility#hasOwnEntry()}, CR 603.6a), in
      * the order the abilities were added, each in the form {@link TriggeredAbility#ownEntryEffects()} gives: the
      * intervening "if" a {@code ConditionalEffect} around it. The "when this enters" collector and the code that
@@ -2039,14 +2030,6 @@ public class Card {
         return abilityIndex().ownEntrySureToTrigger();
     }
 
-    /**
-     * The registrations of this card's "when this enters" abilities, with their trigger modes, each effect in the form
-     * {@link #getOwnEntryEffects()} says.
-     */
-    public List<EffectRegistration> getOwnEntryEffectRegistrations() {
-        return abilityIndex().ownEntry().registrations();
-    }
-
     /** This card's "when this enters" abilities ({@link TriggeredAbility#hasOwnEntry()}), in the order they were added. */
     public List<TriggeredAbility> getOwnEntryAbilities() {
         return getTriggeredAbilities().stream().filter(TriggeredAbility::hasOwnEntry).toList();
@@ -2062,16 +2045,6 @@ public class Card {
                 .filter(ability -> !ability.effects().stream().allMatch(
                         com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect.class::isInstance))
                 .count() > 1;
-    }
-
-    /**
-     * The registrations of {@code ability}, one of this card's "when this enters" abilities, in the form
-     * {@link #getOwnEntryEffects()} says, with the identity those keep across calls: for the collector, which judges
-     * each ability's limit before it reads its effects.
-     */
-    public List<EffectRegistration> getOwnEntryEffectRegistrations(TriggeredAbility ability) {
-        List<EffectRegistration> ownEntry = abilityIndex().ownEntryByAbility().get(ability);
-        return ownEntry != null ? ownEntry : ability.ownEntryEffects();
     }
 
     /**

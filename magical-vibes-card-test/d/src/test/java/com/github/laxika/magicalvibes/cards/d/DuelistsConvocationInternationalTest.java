@@ -29,15 +29,15 @@ class DuelistsConvocationInternationalTest extends BaseCardTest {
     void entersWithTenRandomDigits() {
         Permanent source = addCard();
 
-        assertThat(source.getChosenNumberDigits()).hasSize(10)
+        assertThat(source.ownChoices().digits()).hasSize(10)
                 .allMatch(digit -> digit >= 0 && digit <= 9);
-        assertThat(source.getCrossedNumberDigitPositions()).isEmpty();
+        assertThat(source.ownChoices().crossedDigitPositions()).isEmpty();
     }
 
     @Test
     void matchingLandPlayDrawsAndCrossesOneDigit() {
         Permanent source = addCard();
-        source.setChosenNumberDigits(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9));
+        source.updateOwnChoices(choices -> choices.withDigitsWritten(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)));
         DarksteelCitadel drawnCard = new DarksteelCitadel();
         harness.setLibrary(player1, List.of(drawnCard));
         harness.forceActivePlayer(player1);
@@ -48,14 +48,14 @@ class DuelistsConvocationInternationalTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(source.getCrossedNumberDigitPositions()).containsExactly(0);
+        assertThat(source.ownChoices().crossedDigitPositions()).containsExactly(0);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
     }
 
     @Test
     void matchingSpellDrawsAndCrossesOneDigit() {
         Permanent source = addCard();
-        source.setChosenNumberDigits(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9));
+        source.updateOwnChoices(choices -> choices.withDigitsWritten(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)));
         DarksteelCitadel drawnCard = new DarksteelCitadel();
         harness.setLibrary(player1, List.of(drawnCard));
 
@@ -63,14 +63,14 @@ class DuelistsConvocationInternationalTest extends BaseCardTest {
         harness.castFromHand(player1, spell, "{4}");
         harness.passBothPriorities();
 
-        assertThat(source.getCrossedNumberDigitPositions()).containsExactly(4);
+        assertThat(source.ownChoices().crossedDigitPositions()).containsExactly(4);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
     }
 
     @Test
     void crossingTheLastDigitWinsAfterDrawing() {
         Permanent source = addCard();
-        source.setChosenNumberDigits(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9));
+        source.updateOwnChoices(choices -> choices.withDigitsWritten(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)));
         source.updateOwnChoices(choices -> choices.withCrossedDigitPositions(
                 IntStream.range(1, 10).boxed().collect(Collectors.toSet())));
         harness.setLibrary(player1, List.of(new DarksteelCitadel()));
@@ -85,29 +85,29 @@ class DuelistsConvocationInternationalTest extends BaseCardTest {
     @Test
     void nonmatchingSpellDoesNotTrigger() {
         Permanent source = addCard();
-        source.setChosenNumberDigits(List.of(1, 1, 1, 1, 1, 1, 1, 1, 1, 1));
+        source.updateOwnChoices(choices -> choices.withDigitsWritten(List.of(1, 1, 1, 1, 1, 1, 1, 1, 1, 1)));
 
         harness.castFromHand(player1, new Memnite(), "{0}");
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(source.getCrossedNumberDigitPositions()).isEmpty();
+        assertThat(source.ownChoices().crossedDigitPositions()).isEmpty();
     }
 
     @Test
     void nonmatchingLandDoesNotTrigger() {
         Permanent source = addCard();
-        source.setChosenNumberDigits(List.of(1, 1, 1, 1, 1, 1, 1, 1, 1, 1));
+        source.updateOwnChoices(choices -> choices.withDigitsWritten(List.of(1, 1, 1, 1, 1, 1, 1, 1, 1, 1)));
         harness.setHand(player1, List.of(new DarksteelCitadel()));
         harness.playLand(player1, 0);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(source.getCrossedNumberDigitPositions()).isEmpty();
+        assertThat(source.ownChoices().crossedDigitPositions()).isEmpty();
     }
 
     @Test
     void repeatedDigitsCrossOnlyOncePerSpell() {
         Permanent source = addCard();
-        source.setChosenNumberDigits(List.of(0, 0, 1, 1, 1, 1, 1, 1, 1, 1));
+        source.updateOwnChoices(choices -> choices.withDigitsWritten(List.of(0, 0, 1, 1, 1, 1, 1, 1, 1, 1)));
         DarksteelCitadel firstDraw = new DarksteelCitadel();
         DarksteelCitadel secondDraw = new DarksteelCitadel();
         harness.setLibrary(player1, List.of(firstDraw, secondDraw));
@@ -115,14 +115,14 @@ class DuelistsConvocationInternationalTest extends BaseCardTest {
         harness.castFromHand(player1, new Memnite(), "{0}");
         harness.passBothPriorities();
 
-        assertThat(source.getCrossedNumberDigitPositions()).hasSize(1);
+        assertThat(source.ownChoices().crossedDigitPositions()).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw);
         harness.passBothPriorities();
 
         harness.castFromHand(player1, new Memnite(), "{0}");
         harness.passBothPriorities();
 
-        assertThat(source.getCrossedNumberDigitPositions()).containsExactlyInAnyOrder(0, 1);
+        assertThat(source.ownChoices().crossedDigitPositions()).containsExactlyInAnyOrder(0, 1);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(secondDraw);
         harness.passBothPriorities();
 
@@ -133,18 +133,18 @@ class DuelistsConvocationInternationalTest extends BaseCardTest {
     @Test
     void opponentsSpellDoesNotTrigger() {
         Permanent source = addCard();
-        source.setChosenNumberDigits(List.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        source.updateOwnChoices(choices -> choices.withDigitsWritten(List.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)));
         harness.forceActivePlayer(player2);
         harness.castFromHand(player2, new Memnite(), "{0}");
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(source.getCrossedNumberDigitPositions()).isEmpty();
+        assertThat(source.ownChoices().crossedDigitPositions()).isEmpty();
     }
 
     @Test
     void xSpellUsesBothXSymbolsInItsManaValue() {
         Permanent source = addCard();
-        source.setChosenNumberDigits(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9));
+        source.updateOwnChoices(choices -> choices.withDigitsWritten(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)));
         DarksteelCitadel drawnCard = new DarksteelCitadel();
         harness.setLibrary(player1, List.of(drawnCard));
         harness.setHand(player1, List.of(new WalkingBallista()));
@@ -153,14 +153,14 @@ class DuelistsConvocationInternationalTest extends BaseCardTest {
         harness.castArtifact(player1, 0, 2);
         harness.passBothPriorities();
 
-        assertThat(source.getCrossedNumberDigitPositions()).containsExactly(4);
+        assertThat(source.ownChoices().crossedDigitPositions()).containsExactly(4);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
     }
 
     @Test
     void counteredXSpellRetainsItsManaValueForTheTrigger() {
         Permanent source = addCard();
-        source.setChosenNumberDigits(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9));
+        source.updateOwnChoices(choices -> choices.withDigitsWritten(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)));
         DarksteelCitadel drawnCard = new DarksteelCitadel();
         harness.setLibrary(player1, List.of(drawnCard));
         WalkingBallista spell = new WalkingBallista();
@@ -174,7 +174,7 @@ class DuelistsConvocationInternationalTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(source.getCrossedNumberDigitPositions()).containsExactly(4);
+        assertThat(source.ownChoices().crossedDigitPositions()).containsExactly(4);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
     }
 
@@ -182,7 +182,7 @@ class DuelistsConvocationInternationalTest extends BaseCardTest {
     @DisplayName("A spell cast as an Adventure has the Adventure's mana value")
     void adventureSpellUsesTheAdventuresManaValue() {
         Permanent source = addCard();
-        source.setChosenNumberDigits(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9));
+        source.updateOwnChoices(choices -> choices.withDigitsWritten(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)));
         DarksteelCitadel drawnCard = new DarksteelCitadel();
         harness.setLibrary(player1, List.of(drawnCard));
         harness.setHand(player1, List.of(new BonecrusherGiant()));
@@ -192,7 +192,7 @@ class DuelistsConvocationInternationalTest extends BaseCardTest {
         harness.castAdventure(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(source.getCrossedNumberDigitPositions()).containsExactly(2);
+        assertThat(source.ownChoices().crossedDigitPositions()).containsExactly(2);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
     }
 
@@ -200,7 +200,7 @@ class DuelistsConvocationInternationalTest extends BaseCardTest {
     @DisplayName("A digit crossed out before the ability resolves stops it: the \"if\" is checked again")
     void digitCrossedOutBeforeResolutionStopsTheAbility() {
         Permanent source = addCard();
-        source.setChosenNumberDigits(List.of(1, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        source.updateOwnChoices(choices -> choices.withDigitsWritten(List.of(1, 0, 0, 0, 0, 0, 0, 0, 0, 0)));
         DarksteelCitadel firstDraw = new DarksteelCitadel();
         DarksteelCitadel secondDraw = new DarksteelCitadel();
         harness.setLibrary(player1, List.of(firstDraw, secondDraw));
@@ -213,7 +213,7 @@ class DuelistsConvocationInternationalTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(source.getCrossedNumberDigitPositions()).containsExactly(0);
+        assertThat(source.ownChoices().crossedDigitPositions()).containsExactly(0);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(secondDraw);
     }

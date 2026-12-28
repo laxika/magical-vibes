@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +45,7 @@ class WaltzOfRageTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(firstCard);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(firstCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(firstCard.getId(), player1.getId());
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castFromExile(player1, firstCard.getId(), player2.getId());
@@ -86,7 +87,7 @@ class WaltzOfRageTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(firstCard, secondCard);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(thirdCard);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(firstCard.getId(), player1.getId())
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(firstCard.getId(), player1.getId())
                 .containsEntry(secondCard.getId(), player1.getId());
         harness.assertOnBattlefield(player1, "Hill Giant");
         harness.assertLife(player1, 20);
@@ -110,7 +111,7 @@ class WaltzOfRageTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(topCard);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
     }
 
     @Test
@@ -231,7 +232,7 @@ class WaltzOfRageTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
         UUID laterCreatureId = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId();
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -240,9 +241,9 @@ class WaltzOfRageTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(topCard);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(topCard);
         harness.addMana(player1, ManaColor.RED, 1);
         assertThatThrownBy(() -> harness.castFromExile(player1, topCard.getId(), player2.getId()))

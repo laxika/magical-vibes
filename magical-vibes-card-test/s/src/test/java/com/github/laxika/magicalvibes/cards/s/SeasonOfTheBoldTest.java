@@ -6,9 +6,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
+import com.github.laxika.magicalvibes.testutil.ModeEncodings;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class SeasonOfTheBoldTest extends BaseCardTest {
         cast(mode(1));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first, second);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(first.getId(), player1.getId())
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(first.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId());
     }
 
@@ -141,7 +142,7 @@ class SeasonOfTheBoldTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1)
                 .allMatch(Permanent::isTapped);
         for (Card card : List.of(first, second, third, fourth)) {
-            assertThat(gd.exilePlayPermissionHolders()).containsEntry(card.getId(), player1.getId());
+            assertThat(ExilePlayPermissions.holders(gd)).containsEntry(card.getId(), player1.getId());
         }
     }
 
@@ -154,7 +155,7 @@ class SeasonOfTheBoldTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(onlyCard);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(onlyCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(onlyCard.getId(), player1.getId());
     }
 
     @Test
@@ -252,7 +253,7 @@ class SeasonOfTheBoldTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(land.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(land.getId(), player1.getId());
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -262,7 +263,7 @@ class SeasonOfTheBoldTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(land.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(land.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(land);
     }
 
@@ -274,7 +275,7 @@ class SeasonOfTheBoldTest extends BaseCardTest {
     }
 
     private static int mode(int... modeIndices) {
-        return ChooseOneEffect.encodeBudgetedModeSelection(5, List.of(1, 2, 3), modeIndices);
+        return ModeEncodings.budgeted(5, List.of(1, 2, 3), modeIndices);
     }
 
     private void endTurn() {

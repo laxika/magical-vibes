@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,7 +31,7 @@ class TanukiTransplanterTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);
-        assertThat(pool.get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(2);
+        assertThat(ManaPools.manaLasting(pool, ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(2);
     }
 
     @Test
@@ -43,7 +44,7 @@ class TanukiTransplanterTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(3);
-        assertThat(pool.get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(3);
+        assertThat(ManaPools.manaLasting(pool, ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(3);
     }
 
     @Test
@@ -158,7 +159,7 @@ class TanukiTransplanterTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isZero();
+        assertThat(ManaPools.manaLasting(gd.playerManaPools.get(player1.getId()), ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isZero();
     }
 
     @Test

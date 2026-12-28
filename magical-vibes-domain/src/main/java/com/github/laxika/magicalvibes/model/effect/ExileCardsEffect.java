@@ -260,12 +260,6 @@ public record ExileCardsEffect(
         return new ExileCardsEffect(count, GraveyardExileScope.OWN, filter, false, true, false);
     }
 
-    public static ExileCardsEffect targetedFromAnyGraveyardWithEventValue(
-            int count, CardPredicate eventValueFilter) {
-        return new ExileCardsEffect(count, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
-                null, false, false, false, eventValueFilter, false);
-    }
-
     public static ExileCardsEffect exactTargetedFromAnyGraveyard(int count,
                                                                            CardPredicate filter,
                                                                            boolean trackWithSource) {

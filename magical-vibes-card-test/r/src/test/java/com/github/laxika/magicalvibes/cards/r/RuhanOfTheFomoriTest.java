@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -32,7 +33,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackEffect.class)).isTrue();
-        assertThat(gd.mustAttackDefender(ruhan.getId())).isEqualTo(player2.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, ruhan.getId())).isEqualTo(player2.getId());
 
         beginDeclareAttackers(player1);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))

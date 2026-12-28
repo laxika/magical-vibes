@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,9 +46,9 @@ class LaraCroftTombRaiderTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(validLand);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(validLand);
-        assertThat(gd.exiledCardsWithCounter(CounterType.DISCOVERY).keySet()).contains(validLand.getId());
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(validLand.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(validLand.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.DISCOVERY).keySet()).contains(validLand.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(validLand.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(validLand.getId());
     }
 
     @Test

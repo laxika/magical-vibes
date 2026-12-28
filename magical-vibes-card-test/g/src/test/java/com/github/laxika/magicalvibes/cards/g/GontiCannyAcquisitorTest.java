@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -75,8 +76,8 @@ class GontiCannyAcquisitorTest extends BaseCardTest {
         assertThat(entry).isNotNull();
         assertThat(entry.faceDown()).isTrue();
         assertThat(entry.exilerId()).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(topCard.getId());
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(1);
     }
 
@@ -159,7 +160,7 @@ class GontiCannyAcquisitorTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(stolen.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(stolen.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(stolen.getId(), player1.getId());
     }
 
     @Test
@@ -172,7 +173,7 @@ class GontiCannyAcquisitorTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
     }
 

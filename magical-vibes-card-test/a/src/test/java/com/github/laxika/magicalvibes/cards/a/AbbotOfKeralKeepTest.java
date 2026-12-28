@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -40,9 +41,9 @@ class AbbotOfKeralKeepTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c.getId().equals(below.getId()));
-        assertThat(gd.exilePlayPermissionHolder(below.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(below.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(below.getId());
+        assertThat(ExilePlayPermissions.holder(gd, below.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(below.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(below.getId());
 
         // Only the single top card is exiled.
         assertThat(gd.playerDecks.get(player1.getId()).getFirst().getId()).isEqualTo(top.getId());
@@ -55,7 +56,7 @@ class AbbotOfKeralKeepTest extends BaseCardTest {
 
         castAbbot(player1);
 
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -65,12 +66,12 @@ class AbbotOfKeralKeepTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top));
 
         castAbbot(player1);
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(top.getId());
 
         harness.inMutationScope(() ->
                 GameTestEngineContext.get().getBean(TurnCleanupService.class).applyCleanupResets(gd));
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
     }
 
     @Test

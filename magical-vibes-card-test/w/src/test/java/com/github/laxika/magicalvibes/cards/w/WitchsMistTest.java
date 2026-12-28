@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -83,7 +84,7 @@ class WitchsMistTest extends BaseCardTest {
     void regenerationShieldSavesTheCreature() {
         harness.addToBattlefield(player1, new WitchsMist());
         Permanent imperiosaur = harness.addToBattlefieldAndReturn(player2, new Imperiosaur());
-        gd.addRegenerationShields(imperiosaur.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, imperiosaur.getId(), 1);
         DamageHistoryFixtures.damageToPermanent(gd, imperiosaur.getId());
         addActivationMana();
 
@@ -163,7 +164,7 @@ class WitchsMistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castAndResolveInstant(player1, 0, imperiosaur.getId());
-        gd.addRegenerationShields(imperiosaur.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, imperiosaur.getId(), 1);
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, imperiosaur.getId());

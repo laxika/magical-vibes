@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class RootwaterDepthsTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(depths.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(depths.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, depths.getId())).isZero();
         // Mana ability — does not use the stack
         assertThat(gd.stack).isEmpty();
     }
@@ -40,7 +41,7 @@ class RootwaterDepthsTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(depths.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(depths.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, depths.getId())).isGreaterThan(0);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -53,7 +54,7 @@ class RootwaterDepthsTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(depths.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(depths.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, depths.getId())).isGreaterThan(0);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -68,7 +69,7 @@ class RootwaterDepthsTest extends BaseCardTest {
         advanceToNextTurn(player1);
         advanceToNextTurn(player2);
         assertThat(depths.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(depths.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, depths.getId())).isZero();
 
         advanceToNextTurn(player1);
         advanceToNextTurn(player2);

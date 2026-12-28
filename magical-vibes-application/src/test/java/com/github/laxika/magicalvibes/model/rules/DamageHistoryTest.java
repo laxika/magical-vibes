@@ -61,7 +61,8 @@ class DamageHistoryTest {
             assertThat(DamageHistory.sources(history, DamageHistory.byController(controller)))
                     .containsExactly(goblinId);
             assertThat(DamageHistory.sourceNames(history, DamageHistory.byCreature())).containsExactly("Goblin");
-            assertThat(DamageHistory.sourceControllers(history, DamageHistory.toAnyPlayer()))
+            assertThat(DamageHistory.damage(history, DamageHistory.toAnyPlayer())
+                    .map(damage -> damage.source().controllerId()).distinct())
                     .containsExactly(controller);
         }
 

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -54,7 +55,7 @@ class ResoluteSurvivorsTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(survivors.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(survivors.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, survivors.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -70,7 +71,7 @@ class ResoluteSurvivorsTest extends BaseCardTest {
         // Only combat damage, no ability damage/life gain.
         assertThat(gd.getLife(player2.getId())).isEqualTo(opponentLifeBefore - combatDamage);
         assertThat(gd.getLife(player1.getId())).isEqualTo(controllerLifeBefore);
-        assertThat(gd.nextUntapStepsSkipped(survivors.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, survivors.getId())).isZero();
     }
 
     @Test

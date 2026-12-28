@@ -2734,7 +2734,7 @@ class PredicateEvaluationServiceTest {
             int manaValue = perm.getCard().getManaValue();
             Card sourceCard = createCreature("Ashling's Prerogative", 0, 0, CardColor.RED);
             Permanent source = addPermanent(player1Id, sourceCard);
-            source.setChosenManaValueParity(ManaValueParity.of(manaValue));
+            source.updateOwnChoices(choices -> choices.withManaValueParity(ManaValueParity.of(manaValue)));
             FilterContext ctx = FilterContext.of(gd).withSourceCardId(sourceCard.getId());
 
             assertThat(evaluator.matchesPermanentPredicate(perm,
@@ -2742,7 +2742,7 @@ class PredicateEvaluationServiceTest {
             assertThat(evaluator.matchesPermanentPredicate(perm,
                     new PermanentHasSourceChosenParityPredicate(false), ctx)).isFalse();
 
-            source.setChosenManaValueParity(ManaValueParity.of(manaValue + 1));
+            source.updateOwnChoices(choices -> choices.withManaValueParity(ManaValueParity.of(manaValue + 1)));
             assertThat(evaluator.matchesPermanentPredicate(perm,
                     new PermanentHasSourceChosenParityPredicate(true),
                     FilterContext.empty().withSourcePermanentSnapshot(source))).isFalse();

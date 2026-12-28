@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -57,13 +58,13 @@ class JunkWinderTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(bears.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isEqualTo(1);
         assertThat(secondTarget.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(secondTarget.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, secondTarget.getId())).isEqualTo(1);
 
         harness.performUntapStep(player2);
         assertThat(bears.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isZero();
         assertThat(secondTarget.isTapped()).isTrue();
 
         harness.performUntapStep(player2);
@@ -83,7 +84,7 @@ class JunkWinderTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(target.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
     }
 
     @Test
@@ -98,7 +99,7 @@ class JunkWinderTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(target.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
     }
 
     @Test

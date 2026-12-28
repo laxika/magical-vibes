@@ -85,10 +85,10 @@ class RelmsSketchingTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(copy -> {
             assertThat(copy.getCard().isToken()).isTrue();
-            assertThat(copy.getPlusOnePlusOneCounters()).isZero();
+            assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
             assertThat(copy.isTapped()).isFalse();
         });
-        assertThat(original.getPlusOnePlusOneCounters()).isEqualTo(3);
+        assertThat(original.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         assertThat(original.isTapped()).isTrue();
     }
 

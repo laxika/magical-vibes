@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +39,7 @@ class ManaSculptTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Burst Lightning");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).hasSize(1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DRAW);
@@ -67,7 +68,7 @@ class ManaSculptTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Burst Lightning");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).isEmpty();
     }
 
     @Test
@@ -89,7 +90,7 @@ class ManaSculptTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Burst Lightning");
         harness.assertLife(player2, 20);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).isEmpty();
     }
 
     @Test
@@ -115,7 +116,7 @@ class ManaSculptTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(spell);
         harness.assertLife(player2, 20);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).isEmpty();
     }
 
     @Test
@@ -139,13 +140,13 @@ class ManaSculptTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Fugitive Wizard");
 
         harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).hasSize(1);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.COLORLESS)).isZero();
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DRAW);
         harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).isEmpty();
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.COLORLESS)).isZero();
         harness.passBothPriorities();
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
@@ -168,14 +169,14 @@ class ManaSculptTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Ornithopter");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).hasSize(1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DRAW);
         harness.passUntil(TurnStep.PRECOMBAT_MAIN);
         harness.passBothPriorities();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE)).isEmpty();
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.COLORLESS)).isZero();
     }
 }

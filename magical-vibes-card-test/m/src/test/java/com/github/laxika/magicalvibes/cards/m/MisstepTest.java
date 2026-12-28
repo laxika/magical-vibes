@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -57,8 +58,8 @@ class MisstepTest extends BaseCardTest {
 
         castMisstep(player2.getId());
 
-        assertThat(gd.nextUntapStepsSkipped(ownCreature.getId())).isZero();
-        assertThat(gd.nextUntapStepsSkipped(targetArtifact.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, ownCreature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, targetArtifact.getId())).isZero();
     }
 
     @Test

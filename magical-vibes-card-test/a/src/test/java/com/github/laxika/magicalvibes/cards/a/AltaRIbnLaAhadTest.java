@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -49,7 +50,7 @@ class AltaRIbnLaAhadTest extends BaseCardTest {
         });
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(changeling);
-        assertThat(gd.exiledCardsWithCounter(CounterType.MEMORY)).containsOnlyKeys(changeling.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.MEMORY)).containsOnlyKeys(changeling.getId());
         assertThat(findPermanents(player1, "Woodland Changeling")).singleElement()
                 .satisfies(token -> assertThat(token.isAttacking()).isTrue());
     }
@@ -136,7 +137,7 @@ class AltaRIbnLaAhadTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getId)
                 .containsExactlyInAnyOrder(graveyardAssassin.getId(), exiledAssassin.getId());
-        assertThat(gd.exiledCardsWithCounter(CounterType.MEMORY).keySet())
+        assertThat(ExiledCards.withCounter(gd, CounterType.MEMORY).keySet())
                 .containsExactlyInAnyOrder(graveyardAssassin.getId(), exiledAssassin.getId());
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .allMatch(action -> action.kind() == DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT)
@@ -222,7 +223,7 @@ class AltaRIbnLaAhadTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, this::resolveAllTriggers);
 
         assertThat(findPermanents(player1, "Assassin Initiate")).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.MEMORY).keySet()).containsExactly(previouslyMarked.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.MEMORY).keySet()).containsExactly(previouslyMarked.getId());
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

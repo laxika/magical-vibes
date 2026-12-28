@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,7 @@ class RousingRefrainTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(3);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(refrain);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(refrain.getId(), 3));
     }
 
@@ -85,7 +86,7 @@ class RousingRefrainTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(refrain.getId(), 3));
     }
 
@@ -100,7 +101,7 @@ class RousingRefrainTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(refrain);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(refrain.getId(), 3));
     }
 
@@ -128,7 +129,7 @@ class RousingRefrainTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(refrain.getId(), 3));
 
         for (int i = 0; i < 3; i++) {
@@ -138,8 +139,8 @@ class RousingRefrainTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(refrain);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(refrain.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(refrain.getId());
         assertThat(gd.stack).isEmpty();
     }
 
@@ -155,7 +156,7 @@ class RousingRefrainTest extends BaseCardTest {
         harness.activateHandAbility(player1, 0, null);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(refrain);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(refrain.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(refrain.getId(), 3);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.stack).isEmpty();
     }

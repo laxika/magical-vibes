@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -67,7 +68,7 @@ class AerialExtortionistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(target.getOriginalCard().getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(target.getOriginalCard().getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, target.getOriginalCard().getId())).isEqualTo(player2.getId());
     }
 
     @Test
@@ -130,8 +131,8 @@ class AerialExtortionistTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(host.getOriginalCard().getId())).isNotNull();
         assertThat(gd.findExiledCard(greathorn.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(host.getOriginalCard().getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayPermissionHolder(greathorn.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, host.getOriginalCard().getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, greathorn.getId())).isEqualTo(player1.getId());
     }
 
     @Test

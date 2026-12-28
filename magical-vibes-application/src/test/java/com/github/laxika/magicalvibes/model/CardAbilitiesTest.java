@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
@@ -176,11 +177,11 @@ class CardAbilitiesTest {
     void triggerViewsCantBeChangedFromOutside() {
         card.addTrigger(LOSES_CONTROL, DRAW_ONE);
 
-        assertThatThrownBy(() -> card.getTriggerEffectRegistrations(LOSES_CONTROL).clear())
+        assertThatThrownBy(() -> card.getTriggerEffects(LOSES_CONTROL).clear())
                 .isInstanceOf(UnsupportedOperationException.class);
         assertThatThrownBy(() -> card.getAbilities().clear()).isInstanceOf(UnsupportedOperationException.class);
         assertThat(card.getTriggerEffects(Triggers.youGainControlOfThis())).isEmpty();
-        assertThat(card.getTriggerEffectRegistrations(Triggers.youGainControlOfThis())).isEmpty();
+        assertThat(card.getTriggerEffectRegistrations(Triggers.youGainControlOfThis(), Zone.BATTLEFIELD)).isEmpty();
     }
 
     @Test
@@ -549,10 +550,8 @@ class CardAbilitiesTest {
 
         assertThat(ownEntry).containsExactly(DRAW_ONE, new ConditionalEffect(lowLife, GAIN_ONE));
         assertThat(ownEntry.getFirst()).isSameAs(DRAW_ONE);
-        // Built once with the index, so the wrapped effect keeps its identity across reads, by ability too.
+        // Built once with the index, so the wrapped effect keeps its identity across reads.
         assertThat(card.getOwnEntryEffects().get(1)).isSameAs(ownEntry.get(1));
-        assertThat(card.getOwnEntryEffectRegistrations(card.getOwnEntryAbilities().get(1)).getFirst().effect())
-                .isSameAs(ownEntry.get(1));
         assertThat(card.getTriggerEffects(Triggers.enters(ObjectRelation.THIS))).containsExactly(DRAW_ONE, GAIN_ONE);
     }
 
@@ -580,7 +579,7 @@ class CardAbilitiesTest {
 
         assertThat(card.getOwnEntryAbilities()).containsExactly(ability);
         assertThat(card.getOwnEntryEffects()).containsExactly(DRAW_ONE);
-        assertThat(card.getOwnEntryEffectRegistrations()).extracting(EffectRegistration::effect)
+        assertThat(ability.ownEntryEffects()).extracting(EffectRegistration::effect)
                 .containsExactlyElementsOf(card.getOwnEntryEffects());
     }
 }

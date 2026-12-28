@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class VertigoSpawnTest extends BaseCardTest {
 
         assertThat(blocker.isTapped()).isFalse();
         assertThat(attacker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
     }
 
     @Test
@@ -43,9 +44,9 @@ class VertigoSpawnTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(firstAttacker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(firstAttacker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, firstAttacker.getId())).isEqualTo(1);
         assertThat(secondAttacker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(secondAttacker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, secondAttacker.getId())).isEqualTo(1);
     }
 
     @Test

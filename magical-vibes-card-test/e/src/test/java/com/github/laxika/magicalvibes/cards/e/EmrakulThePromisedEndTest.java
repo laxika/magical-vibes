@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -128,8 +129,8 @@ class EmrakulThePromisedEndTest extends BaseCardTest {
             castEmrakulTargetingOpponent();
 
             UUID opponentId = player2.getId();
-            assertThat(gd.pendingTurnControl()).containsEntry(opponentId, player1.getId());
-            assertThat(gd.pendingTurnControlExtraTurns()).contains(opponentId);
+            assertThat(WaitingEffects.turnControl(gd)).containsEntry(opponentId, player1.getId());
+            assertThat(WaitingEffects.turnControlExtraTurns(gd)).contains(opponentId);
             harness.assertOnBattlefield(player1, "Emrakul, the Promised End");
         }
 
@@ -147,8 +148,8 @@ class EmrakulThePromisedEndTest extends BaseCardTest {
             assertThat(gd.mindControlledPlayerId()).isEqualTo(opponentId);
             assertThat(gd.mindControllerPlayerId()).isEqualTo(player1.getId());
             assertThat(extraTurnPlayers(gd)).containsExactly(opponentId);
-            assertThat(gd.pendingTurnControl()).isEmpty();
-            assertThat(gd.pendingTurnControlExtraTurns()).isEmpty();
+            assertThat(WaitingEffects.turnControl(gd)).isEmpty();
+            assertThat(WaitingEffects.turnControlExtraTurns(gd)).isEmpty();
 
             advanceTurn();
 

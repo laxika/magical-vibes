@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -60,8 +61,8 @@ class RhonassLastStandTest extends BaseCardTest {
 
             cast();
 
-            assertThat(gd.nextUntapStepsSkipped(plains.getId())).isEqualTo(1);
-            assertThat(gd.nextUntapStepsSkipped(island.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, plains.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, island.getId())).isEqualTo(1);
         }
 
         @Test
@@ -76,7 +77,7 @@ class RhonassLastStandTest extends BaseCardTest {
             advanceToNextTurn(player2);
 
             assertThat(plains.isTapped()).isTrue();
-            assertThat(gd.nextUntapStepsSkipped(plains.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, plains.getId())).isZero();
         }
 
         @Test
@@ -90,7 +91,7 @@ class RhonassLastStandTest extends BaseCardTest {
 
             cast();
 
-            assertThat(gd.nextUntapStepsSkipped(prowler.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, prowler.getId())).isZero();
 
             advanceToNextTurn(player1);
             advanceToNextTurn(player2);
@@ -151,7 +152,7 @@ class RhonassLastStandTest extends BaseCardTest {
 
             cast();
 
-            assertThat(gd.nextUntapStepsSkipped(opponentPlains.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentPlains.getId())).isZero();
 
             advanceToNextTurn(player1);
 

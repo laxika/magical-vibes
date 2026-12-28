@@ -212,7 +212,7 @@ class ArtisanOfFormsTest extends BaseCardTest {
         artisan.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         castTargetingArtisan(artisan, gorgon);
         assertThat(artisan.getCard().getName()).isEqualTo("Keepsake Gorgon");
-        assertThat(artisan.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(artisan.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
         harness.setHand(player1, List.of(new GiantGrowth()));
         harness.addMana(player1, ManaColor.GREEN, 1);

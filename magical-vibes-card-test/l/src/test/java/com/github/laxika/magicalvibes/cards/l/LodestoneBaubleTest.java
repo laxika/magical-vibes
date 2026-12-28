@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -84,7 +85,7 @@ class LodestoneBaubleTest extends BaseCardTest {
 
         // The card moved to its own owner's library, and the delayed draw belongs to that owner.
         assertThat(gd.playerDecks.get(player2.getId()).get(0).getId()).isEqualTo(forest.getId());
-        List<TemporaryGlobalTriggeredAbility> scheduled = gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP);
+        List<TemporaryGlobalTriggeredAbility> scheduled = WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP);
         assertThat(scheduled).hasSize(1);
         assertThat(scheduled.getFirst().watchedPlayerId()).isEqualTo(player2.getId());
 
@@ -94,7 +95,7 @@ class LodestoneBaubleTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 1);
         assertThat(gd.playerHands.get(player2.getId()).get(handBefore).getId()).isEqualTo(forest.getId());
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -129,7 +130,7 @@ class LodestoneBaubleTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -144,7 +145,7 @@ class LodestoneBaubleTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();
-        List<TemporaryGlobalTriggeredAbility> scheduled = gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP);
+        List<TemporaryGlobalTriggeredAbility> scheduled = WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP);
         assertThat(scheduled).hasSize(1);
         assertThat(scheduled.getFirst().watchedPlayerId()).isEqualTo(player2.getId());
 
@@ -156,7 +157,7 @@ class LodestoneBaubleTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(opponentHandBefore + 1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(ownHandBefore);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -192,7 +193,7 @@ class LodestoneBaubleTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore);
 
         advanceToUpkeep(player2);
@@ -297,8 +298,8 @@ class LodestoneBaubleTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId())).startsWith(island).doesNotContain(forest);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP).getFirst().watchedPlayerId())
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP).getFirst().watchedPlayerId())
                 .isEqualTo(player2.getId());
     }
 
@@ -314,7 +315,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         harness.setExile(player2, List.of(forest));
         harness.passBothPriorities();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).doesNotContain(forest);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bauble.getCard());
     }
@@ -403,7 +404,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         assertThat(reorder.cards()).containsExactlyInAnyOrderElementsOf(lands);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1, 2, 3)));
         assertThat(gd.playerDecks.get(player1.getId())).containsAll(lands);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
     }
 
     @Test

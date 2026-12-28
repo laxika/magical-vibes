@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -54,7 +55,7 @@ class FrostTitanTest extends BaseCardTest {
             harness.passBothPriorities(); // resolve creature spell
             harness.passBothPriorities(); // resolve ETB trigger
 
-            assertThat(gd.nextUntapStepsSkipped(bears.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isEqualTo(1);
         }
 
         @Test
@@ -120,7 +121,7 @@ class FrostTitanTest extends BaseCardTest {
             harness.handlePermanentChosen(player1, bears.getId());
             harness.passBothPriorities(); // resolve attack trigger
 
-            assertThat(gd.nextUntapStepsSkipped(bears.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isEqualTo(1);
         }
     }
 

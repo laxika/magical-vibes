@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -37,11 +38,11 @@ class DreamPillagerTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactly(firstSpell, firstLand, secondSpell, secondLand);
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(firstSpell.getId(), player1.getId())
                 .containsEntry(secondSpell.getId(), player1.getId())
                 .doesNotContainKeys(firstLand.getId(), secondLand.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds())
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd))
                 .doesNotContain(firstSpell.getId(), secondSpell.getId());
     }
 
@@ -75,12 +76,12 @@ class DreamPillagerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(shock, new Forest(), new Forest(), new Forest()));
 
         resolveCombatAndTrigger();
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(shock.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(shock.getId());
 
         harness.inMutationScope(() ->
                 GameTestEngineContext.get().getBean(TurnCleanupService.class).applyCleanupResets(gd));
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(shock.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(shock.getId());
     }
 
     @Test
@@ -95,7 +96,7 @@ class DreamPillagerTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(spell, land);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(spell.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(spell.getId(), player1.getId());
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
     }
 

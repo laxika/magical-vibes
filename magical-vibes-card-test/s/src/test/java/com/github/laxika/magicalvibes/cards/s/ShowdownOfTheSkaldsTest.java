@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +34,7 @@ class ShowdownOfTheSkaldsTest extends BaseCardTest {
 
         assertThat(topCards).allSatisfy(card -> {
             assertThat(gd.findExiledCard(card.getId())).isNotNull();
-            assertThat(gd.exilePlayPermissionHolders()).containsEntry(card.getId(), player1.getId());
+            assertThat(ExilePlayPermissions.holders(gd)).containsEntry(card.getId(), player1.getId());
         });
     }
 
@@ -176,16 +177,16 @@ class ShowdownOfTheSkaldsTest extends BaseCardTest {
 
         harness.setHand(player1, List.of());
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(exiled.getId());
         assertThatThrownBy(() -> harness.castFromExile(player2, exiled.getId()))
                 .isInstanceOf(IllegalStateException.class);
         harness.setHand(player2, List.of());
         harness.passUntil(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(exiled.getId());
         harness.setHand(player1, List.of());
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiled.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(exiled);
     }
 

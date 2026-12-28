@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -163,7 +164,7 @@ class SteamVinesTest extends BaseCardTest {
     void regeneratedLandCanKeepAura() {
         Permanent land = addLand(player1);
         Permanent aura = attachAura(player1, land);
-        gd.addRegenerationShields(land.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, land.getId(), 1);
         harness.setLife(player1, 20);
 
         harness.tapPermanent(player1, 0);

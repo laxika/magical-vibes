@@ -36,7 +36,7 @@ class JarsylDarkAgeScionTest extends BaseCardTest {
 
         assertThat(gd.getSpellsCastThisTurn(player1.getId()))
                 .anyMatch(card -> card.getId().equals(darkRitual.getId()));
-        assertThat(gd.getCardIntensity(jarsyl.getCard().getId())).isEqualTo(2);
+        assertThat(gd.cardIntensities.getOrDefault(jarsyl.getCard().getId(), 0)).isEqualTo(2);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(grizzlyBears);
     }
 
@@ -52,7 +52,7 @@ class JarsylDarkAgeScionTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.getCardIntensity(jarsyl.getCard().getId())).isEqualTo(2);
+        assertThat(gd.cardIntensities.getOrDefault(jarsyl.getCard().getId(), 0)).isEqualTo(2);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(darkRitual);
     }
 
@@ -86,7 +86,7 @@ class JarsylDarkAgeScionTest extends BaseCardTest {
         // "If you do, Jarsyl intensifies by 1" is part of the ability that let the spell be cast.
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(darkRitual.getId());
-        assertThat(gd.getCardIntensity(jarsyl.getCard().getId())).isEqualTo(2);
+        assertThat(gd.cardIntensities.getOrDefault(jarsyl.getCard().getId(), 0)).isEqualTo(2);
     }
 
     private void triggerBeginningOfCombat(Player activePlayer) {

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,7 @@ class ExpeditedInheritanceTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(first, second);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(third);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(first.getId(), player2.getId())
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(first.getId(), player2.getId())
                 .containsEntry(second.getId(), player2.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
@@ -81,7 +82,7 @@ class ExpeditedInheritanceTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(top);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(top.getId(), player2.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(top.getId(), player2.getId());
     }
 
     @Test
@@ -107,7 +108,7 @@ class ExpeditedInheritanceTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first, second);
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentsTop);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(first.getId(), player1.getId())
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(first.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId());
     }
 
@@ -169,10 +170,10 @@ class ExpeditedInheritanceTest extends BaseCardTest {
 
         harness.setHand(player2, List.of());
         harness.passUntilWithNoAttackers(player2, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(top.getId(), player2.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(top.getId(), player2.getId());
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(top);
     }
 
@@ -191,12 +192,12 @@ class ExpeditedInheritanceTest extends BaseCardTest {
 
         harness.setHand(player2, List.of());
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(top.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(top.getId(), player1.getId());
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(top.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(top.getId(), player1.getId());
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(top);
     }
 

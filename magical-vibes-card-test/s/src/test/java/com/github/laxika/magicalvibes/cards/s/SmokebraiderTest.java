@@ -22,6 +22,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -178,7 +179,7 @@ class SmokebraiderTest extends BaseCardTest {
 
         assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.RED)).isEqualTo(2);
 
-        pool.drainNonPersistent();
+        pool.drainNonPersistent(Set.of());
 
         assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.RED)).isEqualTo(0);
     }

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,7 @@ class DauthiVoidwalkerTestMarRegression extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId()))
                 .noneMatch(card -> card.getId().equals(shock.getId()));
         assertThat(gd.findExiledCard(shock.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).contains(shock.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.VOID).keySet()).contains(shock.getId());
     }
 
     @Test
@@ -44,7 +45,7 @@ class DauthiVoidwalkerTestMarRegression extends BaseCardTest {
     void sacrificesAndPlaysVoidCounterCreature() {
         addCreatureReady(player1, new DauthiVoidwalker());
         GrizzlyBears exiled = new GrizzlyBears();
-        gd.addToExileWithVoidCounter(player2.getId(), exiled);
+        ExiledCards.addWithCounter(gd, player2.getId(), exiled, CounterType.VOID);
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -65,7 +66,7 @@ class DauthiVoidwalkerTestMarRegression extends BaseCardTest {
     void playsVoidCounterLand() {
         addCreatureReady(player1, new DauthiVoidwalker());
         Forest exiled = new Forest();
-        gd.addToExileWithVoidCounter(player2.getId(), exiled);
+        ExiledCards.addWithCounter(gd, player2.getId(), exiled, CounterType.VOID);
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -83,7 +84,7 @@ class DauthiVoidwalkerTestMarRegression extends BaseCardTest {
         addCreatureReady(player1, new DauthiVoidwalker());
         Card ownCard = new GrizzlyBears();
         Card unmarkedOpponentCard = new Forest();
-        gd.addToExileWithVoidCounter(player1.getId(), ownCard);
+        ExiledCards.addWithCounter(gd, player1.getId(), ownCard, CounterType.VOID);
         gd.addToExile(player2.getId(), unmarkedOpponentCard);
 
         harness.activateAbility(player1, 0, null, null);

@@ -114,7 +114,7 @@ class FollowedFootstepsTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Siege Wurm")).singleElement()
                 .satisfies(token -> {
-                    assertThat(token.getPlusOnePlusOneCounters()).isZero();
+                    assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
                     assertThat(token.getMarkedDamage()).isZero();
                     assertThat(token.isTapped()).isFalse();
                     assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(5);

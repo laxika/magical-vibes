@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -74,7 +75,7 @@ class PollenLullabyTest extends BaseCardTest {
 
         castPollenLullaby();
 
-        assertThat(gd.nextUntapStepsSkipped(opponentCreature.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentCreature.getId())).isEqualTo(1);
     }
 
     @Test
@@ -87,7 +88,7 @@ class PollenLullabyTest extends BaseCardTest {
 
         castPollenLullaby();
 
-        assertThat(gd.nextUntapStepsSkipped(ownCreature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, ownCreature.getId())).isZero();
     }
 
     @Test
@@ -100,7 +101,7 @@ class PollenLullabyTest extends BaseCardTest {
         opponentCreature.tap();
 
         castPollenLullaby();
-        assertThat(gd.nextUntapStepsSkipped(opponentCreature.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentCreature.getId())).isEqualTo(1);
 
         advanceToUpkeep(player2);
         assertThat(opponentCreature.isTapped()).isTrue();
@@ -148,7 +149,7 @@ class PollenLullabyTest extends BaseCardTest {
 
         castPollenLullaby();
 
-        assertThat(gd.nextUntapStepsSkipped(opponentLand.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentLand.getId())).isZero();
     }
 
     @Test
@@ -162,7 +163,7 @@ class PollenLullabyTest extends BaseCardTest {
 
         castPollenLullaby();
 
-        assertThat(gd.nextUntapStepsSkipped(opponentCreature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentCreature.getId())).isZero();
     }
 
     @Test
@@ -175,7 +176,7 @@ class PollenLullabyTest extends BaseCardTest {
 
         castPollenLullaby();
 
-        assertThat(gd.nextUntapStepsSkipped(opponentCreature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentCreature.getId())).isZero();
     }
 
     @Test

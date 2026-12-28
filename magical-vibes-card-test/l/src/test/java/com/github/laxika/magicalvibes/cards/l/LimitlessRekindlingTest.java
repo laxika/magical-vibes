@@ -10,12 +10,15 @@ import com.github.laxika.magicalvibes.cards.s.Sear;
 import com.github.laxika.magicalvibes.cards.y.ThoughtweftsCall;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -57,15 +60,15 @@ class LimitlessRekindlingTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(1);
         Card exiled = gd.getPlayerExiledCards(player1.getId()).getFirst();
         assertThat(exiled.getName()).isIn(ECL_INSTANTS_AND_SORCERIES);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(exiled.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(exiled.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(exiled.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(exiled.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(exiled.getId());
 
         harness.inMutationScope(() ->
                 GameTestEngineContext.get().getBean(TurnCleanupService.class).applyCleanupResets(gd));
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiled.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiled.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(exiled.getId());
     }
 
     @Test
@@ -78,11 +81,11 @@ class LimitlessRekindlingTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(2);
-        assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(2);
+        assertThat(CastHistory.countCast(gd.turnHistory())).isEqualTo(2);
         for (Card exiled : gd.getPlayerExiledCards(player1.getId())) {
-            assertThat(gd.exilePlayPermissionHolders()).containsEntry(exiled.getId(), player1.getId());
-            assertThat(gd.exilePlayWithoutPayingCardIds()).contains(exiled.getId());
-            assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(exiled.getId());
+            assertThat(ExilePlayPermissions.holders(gd)).containsEntry(exiled.getId(), player1.getId());
+            assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(exiled.getId());
+            assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(exiled.getId());
         }
     }
 
@@ -97,7 +100,7 @@ class LimitlessRekindlingTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(1);
-        assertThat(evokers.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test

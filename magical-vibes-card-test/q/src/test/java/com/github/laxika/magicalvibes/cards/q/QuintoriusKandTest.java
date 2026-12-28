@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -97,10 +98,10 @@ class QuintoriusKandTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(first.getId(), second.getId());
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentCard);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(first.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN))
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN))
                 .contains(first.getId(), second.getId());
     }
 
@@ -228,7 +229,7 @@ class QuintoriusKandTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(missing, remaining);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(remaining.getId(), player1.getId())
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(remaining.getId(), player1.getId())
                 .doesNotContainKey(missing.getId());
     }
 
@@ -282,7 +283,7 @@ class QuintoriusKandTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, spell.getId(), player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(spell);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(spell.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(spell.getId());
     }
 
     @Test

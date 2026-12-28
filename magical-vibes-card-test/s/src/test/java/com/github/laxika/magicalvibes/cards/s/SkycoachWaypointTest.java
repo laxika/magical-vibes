@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +32,7 @@ class SkycoachWaypointTest extends BaseCardTest {
 
         assertThat(firesinger.isPrepared()).isTrue();
         assertThat(firesinger.getPreparedSpellCardId()).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(firesinger.getPreparedSpellCardId()))
+        assertThat(ExilePlayPermissions.holder(gd, firesinger.getPreparedSpellCardId()))
                 .isEqualTo(player1.getId());
         assertThat(waypoint.isTapped()).isTrue();
     }
@@ -73,7 +74,7 @@ class SkycoachWaypointTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(firesinger.isPrepared()).isTrue();
-        assertThat(gd.exilePlayPermissionHolder(firesinger.getPreparedSpellCardId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, firesinger.getPreparedSpellCardId())).isEqualTo(player2.getId());
     }
 
     @Test
@@ -82,7 +83,7 @@ class SkycoachWaypointTest extends BaseCardTest {
         Permanent firesinger = harness.enterBattlefieldAndReturn(player1, new BlazingFiresingerSeethingSong());
         assertThat(firesinger.isPrepared()).isTrue();
         UUID originalCopyId = firesinger.getPreparedSpellCardId();
-        int permissionCount = gd.exilePlayPermissionHolders().size();
+        int permissionCount = ExilePlayPermissions.holders(gd).size();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, 1, null, firesinger.getId());
@@ -90,7 +91,7 @@ class SkycoachWaypointTest extends BaseCardTest {
 
         assertThat(firesinger.isPrepared()).isTrue();
         assertThat(firesinger.getPreparedSpellCardId()).isEqualTo(originalCopyId);
-        assertThat(gd.exilePlayPermissionHolders()).hasSize(permissionCount);
+        assertThat(ExilePlayPermissions.holders(gd)).hasSize(permissionCount);
     }
 
     @Test
@@ -120,13 +121,13 @@ class SkycoachWaypointTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SkycoachWaypoint());
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new BonecrusherGiant());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        int permissionCount = gd.exilePlayPermissionHolders().size();
+        int permissionCount = ExilePlayPermissions.holders(gd).size();
 
         harness.activateAbility(player1, 0, 1, null, giant.getId());
         harness.passBothPriorities();
 
         assertThat(giant.isPrepared()).isFalse();
         assertThat(giant.getPreparedSpellCardId()).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).hasSize(permissionCount);
+        assertThat(ExilePlayPermissions.holders(gd)).hasSize(permissionCount);
     }
 }

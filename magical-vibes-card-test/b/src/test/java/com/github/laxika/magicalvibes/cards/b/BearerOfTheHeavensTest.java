@@ -15,6 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({BearerOfTheHeavens.class, GrizzlyBears.class, LightningBolt.class, Forest.class, Plains.class})
 class BearerOfTheHeavensTest extends BaseCardTest {
@@ -26,11 +27,11 @@ class BearerOfTheHeavensTest extends BaseCardTest {
         destroyBearer();
 
         harness.assertInGraveyard(player1, "Bearer of the Heavens");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
 
         harness.passBothPriorities();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
     }
 
     @Test
@@ -70,7 +71,7 @@ class BearerOfTheHeavensTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
 
         harness.passUntilWithNoAttackers(player2, TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
@@ -106,7 +107,7 @@ class BearerOfTheHeavensTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.passUntil(TurnStep.END_STEP);
-        gd.addRegenerationShields(bears.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, bears.getId(), 1);
         harness.withAutoStop(TurnStep.END_STEP, () -> harness.passBothPriorities());
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");

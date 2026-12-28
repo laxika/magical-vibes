@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.a.AllIsDust;
@@ -64,13 +65,13 @@ class LiberatorUrzasBattlethopterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-        assertThat(liberator.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(liberator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-        assertThat(liberator.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(liberator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -85,7 +86,7 @@ class LiberatorUrzasBattlethopterTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        assertThat(liberator.getPlusOnePlusOneCounters()).isZero();
+        assertThat(liberator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -98,8 +99,7 @@ class LiberatorUrzasBattlethopterTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        assertThat(findPermanent(player1, "Liberator, Urza's Battlethopter")
-                .getPlusOnePlusOneCounters()).isZero();
+        assertThat(findPermanent(player1, "Liberator, Urza's Battlethopter").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -114,7 +114,7 @@ class LiberatorUrzasBattlethopterTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "All Is Dust");
-        assertThat(liberator.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(liberator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -129,7 +129,7 @@ class LiberatorUrzasBattlethopterTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Steel Seraph");
-        assertThat(liberator.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(liberator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -143,7 +143,7 @@ class LiberatorUrzasBattlethopterTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Steel Seraph");
-        assertThat(liberator.getPlusOnePlusOneCounters()).isZero();
+        assertThat(liberator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -155,7 +155,7 @@ class LiberatorUrzasBattlethopterTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Ornithopter");
-        assertThat(liberator.getPlusOnePlusOneCounters()).isZero();
+        assertThat(liberator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -175,7 +175,7 @@ class LiberatorUrzasBattlethopterTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
-        assertThat(liberator.getPlusOnePlusOneCounters()).isZero();
+        assertThat(liberator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -189,6 +189,6 @@ class LiberatorUrzasBattlethopterTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
-        assertThat(liberator.getPlusOnePlusOneCounters()).isEqualTo(3);
+        assertThat(liberator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
     }
 }

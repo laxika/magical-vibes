@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.m.MerfolkTrickster;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -168,7 +169,7 @@ class RelicRunnerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Historic tracking should be cleared (spellsCastThisTurn is cleared at turn start)
-        assertThat(gd.isSpellsCastThisTurnEmpty()).isTrue();
+        assertThat(CastHistory.countCast(gd.turnHistory()) == 0).isTrue();
     }
 
     @Test

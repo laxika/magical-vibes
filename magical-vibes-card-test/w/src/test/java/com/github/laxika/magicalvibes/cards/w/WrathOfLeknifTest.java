@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,7 +19,7 @@ class WrathOfLeknifTest extends BaseCardTest {
     @Test
     void destroysAllCreaturesWithoutAllowingRegeneration() {
         Permanent player1Bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.addRegenerationShields(player1Bears.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, player1Bears.getId(), 1);
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         castWrath();

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +35,7 @@ class DustOfMomentsTest extends BaseCardTest {
         assertThat(ownPermanent.getCounterCount(CounterType.TIME)).isEqualTo(1);
         assertThat(opposingPermanent.getCounterCount(CounterType.TIME)).isZero();
         assertThat(withoutTimeCounters.getCounterCount(CounterType.TIME)).isZero();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsEntry(ownSuspended.getId(), 2)
                 .containsEntry(opposingSuspended.getId(), 1);
     }
@@ -51,7 +52,7 @@ class DustOfMomentsTest extends BaseCardTest {
 
         assertThat(withTimeCounters.getCounterCount(CounterType.TIME)).isEqualTo(3);
         assertThat(withoutTimeCounters.getCounterCount(CounterType.TIME)).isZero();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsEntry(ownSuspended.getId(), 4)
                 .containsEntry(opposingSuspended.getId(), 6);
     }
@@ -65,7 +66,7 @@ class DustOfMomentsTest extends BaseCardTest {
         cast(0);
 
         assertThat(permanent.getCounterCount(CounterType.TIME)).isEqualTo(1);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(suspended.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(suspended.getId());
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -82,7 +83,7 @@ class DustOfMomentsTest extends BaseCardTest {
 
         cast(0);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsEntry(suspended.getId(), 1)
                 .containsEntry(exiledCardWithNonSuspendCounters.getId(), 4);
     }
@@ -128,7 +129,7 @@ class DustOfMomentsTest extends BaseCardTest {
 
         cast(1);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .doesNotContainKey(withoutTimeCounters.getId())
                 .containsEntry(nonSuspended.getId(), 3);
         assertThat(gd.findExiledCard(withoutTimeCounters.getId())).isNotNull();

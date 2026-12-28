@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -77,8 +78,8 @@ class ChandraLegacyOfFireTest extends BaseCardTest {
         assertThat(chandra.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
         assertThat(nicol.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(mountain, secondCard);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(mountain.getId(), player1.getId());
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(secondCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(mountain.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(secondCard.getId(), player1.getId());
     }
 
     @Test
@@ -259,7 +260,7 @@ class ChandraLegacyOfFireTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(mountain);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(mountain.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(mountain.getId());
         harness.forceActivePlayer(player1);
         assertThatThrownBy(() -> harness.castFromExile(player1, mountain.getId()))
                 .isInstanceOf(IllegalStateException.class);

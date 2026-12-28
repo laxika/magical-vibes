@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class VizierOfTheTrueTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(dreadmaw.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(vizier.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, vizier.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -55,7 +56,7 @@ class VizierOfTheTrueTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(dreadmaw.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(vizier.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, vizier.getId())).isZero();
     }
 
     @Test

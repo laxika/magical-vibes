@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -94,7 +95,7 @@ class FumigateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BastionMastodon());
         harness.addToBattlefield(player2, new BastionMastodon());
         Permanent regenerated = findPermanent(player2, "Bastion Mastodon");
-        gd.addRegenerationShields(regenerated.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, regenerated.getId(), 1);
         harness.setHand(player1, List.of(new Fumigate()));
         harness.addMana(player1, ManaColor.WHITE, 5);
 

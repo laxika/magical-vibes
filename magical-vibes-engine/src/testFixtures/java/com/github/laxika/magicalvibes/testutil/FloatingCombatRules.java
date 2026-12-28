@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentP
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -122,7 +123,25 @@ public final class FloatingCombatRules {
 
     /** The queued skips of the next combat phase of {@code playerId}: the counted ones and the ones for this turn. */
     public static int queuedCombatPhaseSkips(GameData gd, UUID playerId) {
-        return gd.skipNextCount(playerId, SkipKind.COMBAT_PHASE);
+        return skipNextCount(gd, playerId, SkipKind.COMBAT_PHASE);
+    }
+
+    /** The waiting "skip your next …" effects of {@code kind} on {@code playerId}, on every player when it is null. */
+    public static int skipNextCount(GameData gd, UUID playerId, SkipKind kind) {
+        return (int) gd.floatingEffectsOfTypes(SkipNextEffect.class).stream()
+                .filter(effect -> effect.effect() instanceof SkipNextEffect skip
+                        && skip.kind() == kind && !skip.allCombatPhasesOfNextTurn())
+                .filter(effect -> effect.affectedPlayerId() != null
+                        && (playerId == null || playerId.equals(effect.affectedPlayerId())))
+                .count();
+    }
+
+    /** What the newest requirement on {@code creatureId} that names a defender makes it attack, or {@code null}. */
+    public static UUID mustAttackDefender(GameData gd, UUID creatureId) {
+        return gd.floatingEffectsOnPermanent(creatureId, MustAttackEffect.class).stream()
+                .map(effect -> ((MustAttackEffect) effect.effect()).requiredAttackTargetId())
+                .filter(Objects::nonNull)
+                .reduce((older, newer) -> newer).orElse(null);
     }
 
     /** {@code count} "skip your next …" effects of {@code kind} wait on {@code playerId}, one per resolution. */

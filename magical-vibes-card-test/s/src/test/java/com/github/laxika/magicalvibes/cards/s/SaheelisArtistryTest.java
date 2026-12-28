@@ -153,7 +153,7 @@ class SaheelisArtistryTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(tokenCopies(player1)).singleElement().satisfies(token -> {
-            assertThat(token.getPlusOnePlusOneCounters()).isZero();
+            assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
             assertThat(token.isTapped()).isFalse();
             assertThat(token.getCard().hasType(CardType.CREATURE)).isTrue();
             assertThat(token.getCard().hasType(CardType.ARTIFACT)).isTrue();

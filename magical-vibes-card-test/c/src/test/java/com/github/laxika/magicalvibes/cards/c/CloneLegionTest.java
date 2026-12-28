@@ -74,9 +74,9 @@ class CloneLegionTest extends BaseCardTest {
         var token = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(token.getCard().isToken()).isTrue();
         assertThat(token.isTapped()).isFalse();
-        assertThat(token.getPlusOnePlusOneCounters()).isZero();
+        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(original.isTapped()).isTrue();
-        assertThat(original.getPlusOnePlusOneCounters()).isEqualTo(3);
+        assertThat(original.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
     }
 
     @Test

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,7 @@ class SoulRendTest extends BaseCardTest {
     @DisplayName("The destruction cannot be regenerated")
     void destructionCannotBeRegenerated() {
         Permanent griffin = harness.addToBattlefieldAndReturn(player2, new MtendaGriffin());
-        gd.addRegenerationShields(griffin.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, griffin.getId(), 1);
         harness.setHand(player1, List.of(new SoulRend()));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
@@ -74,7 +75,7 @@ class SoulRendTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, shadow.getId());
 
-        List<TemporaryGlobalTriggeredAbility> scheduled = gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP);
+        List<TemporaryGlobalTriggeredAbility> scheduled = WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP);
         assertThat(scheduled).hasSize(1);
         assertThat(scheduled.getFirst().controllerId()).isEqualTo(player1.getId());
 
@@ -86,7 +87,7 @@ class SoulRendTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -154,11 +155,11 @@ class SoulRendTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.castInstant(player1, 0, griffin.getId());
         harness.castAndResolveInstant(player1, 0, griffin.getId());
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
 
         harness.passBothPriorities();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
         harness.assertInGraveyard(player2, "Mtenda Griffin");
     }
     @Test
@@ -173,7 +174,7 @@ class SoulRendTest extends BaseCardTest {
 
         harness.inMutationScope(() -> stepTriggerService.handleUpkeepTriggers(gd));
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
 
         gd.turnNumber++;
         gd.turnNumber++;

@@ -138,11 +138,11 @@ class FlashConscriptionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 10);
 
         harness.castInstant(player1, 0, target.getId());
-        assertThat(gd.getSpellCastManaSpentByColor(first.getId(), ManaColor.WHITE)).isPositive();
+        assertThat(gd.spellCastManaSpentByColor.get(first.getId()).get(ManaColor.WHITE)).isPositive();
         harness.passBothPriorities();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(5);
         harness.castInstant(player1, 0, target.getId());
-        assertThat(gd.getSpellCastManaSpentByColor(second.getId(), ManaColor.WHITE)).isPositive();
+        assertThat(gd.spellCastManaSpentByColor.get(second.getId()).get(ManaColor.WHITE)).isPositive();
         harness.passBothPriorities();
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(target)));

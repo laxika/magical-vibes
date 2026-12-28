@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -52,7 +53,7 @@ class DeepSeaKrakenTest extends BaseCardTest {
             resolveAllTriggers();
         }
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
@@ -76,7 +77,7 @@ class DeepSeaKrakenTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 9);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 9);
     }
 
     @Test
@@ -93,7 +94,7 @@ class DeepSeaKrakenTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.castAndResolveInstant(player2, 0, target.getId());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 8);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 8);
     }
 
     @Test
@@ -110,7 +111,7 @@ class DeepSeaKrakenTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.castAndResolveInstant(player1, 0, target.getId());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 9);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 9);
     }
 
     @Test
@@ -135,7 +136,7 @@ class DeepSeaKrakenTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.withAutoStop(TurnStep.UPKEEP, () -> harness.passBothPriorities());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(card.getId());
@@ -152,7 +153,7 @@ class DeepSeaKrakenTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
 
         Permanent target = addCreatureReady(player1, new AshcoatBear());
         harness.setHand(player2, List.of(new WipeAway()));
@@ -171,7 +172,7 @@ class DeepSeaKrakenTest extends BaseCardTest {
         advanceToUpkeep(player2);
         resolveAllTriggers();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 9);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 9);
     }
 
     @Test
@@ -211,7 +212,7 @@ class DeepSeaKrakenTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 9);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 9);
         assertThat(gd.stack).isEmpty();
     }
 

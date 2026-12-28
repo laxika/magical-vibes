@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.AlternativeCostKind;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtRandomEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.TriggerChoices;
@@ -574,7 +575,7 @@ class TriggeredAbilityStackServiceTest {
         Card card = createCreature("Blitz Creature", 2, 2);
         var effect = new ConditionalEffect(new CastForAlternateCost(), new DrawCardEffect(1));
         Permanent perm = new Permanent(card);
-        perm.setAlternateCost(true);
+        perm.setAlternativeCost(AlternativeCostKind.OTHER);
         var ctx = dies(card, PLAYER1_ID, perm);
 
         trigger(ctx, effect);

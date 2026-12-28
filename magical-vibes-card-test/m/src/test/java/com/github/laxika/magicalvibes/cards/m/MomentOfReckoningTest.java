@@ -6,9 +6,9 @@ import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ModeEncodings;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -162,7 +162,7 @@ class MomentOfReckoningTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MomentOfReckoning()));
         addMana();
         harness.castSorcery(player1, 0,
-                ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, 4, 2, modeIndices),
+                ModeEncodings.repeatedUpTo(4, 2, modeIndices),
                 targetIds);
     }
 

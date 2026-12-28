@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -67,9 +68,9 @@ class MagmaticChannelerTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
-        assertThat(gd.exilePlayPermissionHolder(chosen.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(notChosen.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(chosen.getId());
+        assertThat(ExilePlayPermissions.holder(gd, chosen.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(notChosen.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(chosen.getId());
     }
 
     @Test

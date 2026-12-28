@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +33,7 @@ class CodieRavenousCodexTest extends BaseCardTest {
         assertThat(first.isPrepared()).isTrue();
         assertThat(second.isPrepared()).isTrue();
         assertThat(first.getPreparedSpellCardId()).isNotEqualTo(second.getPreparedSpellCardId());
-        assertThat(gd.exilePlayPermissionHolder(first.getPreparedSpellCardId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, first.getPreparedSpellCardId())).isEqualTo(player1.getId());
         assertThat(bears.isPrepared()).isFalse();
         assertThat(opponents.isPrepared()).isFalse();
     }

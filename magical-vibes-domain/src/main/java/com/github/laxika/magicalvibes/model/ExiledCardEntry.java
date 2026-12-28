@@ -90,14 +90,6 @@ public record ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, b
     }
 
     /**
-     * Whether {@code id} names this exiled card: its card's id, or while it is face down also its
-     * {@link #hiddenId()}.
-     */
-    public boolean isIdentifiedBy(UUID id) {
-        return id != null && (id.equals(card.getId()) || id.equals(hiddenId));
-    }
-
-    /**
      * Whether this card was exiled with the permanent {@code sourcePermanentId} by an ability of the copy effect
      * {@code copyScopeId} ({@code null} for the source's abilities as no copy): a linked reader of that permanent's
      * abilities under that copy effect counts it among the cards "exiled with" it (CR 607.1, 707.7).

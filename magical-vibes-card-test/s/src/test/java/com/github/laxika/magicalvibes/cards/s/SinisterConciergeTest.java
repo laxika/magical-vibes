@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 
@@ -36,7 +37,7 @@ class SinisterConciergeTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(conciergeCard);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(targetCard);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsEntry(conciergeCard.getId(), 3)
                 .containsEntry(targetCard.getId(), 3);
     }
@@ -71,7 +72,7 @@ class SinisterConciergeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(conciergeCard);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(conciergeCard.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(conciergeCard.getId(), 3);
     }
 
     @Test
@@ -106,13 +107,13 @@ class SinisterConciergeTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsEntry(card.getId(), 2)
                 .containsEntry(target.getCard().getId(), 3);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsEntry(card.getId(), 2)
                 .containsEntry(target.getCard().getId(), 2);
     }
@@ -139,7 +140,7 @@ class SinisterConciergeTest extends BaseCardTest {
         assertThat(returned.getCard().getId()).isEqualTo(card.getId());
         assertThat(gqs.hasKeyword(gd, returned, Keyword.HASTE)).isTrue();
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
     }
 
     @Test
@@ -155,7 +156,7 @@ class SinisterConciergeTest extends BaseCardTest {
         advanceToUpkeep(player1);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
         assertThat(gd.stack).isEmpty();
         harness.assertNotOnBattlefield(player1, "Sinister Concierge");
     }

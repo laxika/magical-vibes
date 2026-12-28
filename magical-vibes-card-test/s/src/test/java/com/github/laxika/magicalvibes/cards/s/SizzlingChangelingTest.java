@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -46,7 +47,7 @@ class SizzlingChangelingTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Sizzling Changeling");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(shock.getId()));
-        assertThat(gd.exilePlayPermissionHolder(shock.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, shock.getId())).isEqualTo(player1.getId());
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castFromExile(player1, shock.getId(), player2.getId());
@@ -134,11 +135,11 @@ class SizzlingChangelingTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Mountain(), new Mountain(), new Mountain()));
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolder(shock.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, shock.getId())).isEqualTo(player1.getId());
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolder(shock.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, shock.getId())).isEqualTo(player1.getId());
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(shock.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(shock.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(shock);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.ensurePriority(player1);

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,8 +27,8 @@ class AlaniasPathmakerTest extends BaseCardTest {
         castPathmaker(topCard);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_END_OF_YOUR_NEXT_TURN))
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_END_OF_YOUR_NEXT_TURN))
                 .containsEntry(topCard.getId(), player1.getId());
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(topCard);
     }
@@ -158,9 +159,9 @@ class AlaniasPathmakerTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Mountain(), new Mountain(), new Mountain()));
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
         passToEndStepOfPlayer1sNextTurn();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
         assertPermissionExpired(topCard);
@@ -181,7 +182,7 @@ class AlaniasPathmakerTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(topCard);
 
         passToEndStepOfPlayer1sNextTurn();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
         assertPermissionExpired(topCard);
@@ -220,7 +221,7 @@ class AlaniasPathmakerTest extends BaseCardTest {
     }
 
     private void assertPermissionExpired(Card exiledCard) {
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiledCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiledCard.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(exiledCard);
         harness.addMana(player1, ManaColor.RED, 1);
         assertThatThrownBy(() -> harness.castFromExile(player1, exiledCard.getId(), player2.getId()))

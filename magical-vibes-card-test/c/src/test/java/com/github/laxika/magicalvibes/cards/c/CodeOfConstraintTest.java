@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -34,7 +35,7 @@ class CodeOfConstraintTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(2);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore);
         assertThat(bear.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bear.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bear.getId())).isEqualTo(1);
     }
 
     @Test
@@ -51,7 +52,7 @@ class CodeOfConstraintTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(2);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore);
         assertThat(bear.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(bear.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bear.getId())).isZero();
     }
 
     @Test
@@ -100,7 +101,7 @@ class CodeOfConstraintTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(-2);
         harness.assertInHand(player1, "Forest");
         assertThat(creature.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isZero();
     }
 
     @Test
@@ -137,7 +138,7 @@ class CodeOfConstraintTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(-2);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(creature.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isZero();
     }
 
     @Test
@@ -160,6 +161,6 @@ class CodeOfConstraintTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(-2);
         assertThat(creature.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isZero();
     }
 }

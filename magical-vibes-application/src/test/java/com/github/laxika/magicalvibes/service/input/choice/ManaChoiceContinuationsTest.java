@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -141,8 +142,7 @@ class ManaChoiceContinuationsTest extends BaseCardTest {
             harness.handleListChoice(player1, "BLACK");
 
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
-            assertThat(pool().getRiderMana(new ManaRider.AdditionalCounter(ManaRider.CounterSpells.CREATURE),
-                    ManaColor.BLACK)).isEqualTo(2);
+            assertThat(ManaPools.riderMana(pool(), new ManaRider.AdditionalCounter(ManaRider.CounterSpells.CREATURE), ManaColor.BLACK)).isEqualTo(2);
         }
 
         @Test

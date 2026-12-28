@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.t.TwinmawStormbrood;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -107,7 +108,7 @@ class StormscaleScionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.stack).filteredOn(StackEntry::isCopy).hasSize(2);
-        assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(3);
+        assertThat(CastHistory.countCast(gd.turnHistory())).isEqualTo(3);
     }
 
     @Test
@@ -155,7 +156,7 @@ class StormscaleScionTest extends BaseCardTest {
             assertThat(gqs.getEffectiveToughness(gd, scion)).isEqualTo(scion.getCard().getToughness() + 1);
         });
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(2);
+        assertThat(CastHistory.countCast(gd.turnHistory())).isEqualTo(2);
     }
     private void castScion() {
         harness.castFromHand(player1, new StormscaleScion(), "{4}{R}{R}");

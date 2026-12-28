@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.networking.model.DelayedTriggerPaymentView
 import com.github.laxika.magicalvibes.service.JacksonConfig;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -78,7 +79,7 @@ class NafsAspTest extends BaseCardTest {
         gs.payDelayedTriggerCost(gd, player2, asp.getCard().getId(), player2.getId());
 
         assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.DRAW_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.DRAW_STEP)).isEmpty();
     }
 
     @Test
@@ -98,7 +99,7 @@ class NafsAspTest extends BaseCardTest {
         gs.payDelayedTriggerCost(gd, player2, asp.getCard().getId(), player2.getId());
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.WHITE)).isZero();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.DRAW_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.DRAW_STEP)).isEmpty();
         assertThat(gd.stack).isEmpty();
         advanceToPlayer2DrawStepObligation();
 
@@ -118,7 +119,7 @@ class NafsAspTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.DRAW_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.DRAW_STEP)).hasSize(1);
     }
 
     @Test
@@ -232,7 +233,7 @@ class NafsAspTest extends BaseCardTest {
 
         advanceToPlayer2DrawStepObligation();
         harness.assertLife(player2, 18);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.DRAW_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.DRAW_STEP)).isEmpty();
 
         advanceToPlayer2DrawStepObligation();
         harness.assertLife(player2, 18);
@@ -257,7 +258,7 @@ class NafsAspTest extends BaseCardTest {
 
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.DRAW_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.DRAW_STEP)).isEmpty();
     }
 
     /** Player1 passes in their own end step, handing priority to player2 (who owes the payment). */
@@ -347,7 +348,7 @@ class NafsAspTest extends BaseCardTest {
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
         assertThat(gqs.getPriorityPlayerId(gd)).isEqualTo(player2.getId());
         assertThat(gd.priorityPassedBy).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.DRAW_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.DRAW_STEP)).isEmpty();
     }
 
     @Test
@@ -363,11 +364,11 @@ class NafsAspTest extends BaseCardTest {
         assertThat(offeredPayments(harness.getConn2())).hasSize(1);
         gs.payDelayedTriggerCost(gd, player2, aspCard.getId(), player2.getId());
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.DRAW_STEP)).containsExactly(obligation);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.DRAW_STEP)).containsExactly(obligation);
         assertThat(offeredPayments(harness.getConn2())).hasSize(1);
         gs.payDelayedTriggerCost(gd, player2, aspCard.getId(), player2.getId());
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.DRAW_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.DRAW_STEP)).isEmpty();
         assertThat(offeredPayments(harness.getConn2())).isEmpty();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
     }
@@ -394,7 +395,7 @@ class NafsAspTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.DRAW_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.DRAW_STEP)).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
     }
 
@@ -412,6 +413,6 @@ class NafsAspTest extends BaseCardTest {
 
         // Blocked: no combat damage reaches player2, so no draw-step obligation is scheduled.
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.DRAW_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.DRAW_STEP)).isEmpty();
     }
 }

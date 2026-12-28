@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +31,7 @@ class TheMasterFormedAnewTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getId)
                 .contains(creature.getId());
-        assertThat(gd.exiledCardsWithCounter(CounterType.TAKEOVER).keySet()).contains(creature.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TAKEOVER).keySet()).contains(creature.getId());
     }
 
     @Test
@@ -61,7 +62,7 @@ class TheMasterFormedAnewTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, creature.getName());
         harness.assertOnBattlefield(player1, "The Master, Formed Anew");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TAKEOVER).keySet()).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TAKEOVER).keySet()).isEmpty();
     }
 
     @Test
@@ -79,7 +80,7 @@ class TheMasterFormedAnewTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(otherPermanent).doesNotContain(chosenPermanent);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opposingPermanent);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TAKEOVER).keySet()).contains(chosen.getId()).doesNotContain(other.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TAKEOVER).keySet()).contains(chosen.getId()).doesNotContain(other.getId());
 
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
@@ -175,7 +176,7 @@ class TheMasterFormedAnewTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(firstMaster);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TAKEOVER).keySet()).contains(firstMaster.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TAKEOVER).keySet()).contains(firstMaster.getId());
     }
 
     @Test
@@ -187,7 +188,7 @@ class TheMasterFormedAnewTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "The Master, Formed Anew");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TAKEOVER).keySet()).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TAKEOVER).keySet()).isEmpty();
     }
 
     @Test

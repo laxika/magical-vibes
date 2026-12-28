@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -32,7 +33,7 @@ class CastThroughTimeTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0);
 
         assertThat(gd.findExiledCard(spell.getId())).isNotNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isNotEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isNotEmpty();
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
@@ -70,7 +71,7 @@ class CastThroughTimeTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Eldrazi Spawn")).isEqualTo(10);
         harness.assertInGraveyard(player1, "Skittering Invasion");
         assertThat(gd.findExiledCard(spell.getId())).isNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -87,7 +88,7 @@ class CastThroughTimeTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(spell.getId())).isNotNull();
         assertThat(countPermanents(player1, "Eldrazi Spawn")).isEqualTo(5);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
         advanceToUpkeep(player1);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -106,7 +107,7 @@ class CastThroughTimeTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Fleeting Distraction");
         assertThat(gd.findExiledCard(spell.getId())).isNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -121,7 +122,7 @@ class CastThroughTimeTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Cast Through Time");
         harness.assertInGraveyard(player1, "All Is Dust");
         assertThat(gd.findExiledCard(spell.getId())).isNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -139,7 +140,7 @@ class CastThroughTimeTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Fleeting Distraction");
         assertThat(gd.findExiledCard(spell.getId())).isNull();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 }

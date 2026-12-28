@@ -8,9 +8,9 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ModeEncodings;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -81,7 +81,7 @@ class WretchedConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WretchedConfluence()));
         addMana();
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 0, 1);
+        int modes = ModeEncodings.repeated(3, 0, 0, 1);
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(modes)
                 .targetIds(List.of(player1.getId(), player2.getId(), artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
@@ -234,7 +234,7 @@ class WretchedConfluenceTest extends BaseCardTest {
 
     private void cast(int[] modeIndices, List<java.util.UUID> targetIds) {
         harness.castModalInstant(player1, 0,
-                ChooseOneEffect.encodeRepeatedModeSelection(3, modeIndices), targetIds);
+                ModeEncodings.repeated(3, modeIndices), targetIds);
     }
 
     private void addMana() {

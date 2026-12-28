@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,10 +37,10 @@ class ElkinLairTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c.getId().equals(only.getId()));
-        assertThat(gd.exilePlayPermissionHolder(only.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(only.getId());
+        assertThat(ExilePlayPermissions.holder(gd, only.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(only.getId());
 
-        List<TemporaryGlobalTriggeredAbility> scheduled = gd.delayedStepAbilities(StepTrigger.Moment.END_STEP);
+        List<TemporaryGlobalTriggeredAbility> scheduled = WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP);
         assertThat(scheduled).hasSize(1);
         assertThat(scheduled.getFirst().referents().cardIds()).containsExactly(only.getId());
     }
@@ -74,7 +76,7 @@ class ElkinLairTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(c -> c.getId().equals(only.getId()));
-        assertThat(gd.exilePlayPermissionHolder(only.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, only.getId())).isEqualTo(player2.getId());
     }
 
     @Test
@@ -104,7 +106,7 @@ class ElkinLairTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
     }
 
     @Test
@@ -122,10 +124,10 @@ class ElkinLairTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .noneMatch(c -> c.getId().equals(only.getId()));
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(only.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(only.getId());
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(c -> c.getId().equals(only.getId()));
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
     }
 
     @Test
@@ -147,7 +149,7 @@ class ElkinLairTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Undiscovered Paradise");
         assertThat(gd.playerGraveyards.getOrDefault(player1.getId(), List.of()))
                 .noneMatch(c -> c.getId().equals(land.getId()));
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.trigger;
 
+import com.github.laxika.magicalvibes.model.AbilityEffects;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -16,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -129,10 +131,8 @@ class TargetTriggerTest {
         UUID cardId = UUID.randomUUID();
         gameData.grantPerpetualAbility(cardId, new TriggeredAbility(Triggers.becomesTargetOfOpponentSpellOrAbility(), WARD));
 
-        assertThat(gameData.perpetualTriggerEffects(cardId, Triggers.becomesTargetOfOpponentSpellOrAbility(),
-                Zone.BATTLEFIELD)).containsExactly(WARD);
-        assertThat(gameData.perpetualTriggerEffects(cardId, Triggers.becomesTargetOfOpponentSpell(),
-                Zone.BATTLEFIELD)).isEmpty();
+        assertThat(PermanentGrants.perpetualTriggerEffects(gameData, cardId, Triggers.becomesTargetOfOpponentSpellOrAbility(), Zone.BATTLEFIELD)).containsExactly(WARD);
+        assertThat(PermanentGrants.perpetualTriggerEffects(gameData, cardId, Triggers.becomesTargetOfOpponentSpell(), Zone.BATTLEFIELD)).isEmpty();
     }
 
     @Test
@@ -142,7 +142,7 @@ class TargetTriggerTest {
         PerpetuallyGrantKeywordsToTargetCreatureEffect toTarget =
                 new PerpetuallyGrantKeywordsToTargetCreatureEffect(Set.of(Keyword.WARD), ward);
         assertThat(toTarget.grantedAbility()).isEqualTo(ward);
-        assertThat(toTarget.triggeredAbility()).isEqualTo(WARD);
+        assertThat(AbilityEffects.effectsOf(toTarget.grantedAbility())).containsExactly(WARD);
         assertThat(toTarget.filter()).isInstanceOf(PermanentControlledBySourceControllerPredicate.class);
 
         PerpetuallyGrantKeywordToMatchingCardsEffect toMatching =

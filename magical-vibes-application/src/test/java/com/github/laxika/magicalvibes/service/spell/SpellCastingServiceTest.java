@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
@@ -2131,7 +2132,7 @@ class SpellCastingServiceTest {
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.getPlayerExiledCards(player1Id)).isEmpty();
-            assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(land.getId());
+            assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(land.getId());
             verify(battlefieldEntryService).putLandOntoBattlefield(
                     eq(gd), eq(player1Id), any(Permanent.class), eq(Zone.EXILE));
             verify(battlefieldEntryService).processLandETBEffects(eq(gd), eq(player1Id), eq(land));
@@ -2180,7 +2181,7 @@ class SpellCastingServiceTest {
             assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.CREATURE_SPELL);
             assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Exiled Bear");
             assertThat(gd.getPlayerExiledCards(player1Id)).isEmpty();
-            assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(creature.getId());
+            assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(creature.getId());
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(0);
             verify(gameLogService).append(eq(gd), any(GameLogEntry.class));
             verify(mutationCoordinator).invalidateAllPlayerViews(gd);
@@ -2321,8 +2322,8 @@ class SpellCastingServiceTest {
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Free Bear");
             assertThat(gd.getPlayerExiledCards(player1Id)).isEmpty();
-            assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(creature.getId());
-            assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(creature.getId());
+            assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(creature.getId());
+            assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(creature.getId());
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(0);
         }
 

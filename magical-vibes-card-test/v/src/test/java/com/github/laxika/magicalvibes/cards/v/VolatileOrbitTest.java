@@ -217,7 +217,7 @@ class VolatileOrbitTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Evendo, Waking Haven").getCard().isConjured()).isTrue();
-        assertThat(evokers.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     private void addActivationMana() {

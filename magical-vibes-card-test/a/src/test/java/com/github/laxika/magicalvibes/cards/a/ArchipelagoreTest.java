@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +40,7 @@ class ArchipelagoreTest extends BaseCardTest {
         resolveOneTrigger();
 
         assertThat(bear.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bear.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bear.getId())).isEqualTo(1);
         assertThat(elves.isTapped()).isFalse();
 
         harness.inMutationScope(() -> ActionEvents.mutated(
@@ -53,8 +54,8 @@ class ArchipelagoreTest extends BaseCardTest {
         resolveOneTrigger();
 
         assertThat(elves.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(elves.getId())).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(bear.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, elves.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bear.getId())).isEqualTo(1);
 
         harness.performUntapStep(player2);
         assertThat(bear.isTapped()).isTrue();
@@ -83,9 +84,9 @@ class ArchipelagoreTest extends BaseCardTest {
         resolveOneTrigger();
 
         assertThat(creature.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isZero();
         assertThat(archipelagore.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(archipelagore.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, archipelagore.getId())).isZero();
     }
 
     @Test
@@ -102,7 +103,7 @@ class ArchipelagoreTest extends BaseCardTest {
         resolveOneTrigger();
 
         harness.performUntapStep(player2);
-        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isEqualTo(1);
         harness.performUntapStep(player1);
         assertThat(creature.isTapped()).isTrue();
         harness.performUntapStep(player1);
@@ -127,7 +128,7 @@ class ArchipelagoreTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(host);
         assertThat(host.getCard().getName()).isEqualTo("Archipelagore");
         assertThat(creature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isEqualTo(1);
     }
 
     @Test
@@ -153,8 +154,8 @@ class ArchipelagoreTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(archipelagore);
         assertThat(second.isTapped()).isTrue();
         assertThat(third.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(second.getId())).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(third.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, second.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, third.getId())).isEqualTo(1);
     }
 
     @Test
@@ -174,7 +175,7 @@ class ArchipelagoreTest extends BaseCardTest {
         resolveOneTrigger();
 
         assertThat(remaining.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(remaining.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, remaining.getId())).isEqualTo(1);
     }
 
     private void mutateParcelbeastOnto(Permanent host, String position) {
@@ -198,6 +199,6 @@ class ArchipelagoreTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
         assertThat(creature.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isZero();
     }
 }

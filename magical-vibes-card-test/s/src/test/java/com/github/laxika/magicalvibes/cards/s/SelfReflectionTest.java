@@ -78,7 +78,7 @@ class SelfReflectionTest extends BaseCardTest {
                 .singleElement()
                 .satisfies(copy -> {
                     assertThat(copy.isTapped()).isFalse();
-                    assertThat(copy.getPlusOnePlusOneCounters()).isZero();
+                    assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
                     assertThat(copy.isSummoningSick()).isTrue();
                 });
         harness.assertInGraveyard(player1, "Self-Reflection");

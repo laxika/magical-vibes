@@ -167,6 +167,6 @@ class StackEntryViewFactoryTest extends BaseCardTest {
     }
 
     private CardView stackCardView() {
-        return factory.create(gd.stack.getLast()).card();
+        return factory.create(gd.stack.getLast(), List.of(), null, (shown, view) -> view).card();
     }
 }

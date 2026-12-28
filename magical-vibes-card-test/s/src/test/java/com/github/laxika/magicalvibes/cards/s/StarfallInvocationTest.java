@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -104,7 +105,7 @@ class StarfallInvocationTest extends BaseCardTest {
     @Test
     void regeneratedCreatureIsNotEligibleToReturn() {
         Permanent survivor = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.addRegenerationShields(survivor.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, survivor.getId(), 1);
         Card destroyedCreature = new GrizzlyBears();
         harness.addToBattlefield(player1, destroyedCreature);
 

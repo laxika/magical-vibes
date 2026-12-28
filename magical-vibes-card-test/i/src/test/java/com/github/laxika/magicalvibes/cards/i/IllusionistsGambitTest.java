@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -150,7 +151,7 @@ class IllusionistsGambitTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player2, new StonehornDignitary());
         harness.handlePermanentChosen(player2, player1.getId());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, this::resolveAllTriggers);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
     }
 
     @Test

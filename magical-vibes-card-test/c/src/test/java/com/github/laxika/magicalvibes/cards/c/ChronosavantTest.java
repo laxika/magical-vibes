@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,8 +56,8 @@ class ChronosavantTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isEqualTo(0);
     }
 
     @Test
@@ -73,7 +74,7 @@ class ChronosavantTest extends BaseCardTest {
 
         endTurn();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(0);
     }
 
     @Test
@@ -93,13 +94,13 @@ class ChronosavantTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Chronosavant");
 
         endTurn();
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(2);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(2);
         endTurn();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
         endTurn();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
         harness.forceStep(TurnStep.CLEANUP);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
@@ -122,7 +123,7 @@ class ChronosavantTest extends BaseCardTest {
         endTurn();
         endTurn();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
     }
 
     private void addActivationMana() {

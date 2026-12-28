@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -58,7 +59,7 @@ class FurygaleFlockingTest extends BaseCardTest {
             assertThat(gqs.hasKeyword(gd, token, Keyword.FLYING)).isTrue();
             assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue();
             assertThat(gd.hasFloatingEffectOnPermanent(token.getId(), MustAttackEffect.class)).isTrue();
-            assertThat(gd.mustAttackDefender(token.getId())).isEqualTo(player2.getId());
+            assertThat(FloatingCombatRules.mustAttackDefender(gd, token.getId())).isEqualTo(player2.getId());
         });
     }
 
@@ -98,7 +99,7 @@ class FurygaleFlockingTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(token.getId(), MustAttackEffect.class)).isFalse();
-        assertThat(gd.mustAttackDefender(token.getId())).isNull();
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, token.getId())).isNull();
     }
 
     @Test
@@ -173,6 +174,6 @@ class FurygaleFlockingTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Elemental")).filteredOn(permanent -> permanent.getCard().isToken())
                 .isNotEmpty()
-                .allSatisfy(token -> assertThat(gd.mustAttackDefender(token.getId())).isEqualTo(player2.getId()));
+                .allSatisfy(token -> assertThat(FloatingCombatRules.mustAttackDefender(gd, token.getId())).isEqualTo(player2.getId()));
     }
 }

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,8 +26,8 @@ class ShadowOfTheEnemyTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(land);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(creature.getId(), player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(creature.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(creature.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(creature.getId());
     }
 
     @Test

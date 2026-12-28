@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -40,10 +41,10 @@ class ActOnImpulseTest extends BaseCardTest {
         for (Card card : List.of(first, second, third)) {
             assertThat(gd.getPlayerExiledCards(player1.getId()))
                     .anyMatch(c -> c.getId().equals(card.getId()));
-            assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player1.getId());
-            assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(card.getId());
+            assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player1.getId());
+            assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(card.getId());
             // Normal costs and timing — never a free play.
-            assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(card.getId());
+            assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(card.getId());
         }
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(fourth);
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(3);
@@ -58,7 +59,7 @@ class ActOnImpulseTest extends BaseCardTest {
         castActOnImpulse(player1);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(only.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(only.getId());
     }
 
     @Test
@@ -68,12 +69,12 @@ class ActOnImpulseTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, new ActOnImpulse(), new ActOnImpulse()));
 
         castActOnImpulse(player1);
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(first.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(first.getId());
 
         harness.inMutationScope(() ->
                 GameTestEngineContext.get().getBean(TurnCleanupService.class).applyCleanupResets(gd));
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(first.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(first.getId());
     }
 
     @Test
@@ -106,7 +107,7 @@ class ActOnImpulseTest extends BaseCardTest {
         castActOnImpulse(player1);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -79,7 +80,7 @@ class ChastiseTest extends BaseCardTest {
     void gainsLifeWhenTargetRegenerates() {
         harness.setLife(player2, 15);
         Permanent attacker = addAttacker(player1);
-        gd.addRegenerationShields(attacker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, attacker.getId(), 1);
 
         castAndResolveChastise(attacker.getId());
 
@@ -144,7 +145,7 @@ class ChastiseTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OrcishOriflamme());
         Permanent attacker = addCreatureReady(player1, new DrudgeSkeletons());
         attacker.setAttacking(true);
-        gd.addRegenerationShields(attacker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, attacker.getId(), 1);
 
         castAndResolveChastise(attacker.getId());
 

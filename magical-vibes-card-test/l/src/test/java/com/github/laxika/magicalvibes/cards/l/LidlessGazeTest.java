@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -29,10 +30,10 @@ class LidlessGazeTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(ownTopCard.getId(), player1.getId())
                 .containsEntry(opponentTopCard.getId(), player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(opponentTopCard.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(opponentTopCard.getId());
         assertThatThrownBy(() -> harness.castFromExile(player2, opponentTopCard.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
@@ -172,7 +173,7 @@ class LidlessGazeTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(town.getId(), player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(town.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(town.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(town.getId());
     }
 }

@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -68,7 +69,7 @@ class TheBloodskyMassacreTest extends BaseCardTest {
 
         var manaPool = gd.playerManaPools.get(player1.getId());
         assertThat(manaPool.get(ManaColor.RED)).isEqualTo(2);
-        assertThat(manaPool.get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(2);
+        assertThat(ManaPools.manaLasting(manaPool, ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(2);
     }
 
     @Test

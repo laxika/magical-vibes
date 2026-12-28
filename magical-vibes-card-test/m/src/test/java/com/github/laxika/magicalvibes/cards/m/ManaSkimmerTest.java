@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +33,7 @@ class ManaSkimmerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(damagedLand.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(damagedLand.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, damagedLand.getId())).isEqualTo(1);
         assertThat(ownLand.isTapped()).isFalse();
     }
 
@@ -62,7 +63,7 @@ class ManaSkimmerTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         assertThat(damagedLand.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(damagedLand.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, damagedLand.getId())).isZero();
     }
 
     @Test
@@ -123,7 +124,7 @@ class ManaSkimmerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(land.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(land.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, land.getId())).isZero();
         assertThat(gd.stack).isEmpty();
     }
 

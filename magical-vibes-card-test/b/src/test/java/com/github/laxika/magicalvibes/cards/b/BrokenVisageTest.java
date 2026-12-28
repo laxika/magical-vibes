@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -147,7 +148,7 @@ class BrokenVisageTest extends BaseCardTest {
     @DisplayName("Cannot be regenerated prevents a regeneration shield from replacing destruction")
     void destructionIgnoresRegenerationShield() {
         Permanent attacker = addAttacker(player1);
-        gd.addRegenerationShields(attacker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, attacker.getId(), 1);
 
         castBrokenVisage(attacker.getId());
         harness.passBothPriorities();
@@ -218,7 +219,7 @@ class BrokenVisageTest extends BaseCardTest {
 
         Permanent spirit = findSpiritToken(player2);
         assertThat(gqs.hasKeyword(gd, spirit, Keyword.INDESTRUCTIBLE)).isFalse();
-        gd.addRegenerationShields(spirit.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, spirit.getId(), 1);
         harness.withAutoStop(TurnStep.END_OF_COMBAT, () -> {
             harness.passBothPriorities();
             gs.declareBlockers(gd, player2, List.of());

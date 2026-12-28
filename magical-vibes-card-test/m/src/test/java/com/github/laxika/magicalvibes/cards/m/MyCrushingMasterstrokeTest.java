@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.m;
 
 
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.cards.c.ChimericMass;
@@ -46,7 +47,7 @@ class MyCrushingMasterstrokeTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, opponentCreature, Keyword.HASTE)).isTrue();
         assertThat(gqs.hasKeyword(gd, opponentArtifact, Keyword.HASTE)).isTrue();
         assertThat(gd.hasFloatingEffectOnPermanent(opponentCreature.getId(), MustAttackEffect.class)).isTrue();
-        assertThat(gd.mustAttackDefender(opponentCreature.getId())).isEqualTo(player2.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, opponentCreature.getId())).isEqualTo(player2.getId());
         assertThat(gd.hasFloatingEffectOnPermanent(ownCreature.getId(), MustAttackEffect.class)).isFalse();
     }
 
@@ -64,7 +65,7 @@ class MyCrushingMasterstrokeTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(opponentCreature);
         assertThat(gqs.hasKeyword(gd, opponentCreature, Keyword.HASTE)).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(opponentCreature.getId(), MustAttackEffect.class)).isFalse();
-        assertThat(gd.mustAttackDefender(opponentCreature.getId())).isNull();
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, opponentCreature.getId())).isNull();
     }
 
     @Test
@@ -113,7 +114,7 @@ class MyCrushingMasterstrokeTest extends BaseCardTest {
         gd.cardOwnerOverrides.put(bears.getId(), player1.getId());
         resolveScheme();
 
-        assertThat(gd.mustAttackDefender(creature.getId())).isEqualTo(player1.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, creature.getId())).isEqualTo(player1.getId());
         declareAttackers(List.of());
 
         assertThat(creature.isAttacking()).isFalse();
@@ -129,8 +130,8 @@ class MyCrushingMasterstrokeTest extends BaseCardTest {
 
         resolveScheme();
 
-        assertThat(gd.mustAttackDefender(ownedByYou.getId())).isEqualTo(player1.getId());
-        assertThat(gd.mustAttackDefender(ownedByOpponent.getId())).isEqualTo(player2.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, ownedByYou.getId())).isEqualTo(player1.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, ownedByOpponent.getId())).isEqualTo(player2.getId());
     }
 
     private void resolveScheme() {

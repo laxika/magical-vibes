@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.CardSet;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ConjureRandomCreatureOfEachManaValueToBattlefieldEffectHandler;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -87,7 +88,7 @@ class OrnateImitationsTest extends BaseCardTest {
         assertThat(conjured.isTapped()).isFalse();
         assertThat(conjured.isSummoningSick()).isTrue();
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
-        assertThat(evokers.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test

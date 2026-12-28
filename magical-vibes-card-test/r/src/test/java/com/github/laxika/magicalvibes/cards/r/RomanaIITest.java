@@ -87,7 +87,7 @@ class RomanaIITest extends BaseCardTest {
         Permanent copy = gd.playerBattlefields.get(player1.getId()).getLast();
         assertThat(copy.getId()).isNotEqualTo(original.getId());
         assertThat(copy.isTapped()).isTrue();
-        assertThat(copy.getPlusOnePlusOneCounters()).isZero();
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(copy.getMarkedDamage()).isZero();
         assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, copy)).isEqualTo(1);

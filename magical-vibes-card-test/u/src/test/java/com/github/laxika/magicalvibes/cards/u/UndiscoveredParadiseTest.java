@@ -27,7 +27,7 @@ class UndiscoveredParadiseTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
-        assertThat(land.isReturnToHandAtNextUntap()).isTrue();
+        assertThat(land.getReturnToHandAtNextUntapPlayerId() != null).isTrue();
 
         harness.handleListChoice(player1, "GREEN");
 
@@ -43,7 +43,7 @@ class UndiscoveredParadiseTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleListChoice(player1, "BLUE");
-        assertThat(land.isReturnToHandAtNextUntap()).isTrue();
+        assertThat(land.getReturnToHandAtNextUntapPlayerId() != null).isTrue();
 
         advanceTurn(); // player2's untap — still on battlefield
         harness.assertOnBattlefield(player1, "Undiscovered Paradise");
@@ -92,7 +92,7 @@ class UndiscoveredParadiseTest extends BaseCardTest {
         advanceTurn(); // player2's untap
 
         harness.assertOnBattlefield(player1, "Undiscovered Paradise");
-        assertThat(land.isReturnToHandAtNextUntap()).isTrue();
+        assertThat(land.getReturnToHandAtNextUntapPlayerId() != null).isTrue();
     }
 
     @Test

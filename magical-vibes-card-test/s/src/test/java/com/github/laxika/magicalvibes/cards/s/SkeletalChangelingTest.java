@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -89,7 +90,7 @@ class SkeletalChangelingTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves the creature from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent perm = addCreatureReady(player1, new SkeletalChangeling());
-        gd.addRegenerationShields(perm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, perm.getId(), 1);
         perm.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new WoodlandChangeling());

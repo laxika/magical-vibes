@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -187,7 +188,7 @@ class ReignOfChaosTest extends BaseCardTest {
         giveMana();
         Permanent plains = harness.addToBattlefieldAndReturn(player2, new Plains());
         Permanent knight = harness.addToBattlefieldAndReturn(player2, new ZhalfirinKnight());
-        gd.addRegenerationShields(knight.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, knight.getId(), 1);
 
         harness.castModalSorcery(player1, 0, 0, List.of(plains.getId(), knight.getId()));
         harness.passBothPriorities();

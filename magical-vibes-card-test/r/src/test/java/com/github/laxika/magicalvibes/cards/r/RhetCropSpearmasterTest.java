@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -56,7 +57,7 @@ class RhetCropSpearmasterTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(spearmaster.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(spearmaster.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, spearmaster.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -70,7 +71,7 @@ class RhetCropSpearmasterTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, spearmaster)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, spearmaster)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, spearmaster, Keyword.FIRST_STRIKE)).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(spearmaster.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, spearmaster.getId())).isZero();
     }
 
     @Test
@@ -82,7 +83,7 @@ class RhetCropSpearmasterTest extends BaseCardTest {
             declareAttackers(List.of(0));
             harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.nextUntapStepsSkipped(spearmaster.getId())).isPositive();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, spearmaster.getId())).isPositive();
             assertThat(gqs.getEffectivePower(gd, spearmaster)).isEqualTo(3);
             assertThat(gqs.hasKeyword(gd, spearmaster, Keyword.FIRST_STRIKE)).isFalse();
         });

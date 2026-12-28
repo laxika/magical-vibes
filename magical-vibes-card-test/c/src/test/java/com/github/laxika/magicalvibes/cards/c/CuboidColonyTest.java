@@ -93,7 +93,7 @@ class CuboidColonyTest extends BaseCardTest {
             harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
             harness.passBothPriorities();
 
-            assertThat(colony.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(colony.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         }
 
         @Test
@@ -106,7 +106,7 @@ class CuboidColonyTest extends BaseCardTest {
             harness.setHand(player1, List.of(new Shock()));
             harness.castAndResolveInstant(player1, 0, player2.getId());
 
-            assertThat(colony.getPlusOnePlusOneCounters()).isZero();
+            assertThat(colony.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         }
 
         @Test
@@ -117,8 +117,8 @@ class CuboidColonyTest extends BaseCardTest {
             harness.castFromHand(player2, new CuboidColony(), "{G}{U}");
             resolveAllTriggers();
 
-            assertThat(colony.getPlusOnePlusOneCounters()).isZero();
-            assertThat(findPermanent(player2, "Cuboid Colony").getPlusOnePlusOneCounters()).isZero();
+            assertThat(colony.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+            assertThat(findPermanent(player2, "Cuboid Colony").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         }
 
         @Test
@@ -128,7 +128,7 @@ class CuboidColonyTest extends BaseCardTest {
             harness.castFromHand(player1, new CuboidColony(), "{G}{U}");
             resolveAllTriggers();
 
-            assertThat(findPermanent(player1, "Cuboid Colony").getPlusOnePlusOneCounters()).isZero();
+            assertThat(findPermanent(player1, "Cuboid Colony").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         }
 
         @Test
@@ -140,7 +140,7 @@ class CuboidColonyTest extends BaseCardTest {
             harness.castFromHand(player1, new CuboidColony(), "{G}{U}");
             resolveAllTriggers();
 
-            assertThat(colony.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(colony.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         }
 
         @Test
@@ -152,7 +152,7 @@ class CuboidColonyTest extends BaseCardTest {
             harness.castFromHand(player1, new CuboidColony(), "{G}{U}");
             resolveAllTriggers();
 
-            assertThat(colony.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(colony.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
             assertThat(countPermanents(player1, "Cuboid Colony")).isEqualTo(3);
         }
 
@@ -165,7 +165,7 @@ class CuboidColonyTest extends BaseCardTest {
             harness.castFromHand(player1, new CuboidColony(), "{G}{U}");
             resolveAllTriggers();
 
-            assertThat(colony.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(colony.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         }
 
         @Test
@@ -177,7 +177,7 @@ class CuboidColonyTest extends BaseCardTest {
             harness.castFromHand(player1, new CuboidColony(), "{G}{U}");
             resolveAllTriggers();
 
-            assertThat(colony.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(colony.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         }
     }
 

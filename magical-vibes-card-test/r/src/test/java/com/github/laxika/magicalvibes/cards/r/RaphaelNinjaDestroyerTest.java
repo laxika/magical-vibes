@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +34,7 @@ class RaphaelNinjaDestroyerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.RED)).isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(2);
+        assertThat(ManaPools.manaLasting(gd.playerManaPools.get(player2.getId()), ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(2);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -77,7 +78,7 @@ class RaphaelNinjaDestroyerTest extends BaseCardTest {
 
         harness.passUntil(player2, TurnStep.UPKEEP);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.RED)).isZero();
-        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isZero();
+        assertThat(ManaPools.manaLasting(gd.playerManaPools.get(player2.getId()), ManaColor.RED, ManaExpiry.END_OF_TURN)).isZero();
     }
 
     @Test

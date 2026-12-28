@@ -59,7 +59,7 @@ class BrineHagTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, turtle)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, turtle)).isEqualTo(3);
-        assertThat(turtle.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(turtle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test

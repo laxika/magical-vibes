@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -33,7 +34,7 @@ class DanithaSpearOfAgonyTest extends BaseCardTest {
     void spellTargetingOpponentAddsCounter() {
         castShockAt(player2.getId());
 
-        assertThat(danitha.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(danitha.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -43,7 +44,7 @@ class DanithaSpearOfAgonyTest extends BaseCardTest {
 
         castShockAt(bears.getId());
 
-        assertThat(danitha.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(danitha.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -51,7 +52,7 @@ class DanithaSpearOfAgonyTest extends BaseCardTest {
     void spellTargetingYouDoesNotTrigger() {
         castShockAt(player1.getId());
 
-        assertThat(danitha.getPlusOnePlusOneCounters()).isZero();
+        assertThat(danitha.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -65,7 +66,7 @@ class DanithaSpearOfAgonyTest extends BaseCardTest {
         harness.castInstant(player1, 0, bears.getId());
         resolveAllTriggers();
 
-        assertThat(danitha.getPlusOnePlusOneCounters()).isZero();
+        assertThat(danitha.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -79,6 +80,6 @@ class DanithaSpearOfAgonyTest extends BaseCardTest {
         harness.castInstant(player2, 0, player1.getId());
         resolveAllTriggers();
 
-        assertThat(danitha.getPlusOnePlusOneCounters()).isZero();
+        assertThat(danitha.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 }

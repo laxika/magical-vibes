@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,8 +42,8 @@ class DiscordLordOfDisharmonyTest extends BaseCardTest {
 
         Card copy = gd.getPlayerExiledCards(player1.getId()).stream().findFirst().orElseThrow();
         assertThat(copy.hasType(CardType.LAND)).isFalse();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(copy.getId(), player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(copy.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(copy.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(copy.getId());
         assertThat(gd.discordCopySourcePermanents).containsEntry(copy.getId(), discord.getId());
     }
 
@@ -80,12 +81,12 @@ class DiscordLordOfDisharmonyTest extends BaseCardTest {
         Card copy = gd.getPlayerExiledCards(player1.getId()).getFirst();
 
         harness.passUntilWithNoAttackers(player2, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(copy.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(copy.getId());
 
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(copy.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(copy.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(copy.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).doesNotContain(copy.getId());
     }
 
     @Test
@@ -162,7 +163,7 @@ class DiscordLordOfDisharmonyTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(copy);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(copy.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(copy.getId(), player1.getId());
     }
 
     @Test
@@ -201,7 +202,7 @@ class DiscordLordOfDisharmonyTest extends BaseCardTest {
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 2);
         assertThat(gd.findExiledCard(copy.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(copy.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(copy.getId());
     }
 
     @Test

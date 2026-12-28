@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,12 +44,12 @@ class LorthosTheTidemakerTest extends BaseCardTest {
 
         assertThat(targets).allSatisfy(target -> {
             assertThat(target.isTapped()).isTrue();
-            assertThat(gd.nextUntapStepsSkipped(target.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
         });
 
         advanceToNextTurn(player1);
         assertThat(targets).allMatch(Permanent::isTapped);
-        assertThat(targets).allMatch(target -> gd.nextUntapStepsSkipped(target.getId()) == 0);
+        assertThat(targets).allMatch(target -> WaitingEffects.nextUntapStepsSkipped(gd, target.getId()) == 0);
     }
 
     @Test
@@ -66,8 +67,8 @@ class LorthosTheTidemakerTest extends BaseCardTest {
 
         assertThat(bear.isTapped()).isFalse();
         assertThat(forest.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(bear.getId())).isZero();
-        assertThat(gd.nextUntapStepsSkipped(forest.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bear.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, forest.getId())).isZero();
     }
 
     @Test
@@ -88,7 +89,7 @@ class LorthosTheTidemakerTest extends BaseCardTest {
         assertThat(opposingOx.isTapped()).isTrue();
         harness.performUntapStep(player2);
         assertThat(opposingOx.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(ownForest.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, ownForest.getId())).isEqualTo(1);
         harness.performUntapStep(player1);
         assertThat(ownForest.isTapped()).isTrue();
         harness.performUntapStep(player2);
@@ -112,7 +113,7 @@ class LorthosTheTidemakerTest extends BaseCardTest {
         gd.playerBattlefields.get(player2.getId()).remove(target);
         gd.playerBattlefields.get(player1.getId()).add(target);
         harness.performUntapStep(player2);
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
         harness.performUntapStep(player1);
         assertThat(target.isTapped()).isTrue();
         harness.performUntapStep(player1);
@@ -133,7 +134,7 @@ class LorthosTheTidemakerTest extends BaseCardTest {
 
         target.untap();
         harness.performUntapStep(player2);
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
         target.tap();
         harness.performUntapStep(player2);
         assertThat(target.isTapped()).isFalse();
@@ -152,7 +153,7 @@ class LorthosTheTidemakerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(target.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
     }
 
     @Test
@@ -170,7 +171,7 @@ class LorthosTheTidemakerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice).isFalse();
 
         assertThat(target.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
     }
 
     private void advanceToNextTurn(Player currentActivePlayer) {
@@ -218,6 +219,6 @@ class LorthosTheTidemakerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
     }
 }

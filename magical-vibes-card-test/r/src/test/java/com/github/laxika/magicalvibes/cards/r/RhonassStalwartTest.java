@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -57,7 +58,7 @@ class RhonassStalwartTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(stalwart.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(stalwart.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, stalwart.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -111,7 +112,7 @@ class RhonassStalwartTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, stalwart)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, stalwart)).isEqualTo(2);
-        assertThat(gd.nextUntapStepsSkipped(stalwart.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, stalwart.getId())).isZero();
 
         prepareDeclareBlockers();
 
@@ -132,7 +133,7 @@ class RhonassStalwartTest extends BaseCardTest {
             declareAttackers(List.of(0));
             harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.nextUntapStepsSkipped(stalwart.getId())).isPositive();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, stalwart.getId())).isPositive();
             assertThat(gqs.getEffectivePower(gd, stalwart)).isEqualTo(2);
             assertThat(gqs.getEffectiveToughness(gd, stalwart)).isEqualTo(2);
             assertThat(gd.stack).hasSize(1);

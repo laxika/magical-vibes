@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -219,7 +220,7 @@ class FinaleOfDevastationTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(bears);
-        assertThat(gd.exilePlayPermissionHolder(bears.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, bears.getId())).isEqualTo(player2.getId());
     }
 
     private void castFinale(int xValue) {

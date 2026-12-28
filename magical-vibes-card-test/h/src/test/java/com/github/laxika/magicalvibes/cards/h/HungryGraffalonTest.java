@@ -48,7 +48,7 @@ class HungryGraffalonTest extends BaseCardTest {
             harness.setHand(player1, List.of(new Concentrate()));
             harness.castAndResolveSorcery(player1, 0, 0);
 
-            assertThat(graffalon.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(graffalon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         }
 
         @Test
@@ -61,7 +61,7 @@ class HungryGraffalonTest extends BaseCardTest {
             harness.setHand(player1, List.of(new Shock()));
             harness.castAndResolveInstant(player1, 0, player2.getId());
 
-            assertThat(graffalon.getPlusOnePlusOneCounters()).isZero();
+            assertThat(graffalon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         }
 
         @Test
@@ -76,7 +76,7 @@ class HungryGraffalonTest extends BaseCardTest {
             assertThat(gd.stack).hasSize(1);
             harness.passBothPriorities();
 
-            assertThat(graffalon.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(graffalon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         }
 
         @Test
@@ -91,7 +91,7 @@ class HungryGraffalonTest extends BaseCardTest {
             harness.castCreature(player1, 0);
             harness.passBothPriorities();
 
-            assertThat(graffalon.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(graffalon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         }
 
         @Test
@@ -105,7 +105,7 @@ class HungryGraffalonTest extends BaseCardTest {
             assertThat(gd.stack).hasSize(1);
             harness.passBothPriorities();
 
-            assertThat(graffalon.getPlusOnePlusOneCounters()).isZero();
+            assertThat(graffalon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         }
 
         @Test
@@ -120,7 +120,7 @@ class HungryGraffalonTest extends BaseCardTest {
             graffalon.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
             harness.passBothPriorities();
 
-            assertThat(graffalon.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(graffalon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         }
 
         @Test
@@ -133,7 +133,7 @@ class HungryGraffalonTest extends BaseCardTest {
             harness.passBothPriorities();
 
             assertThat(gd.playerBattlefields.get(player1.getId())).singleElement()
-                    .satisfies(permanent -> assertThat(permanent.getPlusOnePlusOneCounters()).isZero());
+                    .satisfies(permanent -> assertThat(permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero());
         }
     }
 

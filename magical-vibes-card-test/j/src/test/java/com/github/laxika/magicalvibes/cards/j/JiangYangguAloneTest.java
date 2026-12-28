@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.j;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -37,7 +38,7 @@ class JiangYangguAloneTest extends BaseCardTest {
                 .containsExactly("Grizzly Bears");
         assertThat(gd.playerHands.get(player1.getId())).extracting(card -> card.getName())
                 .containsExactly("Island");
-        assertThat(attacker.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(attacker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test
@@ -53,7 +54,7 @@ class JiangYangguAloneTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(card -> card.getName())
                 .containsExactly("Island");
-        assertThat(attacker.getPlusOnePlusOneCounters()).isZero();
+        assertThat(attacker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -70,7 +71,7 @@ class JiangYangguAloneTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(card -> card.getName())
                 .containsExactly("Grizzly Bears");
-        assertThat(first.getPlusOnePlusOneCounters()).isZero();
-        assertThat(second.getPlusOnePlusOneCounters()).isZero();
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 }

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -67,7 +68,7 @@ class PraetorsGraspTest extends BaseCardTest {
         assertThat(gd.findExiledCard(bears.getId()).exilerId()).isEqualTo(player1.getId());
 
         // Play permission should be granted to caster
-        assertThat(gd.exilePlayPermissionHolder(bears.getId()))
+        assertThat(ExilePlayPermissions.holder(gd, bears.getId()))
                 .isEqualTo(player1.getId());
 
         // Card should not be in opponent's library
@@ -144,7 +145,7 @@ class PraetorsGraspTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Grizzly Bears");
 
         // Play permission should be removed
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(bears.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(bears.getId());
 
         // Card should no longer be in exile
         assertThat(gd.getPlayerExiledCards(player2.getId()))
@@ -179,7 +180,7 @@ class PraetorsGraspTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, bears.getId(), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.findExiledCard(bears.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(bears.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, bears.getId())).isEqualTo(player1.getId());
         harness.addMana(player1, ManaColor.GREEN, 1);
         gs.playCardFromExile(gd, player1, bears.getId(), null, null);
         harness.passBothPriorities();

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -209,7 +210,7 @@ class OketrasLastMercyTest extends BaseCardTest {
 
             cast();
 
-            assertThat(gd.nextUntapStepsSkipped(tender.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, tender.getId())).isZero();
 
             advanceToNextTurn(player1);
             advanceToNextTurn(player2);
@@ -242,7 +243,7 @@ class OketrasLastMercyTest extends BaseCardTest {
 
             cast();
 
-            assertThat(gd.nextUntapStepsSkipped(opponentPlains.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentPlains.getId())).isZero();
 
             // Reach player2's untap step — opponent's land untaps normally
             advanceToNextTurn(player1);

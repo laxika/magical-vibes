@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -28,7 +29,7 @@ class UnstableHulkTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, hulk)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, hulk)).isEqualTo(8);
         assertThat(gqs.hasKeyword(gd, hulk, Keyword.TRAMPLE)).isTrue();
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
     }
 
     @Test
@@ -56,11 +57,11 @@ class UnstableHulkTest extends BaseCardTest {
 
         advanceTurn(player2);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
 
         advanceTurn(player2);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
     }
 
     @Test
@@ -76,7 +77,7 @@ class UnstableHulkTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, hulk)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, hulk)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, hulk, Keyword.TRAMPLE)).isFalse();
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -94,13 +95,13 @@ class UnstableHulkTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, hulk)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, hulk)).isEqualTo(8);
         assertThat(gqs.hasKeyword(gd, hulk, Keyword.TRAMPLE)).isTrue();
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isZero();
 
         advanceTurn(player2);
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
         assertThat(gqs.getEffectivePower(gd, hulk)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, hulk)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, hulk, Keyword.TRAMPLE)).isFalse();

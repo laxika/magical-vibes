@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,9 +53,9 @@ class GalesRedirectionTest extends BaseCardTest {
         harness.passPriority(player1);
         harness.castAndResolveInstant(player2, 0, hawk.getId());
 
-        assertThat(gd.exilePlayPermissionHolder(hawk.getId())).isEqualTo(player2.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(hawk.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(hawk.getId());
+        assertThat(ExilePlayPermissions.holder(gd, hawk.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(hawk.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(hawk.getId());
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -80,9 +81,9 @@ class GalesRedirectionTest extends BaseCardTest {
         harness.passPriority(player1);
         harness.castAndResolveInstant(player2, 0, hawk.getId());
 
-        assertThat(gd.exilePlayPermissionHolder(hawk.getId())).isEqualTo(player2.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(hawk.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(hawk.getId());
+        assertThat(ExilePlayPermissions.holder(gd, hawk.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(hawk.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).doesNotContain(hawk.getId());
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -118,8 +119,8 @@ class GalesRedirectionTest extends BaseCardTest {
         harness.passPriority(player1);
         harness.castAndResolveInstant(player2, 0, ballista.getId());
 
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(ballista.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(ballista.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(ballista.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).doesNotContain(ballista.getId());
     }
 
     @Test
@@ -131,7 +132,7 @@ class GalesRedirectionTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromExile(player2, hawk.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.exilePlayPermissionHolder(hawk.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, hawk.getId())).isEqualTo(player2.getId());
     }
 
     @Test
@@ -140,7 +141,7 @@ class GalesRedirectionTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromExile(player2, hawk.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.exilePlayPermissionHolder(hawk.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, hawk.getId())).isEqualTo(player2.getId());
     }
 
     @Test
@@ -152,8 +153,8 @@ class GalesRedirectionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Suntail Hawk");
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(hawk.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(hawk.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(hawk.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(hawk.getId());
     }
 
     private SuntailHawk exileHawk(int result) {

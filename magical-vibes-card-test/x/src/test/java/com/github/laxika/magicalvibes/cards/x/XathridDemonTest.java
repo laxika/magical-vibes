@@ -286,7 +286,7 @@ class XathridDemonTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Runeclaw Bear");
         harness.assertOnBattlefield(player1, "Giant Spider");
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(15);
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), player1.getId()).findAny().isPresent()).isTrue();
     }
 
     @Test

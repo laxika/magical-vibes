@@ -94,7 +94,7 @@ class GigantomancerTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, source)).isEqualTo(9);
         assertThat(gqs.getEffectiveToughness(gd, source)).isEqualTo(9);
-        assertThat(source.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test

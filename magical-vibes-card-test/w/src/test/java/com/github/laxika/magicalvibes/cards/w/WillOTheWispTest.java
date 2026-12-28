@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -82,7 +83,7 @@ class WillOTheWispTest extends BaseCardTest {
     @Test
     @DisplayName("Regeneration shield saves Will-o'-the-Wisp from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
-        gd.addRegenerationShields(addCreatureReady(player1, new WillOTheWisp()).getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, addCreatureReady(player1, new WillOTheWisp()).getId(), 1);
         addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackersAndPrepareBlockers(player2, List.of(0));

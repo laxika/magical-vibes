@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -56,8 +57,8 @@ class OppositionAgentTestMarRegression extends BaseCardTest {
             assertThat(entry.faceDown()).isFalse();
             assertThat(entry.ownerId()).isEqualTo(player2.getId());
         });
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(chosenCard.getId(), player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(chosenCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(chosenCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(chosenCard.getId());
     }
 
     @Test

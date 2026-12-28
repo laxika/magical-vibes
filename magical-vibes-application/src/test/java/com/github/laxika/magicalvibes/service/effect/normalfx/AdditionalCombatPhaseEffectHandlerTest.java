@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -150,7 +151,7 @@ class AdditionalCombatPhaseEffectHandlerTest {
             UntapPermanentsEffect waiting = new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you()));
 
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1, waiting).afterTheSecondMainPhase());
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.BEGINNING_OF_COMBAT))
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.BEGINNING_OF_COMBAT))
                     .extracting(delayed -> delayed.referents().combatPhase()).containsExactly(2);
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1));
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1));
@@ -161,7 +162,7 @@ class AdditionalCombatPhaseEffectHandlerTest {
                             Tuple.tuple(TurnStep.BEGINNING_OF_COMBAT, true),
                             Tuple.tuple(TurnStep.POSTCOMBAT_MAIN, true),
                             Tuple.tuple(TurnStep.BEGINNING_OF_COMBAT, true));
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.BEGINNING_OF_COMBAT))
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.BEGINNING_OF_COMBAT))
                     .extracting(delayed -> delayed.referents().combatPhase()).containsExactly(2);
         }
 
@@ -176,7 +177,7 @@ class AdditionalCombatPhaseEffectHandlerTest {
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1, first));
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1, second));
 
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.BEGINNING_OF_COMBAT))
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.BEGINNING_OF_COMBAT))
                     .extracting(delayed -> delayed.ability().effects().getFirst().effect(),
                             delayed -> delayed.referents().combatPhase())
                     .containsExactlyInAnyOrder(Tuple.tuple(first, 2), Tuple.tuple(second, 1));
@@ -189,10 +190,10 @@ class AdditionalCombatPhaseEffectHandlerTest {
 
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(2, beginningEffect));
 
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.BEGINNING_OF_COMBAT)).hasSize(2)
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.BEGINNING_OF_COMBAT)).hasSize(2)
                     .extracting(delayed -> delayed.referents().combatPhase())
                     .containsExactly(1, 2);
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.BEGINNING_OF_COMBAT))
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.BEGINNING_OF_COMBAT))
                     .allMatch(delayed -> delayed.ability().effects().getFirst().effect().equals(beginningEffect));
         }
     }

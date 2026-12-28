@@ -122,7 +122,7 @@ class DruidsDeliveranceTest extends BaseCardTest {
         assertThat(copy.getCard().getPower()).isEqualTo(3);
         assertThat(copy.getCard().getToughness()).isEqualTo(3);
         assertThat(copy.isTapped()).isFalse();
-        assertThat(copy.getPlusOnePlusOneCounters()).isZero();
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

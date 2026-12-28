@@ -277,7 +277,7 @@ class PhyrexianMetamorphTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, bears.getId());
 
         Permanent copy = gd.playerBattlefields.get(player1.getId()).getFirst();
-        assertThat(copy.getPlusOnePlusOneCounters()).isZero();
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(copy.getMarkedDamage()).isZero();
         assertThat(copy.isTapped()).isFalse();
         assertThat(harness.getGameQueryService().getEffectivePower(gd, copy)).isEqualTo(2);

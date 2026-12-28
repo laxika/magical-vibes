@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,7 +31,7 @@ class SibyllineSoothsayerTest extends BaseCardTest {
         resolveEnterTrigger();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(qualifyingCard);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(qualifyingCard.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(qualifyingCard.getId(), 3);
         assertThat(gd.playerDecks.get(player1.getId()))
                 .containsExactlyInAnyOrder(land, belowThreshold, afterQualifyingCard);
     }
@@ -44,7 +45,7 @@ class SibyllineSoothsayerTest extends BaseCardTest {
         resolveEnterTrigger();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(nonland.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(nonland.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(land, nonland);
     }
 
@@ -73,7 +74,7 @@ class SibyllineSoothsayerTest extends BaseCardTest {
         resolveEnterTrigger();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
     }
 
@@ -86,19 +87,19 @@ class SibyllineSoothsayerTest extends BaseCardTest {
         harness.setHand(player2, List.of());
 
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(qualifyingCard.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(qualifyingCard.getId(), 3);
 
         for (int remaining = 2; remaining >= 1; remaining--) {
             harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
             harness.passBothPriorities();
-            assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(qualifyingCard.getId(), remaining);
+            assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(qualifyingCard.getId(), remaining);
             harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
-            assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(qualifyingCard.getId(), remaining);
+            assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(qualifyingCard.getId(), remaining);
         }
 
         harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
         harness.passBothPriorities();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(qualifyingCard.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(qualifyingCard.getId());
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MayAbilityChoice.class);

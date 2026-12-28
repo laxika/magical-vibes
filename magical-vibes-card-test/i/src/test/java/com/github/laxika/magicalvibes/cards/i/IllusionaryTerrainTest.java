@@ -31,7 +31,7 @@ class IllusionaryTerrainTest extends BaseCardTest {
     private Permanent terrainWithTypes(CardSubtype from, CardSubtype to) {
         Permanent terrain = harness.addToBattlefieldAndReturn(player1, new IllusionaryTerrain());
         terrain.setChosenSubtype(from);
-        terrain.setSecondChosenSubtype(to);
+        terrain.updateOwnChoices(choices -> choices.withSecondSubtype(to));
         return terrain;
     }
 

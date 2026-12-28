@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -56,7 +57,7 @@ class CatastropheTest extends BaseCardTest {
     @DisplayName("Creatures destroyed by the creature mode cannot be regenerated")
     void creaturesCannotBeRegenerated() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new UnworthyDead());
-        gd.addRegenerationShields(creature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creature.getId(), 1);
 
         castCatastrophe(1);
 
@@ -112,7 +113,7 @@ class CatastropheTest extends BaseCardTest {
     @DisplayName("A noncreature land with a regeneration shield survives land destruction")
     void noncreatureLandCanRegenerate() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
-        gd.addRegenerationShields(land.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, land.getId(), 1);
 
         castCatastrophe(0);
 

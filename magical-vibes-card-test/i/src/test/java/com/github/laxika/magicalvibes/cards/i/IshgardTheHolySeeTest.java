@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -51,7 +52,7 @@ class IshgardTheHolySeeTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(ishgard.getId()));
-        assertThat(gd.exilePlayPermissionHolder(ishgard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, ishgard.getId())).isEqualTo(player1.getId());
 
         harness.castFromExile(player1, ishgard.getId());
 
@@ -128,7 +129,7 @@ class IshgardTheHolySeeTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(artifact);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(artifact);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(ishgard);
-        assertThat(gd.exilePlayPermissionHolder(ishgard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, ishgard.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -196,7 +197,7 @@ class IshgardTheHolySeeTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(enchantment).doesNotContain(artifact);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(artifact, ishgard);
-        assertThat(gd.exilePlayPermissionHolder(ishgard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, ishgard.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -215,7 +216,7 @@ class IshgardTheHolySeeTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(ishgard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(artifact).doesNotContain(ishgard);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(ishgard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(ishgard.getId());
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(artifact);
     }
 }

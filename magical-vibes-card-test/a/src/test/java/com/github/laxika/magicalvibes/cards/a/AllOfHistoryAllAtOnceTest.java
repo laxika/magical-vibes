@@ -8,8 +8,10 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -98,7 +100,7 @@ class AllOfHistoryAllAtOnceTest extends BaseCardTest {
 
         assertThat(target.getCounterCount(CounterType.TIME)).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(3);
+        assertThat(CastHistory.countCast(gd.turnHistory())).isEqualTo(3);
     }
 
     @Test
@@ -123,19 +125,19 @@ class AllOfHistoryAllAtOnceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castCreature(player1, 0, player2.getId());
         harness.passBothPriorities();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).contains(
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).contains(
                 Map.entry(rory.getId(), 3));
         castAllOfHistoryAllAtOnce();
 
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleListChoice(player1, "ADD");
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).contains(
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).contains(
                 Map.entry(rory.getId(), 4));
         harness.passBothPriorities();
         harness.handleListChoice(player1, "REMOVE");
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).contains(
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).contains(
                 Map.entry(rory.getId(), 3));
         assertThat(gd.stack).isEmpty();
     }
@@ -153,7 +155,7 @@ class AllOfHistoryAllAtOnceTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME).get(exiled.getId())).isEqualTo(2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME).get(exiled.getId())).isEqualTo(2);
         assertThat(gd.exiledCardsWithNonSuspendTimeCounters).contains(exiled.getId());
         assertThat(gd.stack).isEmpty();
     }
@@ -173,8 +175,8 @@ class AllOfHistoryAllAtOnceTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "REMOVE");
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME).get(owned.getId())).isEqualTo(1);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME).get(opponent.getId())).isEqualTo(2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME).get(owned.getId())).isEqualTo(1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME).get(opponent.getId())).isEqualTo(2);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

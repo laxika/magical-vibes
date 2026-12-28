@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -67,12 +68,12 @@ class NicolBolasGodPharaohTest extends BaseCardTest {
                 .extracting(Card::getName)
                 .containsExactlyInAnyOrder("Forest", "Forest", "Grizzly Bears");
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolder(bears.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(bears.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(bears.getId());
+        assertThat(ExilePlayPermissions.holder(gd, bears.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(bears.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(bears.getId());
         // Lands get no cast permission.
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(land1.getId());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(land2.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(land1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(land2.getId());
     }
 
     @Test
@@ -84,12 +85,12 @@ class NicolBolasGodPharaohTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(bears.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(bears.getId());
 
         GameTestEngineContext.get().getBean(TurnCleanupService.class).applyCleanupResets(gd);
 
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(bears.getId());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(bears.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(bears.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(bears.getId());
     }
 
     @Test
@@ -282,7 +283,7 @@ class NicolBolasGodPharaohTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(first, second);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKeys(first.getId(), second.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKeys(first.getId(), second.getId());
     }
 
     @Test

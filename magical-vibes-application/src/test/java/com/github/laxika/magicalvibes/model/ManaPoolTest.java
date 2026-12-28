@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -26,16 +27,16 @@ class ManaPoolTest {
             pool.add(ManaColor.RED);
             pool.add(ManaColor.RED, 2);
             pool.addPersistentMana(ManaColor.RED, 1);
-            pool.addManaUntilEndOfCombat(ManaColor.GREEN, 2);
+            pool.add(new ManaUnit(ManaColor.GREEN, ManaExpiry.END_OF_COMBAT), 2);
 
             assertThat(pool.get(ManaColor.RED)).isEqualTo(4);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);
             assertThat(pool.get(ManaColor.BLUE)).isZero();
             assertThat(pool.getTotal()).isEqualTo(6);
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.STEP)).isEqualTo(3);
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(1);
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(1);
-            assertThat(pool.get(ManaColor.GREEN, ManaExpiry.END_OF_COMBAT)).isEqualTo(2);
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.STEP)).isEqualTo(3);
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(1);
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(1);
+            assertThat(ManaPools.manaLasting(pool, ManaColor.GREEN, ManaExpiry.END_OF_COMBAT)).isEqualTo(2);
         }
 
         @Test
@@ -75,14 +76,14 @@ class ManaPoolTest {
         void spendsStepManaFirst() {
             ManaPool pool = new ManaPool();
             pool.addPersistentMana(ManaColor.RED, 1);
-            pool.addManaUntilEndOfCombat(ManaColor.RED, 1);
+            pool.add(new ManaUnit(ManaColor.RED, ManaExpiry.END_OF_COMBAT), 1);
             pool.add(ManaColor.RED);
 
             pool.remove(ManaColor.RED);
 
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.STEP)).isZero();
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_COMBAT)).isEqualTo(1);
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(1);
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.STEP)).isZero();
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_COMBAT)).isEqualTo(1);
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(1);
         }
 
         @Test
@@ -90,12 +91,12 @@ class ManaPoolTest {
         void spendsCombatManaBeforeTurnMana() {
             ManaPool pool = new ManaPool();
             pool.addPersistentMana(ManaColor.RED, 1);
-            pool.addManaUntilEndOfCombat(ManaColor.RED, 1);
+            pool.add(new ManaUnit(ManaColor.RED, ManaExpiry.END_OF_COMBAT), 1);
 
             pool.remove(ManaColor.RED);
 
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_COMBAT)).isZero();
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(1);
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_COMBAT)).isZero();
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(1);
         }
 
         @Test
@@ -115,10 +116,10 @@ class ManaPoolTest {
             pool.addPersistentMana(ManaColor.GREEN, 2);
             pool.add(ManaColor.GREEN, 2);
 
-            new ManaCost("{1}{G}").pay(pool);
+            new ManaCost("{1}{G}").pay(pool, ManaSpendContext.NONE, 0);
 
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);
-            assertThat(pool.get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(2);
+            assertThat(ManaPools.manaLasting(pool, ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(2);
         }
 
         @Test
@@ -153,7 +154,7 @@ class ManaPoolTest {
         private ManaPool poolWithEveryExpiry() {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.RED, 2);
-            pool.addManaUntilEndOfCombat(ManaColor.RED, 3);
+            pool.add(new ManaUnit(ManaColor.RED, ManaExpiry.END_OF_COMBAT), 3);
             pool.addPersistentMana(ManaColor.RED, 4);
             return pool;
         }
@@ -163,11 +164,11 @@ class ManaPoolTest {
         void stepEndEmptiesStepMana() {
             ManaPool pool = poolWithEveryExpiry();
 
-            assertThat(pool.drainNonPersistent()).isTrue();
+            assertThat(pool.drainNonPersistent(Set.of())).isTrue();
 
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.STEP)).isZero();
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_COMBAT)).isEqualTo(3);
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(4);
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.STEP)).isZero();
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_COMBAT)).isEqualTo(3);
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(4);
         }
 
         @Test
@@ -176,10 +177,10 @@ class ManaPoolTest {
             ManaPool pool = poolWithEveryExpiry();
 
             pool.clearCombatMana();
-            pool.drainNonPersistent();
+            pool.drainNonPersistent(Set.of());
 
             assertThat(pool.get(ManaColor.RED)).isEqualTo(4);
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(4);
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(4);
         }
 
         @Test
@@ -189,7 +190,7 @@ class ManaPoolTest {
 
             pool.clearCombatMana();
             pool.clearPersistentMana();
-            pool.drainNonPersistent();
+            pool.drainNonPersistent(Set.of());
 
             assertThat(pool.getTotal()).isZero();
         }
@@ -200,7 +201,7 @@ class ManaPoolTest {
             ManaPool pool = new ManaPool();
             pool.addPersistentMana(ManaColor.BLUE, 1);
 
-            assertThat(pool.drainNonPersistent()).isFalse();
+            assertThat(pool.drainNonPersistent(Set.of())).isFalse();
             assertThat(pool.get(ManaColor.BLUE)).isEqualTo(1);
         }
 
@@ -224,10 +225,10 @@ class ManaPoolTest {
             pool.add(ManaColor.RED, 2);
             pool.addPersistentMana(ManaColor.RED, 1);
 
-            pool.convertNonPersistentManaToColorless(Set.of());
+            pool.convertNonPersistentManaTo(ManaColor.COLORLESS, Set.of());
 
             assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(1);
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(1);
             assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(2);
         }
 
@@ -237,12 +238,12 @@ class ManaPoolTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.RED, 2);
             pool.add(ManaColor.GREEN, 1);
-            pool.addManaUntilEndOfCombat(ManaColor.RED, 1);
+            pool.add(new ManaUnit(ManaColor.RED, ManaExpiry.END_OF_COMBAT), 1);
 
             pool.convertNonPersistentManaTo(ManaColor.GREEN, Set.of());
 
             assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_COMBAT)).isEqualTo(1);
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_COMBAT)).isEqualTo(1);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(3);
         }
 
@@ -254,7 +255,7 @@ class ManaPoolTest {
             pool.clear();
 
             assertThat(pool.getTotal()).isZero();
-            assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isZero();
+            assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_TURN)).isZero();
             assertThat(pool.getUnits()).isEmpty();
         }
     }
@@ -273,10 +274,10 @@ class ManaPoolTest {
             ManaPool copy = pool.copy();
             copy.remove(ManaColor.WHITE);
             copy.clearPersistentMana();
-            copy.drainNonPersistent();
+            copy.drainNonPersistent(Set.of());
 
             assertThat(pool.get(ManaColor.WHITE)).isEqualTo(3);
-            assertThat(pool.get(ManaColor.WHITE, ManaExpiry.END_OF_TURN)).isEqualTo(1);
+            assertThat(ManaPools.manaLasting(pool, ManaColor.WHITE, ManaExpiry.END_OF_TURN)).isEqualTo(1);
             assertThat(copy.getTotal()).isZero();
         }
 
@@ -286,16 +287,16 @@ class ManaPoolTest {
             ManaPool source = new ManaPool();
             source.add(ManaColor.BLACK, 1);
             source.addPersistentMana(ManaColor.BLACK, 2);
-            source.addManaUntilEndOfCombat(ManaColor.RED, 1);
+            source.add(new ManaUnit(ManaColor.RED, ManaExpiry.END_OF_COMBAT), 1);
             ManaPool recipient = new ManaPool();
             recipient.add(ManaColor.BLACK, 1);
 
             recipient.addManaFrom(source);
 
-            assertThat(recipient.get(ManaColor.BLACK, ManaExpiry.STEP)).isEqualTo(2);
-            assertThat(recipient.get(ManaColor.BLACK, ManaExpiry.END_OF_TURN)).isEqualTo(2);
-            assertThat(recipient.get(ManaColor.RED, ManaExpiry.END_OF_COMBAT)).isEqualTo(1);
-            recipient.drainNonPersistent();
+            assertThat(ManaPools.manaLasting(recipient, ManaColor.BLACK, ManaExpiry.STEP)).isEqualTo(2);
+            assertThat(ManaPools.manaLasting(recipient, ManaColor.BLACK, ManaExpiry.END_OF_TURN)).isEqualTo(2);
+            assertThat(ManaPools.manaLasting(recipient, ManaColor.RED, ManaExpiry.END_OF_COMBAT)).isEqualTo(1);
+            recipient.drainNonPersistent(Set.of());
             assertThat(recipient.getTotal()).isEqualTo(3);
         }
     }
@@ -328,7 +329,7 @@ class ManaPoolTest {
             new ManaRestriction.LegendarySpellsUncounterable().applyTo(pool, ManaColor.COLORLESS, 2);
 
             assertThat(pool.getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
-            assertThat(pool.getRiderManaTotal(new ManaRider.CantBeCountered(false))).isEqualTo(2);
+            assertThat(ManaPools.riderManaTotal(pool, new ManaRider.CantBeCountered(false))).isEqualTo(2);
             assertThat(pool.getUnitRestrictions()).containsExactly(legendary);
         }
 
@@ -388,11 +389,11 @@ class ManaPoolTest {
             pool.add(ManaColor.RED, 1);
 
             new ManaCost("{R}").pay(pool, ManaSpendContext.NONE, 0);
-            assertThat(pool.getRiderMana(riot, ManaColor.RED)).isEqualTo(1);
+            assertThat(ManaPools.riderMana(pool, riot, ManaColor.RED)).isEqualTo(1);
 
             pool.add(ManaColor.RED, 1);
             new ManaCost("{R}").pay(pool, ManaSpendContext.NONE.withFiringRiders(Set.of(riot)), 0);
-            assertThat(pool.getRiderMana(riot, ManaColor.RED)).isZero();
+            assertThat(ManaPools.riderMana(pool, riot, ManaColor.RED)).isZero();
         }
 
         @Test
@@ -420,7 +421,7 @@ class ManaPoolTest {
             ManaUnit riderUnit = pool.getUnits().keySet().iterator().next();
             Card spell = new Card();
 
-            new ManaCost("{R}").pay(pool, ManaSpendContext.spell(spell), 0);
+            new ManaCost("{R}").pay(pool, ManaSpendContext.NONE.withPurpose(ManaSpendContext.Purpose.SPELL, spell), 0);
             ManaPool copy = pool.copy();
 
             assertThat(pool.takeSpentSpellRiderMana(UUID.randomUUID()).units()).isEmpty();
@@ -438,8 +439,8 @@ class ManaPoolTest {
             Card front = new Card();
             Card back = new Card();
 
-            new ManaCost("{R}").pay(pool, ManaSpendContext.spell(front), 0);
-            new ManaCost("{R}").pay(pool, ManaSpendContext.spell(back), 0);
+            new ManaCost("{R}").pay(pool, ManaSpendContext.NONE.withPurpose(ManaSpendContext.Purpose.SPELL, front), 0);
+            new ManaCost("{R}").pay(pool, ManaSpendContext.NONE.withPurpose(ManaSpendContext.Purpose.SPELL, back), 0);
 
             assertThat(pool.takeSpentSpellRiderMana(front.getId(), null, back.getId()).units())
                     .containsExactly(Map.entry(riderUnit, 2));
@@ -453,8 +454,8 @@ class ManaPoolTest {
             Card forgotten = new Card();
             Card cleared = new Card();
 
-            new ManaCost("{R}").pay(pool, ManaSpendContext.spell(forgotten), 0);
-            new ManaCost("{R}").pay(pool, ManaSpendContext.spell(cleared), 0);
+            new ManaCost("{R}").pay(pool, ManaSpendContext.NONE.withPurpose(ManaSpendContext.Purpose.SPELL, forgotten), 0);
+            new ManaCost("{R}").pay(pool, ManaSpendContext.NONE.withPurpose(ManaSpendContext.Purpose.SPELL, cleared), 0);
             pool.forgetSpentSpellRiderMana(forgotten.getId());
 
             assertThat(pool.takeSpentSpellRiderMana(forgotten.getId()).units()).isEmpty();
@@ -469,8 +470,8 @@ class ManaPoolTest {
             pool.add(ManaUnit.plain(ManaColor.RED).withRider(riot), 1);
             Card spell = new Card();
 
-            new ManaCost("{R}").pay(pool, ManaSpendContext.spell(spell), 0);
-            pool.drainNonPersistent();
+            new ManaCost("{R}").pay(pool, ManaSpendContext.NONE.withPurpose(ManaSpendContext.Purpose.SPELL, spell), 0);
+            pool.drainNonPersistent(Set.of());
 
             assertThat(pool.takeSpentSpellRiderMana(spell.getId()).units()).isEmpty();
         }
@@ -482,7 +483,7 @@ class ManaPoolTest {
             pool.add(ManaUnit.plain(ManaColor.RED).withRider(riot), 1);
             Card source = new Card();
 
-            new ManaCost("{R}").pay(pool, ManaSpendContext.ability(source), 0);
+            new ManaCost("{R}").pay(pool, ManaSpendContext.NONE.withPurpose(ManaSpendContext.Purpose.ABILITY, source), 0);
 
             assertThat(pool.takeSpentSpellRiderMana(source.getId()).units()).isEmpty();
         }
@@ -494,10 +495,10 @@ class ManaPoolTest {
             legendary.applyTo(pool, ManaColor.WHITE, 1);
             pool.add(ManaUnit.plain(ManaColor.RED).withRider(riot), 1);
 
-            pool.convertNonPersistentManaToColorless(Set.of());
+            pool.convertNonPersistentManaTo(ManaColor.COLORLESS, Set.of());
 
             assertThat(pool.getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
-            assertThat(pool.getRiderMana(riot, ManaColor.COLORLESS)).isEqualTo(1);
+            assertThat(ManaPools.riderMana(pool, riot, ManaColor.COLORLESS)).isEqualTo(1);
             assertThat(pool.getTotalAllMana()).isEqualTo(2);
         }
 
@@ -509,7 +510,7 @@ class ManaPoolTest {
             pool.add(new ManaUnit(ManaColor.GREEN, new ManaRestriction.SubtypeCreatureSpells(CardSubtype.ELF), Set.of(new ManaRider.CantBeCountered(false)), ManaProvenance.NONE, ManaExpiry.STEP), 1);
             pool.add(ManaUnit.plain(ManaColor.RED).withRider(riot), 1);
 
-            assertThat(pool.drainNonPersistent()).isTrue();
+            assertThat(pool.drainNonPersistent(Set.of())).isTrue();
 
             assertThat(pool.getTotalAllMana()).isZero();
             assertThat(pool.getUnitRestrictions()).isEmpty();
@@ -616,7 +617,7 @@ class ManaPoolTest {
             pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.CREATURE));
             pool.add(ManaColor.GREEN, 1);
 
-            new ManaCost("{L}").pay(pool);
+            new ManaCost("{L}").pay(pool, ManaSpendContext.NONE, 0);
             pool.removeCreatureMana(ManaColor.GREEN, 1);
 
             assertThat(pool.get(ManaColor.WHITE)).isEqualTo(2);
@@ -638,9 +639,10 @@ class ManaPoolTest {
             assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.GREEN)).isEqualTo(2);
             assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.BLUE)).isEqualTo(1);
             assertThat(pool.getSourceManaTotal(ManaSourceTrait.SNOW)).isEqualTo(3);
-            assertThat(pool.getSourceManaByColor(ManaSourceTrait.SNOW))
-                    .containsEntry(ManaColor.GREEN, 2).containsEntry(ManaColor.BLUE, 1).containsEntry(ManaColor.RED, 0);
-            assertThat(pool.count(unit -> unit.color() == ManaColor.BLUE)).isEqualTo(2);
+            assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.GREEN)).isEqualTo(2);
+            assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.BLUE)).isEqualTo(1);
+            assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.RED)).isZero();
+            assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.BLUE)).isEqualTo(2);
         }
 
         @Test
@@ -651,10 +653,10 @@ class ManaPoolTest {
             pool.add(ManaColor.COLORLESS, 1);
             pool.add(ManaColor.COLORLESS, 1, ManaProvenance.NONE.withSpellCastTriggerSource(sourceId));
 
-            assertThat(pool.count(unit -> sourceId.equals(unit.provenance().spellCastTriggerSourceId()))).isEqualTo(1);
+            assertThat(ManaPools.count(pool, unit -> sourceId.equals(unit.provenance().spellCastTriggerSourceId()))).isEqualTo(1);
             ManaPayment spent = pool.recordSpending(() -> pool.remove(ManaColor.COLORLESS));
             assertThat(spent.spellCastTriggerSources()).containsExactly(Map.entry(sourceId, 1));
-            assertThat(pool.count(unit -> unit.provenance().spellCastTriggerSourceId() != null)).isZero();
+            assertThat(ManaPools.count(pool, unit -> unit.provenance().spellCastTriggerSourceId() != null)).isZero();
         }
 
         @Test
@@ -663,7 +665,7 @@ class ManaPoolTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.RED, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
-            pool.convertNonPersistentManaToColorless(Set.of());
+            pool.convertNonPersistentManaTo(ManaColor.COLORLESS, Set.of());
 
             assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.COLORLESS)).isEqualTo(2);
         }
@@ -675,7 +677,7 @@ class ManaPoolTest {
             pool.add(ManaColor.RED, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
             pool.add(ManaColor.RED, 1, treasure);
 
-            assertThat(pool.drainNonPersistent()).isTrue();
+            assertThat(pool.drainNonPersistent(Set.of())).isTrue();
 
             assertThat(pool.getTotal()).isZero();
             assertThat(pool.getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
@@ -798,7 +800,7 @@ class ManaPoolTest {
 
             ManaPool treasures = pool.treasureManaPool();
             assertThat(new ManaCost("{1}{G}").canPay(treasures)).isFalse();
-            ManaPayment payment = treasures.recordSpending(() -> new ManaCost("{G}").pay(treasures));
+            ManaPayment payment = treasures.recordSpending(() -> new ManaCost("{G}").pay(treasures, ManaSpendContext.NONE, 0));
             pool.spendUnits(payment);
 
             assertThat(payment.count(ManaSourceTrait.TREASURE)).isEqualTo(1);
@@ -904,10 +906,10 @@ class ManaPoolTest {
             ManaPool pool = new ManaPool();
             new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 1);
 
-            assertThat(new ManaCost("{1}").canPayForSpecialAction(pool)).isFalse();
+            assertThat(new ManaCost("{1}").canPayForSpecialAction(pool, ManaSpendContext.NONE)).isFalse();
 
             new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.COLORLESS, 1);
-            new ManaCost("{1}").payForSpecialAction(pool);
+            new ManaCost("{1}").payForSpecialAction(pool, ManaSpendContext.NONE);
 
             assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.RED)).isEqualTo(1);
             assertThat(pool.getRestrictedMana(ManaRestriction.SpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
@@ -939,7 +941,7 @@ class ManaPoolTest {
             ManaPool pool = new ManaPool();
             new ManaRestriction.TurnPermanentsFaceUp().applyTo(pool, ManaColor.GREEN, 2);
 
-            assertThat(new ManaCost("{2}").canPayForSpecialAction(pool)).isFalse();
+            assertThat(new ManaCost("{2}").canPayForSpecialAction(pool, ManaSpendContext.NONE)).isFalse();
 
             new ManaCost("{1}{G}").payForSpecialAction(pool,
                     ManaSpendContext.of(ManaSpendContext.Purpose.SPECIAL_ACTION)
@@ -1158,13 +1160,13 @@ class ManaPoolTest {
             new ManaRestriction.Powerstone().applyTo(pool, ManaColor.COLORLESS, 1);
             new ManaRestriction.Powerstone(true).applyTo(pool, ManaColor.COLORLESS, 2);
 
-            pool.drainNonPersistent();
+            pool.drainNonPersistent(Set.of());
 
             assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
-            assertThat(pool.count(unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(2);
+            assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(2);
 
             pool.clearPersistentMana();
-            pool.drainNonPersistent();
+            pool.drainNonPersistent(Set.of());
 
             assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
         }
@@ -1178,7 +1180,7 @@ class ManaPoolTest {
 
             new ManaCost("{1}").pay(pool, ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY), 0);
 
-            assertThat(pool.count(unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(1);
+            assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(1);
             assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         }
 
@@ -1194,7 +1196,7 @@ class ManaPoolTest {
             merged.addManaFrom(pool);
 
             for (ManaPool result : List.of(copy, merged)) {
-                assertThat(result.count(unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(1);
+                assertThat(ManaPools.count(result, unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(1);
                 assertThat(result.getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
                 assertThat(result.getUnitRestrictions()).contains(new ManaRestriction.ArtifactSpells(true));
             }

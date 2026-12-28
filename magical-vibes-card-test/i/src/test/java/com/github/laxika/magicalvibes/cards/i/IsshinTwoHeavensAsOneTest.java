@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -70,7 +71,7 @@ class IsshinTwoHeavensAsOneTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_OF_COMBAT);
         harness.passBothPriorities();
 
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isEqualTo(1);
     }
 
     @Test

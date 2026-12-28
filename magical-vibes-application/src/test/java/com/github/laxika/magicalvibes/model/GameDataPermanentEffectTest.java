@@ -17,6 +17,8 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -60,12 +62,12 @@ class GameDataPermanentEffectTest {
         UUID first = UUID.randomUUID();
         UUID second = UUID.randomUUID();
 
-        assertThat(gd.mustAttackDefender(creatureId)).isNull();
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, creatureId)).isNull();
         on(creatureId, MustAttackEffect.target(first), Duration.UNTIL_END_OF_TURN);
         on(creatureId, MustAttackEffect.target(second), Duration.UNTIL_END_OF_TURN);
         on(creatureId, new MustAttackEffect(), Duration.UNTIL_END_OF_TURN);
 
-        assertThat(gd.mustAttackDefender(creatureId)).isEqualTo(second);
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, creatureId)).isEqualTo(second);
     }
 
     @Test
@@ -160,7 +162,7 @@ class GameDataPermanentEffectTest {
     @Test
     @DisplayName("Each regeneration shield is its own effect on the permanent, used up one at a time")
     void regenerationShieldsAreUsedOneAtATime() {
-        gd.addRegenerationShields(creatureId, 2);
+        WaitingEffects.addRegenerationShields(gd, creatureId, 2);
 
         assertThat(gd.regenerationShieldCount(creatureId)).isEqualTo(2);
         assertThat(gd.useOldestEffectOnPermanent(creatureId, RegenerationShield.class)).isTrue();

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -167,7 +168,7 @@ class BurningRuneDemonTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player2, List.of(first.getId(), second.getId()));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(first, second);
-        assertThat(gd.exilePlayPermissionHolder(first.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, first.getId())).isEqualTo(player2.getId());
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(first, second);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(first, second);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(third);

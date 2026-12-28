@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.a.AvacynsPilgrim;
 import com.github.laxika.magicalvibes.cards.g.GixianInfiltrator;
 import com.github.laxika.magicalvibes.cards.i.InvisibleStalker;
 import com.github.laxika.magicalvibes.cards.s.SpideryGrasp;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -216,6 +217,6 @@ class TributeToHungerTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Avacyn's Pilgrim");
         harness.assertLife(player1, 21);
         harness.assertLife(player2, 20);
-        assertThat(infiltrator.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(infiltrator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

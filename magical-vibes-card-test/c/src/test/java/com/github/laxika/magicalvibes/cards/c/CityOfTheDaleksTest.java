@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
 import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,7 +73,7 @@ class CityOfTheDaleksTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, dalek, Keyword.HASTE)).isTrue();
         assertThat(dalek.isTapped()).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(dalek.getId(), MustAttackEffect.class)).isTrue();
-        assertThat(gd.mustAttackDefender(dalek.getId())).isEqualTo(player2.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, dalek.getId())).isEqualTo(player2.getId());
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();

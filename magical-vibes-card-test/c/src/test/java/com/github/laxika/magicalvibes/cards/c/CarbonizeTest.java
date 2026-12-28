@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -74,7 +75,7 @@ class CarbonizeTest extends BaseCardTest {
     @DisplayName("Prevents regeneration even when Carbonize damage is prevented")
     void preventsRegenerationWhenDamageIsPrevented() {
         Permanent skeleton = addCreatureReady(player2, new DrudgeSkeletons());
-        gd.addRegenerationShields(skeleton.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skeleton.getId(), 1);
         Prevention.preventNext(gd, skeleton.getId(), 3);
 
         harness.setHand(player1, List.of(new Carbonize()));
@@ -118,7 +119,7 @@ class CarbonizeTest extends BaseCardTest {
     void redirectedDamageDoesNotPreventRecipientRegeneration() {
         Permanent shaman = harness.addToBattlefieldAndReturn(player2, new ShamanEnKor());
         Permanent skeleton = harness.addToBattlefieldAndReturn(player2, new DrudgeSkeletons());
-        gd.addRegenerationShields(skeleton.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skeleton.getId(), 1);
         harness.activateAbility(player2, 0, null, skeleton.getId());
         harness.passBothPriorities();
 

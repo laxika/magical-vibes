@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -95,7 +96,7 @@ class InfirmaryHealerStreamOfLifeTest extends BaseCardTest {
         UUID copyId = healer.getPreparedSpellCardId();
         assertThat(copyId).isNotNull();
         assertThat(gd.findExiledCard(copyId)).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(copyId)).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, copyId)).isEqualTo(player1.getId());
     }
 
     @Test
@@ -112,7 +113,7 @@ class InfirmaryHealerStreamOfLifeTest extends BaseCardTest {
         assertThat(healer.isPrepared()).isFalse();
         assertThat(healer.getPreparedSpellCardId()).isNull();
         assertThat(gd.findExiledCard(copyId)).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(copyId);
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(copyId);
     }
 
     @Test
@@ -126,7 +127,7 @@ class InfirmaryHealerStreamOfLifeTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(healer);
         assertThat(gd.findExiledCard(copyId)).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(copyId);
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(copyId);
     }
 
     private Permanent castInfirmaryHealer() {

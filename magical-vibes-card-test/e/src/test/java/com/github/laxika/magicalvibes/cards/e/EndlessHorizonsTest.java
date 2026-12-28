@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -273,7 +274,7 @@ class EndlessHorizonsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first);
         assertThat(gd.getCardsExiledByPermanent(permId)).isEmpty();
-        assertThat(gd.exilePlayPermissionHolder(first.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, first.getId())).isEqualTo(player2.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second);
     }
 }

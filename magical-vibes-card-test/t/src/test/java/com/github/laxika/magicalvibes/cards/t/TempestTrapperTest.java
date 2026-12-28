@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -54,8 +55,8 @@ class TempestTrapperTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(exiledCard);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(exiledCard.getId(), player1.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(exiledCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(exiledCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(exiledCard.getId());
     }
 
     @Test
@@ -256,7 +257,7 @@ class TempestTrapperTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.castInstant(player1, 0, player2.getId());
         resolveAllTriggers();
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(libraryCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(libraryCard.getId());
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -264,7 +265,7 @@ class TempestTrapperTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(libraryCard);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(libraryCard.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(libraryCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(libraryCard.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(libraryCard.getId());
     }
 }

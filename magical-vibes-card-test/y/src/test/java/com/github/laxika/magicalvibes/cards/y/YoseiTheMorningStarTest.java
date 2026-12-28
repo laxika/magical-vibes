@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -94,11 +95,11 @@ class YoseiTheMorningStarTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(0);
-        assertThat(gd.skipNextCount(null, SkipKind.TURN)).isZero();
-        assertThat(gd.skipNextCount(null, SkipKind.DRAW_STEP)).isZero();
-        assertThat(gd.skipNextCount(null, SkipKind.COMBAT_PHASE)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.DRAW_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.COMBAT_PHASE)).isZero();
     }
 
     @Test
@@ -237,7 +238,7 @@ class YoseiTheMorningStarTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0);
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.UNTAP_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.UNTAP_STEP)).isZero();
     }
 
     private void killYosei() {

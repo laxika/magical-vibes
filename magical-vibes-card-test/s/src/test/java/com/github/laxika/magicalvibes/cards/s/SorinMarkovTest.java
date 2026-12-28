@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -94,7 +95,7 @@ class SorinMarkovTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.pendingTurnControl()).containsEntry(player2.getId(), player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2.getId(), player1.getId());
     }
 
     @Test
@@ -209,7 +210,7 @@ class SorinMarkovTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, player1.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.pendingTurnControl()).containsEntry(player1.getId(), player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(player1.getId(), player1.getId());
         harness.assertInGraveyard(player1, "Sorin Markov");
     }
 
@@ -229,7 +230,7 @@ class SorinMarkovTest extends BaseCardTest {
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.mindControlledPlayerId()).isEqualTo(player2.getId());
         assertThat(gd.mindControllerPlayerId()).isEqualTo(player1.getId());
-        assertThat(gd.pendingTurnControl()).isEmpty();
+        assertThat(WaitingEffects.turnControl(gd)).isEmpty();
 
         harness.setHand(player2, List.of(new RuneclawBear()));
         harness.addMana(player2, ManaColor.GREEN, 1);

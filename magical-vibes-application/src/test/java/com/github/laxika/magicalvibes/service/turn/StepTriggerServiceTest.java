@@ -143,6 +143,7 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @ExtendWith(MockitoExtension.class)
 class StepTriggerServiceTest {
@@ -203,7 +204,7 @@ class StepTriggerServiceTest {
 
         sut.handleDrawStepTriggers(gd);
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.DRAW_STEP))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.DRAW_STEP))
                 .containsExactly(opponentObligation);
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1Id);
@@ -489,12 +490,12 @@ class StepTriggerServiceTest {
             sut.handleUpkeepTriggers(gd);
 
             assertThat(gd.stack).isEmpty();
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
 
             gd.activePlayerId = player1Id;
             sut.handleUpkeepTriggers(gd);
 
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getEffectsToResolve())
                     .containsExactly(new DiscardEffect(3, Subjects.you(), true));
@@ -1838,7 +1839,7 @@ class StepTriggerServiceTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1Id);
         assertThat(gd.stack.getFirst().getEffectsToResolve()).containsExactly(effect);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.CLEANUP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.CLEANUP)).isEmpty();
         sut.handleCleanupTriggers(gd);
         assertThat(gd.stack).hasSize(1);
     }
@@ -2327,7 +2328,7 @@ class StepTriggerServiceTest {
             sut.handleEndStepTriggers(gd);
 
             assertThat(gd.stack).isEmpty();
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
 
             gd.activePlayerId = player1Id;
             sut.handleEndStepTriggers(gd);
@@ -2336,7 +2337,7 @@ class StepTriggerServiceTest {
             assertThat(gd.stack.getFirst().getEffectsToResolve()).singleElement()
                     .isInstanceOf(ExileTargetPermanentEffect.class);
             assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(permanent.getId());
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
         }
 
         @Test
@@ -2357,7 +2358,7 @@ class StepTriggerServiceTest {
                     .isInstanceOf(SacrificeSelfEffect.class);
             assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
             assertThat(gd.stack.getFirst().getTriggeringPermanentId()).isEqualTo(target.getId());
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
         }
 
         @Test
@@ -2371,7 +2372,7 @@ class StepTriggerServiceTest {
 
             sut.handleEndStepTriggers(gd);
 
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getEffectsToResolve().getFirst())
                     .isInstanceOf(DiscardHandEffect.class);
@@ -2395,7 +2396,7 @@ class StepTriggerServiceTest {
             assertThat(gd.stack).hasSize(2);
             assertThat(gd.stack.getFirst().getDescription()).contains("Protean Hydra");
             assertThat(gd.stack.getFirst().getSourcePermanentId()).isEqualTo(perm.getId());
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
         }
 
         @Test
@@ -2408,7 +2409,7 @@ class StepTriggerServiceTest {
 
             sut.handleEndStepTriggers(gd);
 
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1Id);
             assertThat(gd.stack.getFirst().getEffectsToResolve())
@@ -2425,7 +2426,7 @@ class StepTriggerServiceTest {
 
             sut.handleEndStepTriggers(gd);
 
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1Id);
             assertThat(gd.stack.getFirst().getEffectsToResolve())

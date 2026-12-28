@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -80,7 +81,7 @@ class GrimRoustaboutTest extends BaseCardTest {
     @DisplayName("The regeneration shield saves it from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent roustabout = addCreatureReady(player1, new GrimRoustabout());
-        gd.addRegenerationShields(roustabout.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, roustabout.getId(), 1);
         roustabout.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new DrudgeBeetle());

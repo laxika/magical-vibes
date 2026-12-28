@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,7 @@ class QuietContemplationTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(bears.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isEqualTo(1);
     }
 
     @Test
@@ -53,7 +54,7 @@ class QuietContemplationTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(bears.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isZero();
     }
 
     @Test
@@ -100,11 +101,11 @@ class QuietContemplationTest extends BaseCardTest {
 
         harness.performUntapStep(player1);
         assertThat(bears.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isEqualTo(1);
 
         harness.performUntapStep(player2);
         assertThat(bears.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isZero();
 
         harness.performUntapStep(player2);
         assertThat(bears.isTapped()).isFalse();
@@ -125,7 +126,7 @@ class QuietContemplationTest extends BaseCardTest {
 
         harness.performUntapStep(player2);
         assertThat(bears.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isZero();
     }
 
     @Test
@@ -143,7 +144,7 @@ class QuietContemplationTest extends BaseCardTest {
         }
 
         assertThat(bears.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isZero();
     }
 
     @Test
@@ -175,7 +176,7 @@ class QuietContemplationTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(bears.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isEqualTo(1);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
@@ -197,6 +198,6 @@ class QuietContemplationTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bears);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isZero();
     }
 }

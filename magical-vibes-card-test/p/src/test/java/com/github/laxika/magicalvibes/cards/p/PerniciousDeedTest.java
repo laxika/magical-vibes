@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -125,7 +126,7 @@ class PerniciousDeedTest extends BaseCardTest {
     void regenerationShieldPreventsDestruction() {
         addDeed(2);
         Permanent protectedCreature = harness.addToBattlefieldAndReturn(player2, new UrborgElf());
-        gd.addRegenerationShields(protectedCreature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, protectedCreature.getId(), 1);
 
         harness.activateAbility(player1, 0, 2, null);
         harness.passBothPriorities();

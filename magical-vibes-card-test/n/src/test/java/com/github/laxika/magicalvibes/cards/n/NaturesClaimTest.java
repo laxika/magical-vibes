@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.q.QuestForRenewal;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +61,7 @@ class NaturesClaimTest extends BaseCardTest {
         harness.setLife(player2, 15);
         harness.setHand(player1, List.of(new NaturesClaim()));
         harness.addMana(player1, ManaColor.GREEN, 1);
-        gd.addRegenerationShields(harness.getGameData().playerBattlefields.get(player2.getId()).getFirst().getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, harness.getGameData().playerBattlefields.get(player2.getId()).getFirst().getId(), 1);
 
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player2, "Everflowing Chalice"));
 

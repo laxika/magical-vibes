@@ -17,6 +17,8 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +43,7 @@ class BirgiGodOfStorytellingTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
-        assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(1);
+        assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(1);
     }
 
     @Test
@@ -61,10 +63,10 @@ class BirgiGodOfStorytellingTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(topLand, topSpell);
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(topLand.getId(), player1.getId())
                 .containsEntry(topSpell.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN))
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN))
                 .contains(topLand.getId(), topSpell.getId());
     }
 
@@ -156,7 +158,7 @@ class BirgiGodOfStorytellingTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isZero();
+        assertThat(ManaPools.manaLasting(gd.playerManaPools.get(player1.getId()), ManaColor.RED, ManaExpiry.END_OF_TURN)).isZero();
         gd.playerBattlefields.get(player1.getId()).remove(birgi);
         gd.playerGraveyards.get(player1.getId()).add(birgi.getCard());
         resolveAllTriggers();
@@ -247,8 +249,8 @@ class BirgiGodOfStorytellingTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(secondLand);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(secondLand.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).doesNotContain(secondLand.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(secondLand.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).doesNotContain(secondLand.getId());
     }
 
     @Test

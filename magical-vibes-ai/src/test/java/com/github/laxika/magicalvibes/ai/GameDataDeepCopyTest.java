@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
@@ -133,6 +135,7 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -371,7 +374,7 @@ class GameDataDeepCopyTest {
 
         GameData copy = gd.simulationCopy();
         Prevention.useNext(copy, playerId, 2);
-        copy.endShields(DamageCantBePreventedEffect.class, shield -> true);
+        WaitingEffects.endShields(copy, DamageCantBePreventedEffect.class, shield -> true);
 
         assertThat(Prevention.next(copy, playerId)).isEqualTo(1);
         assertThat(copy.hasShields(DamageCantBePreventedEffect.class)).isFalse();
@@ -397,7 +400,7 @@ class GameDataDeepCopyTest {
     void deepCopyKeepsPermanentShields() {
         UUID permanentId = UUID.randomUUID();
         Prevention.preventNext(gd, permanentId, 3);
-        gd.addRegenerationShields(permanentId, 1);
+        WaitingEffects.addRegenerationShields(gd, permanentId, 1);
 
         GameData copy = gd.simulationCopy();
         Prevention.useNext(copy, permanentId, 2);
@@ -431,8 +434,8 @@ class GameDataDeepCopyTest {
         GameData copy = gd.simulationCopy();
         copy.useNextUntapStepSkips(permanentId, player1.getId());
 
-        assertThat(copy.nextUntapStepsSkipped(permanentId)).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(permanentId)).isEqualTo(2);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(copy, permanentId)).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, permanentId)).isEqualTo(2);
     }
 
     @Test
@@ -685,7 +688,7 @@ class GameDataDeepCopyTest {
         assertThat(copy.exiledCardHasCounter(otherId, CounterType.SILVER)).isTrue();
         assertThat(gd.exiledCardCounterCount(otherId, CounterType.TIME)).isEqualTo(3);
         assertThat(copy.exiledCardCounterCount(otherId, CounterType.TIME)).isEqualTo(2);
-        assertThat(gd.simulationCopy().exiledCardsWithCounter(CounterType.DELAY)).containsEntry(cardId, 2);
+        assertThat(ExiledCards.withCounter(gd.simulationCopy(), CounterType.DELAY)).containsEntry(cardId, 2);
     }
 
     @Test
@@ -764,9 +767,7 @@ class GameDataDeepCopyTest {
         assertThat(copy.playerBattlefields.get(player1.getId()).getFirst().isDashCostPaid()).isTrue();
         assertThat(copy.stack.getFirst().isDashCostPaid()).isTrue();
         assertThat(new Permanent(dashed).isDashCostPaid()).isTrue();
-        dashed.setAlternateCost(true);
-        assertThat(dashed.isDashCostPaid()).isTrue();
-        dashed.setAlternateCost(false);
+        dashed.setAlternativeCost(null);
         assertThat(dashed.isAlternateCost()).isFalse();
     }
 
@@ -801,7 +802,7 @@ class GameDataDeepCopyTest {
         Permanent copiedPermanent = copy.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(copiedPermanent.isBlitzCostPaid()).isTrue();
         assertThat(copiedPermanent.isAlternateCost()).isFalse();
-        assertThat(copy.stack.getFirst().isBlitzCostPaid()).isTrue();
+        assertThat(copy.stack.getFirst().getAlternativeCost() == AlternativeCostKind.BLITZ).isTrue();
         assertThat(copy.stack.getFirst().isAlternateCost()).isFalse();
         assertThat(new Permanent(blitzed).isGrantedAlternativeCost()).isTrue();
     }
@@ -896,7 +897,7 @@ class GameDataDeepCopyTest {
         origPerm.recordAsEntersPlayerChoice(player1.getId(), List.of(player2.getId()));
         origPerm.addAsEntersModes(List.of("Khans"));
         origPerm.setChosenModeOfPlayer(player2.getId(), "Green anchor");
-        origPerm.setChosenNumberDigits(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9));
+        origPerm.updateOwnChoices(choices -> choices.withDigitsWritten(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)));
 
         GameData copy = gd.simulationCopy();
         Permanent copyPerm = copy.playerBattlefields.get(player1.getId()).getFirst();
@@ -909,7 +910,7 @@ class GameDataDeepCopyTest {
 
         assertThat(origPerm.getChosenPlayerIds()).containsExactly(player2.getId());
         assertThat(origPerm.getAsEntersModes()).containsExactly("Khans");
-        assertThat(origPerm.getCrossedNumberDigitPositions()).isEmpty();
+        assertThat(origPerm.ownChoices().crossedDigitPositions()).isEmpty();
     }
 
     @Test
@@ -993,9 +994,9 @@ class GameDataDeepCopyTest {
         copy.grantPerpetualAbility(card.getId(),
                 new TriggeredAbility(Triggers.youLoseControlOfThis(), new DrawCardEffect(2)));
 
-        assertThat(copy.perpetualTriggerEffects(card.getId(), Triggers.youLoseControlOfThis(), Zone.BATTLEFIELD))
+        assertThat(PermanentGrants.perpetualTriggerEffects(copy, card.getId(), Triggers.youLoseControlOfThis(), Zone.BATTLEFIELD))
                 .containsExactly(new DrawCardEffect(1), new DrawCardEffect(2));
-        assertThat(gd.perpetualTriggerEffects(card.getId(), Triggers.youLoseControlOfThis(), Zone.BATTLEFIELD))
+        assertThat(PermanentGrants.perpetualTriggerEffects(gd, card.getId(), Triggers.youLoseControlOfThis(), Zone.BATTLEFIELD))
                 .containsExactly(new DrawCardEffect(1));
     }
 
@@ -1373,19 +1374,19 @@ class GameDataDeepCopyTest {
     @DisplayName("Deep copy keeps how long each mana lasts, independently of the original")
     void deepCopyKeepsManaExpiry() {
         gd.playerManaPools.get(player1.getId()).addPersistentMana(ManaColor.GREEN, 2);
-        gd.playerManaPools.get(player1.getId()).addManaUntilEndOfCombat(ManaColor.GREEN, 1);
+        gd.playerManaPools.get(player1.getId()).add(new ManaUnit(ManaColor.GREEN, ManaExpiry.END_OF_COMBAT), 1);
 
         GameData copy = gd.simulationCopy();
         ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
 
-        assertThat(copiedPool.get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(2);
-        assertThat(copiedPool.get(ManaColor.GREEN, ManaExpiry.END_OF_COMBAT)).isEqualTo(1);
+        assertThat(ManaPools.manaLasting(copiedPool, ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(2);
+        assertThat(ManaPools.manaLasting(copiedPool, ManaColor.GREEN, ManaExpiry.END_OF_COMBAT)).isEqualTo(1);
 
         copiedPool.clearPersistentMana();
-        copiedPool.drainNonPersistent();
+        copiedPool.drainNonPersistent(Set.of());
 
         assertThat(copiedPool.get(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(2);
+        assertThat(ManaPools.manaLasting(gd.playerManaPools.get(player1.getId()), ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(2);
     }
 
     @Test
@@ -1417,14 +1418,14 @@ class GameDataDeepCopyTest {
         ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
 
         assertThat(copiedPool.getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.WHITE)).isEqualTo(1);
-        assertThat(copiedPool.getRiderManaTotal(new ManaRider.CantBeCountered(false))).isEqualTo(1);
-        assertThat(copiedPool.getRiderMana(new ManaRider.Riot(), ManaColor.RED)).isEqualTo(1);
+        assertThat(ManaPools.riderManaTotal(copiedPool, new ManaRider.CantBeCountered(false))).isEqualTo(1);
+        assertThat(ManaPools.riderMana(copiedPool, new ManaRider.Riot(), ManaColor.RED)).isEqualTo(1);
 
         copiedPool.remove(ManaColor.RED);
         copiedPool.clear();
 
         assertThat(pool.getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.WHITE)).isEqualTo(1);
-        assertThat(pool.getRiderMana(new ManaRider.Riot(), ManaColor.RED)).isEqualTo(1);
+        assertThat(ManaPools.riderMana(pool, new ManaRider.Riot(), ManaColor.RED)).isEqualTo(1);
     }
 
     @Test
@@ -1436,7 +1437,7 @@ class GameDataDeepCopyTest {
         Card spell = new Card();
         pool.add(ManaUnit.plain(ManaColor.BLUE).withRider(copyRider), 1);
         pool.add(ManaUnit.plain(ManaColor.RED).withRider(riot), 1);
-        new ManaCost("{U}{R}").pay(pool, ManaSpendContext.spell(spell), 0);
+        new ManaCost("{U}{R}").pay(pool, ManaSpendContext.NONE.withPurpose(ManaSpendContext.Purpose.SPELL, spell), 0);
 
         GameData copy = gd.simulationCopy();
         ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
@@ -2088,7 +2089,7 @@ class GameDataDeepCopyTest {
 
         // These persist until cleanup, so a copy taken mid-turn must carry them.
         assertThat(LifeHistory.lifeLost(copy.turnHistory(), p1)).isEqualTo(6);
-        assertThat(copy.skipNextCount(p1, SkipKind.COMBAT_PHASE)).isEqualTo(2);
+        assertThat(FloatingCombatRules.skipNextCount(copy, p1, SkipKind.COMBAT_PHASE)).isEqualTo(2);
         assertThat(copy.lastClashWonByController).containsEntry(p1, true);
         assertThat(copy.turnRecords.permanentTypesCastFromGraveyard.get(p1)).containsExactly(CardType.CREATURE);
         assertThat(copy.landDropsUsedThisTurn(p1)).isEqualTo(1);

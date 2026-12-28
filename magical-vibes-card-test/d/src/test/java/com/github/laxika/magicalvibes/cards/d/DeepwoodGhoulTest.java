@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -118,7 +119,7 @@ class DeepwoodGhoulTest extends BaseCardTest {
     void regenerationSavesFromLethalCombatDamage() {
         // Deepwood Ghoul (2/1) with a regen shield blocks Grizzly Bears (2/2)
         Permanent ghoul = addCreatureReady(player1, new DeepwoodGhoul());
-        gd.addRegenerationShields(ghoul.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, ghoul.getId(), 1);
         ghoul.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());

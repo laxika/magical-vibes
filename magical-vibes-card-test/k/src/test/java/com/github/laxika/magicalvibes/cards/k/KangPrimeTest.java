@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,7 @@ class KangPrimeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nextCard);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsOnlyKeys(firstNonland.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsOnlyKeys(firstNonland.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(land, firstNonland);
     }
 
@@ -41,7 +42,7 @@ class KangPrimeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
     }
 
     @Test
@@ -54,11 +55,11 @@ class KangPrimeTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(nonland.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(nonland.getId(), 2);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(nonland.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(nonland.getId(), 1);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
     }
 
@@ -80,7 +81,7 @@ class KangPrimeTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(nonland);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(nonland.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(nonland.getId());
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
     }
@@ -118,7 +119,7 @@ class KangPrimeTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(card -> card.getId())
                 .containsExactly(land.getId(), nonland.getId());
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(nonland.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(nonland.getId(), 2);
     }
 
     @Test
@@ -135,7 +136,7 @@ class KangPrimeTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(card -> card.getId())
                 .containsExactly(land.getId(), nonland.getId());
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(nonland.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(nonland.getId(), 2);
     }
 
     @Test
@@ -151,7 +152,7 @@ class KangPrimeTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(card -> card.getId())
                 .containsExactly(first.getId(), second.getId());
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
     }
 
     @Test
@@ -168,7 +169,7 @@ class KangPrimeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(nonland.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(nonland.getId());
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
         harness.handleMayAbilityChosen(player1, true);

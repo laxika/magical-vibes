@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackEvent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
@@ -1333,7 +1334,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             assertThat(declaration.attackedPermanents().get(planeswalker.getId()))
                     .isEqualTo(new AttackEvent.AttackedPermanent(player2.getId(), true, false));
             assertThat(AttackHistory.attacked(gd.turnHistory(), player1.getId())).isTrue();
-            assertThat(AttackHistory.playersAttackedBy(gd.turnHistory(), bears.getId())).isEmpty();
+            assertThat(CombatHistoryFixtures.playersAttackedBy(gd.turnHistory(), bears.getId())).isEmpty();
             assertThat(AttackHistory.playersWhoAttackedPlayerOrPlaneswalker(gd.turnHistory(), player2.getId()))
                     .containsExactly(player1.getId());
         }
@@ -1349,7 +1350,7 @@ class CombatAttackServiceTest extends BaseCardTest {
 
             assertThat(AttackHistory.countAttackersDeclaredBy(gd.turnHistory(), player1.getId(),
                     declared -> declared.getCard().getSubtypes().contains(CardSubtype.GOBLIN))).isEqualTo(1);
-            assertThat(AttackHistory.playersAttackedBy(gd.turnHistory(), changeling.getId()))
+            assertThat(CombatHistoryFixtures.playersAttackedBy(gd.turnHistory(), changeling.getId()))
                     .containsExactly(player2.getId());
         }
     }

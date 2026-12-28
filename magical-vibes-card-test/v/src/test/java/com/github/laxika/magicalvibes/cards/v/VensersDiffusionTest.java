@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -56,7 +57,7 @@ class VensersDiffusionTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(target.getId())).isNull();
         assertThat(gd.playerHands.get(player2.getId())).contains(target);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(target.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(target.getId());
     }
 
     @Test
@@ -115,7 +116,7 @@ class VensersDiffusionTest extends BaseCardTest {
         harness.assertInHand(player1, "Barren Glory");
         harness.assertNotInHand(player2, "Barren Glory");
         assertThat(gd.findExiledCard(target.getId())).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(target.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(target.getId());
     }
 
     @Test
@@ -131,7 +132,7 @@ class VensersDiffusionTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Knight of Sursi");
         assertThat(gd.findExiledCard(target.getId())).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(target.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(target.getId());
     }
 
     @Test

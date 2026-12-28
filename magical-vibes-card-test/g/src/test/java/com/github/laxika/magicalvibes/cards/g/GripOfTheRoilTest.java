@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class GripOfTheRoilTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, target.getId());
 
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
         harness.assertInGraveyard(player1, "Grip of the Roil");
         harness.assertInHand(player1, "Island");
     }
@@ -48,7 +49,7 @@ class GripOfTheRoilTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(secondTarget.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(secondTarget.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, secondTarget.getId())).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
@@ -89,10 +90,10 @@ class GripOfTheRoilTest extends BaseCardTest {
         harness.assertInHand(player1, "Island");
         harness.performUntapStep(player1);
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
         harness.performUntapStep(player2);
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
         harness.performUntapStep(player2);
         assertThat(target.isTapped()).isFalse();
     }

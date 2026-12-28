@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -46,7 +47,7 @@ class RestlessDeadTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Restless Dead from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent dead = addCreatureReady(player1, new RestlessDead());
-        gd.addRegenerationShields(dead.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, dead.getId(), 1);
 
         addCreatureReady(player2, new StalkingTiger());
         declareAttackersAndPrepareBlockers(player2, List.of(0));

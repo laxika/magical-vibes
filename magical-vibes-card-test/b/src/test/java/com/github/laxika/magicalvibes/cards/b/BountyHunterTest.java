@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -174,7 +175,7 @@ class BountyHunterTest extends BaseCardTest {
         addCreatureReady(player1, new BountyHunter());
         Permanent armodon = addCreatureReady(player2, new TrainedArmodon());
         armodon.setCounterCount(CounterType.BOUNTY, 2);
-        gd.addRegenerationShields(armodon.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, armodon.getId(), 1);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 

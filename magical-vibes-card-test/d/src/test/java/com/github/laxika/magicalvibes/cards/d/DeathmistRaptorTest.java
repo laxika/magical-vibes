@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -27,7 +28,7 @@ class DeathmistRaptorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(raptor.isFaceDown()).isFalse();
-        assertThat(raptor.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(raptor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -82,7 +83,7 @@ class DeathmistRaptorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(raptor.isFaceDown()).isFalse();
-        assertThat(raptor.getPlusOnePlusOneCounters()).isZero();
+        assertThat(raptor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -110,14 +111,14 @@ class DeathmistRaptorTest extends BaseCardTest {
                 .findFirst().orElseThrow();
 
         assertThat(returnedRaptor.isFaceDown()).isTrue();
-        assertThat(returnedRaptor.getPlusOnePlusOneCounters()).isZero();
+        assertThat(returnedRaptor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(returnedRaptor.isTapped()).isFalse();
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(returnedRaptor));
 
         assertThat(returnedRaptor.isFaceDown()).isFalse();
-        assertThat(returnedRaptor.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(returnedRaptor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     private DeathmistRaptor prepareGraveyardTrigger() {

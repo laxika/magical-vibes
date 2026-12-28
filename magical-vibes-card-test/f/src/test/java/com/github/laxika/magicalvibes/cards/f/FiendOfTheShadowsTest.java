@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -62,9 +63,9 @@ class FiendOfTheShadowsTest extends BaseCardTest {
 
         Card exiled = gd.getPlayerExiledCards(player2.getId()).stream()
                 .filter(c -> c.getName().equals("Black Cat")).findFirst().orElseThrow();
-        assertThat(gd.exilePlayPermissionHolder(exiled.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, exiled.getId())).isEqualTo(player1.getId());
         // "for as long as it remains exiled" — not impulse, so it must not expire end of turn
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).doesNotContain(exiled.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).doesNotContain(exiled.getId());
     }
 
     @Test
@@ -82,7 +83,7 @@ class FiendOfTheShadowsTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId())
                 .removeIf(p -> p.getCard().getName().equals("Fiend of the Shadows"));
 
-        assertThat(gd.exilePlayPermissionHolder(exiled.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, exiled.getId())).isEqualTo(player1.getId());
     }
 
     @Test

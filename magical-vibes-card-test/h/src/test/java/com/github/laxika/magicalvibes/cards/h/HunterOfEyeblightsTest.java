@@ -33,7 +33,7 @@ class HunterOfEyeblightsTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve ETB trigger
 
         Permanent target = findPermanent(player2, "Woodland Changeling");
-        assertThat(target.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(3);
     }
@@ -208,7 +208,7 @@ class HunterOfEyeblightsTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).add(target);
         harness.passBothPriorities();
 
-        assertThat(target.getPlusOnePlusOneCounters()).isZero();
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         harness.assertOnBattlefield(player1, "Woodland Changeling");
     }
 

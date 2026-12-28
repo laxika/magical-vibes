@@ -57,7 +57,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
             harness.castCreature(player1, 0);
             harness.passBothPriorities();
 
-            assertThat(augmenter.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(augmenter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         }
 
         @Test
@@ -70,7 +70,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
             harness.setHand(player1, List.of(new Shock()));
             harness.castAndResolveInstant(player1, 0, player2.getId());
 
-            assertThat(augmenter.getPlusOnePlusOneCounters()).isZero();
+            assertThat(augmenter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         }
 
         @Test
@@ -85,13 +85,13 @@ class AmbitiousAugmenterTest extends BaseCardTest {
             harness.setHand(player1, List.of(new GrizzlyBears()));
             harness.castCreature(player1, 0);
             harness.passBothPriorities();
-            assertThat(augmenter.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(augmenter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
             // Three-mana spell ({2}{G} Hurricane with X=2): 3 > 2 -> counter added.
             harness.addMana(player1, ManaColor.GREEN, 3);
             harness.setHand(player1, List.of(new Hurricane()));
             harness.castAndResolveSorcery(player1, 0, 2);
-            assertThat(augmenter.getPlusOnePlusOneCounters()).isEqualTo(2);
+            assertThat(augmenter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         }
 
         @Test
@@ -107,7 +107,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
             harness.castCreature(player1, 0);
             harness.passBothPriorities();
 
-            assertThat(augmenter.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(augmenter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         }
     }
 
@@ -136,7 +136,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
             assertThat(fractals).hasSize(1);
 
             Permanent fractal = fractals.getFirst();
-            assertThat(fractal.getPlusOnePlusOneCounters()).isEqualTo(2);
+            assertThat(fractal.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
             assertThat(gqs.getEffectivePower(gd, fractal)).isEqualTo(2);
             assertThat(gqs.getEffectiveToughness(gd, fractal)).isEqualTo(2);
             assertThat(fractal.getCard().isToken()).isTrue();
@@ -208,7 +208,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
         PermanentGrants.setToughnessBoost(gd, augmenter, 1);
         harness.passBothPriorities();
 
-        assertThat(augmenter.getPlusOnePlusOneCounters()).isZero();
+        assertThat(augmenter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -222,7 +222,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(augmenter.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(augmenter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -234,7 +234,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
-        assertThat(augmenter.getPlusOnePlusOneCounters()).isZero();
+        assertThat(augmenter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -250,9 +250,9 @@ class AmbitiousAugmenterTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, bears.getId());
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
-        assertThat(augmenter.getPlusOnePlusOneCounters()).isZero();
+        assertThat(augmenter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         resolveAllTriggers();
-        assertThat(augmenter.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(augmenter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -266,7 +266,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Fractal")).hasSize(2)
-                .allSatisfy(fractal -> assertThat(fractal.getPlusOnePlusOneCounters()).isEqualTo(2));
+                .allSatisfy(fractal -> assertThat(fractal.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2));
     }
 
     @Test
@@ -285,7 +285,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
         List<Permanent> fractals = findPermanents(player1, "Fractal");
         assertThat(fractals).hasSize(1);
         // Four +1/+1 and three -1/-1 counters were put on it; state-based actions then removed three pairs.
-        assertThat(fractals.getFirst().getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(fractals.getFirst().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(fractals.getFirst().getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
         assertThat(gqs.getEffectiveToughness(gd, fractals.getFirst())).isEqualTo(1);
     }
@@ -304,7 +304,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
 
         List<Permanent> fractals = findPermanents(player1, "Fractal");
         assertThat(fractals).hasSize(1);
-        assertThat(fractals.getFirst().getPlusOnePlusOneCounters()).isEqualTo(3);
+        assertThat(fractals.getFirst().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         assertThat(gd.stack).isEmpty();
     }
 }

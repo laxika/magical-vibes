@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -61,7 +62,7 @@ class ThemberchaudTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, themberchaud, Keyword.FLYING)).isTrue();
         assertThat(themberchaud.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(themberchaud.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, themberchaud.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -73,7 +74,7 @@ class ThemberchaudTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gqs.hasKeyword(gd, themberchaud, Keyword.FLYING)).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(themberchaud.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, themberchaud.getId())).isZero();
     }
 
     @Test
@@ -118,7 +119,7 @@ class ThemberchaudTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> harness.handleMayAbilityChosen(player1, true));
 
-        assertThat(gd.nextUntapStepsSkipped(themberchaud.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, themberchaud.getId())).isEqualTo(1);
         assertThat(KeywordActionHistory.exerted(gd.turnHistory(), themberchaud.getId())).isTrue();
         assertThat(gqs.hasKeyword(gd, themberchaud, Keyword.FLYING)).isFalse();
         assertThat(gd.stack).hasSize(1);

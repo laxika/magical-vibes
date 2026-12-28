@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({Cloudpost.class, GreatFurnace.class, Shatter.class, GrizzlyBears.class, JayemdaeTome.class, PhyrexianHulk.class})
 class ShatterTest extends BaseCardTest {
@@ -171,7 +172,7 @@ class ShatterTest extends BaseCardTest {
     @DisplayName("Shatter allows an artifact creature to regenerate")
     void regenerationSavesArtifactCreature() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new PhyrexianHulk());
-        gd.addRegenerationShields(artifact.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, artifact.getId(), 1);
         harness.setHand(player1, List.of(new Shatter()));
         harness.addMana(player1, ManaColor.RED, 2);
 

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -60,7 +61,7 @@ class LuckyCloverTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken()).count()).isEqualTo(3);
         assertThat(gd.findExiledCard(beast.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsOnlyKeys(beast.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsOnlyKeys(beast.getId());
         assertThat(gd.stack).isEmpty();
     }
 
@@ -130,6 +131,6 @@ class LuckyCloverTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken()).count()).isEqualTo(1);
         harness.assertInGraveyard(player1, "Lovestruck Beast");
         assertThat(gd.findExiledCard(beast.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 }

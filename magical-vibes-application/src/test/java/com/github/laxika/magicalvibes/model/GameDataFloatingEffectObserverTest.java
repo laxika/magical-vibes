@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.SkipNextEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.rules.RulesObserver;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -135,7 +136,7 @@ class GameDataFloatingEffectObserverTest {
                 Duration.UNTIL_END_OF_TURN));
         reported.clear();
 
-        assertThat(gd.skipNextCount(player, SkipKind.COMBAT_PHASE)).isEqualTo(2);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player, SkipKind.COMBAT_PHASE)).isEqualTo(2);
         assertThat(gd.applySkipNext(player, SkipKind.DRAW_STEP)).isFalse();
         assertThat(gd.applySkipNext(player, SkipKind.COMBAT_PHASE)).isTrue();
         assertThat(gd.applySkipNext(player, SkipKind.COMBAT_PHASE)).isTrue();

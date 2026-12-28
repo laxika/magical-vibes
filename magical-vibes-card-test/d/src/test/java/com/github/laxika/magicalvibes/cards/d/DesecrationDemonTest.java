@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.u.UltimatePrice;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -129,7 +130,7 @@ class DesecrationDemonTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Drudge Beetle");
         assertThat(demon.isTapped()).isTrue();
-        assertThat(demon.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(demon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.getEffectivePower(gd, demon)).isEqualTo(7);
     }
 
@@ -146,7 +147,7 @@ class DesecrationDemonTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(demon.isTapped()).isTrue();
-        assertThat(demon.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(demon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, demon)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, demon)).isEqualTo(8);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);

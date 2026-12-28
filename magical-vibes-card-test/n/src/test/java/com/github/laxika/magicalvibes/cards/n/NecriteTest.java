@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -62,7 +63,7 @@ class NecriteTest extends BaseCardTest {
     @DisplayName("The destroyed creature can't be regenerated")
     void cannotBeRegenerated() {
         Permanent victim = addDefenderCreature();
-        gd.addRegenerationShields(victim.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, victim.getId(), 1);
         addAttacker();
 
         advanceToMayChoice(victim);

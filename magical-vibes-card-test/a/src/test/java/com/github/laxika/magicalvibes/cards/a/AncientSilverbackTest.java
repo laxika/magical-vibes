@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -63,7 +64,7 @@ class AncientSilverbackTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves it from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent apePerm = addCreatureReady(player1, new AncientSilverback());
-        gd.addRegenerationShields(apePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, apePerm.getId(), 1);
         apePerm.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new AncientSilverback());
@@ -82,7 +83,7 @@ class AncientSilverbackTest extends BaseCardTest {
     @DisplayName("Nonlethal combat damage does not consume a regeneration shield")
     void nonlethalDamageDoesNotConsumeRegenerationShield() {
         Permanent apePerm = addCreatureReady(player1, new AncientSilverback());
-        gd.addRegenerationShields(apePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, apePerm.getId(), 1);
         apePerm.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
@@ -117,7 +118,7 @@ class AncientSilverbackTest extends BaseCardTest {
     void regenerationClearsMarkedDamage() {
         Permanent apePerm = addCreatureReady(player1, new AncientSilverback());
         apePerm.setMarkedDamage(4);
-        gd.addRegenerationShields(apePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, apePerm.getId(), 1);
         apePerm.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new AncientSilverback());

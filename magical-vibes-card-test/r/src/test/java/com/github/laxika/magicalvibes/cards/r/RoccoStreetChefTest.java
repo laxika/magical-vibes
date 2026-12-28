@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +36,7 @@ class RoccoStreetChefTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(playerOneCard);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(playerTwoCard);
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(playerOneCard.getId(), player1.getId())
                 .containsEntry(playerTwoCard.getId(), player2.getId());
     }
@@ -55,7 +56,7 @@ class RoccoStreetChefTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_YOUR_NEXT_END_STEP))
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_YOUR_NEXT_END_STEP))
                 .containsEntry(playerOneCard.getId(), player1.getId())
                 .containsEntry(playerTwoCard.getId(), player1.getId());
     }
@@ -135,7 +136,7 @@ class RoccoStreetChefTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.END_STEP);
         resolveAllTriggers();
 
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(card.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(card.getId(), player1.getId());
         gd.turnNumber += 2;
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
@@ -143,7 +144,7 @@ class RoccoStreetChefTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
         resolveAllTriggers();
     }

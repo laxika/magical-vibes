@@ -31,7 +31,7 @@ class AshlingsPrerogativeTest extends BaseCardTest {
 
     private Permanent addPrerogativeWithParity(com.github.laxika.magicalvibes.model.Player owner, ManaValueParity parity) {
         Permanent perm = harness.addToBattlefieldAndReturn(owner, new AshlingsPrerogative());
-        perm.setChosenManaValueParity(parity);
+        perm.updateOwnChoices(choices -> choices.withManaValueParity(parity));
         return perm;
     }
 

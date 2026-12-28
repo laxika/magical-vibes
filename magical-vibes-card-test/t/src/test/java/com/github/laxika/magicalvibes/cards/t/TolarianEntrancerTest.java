@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -102,7 +103,7 @@ class TolarianEntrancerTest extends BaseCardTest {
 
         leaveEndOfCombat();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(knight);
     }
 
@@ -119,7 +120,7 @@ class TolarianEntrancerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(entrancer.isBlockedWithoutBlockers()).isTrue();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
     }
 
     @Test

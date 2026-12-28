@@ -1,12 +1,14 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -52,8 +54,8 @@ class ManaCostTest {
 
         assertThat(new ManaCost("{R}").canPay(pool)).isTrue();
         assertThat(new ManaCost("{R}{G}").canPay(pool)).isFalse();
-        assertThat(new ManaCost("{X}{R}").canPayWithAdditionalGenericCost(pool, 0, 0)).isTrue();
-        assertThat(new ManaCost("{X}{R}").canPayWithAdditionalGenericCost(pool, 1, 0)).isFalse();
+        assertThat(new ManaCost("{X}{R}").canPay(pool, ManaSpendContext.NONE, 0, 0)).isTrue();
+        assertThat(new ManaCost("{X}{R}").canPay(pool, ManaSpendContext.NONE, 1, 0)).isFalse();
     }
 
     @Test
@@ -66,8 +68,8 @@ class ManaCostTest {
 
         assertThat(new ManaCost("{1}{U}").canPay(pool)).isFalse();
         assertThat(upkeep.canPay(pool)).isTrue();
-        assertThat(upkeep.canPayWithAdditionalGenericCost(pool, 0, 0)).isTrue();
-        upkeep.pay(pool);
+        assertThat(upkeep.canPay(pool, ManaSpendContext.NONE, 0, 0)).isTrue();
+        upkeep.pay(pool, ManaSpendContext.NONE, 0);
         assertThat(pool.getTotalAllMana()).isZero();
     }
 
@@ -161,7 +163,7 @@ class ManaCostTest {
             cost.payResolutionCost(pool);
 
             assertThat(pool.getTotalAllMana()).isZero();
-            assertThat(pool.count(unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isZero();
+            assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isZero();
         }
 
         @Test
@@ -185,7 +187,7 @@ class ManaCostTest {
 
             assertThat(cost.calculateMaxXForResolutionCost(pool)).isEqualTo(3);
 
-            cost.payResolutionCost(pool, 2);
+            cost.payResolutionCost(pool, ManaSpendContext.NONE, 2);
 
             assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(1);
             assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
@@ -207,9 +209,9 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{3}");
 
             assertThat(cost.canPay(pool)).isFalse();
-            assertThat(cost.canPayForSpecialAction(pool)).isTrue();
+            assertThat(cost.canPayForSpecialAction(pool, ManaSpendContext.NONE)).isTrue();
 
-            cost.payForSpecialAction(pool);
+            cost.payForSpecialAction(pool, ManaSpendContext.NONE);
 
             assertThat(pool.getTotalAllMana()).isZero();
         }
@@ -221,7 +223,7 @@ class ManaCostTest {
             new ManaRestriction.Abilities().applyTo(pool, ManaColor.COLORLESS, 1);
             new ManaRestriction.ArtifactSpellsOrAbilities().applyTo(pool, ManaColor.BLUE, 1);
 
-            assertThat(new ManaCost("{1}").canPayForSpecialAction(pool)).isFalse();
+            assertThat(new ManaCost("{1}").canPayForSpecialAction(pool, ManaSpendContext.NONE)).isFalse();
         }
 
         @Test
@@ -232,7 +234,7 @@ class ManaCostTest {
             new ManaRestriction.Abilities().applyTo(pool, ManaColor.COLORLESS, 1);
             new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.COLORLESS, 2);
 
-            new ManaCost("{1}").payForSpecialAction(pool);
+            new ManaCost("{1}").payForSpecialAction(pool, ManaSpendContext.NONE);
 
             assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(1);
             assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.Abilities || r instanceof ManaRestriction.SpellsProhibited, ManaColor.COLORLESS)).isEqualTo(2);
@@ -246,10 +248,10 @@ class ManaCostTest {
             new ManaRestriction.Powerstone(false).applyTo(pool, ManaColor.COLORLESS, 1);
             new ManaRestriction.Powerstone(true).applyTo(pool, ManaColor.COLORLESS, 1);
 
-            new ManaCost("{1}").payForSpecialAction(pool);
+            new ManaCost("{1}").payForSpecialAction(pool, ManaSpendContext.NONE);
 
             assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
-            assertThat(pool.count(unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(1);
+            assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(1);
         }
 
         @Test
@@ -298,7 +300,7 @@ class ManaCostTest {
             pool.add(ManaColor.GREEN, 1);
 
             pool.beginSpendLog();
-            new ManaCost("{S}{G}").pay(pool, 0);
+            new ManaCost("{S}{G}").pay(pool, ManaSpendContext.NONE, 0);
             ManaPayment spent = pool.endSpendLog();
 
             assertThat(spent.count(ManaSourceTrait.SNOW)).isEqualTo(1);
@@ -323,7 +325,7 @@ class ManaCostTest {
             pool.add(ManaColor.RED, 2, ManaProvenance.of(ManaSourceTrait.BASIC_LAND, ManaSourceTrait.SNOW));
             ManaCost cost = new ManaCost("{1}{R}");
 
-            assertThat(cost.canPayBasicLandOnly(pool)).isTrue();
+            assertThat(cost.canPayBasicLandOnly(pool, ManaSpendContext.NONE, 0, 0)).isTrue();
             pool.beginSpendLog();
             cost.payBasicLandOnly(pool, ManaSpendContext.NONE, 0, 0);
             ManaPayment spent = pool.endSpendLog();
@@ -331,7 +333,7 @@ class ManaCostTest {
             assertThat(pool.getSourceManaTotal(ManaSourceTrait.BASIC_LAND)).isZero();
             assertThat(pool.get(ManaColor.RED)).isEqualTo(2);
             assertThat(spent.count(ManaSourceTrait.SNOW)).isEqualTo(2);
-            assertThat(cost.canPayBasicLandOnly(pool)).isFalse();
+            assertThat(cost.canPayBasicLandOnly(pool, ManaSpendContext.NONE, 0, 0)).isFalse();
         }
 
         @Test
@@ -343,7 +345,7 @@ class ManaCostTest {
             pool.add(ManaColor.WHITE, 1, ManaProvenance.of(ManaSourceTrait.CREATURE));
             ManaCost cost = new ManaCost("{1}{G}");
 
-            assertThat(cost.canPayCreatureOnly(pool)).isTrue();
+            assertThat(cost.canPayCreatureOnly(pool, ManaSpendContext.NONE, 0)).isTrue();
             cost.payCreatureOnly(pool, ManaSpendContext.NONE, 0);
 
             assertThat(pool.getSourceManaTotal(ManaSourceTrait.CREATURE)).isZero();
@@ -360,7 +362,7 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{L}{U}");
 
             assertThat(cost.canPay(pool, 0)).isTrue();
-            cost.pay(pool, 0);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
 
             assertThat(pool.getTotal()).isZero();
             pool.add(ManaColor.BLUE, 2);
@@ -520,7 +522,7 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.GREEN, 2);
 
-            int lifeCost = cost.payPhyrexianManaAuto(pool, 0);
+            int lifeCost = cost.payPhyrexianManaAuto(pool, ManaSpendContext.NONE, 0);
 
             assertThat(lifeCost).isZero();
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
@@ -537,7 +539,7 @@ class ManaCostTest {
             pool.add(ManaColor.GREEN, 1);
             assertThat(cost.canPay(pool, 0)).isTrue();
 
-            int lifeCost = cost.payPhyrexianManaAuto(pool, 0);
+            int lifeCost = cost.payPhyrexianManaAuto(pool, ManaSpendContext.NONE, 0);
 
             assertThat(lifeCost).isEqualTo(2);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
@@ -550,7 +552,7 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{G/P}");
             ManaPool pool = new ManaPool();
 
-            assertThat(cost.payPhyrexianManaAuto(pool, 0)).isEqualTo(2);
+            assertThat(cost.payPhyrexianManaAuto(pool, ManaSpendContext.NONE, 0)).isEqualTo(2);
         }
 
         @Test
@@ -563,7 +565,7 @@ class ManaCostTest {
             pool.add(ManaColor.BLACK, 2);
             assertThat(cost.canPay(pool, 0)).isTrue();
 
-            int lifeCost = cost.payPhyrexianManaAuto(pool, 0);
+            int lifeCost = cost.payPhyrexianManaAuto(pool, ManaSpendContext.NONE, 0);
 
             assertThat(lifeCost).isEqualTo(2);
             assertThat(pool.get(ManaColor.BLACK)).isEqualTo(1);
@@ -625,7 +627,7 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.WHITE, 10);
 
-            cost.pay(pool, 3);
+            cost.pay(pool, ManaSpendContext.NONE, 3);
 
             assertThat(pool.getTotal()).isZero();
         }
@@ -636,7 +638,7 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.RED, 10);
 
-            cost.pay(pool, 3);
+            cost.pay(pool, ManaSpendContext.NONE, 3);
 
             // 1 colored + 3 generic consumed, 6 remain.
             assertThat(pool.getTotal()).isEqualTo(6);
@@ -648,7 +650,7 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.RED, 10);
 
-            cost.pay(pool, 2);
+            cost.pay(pool, ManaSpendContext.NONE, 2);
 
             // 1 colored + 4 generic consumed, 5 remain.
             assertThat(pool.getTotal()).isEqualTo(5);
@@ -664,7 +666,7 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{2}{W}");
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.WHITE, 10);
-            assertThat(cost.calculateMaxX(pool)).isZero();
+            assertThat(cost.calculateMaxX(pool, ManaSpendContext.NONE, 0)).isZero();
         }
 
         @Test
@@ -673,7 +675,7 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.RED, 6);
             // 1 mana goes to {R}, 5 remain for X.
-            assertThat(cost.calculateMaxX(pool)).isEqualTo(5);
+            assertThat(cost.calculateMaxX(pool, ManaSpendContext.NONE, 0)).isEqualTo(5);
         }
 
         @Test
@@ -682,7 +684,7 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{X}{X}{X}{W}");
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.WHITE, 10);
-            assertThat(cost.calculateMaxX(pool)).isEqualTo(3);
+            assertThat(cost.calculateMaxX(pool, ManaSpendContext.NONE, 0)).isEqualTo(3);
         }
 
         @Test
@@ -691,7 +693,7 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{X}{X}{R}");
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.RED, 5);
-            assertThat(cost.calculateMaxX(pool)).isEqualTo(2);
+            assertThat(cost.calculateMaxX(pool, ManaSpendContext.NONE, 0)).isEqualTo(2);
         }
 
         @Test
@@ -701,7 +703,7 @@ class ManaCostTest {
             pool.add(ManaColor.BLUE, 2);
             pool.add(ManaColor.GREEN, 1);
 
-            assertThat(cost.calculateMaxX(pool)).isEqualTo(1);
+            assertThat(cost.calculateMaxX(pool, ManaSpendContext.NONE, 0)).isEqualTo(1);
         }
 
         @Test
@@ -710,7 +712,7 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{X}{X}{X}{1}");
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.COLORLESS, 7);
-            assertThat(cost.calculateMaxX(pool)).isEqualTo(2);
+            assertThat(cost.calculateMaxX(pool, ManaSpendContext.NONE, 0)).isEqualTo(2);
         }
     }
 
@@ -755,8 +757,8 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.BLACK, 4);
 
-            assertThat(cost.canPay(pool, 2, ManaColor.BLACK, 0)).isTrue();
-            cost.pay(pool, 2, ManaColor.BLACK, 0);
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE, 2, EnumSet.of(ManaColor.BLACK), 0)).isTrue();
+            cost.pay(pool, ManaSpendContext.NONE, 2, EnumSet.of(ManaColor.BLACK), 0, false);
             assertThat(pool.getTotal()).isZero();
         }
 
@@ -765,7 +767,7 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{X}{X}");
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.BLACK, 3);
-            assertThat(cost.canPay(pool, 2, ManaColor.BLACK, 0)).isFalse();
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE, 2, EnumSet.of(ManaColor.BLACK), 0)).isFalse();
         }
 
         @Test
@@ -774,7 +776,7 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{X}{X}");
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.BLACK, 6);
-            assertThat(cost.calculateMaxX(pool, ManaColor.BLACK, 0)).isEqualTo(3);
+            assertThat(cost.calculateMaxX(pool, ManaSpendContext.NONE, EnumSet.of(ManaColor.BLACK), 0)).isEqualTo(3);
         }
     }
 
@@ -794,7 +796,7 @@ class ManaCostTest {
             assertThat(cost.canPayWithConvoke(pool, 0, List.of(ManaColor.GREEN))).isTrue();
             assertThat(cost.canPayWithConvoke(pool, 0, List.of(ManaColor.GREEN, ManaColor.GREEN))).isTrue();
 
-            cost.payWithConvoke(pool, 0, List.of(ManaColor.GREEN));
+            cost.payWithConvoke(pool, ManaSpendContext.NONE, 0, List.of(ManaColor.GREEN));
 
             assertThat(pool.getTotal()).isZero();
         }
@@ -818,13 +820,13 @@ class ManaCostTest {
             ManaPool red = new ManaPool();
             red.add(ManaColor.RED, 2);
             assertThat(cost.canPay(red, 0)).isTrue();
-            assertThat(cost.payPhyrexianManaAuto(red, 0)).isZero();
+            assertThat(cost.payPhyrexianManaAuto(red, ManaSpendContext.NONE, 0)).isZero();
             assertThat(red.get(ManaColor.RED)).isEqualTo(1);
 
             ManaPool noColor = new ManaPool();
             noColor.add(ManaColor.COLORLESS, 1);
             assertThat(cost.canPay(noColor, 0)).isTrue();
-            assertThat(cost.payPhyrexianManaAuto(noColor, 0)).isEqualTo(2);
+            assertThat(cost.payPhyrexianManaAuto(noColor, ManaSpendContext.NONE, 0)).isEqualTo(2);
             assertThat(noColor.get(ManaColor.COLORLESS)).isEqualTo(1);
         }
 
@@ -870,7 +872,7 @@ class ManaCostTest {
             pool.add(ManaColor.WHITE, 1);
             pool.add(ManaColor.BLACK, 1);
 
-            cost.pay(pool, 0);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
 
             // One mana for {W/B}, one for {1}: pool fully drained.
             assertThat(pool.getTotal()).isZero();
@@ -883,7 +885,7 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.COLORLESS, 2);
             assertThat(cost.canPay(pool, 0)).isTrue();
-            cost.pay(pool, 0);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
             assertThat(pool.getTotal()).isZero();
         }
 
@@ -894,7 +896,7 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.WHITE, 1);
             assertThat(cost.canPay(pool, 0)).isTrue();
-            cost.pay(pool, 0);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
             assertThat(pool.getTotal()).isZero();
         }
 
@@ -923,7 +925,7 @@ class ManaCostTest {
             pool.add(ManaColor.RED, 1);
 
             assertThat(cost.canPay(pool, 0)).isTrue();
-            cost.pay(pool, 0);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
 
             // {U} from a blue, {U/R} from the other blue, {R} from the red — pool fully drained.
             assertThat(pool.getTotal()).isZero();
@@ -941,7 +943,7 @@ class ManaCostTest {
             pool.add(ManaColor.GREEN, 1);
 
             assertThat(cost.canPay(pool, 0)).isTrue();
-            cost.pay(pool, 0);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
             assertThat(pool.getTotal()).isZero();
         }
 
@@ -957,7 +959,7 @@ class ManaCostTest {
             pool.add(ManaColor.GREEN, 1);
 
             assertThat(cost.canPay(pool, 0)).isTrue();
-            cost.pay(pool, 0);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
             assertThat(pool.getTotal()).isZero();
         }
 
@@ -1074,7 +1076,7 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.GREEN, 3);
 
-            assertThat(new ManaCost("{2}{C}").canPayWithSpending(pool, 0, AnyManaSpending.ANY_TYPE)).isTrue();
+            assertThat(new ManaCost("{2}{C}").canPayWithSpending(pool, ManaSpendContext.NONE, 0, AnyManaSpending.ANY_TYPE)).isTrue();
         }
 
         @Test
@@ -1084,9 +1086,9 @@ class ManaCostTest {
             pool.add(ManaColor.GREEN, 3);
             ManaCost cost = new ManaCost("{2}{C}");
 
-            assertThat(cost.canPayWithSpending(pool, 0, AnyManaSpending.AS_THOUGH_ANY_COLOR)).isFalse();
+            assertThat(cost.canPayWithSpending(pool, ManaSpendContext.NONE, 0, AnyManaSpending.AS_THOUGH_ANY_COLOR)).isFalse();
             pool.add(ManaColor.COLORLESS, 1);
-            assertThat(cost.canPayWithSpending(pool, 0, AnyManaSpending.AS_THOUGH_ANY_COLOR)).isTrue();
+            assertThat(cost.canPayWithSpending(pool, ManaSpendContext.NONE, 0, AnyManaSpending.AS_THOUGH_ANY_COLOR)).isTrue();
         }
 
         @Test
@@ -1096,9 +1098,9 @@ class ManaCostTest {
             pool.add(ManaColor.GREEN, 2);
             ManaCost cost = new ManaCost("{U}{U}");
 
-            assertThat(cost.canPayWithSpending(pool, 0, AnyManaSpending.NONE)).isFalse();
-            assertThat(cost.canPayWithSpending(pool, 0, AnyManaSpending.AS_THOUGH_ANY_COLOR)).isTrue();
-            assertThat(cost.canPayWithSpending(pool, 1, AnyManaSpending.AS_THOUGH_ANY_COLOR)).isFalse();
+            assertThat(cost.canPayWithSpending(pool, ManaSpendContext.NONE, 0, AnyManaSpending.NONE)).isFalse();
+            assertThat(cost.canPayWithSpending(pool, ManaSpendContext.NONE, 0, AnyManaSpending.AS_THOUGH_ANY_COLOR)).isTrue();
+            assertThat(cost.canPayWithSpending(pool, ManaSpendContext.NONE, 1, AnyManaSpending.AS_THOUGH_ANY_COLOR)).isFalse();
         }
     }
 
@@ -1115,7 +1117,7 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{W/U}{W}");
 
             assertThat(cost.canPay(pool)).isTrue();
-            cost.pay(pool);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
 
             assertThat(pool.getTotalAllMana()).isZero();
         }
@@ -1129,7 +1131,7 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{W/U}{W/B}");
 
             assertThat(cost.canPay(pool)).isTrue();
-            cost.pay(pool);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
 
             assertThat(pool.getTotalAllMana()).isZero();
         }
@@ -1143,7 +1145,7 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{S}{W}");
 
             assertThat(cost.canPay(pool)).isTrue();
-            cost.pay(pool);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
 
             assertThat(pool.getTotalAllMana()).isZero();
         }
@@ -1156,14 +1158,14 @@ class ManaCostTest {
             withWhite.add(ManaColor.RED, 1);
             ManaCost cost = new ManaCost("{2/W}");
 
-            cost.pay(withWhite);
+            cost.pay(withWhite, ManaSpendContext.NONE, 0);
             assertThat(withWhite.get(ManaColor.WHITE)).isZero();
             assertThat(withWhite.get(ManaColor.RED)).isEqualTo(1);
 
             ManaPool withoutWhite = new ManaPool();
             withoutWhite.add(ManaColor.RED, 2);
             assertThat(cost.canPay(withoutWhite)).isTrue();
-            cost.pay(withoutWhite);
+            cost.pay(withoutWhite, ManaSpendContext.NONE, 0);
             assertThat(withoutWhite.getTotalAllMana()).isZero();
         }
 
@@ -1176,7 +1178,7 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{2/W}{W}");
 
             assertThat(cost.canPay(pool)).isTrue();
-            cost.pay(pool);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
 
             assertThat(pool.getTotalAllMana()).isZero();
         }
@@ -1191,7 +1193,7 @@ class ManaCostTest {
             assertThat(cost.canPay(pool)).isFalse();
             pool.add(ManaColor.COLORLESS, 1);
             assertThat(cost.canPay(pool)).isTrue();
-            cost.pay(pool);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
 
             assertThat(pool.get(ManaColor.COLORLESS)).isZero();
             assertThat(pool.get(ManaColor.RED)).isEqualTo(2);
@@ -1204,7 +1206,7 @@ class ManaCostTest {
             pool.add(ManaColor.COLORLESS, 1);
             pool.add(ManaColor.GREEN, 1);
 
-            new ManaCost("{1}").pay(pool);
+            new ManaCost("{1}").pay(pool, ManaSpendContext.NONE, 0);
 
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
         }
@@ -1280,7 +1282,7 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{C}{R}");
 
             assertThat(cost.canPay(pool)).isTrue();
-            cost.pay(pool);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
 
             assertThat(pool.getTotalAllMana()).isZero();
             assertThat(new ManaCost("{1}").canPay(withColorlessSpellOrAbilityMana(), ManaSpendContext.NONE, 0, 0))
@@ -1397,8 +1399,8 @@ class ManaCostTest {
             ManaPayment payment = new ManaCost("{1}").pay(pool, ManaSpendContext.NONE.withFiringRiders(Set.of(HASTE)),
                     0, 0);
 
-            assertThat(pool.getRiderManaTotal(HASTE)).isZero();
-            assertThat(payment.units().keySet()).allMatch(unit -> unit.has(HASTE));
+            assertThat(ManaPools.riderManaTotal(pool, HASTE)).isZero();
+            assertThat(payment.units().keySet()).allMatch(unit -> unit.riders().contains(HASTE));
         }
 
         @Test
@@ -1410,7 +1412,7 @@ class ManaCostTest {
 
             new ManaCost("{1}").pay(pool, ManaSpendContext.NONE.withFiringRiders(Set.of(HASTE)), 0, 0);
 
-            assertThat(pool.getRiderMana(RIOT, ManaColor.RED)).isEqualTo(1);
+            assertThat(ManaPools.riderMana(pool, RIOT, ManaColor.RED)).isEqualTo(1);
             assertThat(pool.get(ManaColor.GREEN)).isZero();
         }
 
@@ -1506,7 +1508,7 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.BLUE, 2);
             ManaSpendContext blueAsAnyColor = ManaSpendContext.NONE
-                    .withPermissions(ManaSpendPermissions.blueManaAsAnyColor());
+                    .withPermissions(new ManaSpendPermissions(false, false, false, AnyManaSpending.NONE, false, true));
 
             assertThat(new ManaCost("{R}{G}").canPay(pool, blueAsAnyColor, 0, 0)).isTrue();
             assertThat(new ManaCost("{C}").canPay(pool, blueAsAnyColor, 0, 0)).isFalse();
@@ -1568,10 +1570,10 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{X}{R}");
             Set<ManaColor> blackOrRed = Set.of(ManaColor.BLACK, ManaColor.RED);
 
-            assertThat(cost.canPay(pool, 1, blackOrRed, 0)).isTrue();
-            assertThat(cost.canPay(pool, 2, blackOrRed, 0)).isFalse();
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE, 1, blackOrRed, 0)).isTrue();
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE, 2, blackOrRed, 0)).isFalse();
 
-            Map<ManaColor, Integer> spentOnX = cost.pay(pool, 1, blackOrRed, 0, false);
+            Map<ManaColor, Integer> spentOnX = cost.pay(pool, ManaSpendContext.NONE, 1, blackOrRed, 0, false);
 
             assertThat(spentOnX).containsEntry(ManaColor.RED, 1);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
@@ -1585,8 +1587,8 @@ class ManaCostTest {
             pool.add(ManaColor.GREEN, 1);
             ManaCost cost = new ManaCost("{X}{1}");
 
-            assertThat(cost.canPay(pool, 1, Set.of(ManaColor.BLACK), 0)).isTrue();
-            Map<ManaColor, Integer> spentOnX = cost.pay(pool, 1, Set.of(ManaColor.BLACK), 0, false);
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE, 1, Set.of(ManaColor.BLACK), 0)).isTrue();
+            Map<ManaColor, Integer> spentOnX = cost.pay(pool, ManaSpendContext.NONE, 1, Set.of(ManaColor.BLACK), 0, false);
 
             assertThat(spentOnX).containsEntry(ManaColor.BLACK, 1);
             assertThat(pool.getTotalAllMana()).isZero();
@@ -1602,7 +1604,7 @@ class ManaCostTest {
             Set<ManaColor> allColors = Set.of(ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK,
                     ManaColor.RED, ManaColor.GREEN);
 
-            Map<ManaColor, Integer> spentOnX = cost.pay(pool, 2, allColors, 0, true);
+            Map<ManaColor, Integer> spentOnX = cost.pay(pool, ManaSpendContext.NONE, 2, allColors, 0, true);
 
             assertThat(spentOnX).containsEntry(ManaColor.WHITE, 1).containsEntry(ManaColor.BLUE, 1);
             assertThat(pool.get(ManaColor.WHITE)).isEqualTo(1);
@@ -1642,7 +1644,7 @@ class ManaCostTest {
                 assertThat(cost.canPay(pool)).as(description).isEqualTo(!spendable.isEmpty());
                 if (!spendable.isEmpty()) {
                     int before = pool.getTotalAllMana();
-                    cost.pay(pool);
+                    cost.pay(pool, ManaSpendContext.NONE, 0);
                     assertThat(spendable).as(description).contains(before - pool.getTotalAllMana());
                 }
             }
@@ -1766,7 +1768,7 @@ class ManaCostTest {
             pool.add(ManaColor.RED, 1);
             new ManaRestriction.ColoredCosts().applyTo(pool, ManaColor.RED, 1);
 
-            new ManaCost("{1}{R}").pay(pool);
+            new ManaCost("{1}{R}").pay(pool, ManaSpendContext.NONE, 0);
 
             assertThat(pool.getTotalAllMana()).isZero();
         }
@@ -1782,7 +1784,7 @@ class ManaCostTest {
             assertThat(new ManaCost("{X}{2}").canPay(pool, 1)).isTrue();
             assertThat(new ManaCost("{2}").asAnnouncedXCost().canPay(pool)).isTrue();
 
-            new ManaCost("{X}{1}").pay(pool, 1);
+            new ManaCost("{X}{1}").pay(pool, ManaSpendContext.NONE, 1);
 
             assertThat(pool.getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         }
@@ -1848,8 +1850,8 @@ class ManaCostTest {
             ManaPool pool = poolOf(ManaColor.GREEN, 1);
             ManaCost cost = new ManaCost("{X}{R}").reducedBy(new ManaCost("{R}{U}{U}"));
 
-            assertThat(cost.calculateMaxX(pool)).isEqualTo(3);
-            cost.pay(pool, 3);
+            assertThat(cost.calculateMaxX(pool, ManaSpendContext.NONE, 0)).isEqualTo(3);
+            cost.pay(pool, ManaSpendContext.NONE, 3);
 
             assertThat(pool.getTotal()).isZero();
         }
@@ -1860,8 +1862,8 @@ class ManaCostTest {
             ManaPool pool = poolOf(ManaColor.WHITE, 1);
             ManaCost cost = new ManaCost("{X}");
 
-            assertThat(cost.calculateMaxX(pool, ManaColor.WHITE, -2)).isEqualTo(3);
-            assertThat(cost.pay(pool, 3, ManaColor.WHITE, -2)).isEqualTo(Map.of(ManaColor.WHITE, 1));
+            assertThat(cost.calculateMaxX(pool, ManaSpendContext.NONE, EnumSet.of(ManaColor.WHITE), -2)).isEqualTo(3);
+            assertThat(cost.pay(pool, ManaSpendContext.NONE, 3, EnumSet.of(ManaColor.WHITE), -2, false)).isEqualTo(Map.of(ManaColor.WHITE, 1));
             assertThat(pool.getTotal()).isZero();
         }
 

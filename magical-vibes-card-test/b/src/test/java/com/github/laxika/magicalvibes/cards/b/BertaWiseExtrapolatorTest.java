@@ -51,7 +51,7 @@ class BertaWiseExtrapolatorTest extends BaseCardTest {
             harness.passBothPriorities(); // Berta mana trigger resolves
 
             GameData localGd = harness.getGameData();
-            assertThat(berta.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(berta.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
             assertThat(localGd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
 
             int before = localGd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE);
@@ -68,7 +68,7 @@ class BertaWiseExtrapolatorTest extends BaseCardTest {
             harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
             resolveAllTriggers();
 
-            assertThat(berta.getPlusOnePlusOneCounters()).isEqualTo(1);
+            assertThat(berta.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
         }
 
@@ -80,7 +80,7 @@ class BertaWiseExtrapolatorTest extends BaseCardTest {
             harness.castFromHand(player2, new GrizzlyBears(), "{1}{G}");
             resolveAllTriggers();
 
-            assertThat(berta.getPlusOnePlusOneCounters()).isZero();
+            assertThat(berta.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
         }
 
@@ -96,7 +96,7 @@ class BertaWiseExtrapolatorTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.passBothPriorities();
 
-            assertThat(berta.getPlusOnePlusOneCounters()).isZero();
+            assertThat(berta.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
         }
 
@@ -108,7 +108,7 @@ class BertaWiseExtrapolatorTest extends BaseCardTest {
 
             harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
             harness.passBothPriorities();
-            assertThat(berta.getPlusOnePlusOneCounters()).isEqualTo(2);
+            assertThat(berta.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
             harness.passBothPriorities();
             harness.handleListChoice(player1, "RED");
@@ -155,7 +155,7 @@ class BertaWiseExtrapolatorTest extends BaseCardTest {
 
             assertThat(findPermanents(player1, "Fractal")).hasSize(2)
                     .allSatisfy(fractal -> {
-                        assertThat(fractal.getPlusOnePlusOneCounters()).isEqualTo(6);
+                        assertThat(fractal.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(6);
                         assertThat(gqs.getEffectivePower(gd, fractal)).isEqualTo(6);
                         assertThat(gqs.getEffectiveToughness(gd, fractal)).isEqualTo(6);
                     });

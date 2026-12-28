@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +36,7 @@ class UrsineMonstrosityTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.hasFloatingEffectOnPermanent(ursine.getId(), MustAttackEffect.class)).isTrue();
-        assertThat(gd.mustAttackDefender(ursine.getId())).isEqualTo(player2.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, ursine.getId())).isEqualTo(player2.getId());
         assertThat(gqs.getEffectivePower(gd, ursine)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, ursine)).isEqualTo(6);
         assertThat(gqs.hasKeyword(gd, ursine, Keyword.INDESTRUCTIBLE)).isTrue();
@@ -172,7 +173,7 @@ class UrsineMonstrosityTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, ursine)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, ursine, Keyword.INDESTRUCTIBLE)).isTrue();
         assertThat(gd.hasFloatingEffectOnPermanent(ursine.getId(), MustAttackEffect.class)).isFalse();
-        assertThat(gd.mustAttackDefender(ursine.getId())).isNull();
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, ursine.getId())).isNull();
     }
 
     private void advanceToBeginningOfCombat(Player activePlayer) {

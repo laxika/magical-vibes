@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +56,7 @@ class OdiousTrowTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Odious Trow from lethal combat damage when blocking")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent trow = addOdiousTrowReady(player1);
-        gd.addRegenerationShields(trow.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, trow.getId(), 1);
         trow.setBlocking(true);
 
         // 4-power attacker deals lethal to the 1/1 Trow

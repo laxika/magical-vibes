@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +34,7 @@ class OasisRitualistTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(ritualist.getId())).isEqualTo(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, ritualist.getId())).isEqualTo(0);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -45,7 +46,7 @@ class OasisRitualistTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
 
         assertThat(ritualist.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(ritualist.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, ritualist.getId())).isGreaterThan(0);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
 
         harness.handleListChoice(player1, "GREEN");

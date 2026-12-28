@@ -76,16 +76,6 @@ public record ManaSpendContext(Purpose purpose,
         firingRiders = firingRiders == null || firingRiders.isEmpty() ? Set.of() : Set.copyOf(firingRiders);
     }
 
-    /** A spell payment for {@code card}. */
-    public static ManaSpendContext spell(Card card) {
-        return NONE.withPurpose(Purpose.SPELL, card);
-    }
-
-    /** An ability payment for an ability of {@code source}. */
-    public static ManaSpendContext ability(Card source) {
-        return NONE.withPurpose(Purpose.ABILITY, source);
-    }
-
     /** A payment of the given kind with no source card. */
     public static ManaSpendContext of(Purpose purpose) {
         return NONE.withPurpose(purpose, null);

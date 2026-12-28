@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +56,7 @@ class GoliathDaydreamerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(ritual.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).containsEntry(ritual.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.DREAM)).containsEntry(ritual.getId(), 1);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .noneMatch(card -> card.getId().equals(ritual.getId()));
     }
@@ -105,7 +106,7 @@ class GoliathDaydreamerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.findExiledCard(ritual.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).containsEntry(ritual.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.DREAM)).containsEntry(ritual.getId(), 1);
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(ritual.getId()));
     }
 
@@ -199,7 +200,7 @@ class GoliathDaydreamerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(ritual.getId())).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).doesNotContainKey(ritual.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.DREAM)).doesNotContainKey(ritual.getId());
         assertThat(gd.playerGraveyards.get(player2.getId()))
                 .anyMatch(card -> card.getId().equals(ritual.getId()));
     }

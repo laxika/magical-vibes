@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +50,7 @@ class HexhavenDuelingArenaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(firesinger.isPrepared()).isTrue();
-        assertThat(gd.exilePlayPermissionHolder(firesinger.getPreparedSpellCardId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, firesinger.getPreparedSpellCardId())).isEqualTo(player1.getId());
     }
 
     @Test

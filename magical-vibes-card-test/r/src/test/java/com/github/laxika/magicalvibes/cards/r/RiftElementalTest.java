@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.ArcBlade;
 import com.github.laxika.magicalvibes.cards.b.BlindPhantasm;
@@ -44,7 +45,7 @@ class RiftElementalTest extends BaseCardTest {
 
         activate(source);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 1);
         assertThat(PermanentGrants.powerBoostOf(gd, source)).isEqualTo(2);
     }
 
@@ -65,7 +66,7 @@ class RiftElementalTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(permanent.getCounterCount(CounterType.TIME)).isEqualTo(1);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(suspended.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(suspended.getId(), 1);
         assertThat(PermanentGrants.powerBoostOf(gd, source)).isEqualTo(2);
     }
 
@@ -77,7 +78,7 @@ class RiftElementalTest extends BaseCardTest {
 
         harness.activateAbility(player1, battlefieldIndex(source), null, null);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(target.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(target.getId());
         assertThat(PermanentGrants.powerBoostOf(gd, source)).isZero();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction())
@@ -141,7 +142,7 @@ class RiftElementalTest extends BaseCardTest {
                 player1, battlefieldIndex(source), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("time counter");
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 1);
     }
 
     @Test
@@ -157,7 +158,7 @@ class RiftElementalTest extends BaseCardTest {
                 player1, battlefieldIndex(source), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("time counter");
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 1);
     }
 
     @Test
@@ -169,7 +170,7 @@ class RiftElementalTest extends BaseCardTest {
 
         activate(source);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 1);
         assertThat(PermanentGrants.powerBoostOf(gd, source)).isEqualTo(2);
     }
 
@@ -252,9 +253,9 @@ class RiftElementalTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isSameAs(prompt);
         assertThat(permanent.getCounterCount(CounterType.TIME)).isEqualTo(1);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(suspended.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(suspended.getId(), 2);
         harness.handleMultipleCardsChosen(player1, List.of(permanent.getCard().getId()));
         assertThat(permanent.getCounterCount(CounterType.TIME)).isZero();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(suspended.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(suspended.getId(), 2);
     }
 }

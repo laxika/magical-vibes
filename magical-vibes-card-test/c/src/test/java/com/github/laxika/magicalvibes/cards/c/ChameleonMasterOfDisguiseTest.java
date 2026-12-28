@@ -93,13 +93,13 @@ class ChameleonMasterOfDisguiseTest extends BaseCardTest {
         chooseCopy(lizards.getId());
         Permanent copy = findChameleon();
 
-        assertThat(copy.getPlusOnePlusOneCounters()).isZero();
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         harness.castFromHand(player1, new ChameleonMasterOfDisguise(), "{3}{U}");
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(copy.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(lizards.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(lizards.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test
@@ -137,9 +137,9 @@ class ChameleonMasterOfDisguiseTest extends BaseCardTest {
         castFromHand();
         chooseCopy(bears.getId());
 
-        assertThat(findChameleon().getPlusOnePlusOneCounters()).isZero();
+        assertThat(findChameleon().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(findChameleon().getCard().getPower()).isEqualTo(2);
-        assertThat(bears.getPlusOnePlusOneCounters()).isEqualTo(3);
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
     }
 
     @Test

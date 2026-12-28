@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -48,7 +49,7 @@ class AkromasVengeanceTest extends BaseCardTest {
     @DisplayName("Regeneration can save a destroyed permanent")
     void regenerationCanSaveAPermanent() {
         Permanent glorySeeker = harness.addToBattlefieldAndReturn(player1, new GlorySeeker());
-        gd.addRegenerationShields(glorySeeker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, glorySeeker.getId(), 1);
 
         harness.castFromHand(player1, new AkromasVengeance(), "{4}{W}{W}");
         harness.passBothPriorities();

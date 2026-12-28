@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -153,7 +154,7 @@ class RecklessSpiteTest extends BaseCardTest {
     void allowsRegeneration() {
         Permanent regeneratingCreature = harness.addToBattlefieldAndReturn(player2, new YavimayaBarbarian());
         Permanent destroyedCreature = harness.addToBattlefieldAndReturn(player2, new YavimayaBarbarian());
-        gd.addRegenerationShields(regeneratingCreature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, regeneratingCreature.getId(), 1);
         prepareCast();
 
         harness.castAndResolveInstant(player1, 0,
@@ -187,8 +188,8 @@ class RecklessSpiteTest extends BaseCardTest {
     void losesLifeWhenNeitherTargetIsDestroyed() {
         Permanent firstCreature = harness.addToBattlefieldAndReturn(player2, new YavimayaBarbarian());
         Permanent secondCreature = harness.addToBattlefieldAndReturn(player2, new YavimayaBarbarian());
-        gd.addRegenerationShields(firstCreature.getId(), 1);
-        gd.addRegenerationShields(secondCreature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, firstCreature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, secondCreature.getId(), 1);
         prepareCast();
 
         harness.castAndResolveInstant(player1, 0,

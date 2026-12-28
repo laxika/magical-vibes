@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.p.Plateau;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -83,7 +84,7 @@ class FlashfiresTest extends BaseCardTest {
     @DisplayName("Regeneration shields save Plains from Flashfires")
     void regenerationShieldsSavePlains() {
         Permanent plains = harness.addToBattlefieldAndReturn(player2, new Plains());
-        gd.addRegenerationShields(plains.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, plains.getId(), 1);
 
         castFlashfiresAndResolve();
 
@@ -106,7 +107,7 @@ class FlashfiresTest extends BaseCardTest {
         Permanent indestructible = harness.addToBattlefieldAndReturn(player1, new Plains());
         PermanentGrants.keywordUntilEndOfTurn(gd, indestructible, Keyword.INDESTRUCTIBLE);
         Permanent regenerating = harness.addToBattlefieldAndReturn(player2, new Plains());
-        gd.addRegenerationShields(regenerating.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, regenerating.getId(), 1);
         harness.addToBattlefield(player1, new Plateau());
         harness.addToBattlefield(player2, new Plateau());
         harness.addToBattlefield(player2, new Island());

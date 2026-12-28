@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.c.Combust;
 import com.github.laxika.magicalvibes.cards.d.DarksteelMyr;
 import com.github.laxika.magicalvibes.cards.f.FieryConfluence;
 import com.github.laxika.magicalvibes.cards.s.SilvercoatLion;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.HourOfDevastation;
@@ -15,6 +14,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ModeEncodings;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -117,7 +117,7 @@ class MagmaticGalleonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
 
         harness.castModalSorcery(player1, 0,
-                ChooseOneEffect.encodeRepeatedModeSelection(3, new int[]{0, 0, 0}), List.of());
+                ModeEncodings.repeated(3, new int[]{0, 0, 0}), List.of());
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.passBothPriorities();

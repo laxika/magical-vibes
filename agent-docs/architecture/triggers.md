@@ -26,8 +26,7 @@ or wording you are changing and read that section.
   it goes on the stack (CR 603.3d).
 - Code that only inspects a card's effects (cumulative upkeep, the conspiracy marker, the Oath active-player check,
   Wall of Nets, the AI) reads `Card.getTriggerEffects(trigger)`, `getTriggeredEffects()` or
-  `WatchedAbilities.rawEffects`. "When this enters" effects are read with `Card.getOwnEntryEffects()` /
-  `getOwnEntryEffectRegistrations()` (the intervening "if" wrapped as a `ConditionalEffect`, built once with the card's
+  `WatchedAbilities.rawEffects`. "When this enters" effects are read with `Card.getOwnEntryEffects()` (the intervening "if" wrapped as a `ConditionalEffect`, built once with the card's
   index so they keep their identity), never `getTriggerEffects(Triggers.enters(ObjectRelation.THIS))`.
 - Not triggers: "as this is turned face up", "as this transforms into" and "as this Equipment becomes attached"
   (`AsThisBecomesAttachedEffect`, CR 614.1c) are static abilities applied at the choke point. "You may exert this as it

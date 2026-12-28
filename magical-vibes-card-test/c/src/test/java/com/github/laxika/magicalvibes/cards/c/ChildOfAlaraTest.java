@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -88,7 +89,7 @@ class ChildOfAlaraTest extends BaseCardTest {
     void cannotRegenerateOtherPermanents() {
         harness.addToBattlefield(player1, new ChildOfAlara());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BeaconBehemoth());
-        gd.addRegenerationShields(creature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creature.getId(), 1);
         Permanent blocker = setupCombatWhereChildDies();
 
         harness.passBothPriorities();

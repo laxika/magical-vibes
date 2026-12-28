@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -34,9 +35,9 @@ class PepRaucousRaiderTest extends BaseCardTest {
         resolveCombatAndTrigger();
 
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(topCard.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(topCard.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(topCard.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).doesNotContain(topCard.getId());
     }
 
     @Test
@@ -108,7 +109,7 @@ class PepRaucousRaiderTest extends BaseCardTest {
 
         harness.assertLife(player2, 17);
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -138,7 +139,7 @@ class PepRaucousRaiderTest extends BaseCardTest {
 
         resolveCombatAndTrigger();
 
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -197,7 +198,7 @@ class PepRaucousRaiderTest extends BaseCardTest {
 
         harness.assertLife(player1, 18);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -213,7 +214,7 @@ class PepRaucousRaiderTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
         assertThat(gd.perpetualCardTypes.get(topCard.getId()))
                 .contains(CardType.ARTIFACT);
@@ -233,7 +234,7 @@ class PepRaucousRaiderTest extends BaseCardTest {
 
         harness.assertLife(player2, 18);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(topCard);
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test

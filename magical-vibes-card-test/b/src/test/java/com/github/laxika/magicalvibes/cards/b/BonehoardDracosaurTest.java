@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class BonehoardDracosaurTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Dinosaur")).hasSize(1);
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
         assertThat(exiled).hasSize(2);
-        assertThat(exiled).allSatisfy(card -> assertThat(gd.exilePlayPermissionHolders())
+        assertThat(exiled).allSatisfy(card -> assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(card.getId(), player1.getId()));
 
         Permanent dinosaur = findPermanent(player1, "Dinosaur");
@@ -154,7 +155,7 @@ class BonehoardDracosaurTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(land, creature);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKeys(land.getId(), creature.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKeys(land.getId(), creature.getId());
         harness.forceActivePlayer(player1);
         harness.addMana(player1, ManaColor.RED, 1);
         assertThatThrownBy(() -> harness.castFromExile(player1, creature.getId()))

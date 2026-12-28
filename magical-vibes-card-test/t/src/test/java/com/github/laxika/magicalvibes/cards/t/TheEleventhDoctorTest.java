@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -35,7 +36,7 @@ class TheEleventhDoctorTest extends BaseCardTest {
         harness.handleCardChosen(player1, 1);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(creature);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(creature.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(creature.getId(), 2);
     }
 
     @Test
@@ -92,11 +93,11 @@ class TheEleventhDoctorTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 2);
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 1);
     }
 
     @Test
@@ -119,7 +120,7 @@ class TheEleventhDoctorTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(first.getId(), 2)
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(first.getId(), 2)
                 .containsEntry(second.getId(), 2);
     }
 
@@ -137,7 +138,7 @@ class TheEleventhDoctorTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME).getOrDefault(card.getId(), 0)).isZero();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME).getOrDefault(card.getId(), 0)).isZero();
         harness.assertNotOnBattlefield(player1, "Forest");
     }
 

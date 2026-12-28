@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,10 +36,10 @@ class ReleaseToTheWindTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(card -> card.getId().equals(raptorCardId));
-        assertThat(gd.exilePlayPermissionHolder(raptorCardId)).isEqualTo(player2.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(raptorCardId);
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).doesNotContain(raptorCardId);
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_END_OF_YOUR_NEXT_TURN)).doesNotContainKey(raptorCardId);
+        assertThat(ExilePlayPermissions.holder(gd, raptorCardId)).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(raptorCardId);
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).doesNotContain(raptorCardId);
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_END_OF_YOUR_NEXT_TURN)).doesNotContainKey(raptorCardId);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -55,7 +56,7 @@ class ReleaseToTheWindTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Raptor Companion");
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(raptorCardId);
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(raptorCardId);
     }
 
     @Test

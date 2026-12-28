@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileReducedCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -104,7 +105,7 @@ class ExiledCardContinuationTest {
         assertThat(answer(new CardChoiceContext.MayPlayExiledCard(Duration.UNTIL_END_OF_TURN, false,
                 AnyManaSpending.NONE), two)).isEqualTo(Epilogue.FINISH);
 
-        assertThat(gameData.exilePlayPermissionHolders()).containsOnlyKeys(two.getId())
+        assertThat(ExilePlayPermissions.holders(gameData)).containsOnlyKeys(two.getId())
                 .containsValue(alice.getId());
     }
 

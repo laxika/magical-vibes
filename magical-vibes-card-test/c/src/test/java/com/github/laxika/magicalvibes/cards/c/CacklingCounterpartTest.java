@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.cards.b.BlisterstickShaman;
@@ -585,7 +586,7 @@ class CacklingCounterpartTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         assertThat(token.isTapped()).isFalse();
         assertThat(token.isSummoningSick()).isTrue();
-        assertThat(token.getPlusOnePlusOneCounters()).isZero();
+        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(token.getMarkedDamage()).isZero();
         assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(2);

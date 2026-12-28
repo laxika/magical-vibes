@@ -1756,11 +1756,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     isTrample, isDeathtouch, singleRecipient, false);
         }
 
-        /** The creature's name as every player may read it: a face-down one by its public label. */
-        public String attackerName() {
-            return attacker.renderPublic();
-        }
-
         @Override
         public UUID decidingPlayerId() {
             return playerId;

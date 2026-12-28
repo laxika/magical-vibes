@@ -186,7 +186,7 @@ class WayfaringTempleTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, copy)).isEqualTo(3);
-        assertThat(copy.getPlusOnePlusOneCounters()).isZero();
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(copy.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, original)).isEqualTo(5);
         assertThat(gqs.getEffectivePower(gd, temple)).isEqualTo(3);

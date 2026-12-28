@@ -328,13 +328,13 @@ class KalitasTraitorOfGhetTest extends BaseCardTest {
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");
         assertThat(gd.stack).extracting(entry -> entry.getCard().getId()).containsExactly(edict.getId());
         harness.assertOnBattlefield(player2, "Gravebane Zombie");
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player2.getId())).isFalse();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), player2.getId()).findAny().isPresent()).isFalse();
 
         harness.handleListChoice(player2, "Put it into its owner's library");
 
         assertThat(gd.playerDecks.get(player2.getId()).getFirst().getId()).isEqualTo(gravebane.getCard().getId());
         harness.assertNotOnBattlefield(player2, "Gravebane Zombie");
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player2.getId())).isTrue();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), player2.getId()).findAny().isPresent()).isTrue();
         harness.assertInGraveyard(player1, "Diabolic Edict");
         assertThat(gd.stack).isEmpty();
         assertThat(countTokens(player1, "Zombie")).isZero();
@@ -360,7 +360,7 @@ class KalitasTraitorOfGhetTest extends BaseCardTest {
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");
         harness.assertOnBattlefield(player2, "Gravebane Zombie");
         assertThat(gameLogContains("sacrifices Gravebane Zombie")).isFalse();
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player2.getId())).isFalse();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), player2.getId()).findAny().isPresent()).isFalse();
 
         harness.handleListChoice(player2, "Kalitas, Traitor of Ghet");
 
@@ -371,7 +371,7 @@ class KalitasTraitorOfGhetTest extends BaseCardTest {
         assertThat(countTokens(player1, "Zombie")).isEqualTo(1);
         assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("sacrifices Gravebane Zombie"))
                 .hasSize(1);
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player2.getId())).isTrue();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), player2.getId()).findAny().isPresent()).isTrue();
         harness.assertInGraveyard(player1, "Diabolic Edict");
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

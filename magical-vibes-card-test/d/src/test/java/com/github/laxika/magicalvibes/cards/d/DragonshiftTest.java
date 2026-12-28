@@ -148,7 +148,7 @@ class DragonshiftTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, bear, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasColor(gd, bear, CardColor.GREEN)).isTrue();
         assertThat(gqs.hasEffectiveSubtype(gd, bear, CardSubtype.BEAR)).isTrue();
-        assertThat(bear.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(bear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test

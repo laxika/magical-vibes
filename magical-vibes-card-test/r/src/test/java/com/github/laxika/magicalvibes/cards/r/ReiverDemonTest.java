@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class ReiverDemonTest extends BaseCardTest {
     @DisplayName("When cast from hand, destroys nonartifact, nonblack creatures and they cannot be regenerated")
     void castFromHandDestroysNonartifactNonblackCreatures() {
         Permanent hunter = harness.addToBattlefieldAndReturn(player1, new FangrenHunter());
-        gd.addRegenerationShields(hunter.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, hunter.getId(), 1);
         harness.addToBattlefield(player1, new GreatFurnace());
         harness.addToBattlefield(player1, new AlphaMyr());
         harness.addToBattlefield(player2, new NimLasher());

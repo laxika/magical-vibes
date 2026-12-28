@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -74,7 +75,7 @@ class RoseTylerTest extends BaseCardTest {
 
         assertThat(rose.getCounterCount(CounterType.TIME)).isEqualTo(2);
         assertThat(otherPermanent.getCounterCount(CounterType.TIME)).isEqualTo(5);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME).get(suspendedCard.getId())).isEqualTo(4);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME).get(suspendedCard.getId())).isEqualTo(4);
     }
 
     @Test

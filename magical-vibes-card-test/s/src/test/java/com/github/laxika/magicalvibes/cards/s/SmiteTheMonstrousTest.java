@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -103,7 +104,7 @@ class SmiteTheMonstrousTest extends BaseCardTest {
     @DisplayName("Smite the Monstrous allows regeneration")
     void allowsRegeneration() {
         Permanent wurm = harness.addToBattlefieldAndReturn(player2, new CrawWurm());
-        gd.addRegenerationShields(wurm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, wurm.getId(), 1);
 
         harness.setHand(player1, List.of(new SmiteTheMonstrous()));
         harness.addMana(player1, ManaColor.WHITE, 1);

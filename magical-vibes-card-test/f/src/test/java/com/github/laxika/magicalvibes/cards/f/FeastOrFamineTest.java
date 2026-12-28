@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -100,7 +101,7 @@ class FeastOrFamineTest extends BaseCardTest {
     @DisplayName("Mode 2 destroys a creature even when it has a regeneration shield")
     void cannotBeRegenerated() {
         Permanent chieftain = harness.addToBattlefieldAndReturn(player2, new GorillaChieftain());
-        gd.addRegenerationShields(chieftain.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, chieftain.getId(), 1);
 
         harness.setHand(player1, List.of(new FeastOrFamine()));
         harness.addMana(player1, ManaColor.BLACK, 4);

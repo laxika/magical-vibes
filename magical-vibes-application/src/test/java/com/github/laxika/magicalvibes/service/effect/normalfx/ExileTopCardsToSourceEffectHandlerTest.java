@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -296,7 +297,7 @@ class ExileTopCardsToSourceEffectHandlerTest {
         handler.resolve(gd, adventureEntry, effect);
 
         Card exiledCard = gd.getPlayerExiledCards(player2Id).getFirst();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(exiledCard.getId(), player1Id);
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(exiledCard.getId(), player1Id);
         assertThat(gd.playerDecks.get(player2Id)).isEmpty();
     }
 

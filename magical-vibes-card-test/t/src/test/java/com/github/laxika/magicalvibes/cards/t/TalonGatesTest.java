@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
 import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,7 +62,7 @@ class TalonGatesTest extends BaseCardTest {
 
         harness.handleCardChosen(player1, 0);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 2);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -73,7 +74,7 @@ class TalonGatesTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(own.getId(), 2)
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(own.getId(), 2)
                 .containsEntry(opponent.getId(), 4);
     }
 
@@ -115,7 +116,7 @@ class TalonGatesTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(bear);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(bear.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(bear.getId(), 2);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -148,10 +149,10 @@ class TalonGatesTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(bear.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(bear.getId(), 2);
         advanceToUpkeep(player1);
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(bear.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(bear.getId(), 1);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -168,7 +169,7 @@ class TalonGatesTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         resolveAllTriggers();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
 
@@ -190,7 +191,7 @@ class TalonGatesTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(bear);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(bear.getId(), 1));
     }
 

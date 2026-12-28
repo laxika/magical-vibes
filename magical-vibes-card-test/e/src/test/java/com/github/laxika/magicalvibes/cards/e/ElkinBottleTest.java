@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,11 +42,11 @@ class ElkinBottleTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c.getId().equals(top.getId()));
-        assertThat(gd.exilePlayPermissionHolder(top.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, top.getId())).isEqualTo(player1.getId());
         assertThat(gd.playerDecks.get(player1.getId()))
                 .noneMatch(c -> c.getId().equals(top.getId()));
 
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_CONTROLLERS_NEXT_UPKEEP))
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_CONTROLLERS_NEXT_UPKEEP))
                 .containsEntry(top.getId(), player1.getId());
     }
 
@@ -56,7 +57,7 @@ class ElkinBottleTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
         // Elkin Bottle never moves the card anywhere — it just stays in exile.
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c.getId().equals(top.getId()));
@@ -73,8 +74,8 @@ class ElkinBottleTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
 
-        assertThat(gd.exilePlayPermissionHolder(top.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_CONTROLLERS_NEXT_UPKEEP)).containsKey(top.getId());
+        assertThat(ExilePlayPermissions.holder(gd, top.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_CONTROLLERS_NEXT_UPKEEP)).containsKey(top.getId());
     }
 
     @Test
@@ -85,7 +86,7 @@ class ElkinBottleTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, top.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(top);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(top.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(top.getId(), player1.getId());
 
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castFromExile(player1, top.getId());
@@ -93,7 +94,7 @@ class ElkinBottleTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(top);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(top);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
     }
 
     @Test
@@ -110,7 +111,7 @@ class ElkinBottleTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(top.getId()));
         assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
     }
 
     @Test
@@ -123,7 +124,7 @@ class ElkinBottleTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -176,7 +177,7 @@ class ElkinBottleTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player2, top.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(top);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(top.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(top.getId(), player1.getId());
     }
 
     @Test
@@ -215,7 +216,7 @@ class ElkinBottleTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, top.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(top);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(top.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(top.getId(), player1.getId());
         assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 }

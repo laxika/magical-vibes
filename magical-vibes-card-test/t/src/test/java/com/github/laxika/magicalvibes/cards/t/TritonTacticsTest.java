@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +56,7 @@ class TritonTacticsTest extends BaseCardTest {
         advanceThroughEndOfCombat();
 
         assertThat(attacker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
         assertThat(targetBlocker.isTapped()).isFalse();
     }
 
@@ -81,8 +82,8 @@ class TritonTacticsTest extends BaseCardTest {
 
         assertThat(firstAttacker.isTapped()).isTrue();
         assertThat(secondAttacker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(firstAttacker.getId())).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(secondAttacker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, firstAttacker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, secondAttacker.getId())).isEqualTo(1);
     }
 
     @Test
@@ -100,7 +101,7 @@ class TritonTacticsTest extends BaseCardTest {
         advanceThroughEndOfCombat();
 
         assertThat(blocker.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isZero();
     }
 
     @Test
@@ -124,9 +125,9 @@ class TritonTacticsTest extends BaseCardTest {
         advanceThroughEndOfCombat();
 
         assertThat(affectedAttacker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(affectedAttacker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, affectedAttacker.getId())).isEqualTo(1);
         assertThat(unaffectedAttacker.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(unaffectedAttacker.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, unaffectedAttacker.getId())).isZero();
     }
 
     @Test
@@ -214,7 +215,7 @@ class TritonTacticsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(attacker.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isZero();
     }
 
     @Test
@@ -227,7 +228,7 @@ class TritonTacticsTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
 
         harness.forceActivePlayer(player2);
         attacker.setAttacking(true);
@@ -236,7 +237,7 @@ class TritonTacticsTest extends BaseCardTest {
         advanceThroughEndOfCombat();
 
         assertThat(attacker.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isZero();
     }
 
     @Test
@@ -302,6 +303,6 @@ class TritonTacticsTest extends BaseCardTest {
         });
 
         harness.assertInHand(player1, "Giant Spider");
-        assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isZero();
     }
 }

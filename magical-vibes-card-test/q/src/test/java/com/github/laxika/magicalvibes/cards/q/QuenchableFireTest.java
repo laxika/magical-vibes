@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -61,7 +62,7 @@ class QuenchableFireTest extends BaseCardTest {
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(p2LifeBefore - 3);
 
-        List<TemporaryGlobalTriggeredAbility> scheduled = gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP);
+        List<TemporaryGlobalTriggeredAbility> scheduled = WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP);
         assertThat(scheduled).hasSize(1);
         assertThat(scheduled.getFirst().controllerId()).isEqualTo(player1.getId());
         assertThat(scheduled.getFirst().watchedPlayerId()).isEqualTo(player2.getId());
@@ -79,7 +80,7 @@ class QuenchableFireTest extends BaseCardTest {
         resolveNextUpkeep();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeAfterImmediate - 3);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -153,7 +154,7 @@ class QuenchableFireTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeAfterImmediate);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
     }
     @Test
     @DisplayName("Paying {U} before the caster's upkeep stops the additional damage")
@@ -164,7 +165,7 @@ class QuenchableFireTest extends BaseCardTest {
 
         gs.payDelayedTriggerCost(gd, player2, fire.getId(), player2.getId());
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isZero();
         assertThat(gd.stack).isEmpty();
 
@@ -219,7 +220,7 @@ class QuenchableFireTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.payDelayedTriggerCost(gd, player1, fire.getId(), player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("No unpaid");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
     }
 
     @Test
@@ -233,7 +234,7 @@ class QuenchableFireTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.payDelayedTriggerCost(gd, player2, fire.getId(), player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
     }
 
     @Test
@@ -245,7 +246,7 @@ class QuenchableFireTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.payDelayedTriggerCost(gd, player2, fire.getId(), player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.RED)).isEqualTo(1);
     }
 

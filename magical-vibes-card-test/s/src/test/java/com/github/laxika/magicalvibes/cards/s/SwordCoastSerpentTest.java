@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -33,7 +34,7 @@ class SwordCoastSerpentTest extends BaseCardTest {
         assertThat(harness.getGameData().playerBattlefields.get(player2.getId())).doesNotContain(target);
         assertThat(harness.getGameData().playerHands.get(player2.getId())).contains(target.getCard());
         assertThat(harness.getGameData().findExiledCard(card.getId())).isNotNull();
-        assertThat(harness.getGameData().exilePlayPermissionHolder(card.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(harness.getGameData(), card.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -134,7 +135,7 @@ class SwordCoastSerpentTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).contains(target.getCard());
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(first);
         assertThat(gd.findExiledCard(first.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(first.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(first.getId());
         assertThat(gd.findExiledCard(response.getId())).isNotNull();
         assertThat(gqs.hasCantBeBlocked(gd, serpent)).isTrue();
     }

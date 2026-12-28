@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -97,7 +98,7 @@ class GreyKnightParagonTest extends BaseCardTest {
     @DisplayName("Non-Demon destruction permits regeneration")
     void nonDemonCanRegenerate() {
         Permanent attacker = addAttacker(player2, new GreyKnightParagon());
-        gd.addRegenerationShields(attacker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, attacker.getId(), 1);
 
         castGreyKnightParagon(attacker);
         resolveEntryTrigger();
@@ -113,7 +114,7 @@ class GreyKnightParagonTest extends BaseCardTest {
     @DisplayName("Exiling a Demon bypasses regeneration")
     void demonCannotRegenerateFromExile() {
         Permanent attacker = addAttacker(player2, new PlagueDrone());
-        gd.addRegenerationShields(attacker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, attacker.getId(), 1);
 
         castGreyKnightParagon(attacker);
         resolveEntryTrigger();

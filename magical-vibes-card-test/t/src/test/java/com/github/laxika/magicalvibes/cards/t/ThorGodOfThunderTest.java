@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -54,7 +55,7 @@ class ThorGodOfThunderTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(shock);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(shock);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(shock.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(shock.getId(), player1.getId());
     }
 
     @Test
@@ -157,12 +158,12 @@ class ThorGodOfThunderTest extends BaseCardTest {
         harness.setHand(player2, List.of());
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(shock.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(shock.getId(), player1.getId());
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(shock.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(shock.getId(), player1.getId());
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(shock.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(shock.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(shock);
     }
 

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -99,7 +100,7 @@ class RadstormTest extends BaseCardTest {
         assertThat(gd.playerRadCounters.get(player1.getId())).isEqualTo(2);
         assertThat(gd.playerRadCounters.get(player2.getId())).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(4);
+        assertThat(CastHistory.countCast(gd.turnHistory())).isEqualTo(4);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .hasSize(1).allMatch(card -> card instanceof Radstorm);
     }

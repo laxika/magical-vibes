@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,7 @@ class KaijinOfTheVanishingTouchTest extends BaseCardTest {
                         && se.getTargetId().equals(attacker.getId()));
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> attacker.getId().equals(a.watchedPermanentId()));
     }
 
@@ -122,7 +123,7 @@ class KaijinOfTheVanishingTouchTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, attacker)).isFalse();
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> attacker.getId().equals(a.watchedPermanentId()));
 
         harness.passUntil(TurnStep.POSTCOMBAT_MAIN);

@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -108,7 +109,7 @@ class AlluringSirenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isTrue();
-        assertThat(gd.mustAttackDefender(target.getId())).isEqualTo(player1.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, target.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -121,14 +122,14 @@ class AlluringSirenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isTrue();
-        assertThat(gd.mustAttackDefender(target.getId())).isEqualTo(player1.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, target.getId())).isEqualTo(player1.getId());
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isFalse();
-        assertThat(gd.mustAttackDefender(target.getId())).isNull();
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, target.getId())).isNull();
     }
 
     @Test
@@ -276,7 +277,7 @@ class AlluringSirenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isTrue();
-        assertThat(gd.mustAttackDefender(target.getId())).isEqualTo(player1.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, target.getId())).isEqualTo(player1.getId());
         assertThatThrownBy(() -> declareAttackers(player2, List.of()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");

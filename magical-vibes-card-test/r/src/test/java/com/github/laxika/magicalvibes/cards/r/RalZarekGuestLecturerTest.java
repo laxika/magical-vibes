@@ -91,7 +91,7 @@ class RalZarekGuestLecturerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 3, null, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isBetween(0, 5);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isBetween(0, 5);
         assertThat(ral.getCounterCount(CounterType.LOYALTY)).isZero();
     }
 
@@ -269,8 +269,8 @@ class RalZarekGuestLecturerTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         int heads = Integer.parseInt(flipLog.replaceAll(".*: (\\d+) heads\\.", "$1"));
         assertThat(heads).isBetween(0, 5);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isEqualTo(2 + heads);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isEqualTo(2 + heads);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
     }
 
     private Permanent addReadyRal(Player player, int loyalty) {

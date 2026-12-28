@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -73,9 +74,9 @@ class ReduceRubbleTest extends BaseCardTest {
         harness.castFlashback(player1, 0, List.of(first.getId(), second.getId(), third.getId()));
         harness.passBothPriorities();
 
-        assertThat(gd.nextUntapStepsSkipped(first.getId())).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(second.getId())).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(third.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, first.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, second.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, third.getId())).isEqualTo(1);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .noneMatch(c -> c.getName().equals("Reduce // Rubble"));
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -91,7 +92,7 @@ class ReduceRubbleTest extends BaseCardTest {
 
         harness.castAndResolveFlashback(player1, 0, land.getId());
 
-        assertThat(gd.nextUntapStepsSkipped(land.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, land.getId())).isEqualTo(1);
     }
 
     @Test

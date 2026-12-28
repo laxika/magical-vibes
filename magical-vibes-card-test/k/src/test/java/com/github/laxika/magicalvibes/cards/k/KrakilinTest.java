@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -64,7 +65,7 @@ class KrakilinTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Krakilin from lethal combat damage")
     void regenSavesFromLethalCombat() {
         Permanent krakilin = addKrakilinReady(player1, 2);
-        gd.addRegenerationShields(krakilin.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, krakilin.getId(), 1);
         krakilin.setBlocking(true);
 
         Permanent attacker = addAttackerReady(player2);

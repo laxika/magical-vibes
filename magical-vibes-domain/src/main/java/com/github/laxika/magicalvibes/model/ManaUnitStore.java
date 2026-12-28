@@ -197,11 +197,6 @@ final class ManaUnitStore {
         return count(unit -> unit.color() == color && unit.isUnrestricted());
     }
 
-    /** Unrestricted units of {@code color} that expire at {@code expiry}. */
-    int count(ManaColor color, ManaExpiry expiry) {
-        return count(unit -> unit.color() == color && unit.isUnrestricted() && unit.expiry() == expiry);
-    }
-
     int count(Predicate<ManaUnit> filter) {
         int total = 0;
         for (Map.Entry<ManaUnit, Integer> entry : counts.entrySet()) {

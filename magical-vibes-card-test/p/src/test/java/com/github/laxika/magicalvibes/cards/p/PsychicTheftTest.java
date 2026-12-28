@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -38,7 +39,7 @@ class PsychicTheftTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(spell);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(land, creature);
-        assertThat(gd.exilePlayPermissionHolder(spell.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, spell.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -190,6 +191,6 @@ class PsychicTheftTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(spell);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(spell.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(spell.getId());
     }
 }

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -34,8 +35,8 @@ class FuriousRiseTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_END_OF_YOUR_NEXT_TURN)).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_END_OF_YOUR_NEXT_TURN)).doesNotContainKey(topCard.getId());
     }
 
     @Test
@@ -48,13 +49,13 @@ class FuriousRiseTest extends BaseCardTest {
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(firstCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(firstCard.getId(), player1.getId());
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(firstCard.getId());
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(secondCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(firstCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(secondCard.getId(), player1.getId());
     }
 
     @Test
@@ -81,7 +82,7 @@ class FuriousRiseTest extends BaseCardTest {
         harness.passBothPriorities();
         gd.playerBattlefields.get(player1.getId()).remove(rise);
 
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
     }
 
     private Permanent addRiseWithBigCreature() {
@@ -130,7 +131,7 @@ class FuriousRiseTest extends BaseCardTest {
         advanceToEndStep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(topCard);
     }
 
@@ -158,8 +159,8 @@ class FuriousRiseTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(firstCard.getId(), player1.getId());
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(secondCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(firstCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(secondCard.getId(), player1.getId());
     }
 
     @Test

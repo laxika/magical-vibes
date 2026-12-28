@@ -234,7 +234,7 @@ class ChangelingHeroTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Changeling Hero");
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId).containsExactly(hero.getId());
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), player1.getId()).findAny().isPresent()).isTrue();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GiantCockroach;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +22,7 @@ class PlanarCollapseTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GiantCockroach());
         harness.addToBattlefield(player2, new GiantCockroach());
         Permanent gnats = harness.addToBattlefieldAndReturn(player2, new FogOfGnats());
-        gd.addRegenerationShields(gnats.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, gnats.getId(), 1);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();

@@ -502,7 +502,7 @@ class DrawServiceTest {
 
         private FloatingContinuousEffect register(Card source, CardEffect... effects) {
             return gd.addFloatingEffect(FloatingContinuousEffect.onPlayer(source.getName(), null, player2Id,
-                    RegisterNextDrawReplacementEffect.of(effects).bound(source, null), player1Id,
+                    RegisterNextDrawReplacementEffect.of(effects).bound(source, null, 0), player1Id,
                     Duration.UNTIL_END_OF_TURN));
         }
 
@@ -739,7 +739,7 @@ class DrawServiceTest {
             addReplacement("Sanctum", player1Id, DrawReplacementEffect.instead(new GainLifeEffect(2)));
             Card words = createCard("Words of Worship", CardType.ENCHANTMENT);
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer(words.getName(), null, player1Id,
-                    RegisterNextDrawReplacementEffect.of(new GainLifeEffect(5)).bound(words, null), player1Id,
+                    RegisterNextDrawReplacementEffect.of(new GainLifeEffect(5)).bound(words, null, 0), player1Id,
                     Duration.UNTIL_END_OF_TURN));
 
             sut.resolveDrawCard(gd, player1Id);

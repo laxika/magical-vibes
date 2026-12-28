@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -45,8 +46,8 @@ class MeetingOfTheFiveTest extends BaseCardTest {
         castMeeting();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyElementsOf(topCards);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(threeColorSpell.getId(), player1.getId());
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(threeColorSpell.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd))
                 .doesNotContainKeys(twoColorSpell.getId(), land.getId());
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
@@ -145,7 +146,7 @@ class MeetingOfTheFiveTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(creature);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(creature.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(creature.getId());
         assertThat(gd.playerManaPools.get(player1.getId())
                 .getRestrictedManaTotal(ManaRestriction.ExactlyThreeColorSpells.class::isInstance)).isZero();
     }

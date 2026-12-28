@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.t.TorporOrb;
 import com.github.laxika.magicalvibes.cards.t.Trinisphere;
 import com.github.laxika.magicalvibes.cards.w.WorkshopWarchief;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -146,7 +147,7 @@ class HenzieToolboxTorreTest extends BaseCardTest {
         resolveAllTriggers();
 
         Permanent elemental = findPermanent(player1, "Ivy Elemental");
-        assertThat(elemental.getPlusOnePlusOneCounters()).isEqualTo(3);
+        assertThat(elemental.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, elemental, Keyword.HASTE)).isTrue();
     }
 

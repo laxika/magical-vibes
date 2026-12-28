@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -41,8 +42,8 @@ class GrenzoCrookedJailerTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(chosen.getId())).isNotNull();
         assertThat(gd.findExiledCard(chosen.getId()).faceDown()).isTrue();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(chosen.getId(), player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(chosen.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(chosen.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(chosen.getId());
     }
 
     @Test

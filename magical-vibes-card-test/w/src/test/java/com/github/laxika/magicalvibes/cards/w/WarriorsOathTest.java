@@ -17,6 +17,7 @@ import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTur
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({WarriorsOath.class, PlatinumAngel.class, CaptureOfJingzhou.class})
 class WarriorsOathTest extends BaseCardTest {
@@ -34,7 +35,7 @@ class WarriorsOathTest extends BaseCardTest {
         castWarriorsOath();
 
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
-        List<TemporaryGlobalTriggeredAbility> pending = gd.delayedStepAbilities(StepTrigger.Moment.END_STEP);
+        List<TemporaryGlobalTriggeredAbility> pending = WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP);
         assertThat(pending).hasSize(1);
         assertThat(pending.getFirst().controllerId()).isEqualTo(player1.getId());
         assertThat(pending.getFirst().referents().extraTurnSequence()).isNotNegative();
@@ -52,7 +53,7 @@ class WarriorsOathTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
     }
 
     @Test
@@ -74,7 +75,7 @@ class WarriorsOathTest extends BaseCardTest {
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(l -> l.contains("loses the game"));
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
     }
 
     @Test
@@ -102,7 +103,7 @@ class WarriorsOathTest extends BaseCardTest {
         castWarriorsOath();
 
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(2);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(2);
 
         harness.forceStep(TurnStep.CLEANUP);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
@@ -110,7 +111,7 @@ class WarriorsOathTest extends BaseCardTest {
         gs.advanceStep(gd); // -> first extra turn's END_STEP
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
         harness.withAutoStop(gd.currentStep, harness::passBothPriorities);
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
 
@@ -120,7 +121,7 @@ class WarriorsOathTest extends BaseCardTest {
         gs.advanceStep(gd); // -> second extra turn's END_STEP
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
         harness.withAutoStop(gd.currentStep, harness::passBothPriorities);
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
     }
@@ -139,7 +140,7 @@ class WarriorsOathTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
 
         harness.forceStep(TurnStep.CLEANUP);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);

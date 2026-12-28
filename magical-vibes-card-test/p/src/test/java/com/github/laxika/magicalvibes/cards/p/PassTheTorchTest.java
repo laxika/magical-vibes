@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,8 +41,8 @@ class PassTheTorchTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(offered));
 
         var selected = gd.playerHands.get(player1.getId()).get(0);
-        assertThat(gd.perpetualTriggerEffects(selected.getId(), Triggers.dealsCombatDamageToPlayer(), Zone.BATTLEFIELD)).isNotEmpty();
-        assertThat(gd.perpetualTriggerEffects(selected.getId(), Triggers.dealsCombatDamageToPlayer(), Zone.BATTLEFIELD))
+        assertThat(PermanentGrants.perpetualTriggerEffects(gd, selected.getId(), Triggers.dealsCombatDamageToPlayer(), Zone.BATTLEFIELD)).isNotEmpty();
+        assertThat(PermanentGrants.perpetualTriggerEffects(gd, selected.getId(), Triggers.dealsCombatDamageToPlayer(), Zone.BATTLEFIELD))
                 .anyMatch(CastCardEffect.class::isInstance);
     }
 

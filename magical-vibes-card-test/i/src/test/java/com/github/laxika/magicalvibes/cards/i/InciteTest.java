@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -61,7 +62,7 @@ class InciteTest extends BaseCardTest {
 
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isTrue();
         // Unlike Alluring Siren, Incite doesn't force attacking a specific player
-        assertThat(gd.mustAttackDefender(target.getId())).isNull();
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, target.getId())).isNull();
     }
 
     @Test
@@ -173,6 +174,6 @@ class InciteTest extends BaseCardTest {
 
         assertThat(gqs.getEffectiveColors(gd, target)).containsExactly(CardColor.GREEN);
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isFalse();
-        assertThat(gd.mustAttackDefender(target.getId())).isNull();
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, target.getId())).isNull();
     }
 }

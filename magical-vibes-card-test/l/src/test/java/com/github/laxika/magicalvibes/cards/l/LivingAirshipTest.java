@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -71,7 +72,7 @@ class LivingAirshipTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Living Airship from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent airship = addAirshipReady(player1);
-        gd.addRegenerationShields(airship.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, airship.getId(), 1);
         airship.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new PhyrexianGargantua());

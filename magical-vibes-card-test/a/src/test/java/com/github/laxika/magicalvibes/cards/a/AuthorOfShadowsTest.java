@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -39,8 +40,8 @@ class AuthorOfShadowsTest extends BaseCardTest {
         assertThat(choice.cards()).extracting(card -> card.getId()).containsExactlyInAnyOrder(chosen.getId(), notChosen.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(chosen.getId(), player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(chosen.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(chosen.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(chosen.getId());
         assertThatThrownBy(() -> harness.castFromExile(player1, notChosen.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -72,7 +73,7 @@ class AuthorOfShadowsTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(ownCard);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -86,7 +87,7 @@ class AuthorOfShadowsTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.getCardsExiledByPermanent(author.getId())).containsExactly(land);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
         assertThatThrownBy(() -> harness.castFromExile(player1, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -128,7 +129,7 @@ class AuthorOfShadowsTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.findExiledCard(chosen.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(chosen.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(chosen.getId());
     }
 
     @Test
@@ -182,7 +183,7 @@ class AuthorOfShadowsTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(chosen.getId(), player1.getId())
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(chosen.getId(), player1.getId())
                 .doesNotContainKey(notChosen.getId());
     }
 

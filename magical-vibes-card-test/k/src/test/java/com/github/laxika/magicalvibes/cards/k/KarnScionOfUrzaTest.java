@@ -24,6 +24,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 
 @CardUsed({KarnScionOfUrza.class, GrizzlyBears.class, Forest.class, ShortSword.class,
@@ -96,7 +97,7 @@ class KarnScionOfUrzaTest extends BaseCardTest {
             // Forest should be exiled with a silver counter
             assertThat(gd.getPlayerExiledCards(player1.getId()))
                     .anyMatch(c -> c.getName().equals("Forest"));
-            assertThat(gd.exiledCardsWithCounter(CounterType.SILVER).keySet()).contains(forest.getId());
+            assertThat(ExiledCards.withCounter(gd, CounterType.SILVER).keySet()).contains(forest.getId());
         }
 
         @Test
@@ -119,7 +120,7 @@ class KarnScionOfUrzaTest extends BaseCardTest {
             // Grizzly Bears exiled with silver counter
             assertThat(gd.getPlayerExiledCards(player1.getId()))
                     .anyMatch(c -> c.getName().equals("Grizzly Bears"));
-            assertThat(gd.exiledCardsWithCounter(CounterType.SILVER).keySet()).contains(bears.getId());
+            assertThat(ExiledCards.withCounter(gd, CounterType.SILVER).keySet()).contains(bears.getId());
         }
 
         @Test
@@ -176,7 +177,7 @@ class KarnScionOfUrzaTest extends BaseCardTest {
             assertThat(gd.getPlayerExiledCards(player1.getId()))
                     .noneMatch(c -> c.getName().equals("Grizzly Bears"));
             // Silver counter tracking should be removed
-            assertThat(gd.exiledCardsWithCounter(CounterType.SILVER).keySet()).doesNotContain(exiledCard.getId());
+            assertThat(ExiledCards.withCounter(gd, CounterType.SILVER).keySet()).doesNotContain(exiledCard.getId());
         }
 
         @Test
@@ -208,8 +209,8 @@ class KarnScionOfUrzaTest extends BaseCardTest {
             // Forest still in exile with silver counter
             assertThat(gd.getPlayerExiledCards(player1.getId()))
                     .anyMatch(c -> c.getName().equals("Forest"));
-            assertThat(gd.exiledCardsWithCounter(CounterType.SILVER).keySet()).contains(card2.getId());
-            assertThat(gd.exiledCardsWithCounter(CounterType.SILVER).keySet()).doesNotContain(card1.getId());
+            assertThat(ExiledCards.withCounter(gd, CounterType.SILVER).keySet()).contains(card2.getId());
+            assertThat(ExiledCards.withCounter(gd, CounterType.SILVER).keySet()).doesNotContain(card1.getId());
         }
 
         @Test
@@ -327,7 +328,7 @@ class KarnScionOfUrzaTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player2, List.of(bears.getId()));
 
         // Forest should be exiled with silver counter
-        assertThat(gd.exiledCardsWithCounter(CounterType.SILVER).keySet()).contains(forest.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.SILVER).keySet()).contains(forest.getId());
 
         // Next turn: −1 to get Forest back
         LastTurnFixtures.endTurn(gd);
@@ -336,7 +337,7 @@ class KarnScionOfUrzaTest extends BaseCardTest {
 
         // Forest should be in hand now
         harness.assertInHand(player1, "Forest");
-        assertThat(gd.exiledCardsWithCounter(CounterType.SILVER).keySet()).doesNotContain(forest.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.SILVER).keySet()).doesNotContain(forest.getId());
     }
 
     @Test

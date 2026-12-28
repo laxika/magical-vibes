@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.h.HelicarrierStrike;
 import com.github.laxika.magicalvibes.cards.q.QuinjetTechnician;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
@@ -33,7 +34,7 @@ class AgentMariaHillTest extends BaseCardTest {
         assertThat(gd.stack).anyMatch(entry -> entry.isTeamworkCostPaid());
         resolveAllTriggers();
 
-        assertThat(maria.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(maria.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).contains(drawnCard);
     }
 
@@ -47,7 +48,7 @@ class AgentMariaHillTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(maria.isTapped()).isFalse();
-        assertThat(maria.getPlusOnePlusOneCounters()).isZero();
+        assertThat(maria.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -67,11 +68,11 @@ class AgentMariaHillTest extends BaseCardTest {
         harness.castInstantWithSacrifices(player1, 0, target.getId(), List.of(maria.getId()));
 
         assertThat(maria.isTapped()).isTrue();
-        assertThat(maria.getPlusOnePlusOneCounters()).isZero();
+        assertThat(maria.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(drawnCard);
         harness.passBothPriorities();
 
-        assertThat(maria.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(maria.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
         resolveAllTriggers();
@@ -119,7 +120,7 @@ class AgentMariaHillTest extends BaseCardTest {
 
         assertThat(technician.isTapped()).isTrue();
         assertThat(maria.isTapped()).isFalse();
-        assertThat(maria.getPlusOnePlusOneCounters()).isZero();
+        assertThat(maria.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
         harness.assertInGraveyard(player2, "Agent Maria Hill");
     }
@@ -138,8 +139,8 @@ class AgentMariaHillTest extends BaseCardTest {
 
         assertThat(maria.isTapped()).isTrue();
         assertThat(technician.isTapped()).isTrue();
-        assertThat(maria.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(technician.getPlusOnePlusOneCounters()).isZero();
+        assertThat(maria.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(technician.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstCard);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(secondCard);
     }
@@ -166,7 +167,7 @@ class AgentMariaHillTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(maria.isTapped()).isTrue();
-        assertThat(maria.getPlusOnePlusOneCounters()).isZero();
+        assertThat(maria.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(topCard);
         assertThat(gd.playerDecks.get(player1.getId())).contains(topCard);
     }

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -131,7 +132,7 @@ class VarolzTheScarStripedTest extends BaseCardTest {
     @DisplayName("The regeneration shield saves Varolz from lethal combat damage")
     void regenerationSavesFromLethalDamage() {
         Permanent varolz = addVarolz();
-        gd.addRegenerationShields(varolz.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, varolz.getId(), 1);
         varolz.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new HillGiant());

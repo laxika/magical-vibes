@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GildedLotus;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -76,7 +77,7 @@ class KellanInquisitiveProdigyTailTheSuspectTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
         assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player1.getId());
         harness.assertNotInGraveyard(player1, "Kellan, Inquisitive Prodigy");
 
         harness.forceActivePlayer(player1);

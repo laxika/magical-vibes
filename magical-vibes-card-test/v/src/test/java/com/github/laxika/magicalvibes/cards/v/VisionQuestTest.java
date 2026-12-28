@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -171,7 +172,7 @@ class VisionQuestTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Ornithopter");
         harness.assertNotInGraveyard(player1, "Ornithopter");
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(ornithopter);
-        assertThat(gd.exilePlayPermissionHolder(ornithopter.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, ornithopter.getId())).isEqualTo(player2.getId());
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

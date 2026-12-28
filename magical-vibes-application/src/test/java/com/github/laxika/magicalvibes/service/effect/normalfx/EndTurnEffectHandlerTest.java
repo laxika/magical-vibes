@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLog;
 
@@ -44,6 +46,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @ExtendWith(MockitoExtension.class)
 class EndTurnEffectHandlerTest {
@@ -58,7 +61,7 @@ class EndTurnEffectHandlerTest {
 
         turnSupport.skipToCleanupStep(gd);
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP))
                 .containsExactly(laterTurn, nextEndStep);
     }
 
@@ -210,7 +213,7 @@ class EndTurnEffectHandlerTest {
 
                 endTurnEffectHandler.resolve(gd, entry, new EndTurnEffect());
 
-                assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT)).hasSize(1);
+                assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT)).hasSize(1);
             }
 
             @Test
@@ -320,14 +323,14 @@ class EndTurnEffectHandlerTest {
     @DisplayName("Ending the combat phase or the turn ends the duration of mana kept until end of combat, then drains the pools")
     void combatManaIsLostWhenAnEffectEndsTheCombatPhase() {
         ManaPool pool = new ManaPool();
-        pool.addManaUntilEndOfCombat(ManaColor.RED, 6);
+        pool.add(new ManaUnit(ManaColor.RED, ManaExpiry.END_OF_COMBAT), 6);
         gd.playerManaPools.put(player1Id, pool);
 
         turnSupport.clearCombatState(gd);
         turnSupport.skipToCleanupStep(gd);
 
-        assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_COMBAT)).isZero();
-        assertThat(pool.get(ManaColor.RED, ManaExpiry.STEP)).isEqualTo(6);
+        assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_COMBAT)).isZero();
+        assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.STEP)).isEqualTo(6);
         verify(turnCleanupService).drainManaPools(gd);
     }
 }

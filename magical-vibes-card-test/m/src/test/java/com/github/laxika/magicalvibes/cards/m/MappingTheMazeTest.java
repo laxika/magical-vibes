@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +39,7 @@ class MappingTheMazeTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
         assertThat(gd.perpetualManaCostIncreases).containsKey(chosen.getId());
-        assertThat(gd.perpetualTriggerEffects(chosen.getId(), Triggers.youCastThisSpell(), Zone.STACK)).isNotEmpty();
+        assertThat(PermanentGrants.perpetualTriggerEffects(gd, chosen.getId(), Triggers.youCastThisSpell(), Zone.STACK)).isNotEmpty();
         harness.assertInHand(player1, "Lightning Helix");
         harness.assertNotInGraveyard(player1, "Lightning Helix");
     }

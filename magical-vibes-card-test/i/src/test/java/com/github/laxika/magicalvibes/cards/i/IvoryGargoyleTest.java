@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -58,11 +59,11 @@ class IvoryGargoyleTest extends BaseCardTest {
     void queuesNothingButTheControllersDrawStepSkip() {
         killGargoyle(player1);
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.DRAW_STEP)).isEqualTo(0);
-        assertThat(gd.skipNextCount(null, SkipKind.TURN)).isZero();
-        assertThat(gd.skipNextCount(null, SkipKind.UNTAP_STEP)).isZero();
-        assertThat(gd.skipNextCount(null, SkipKind.COMBAT_PHASE)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.DRAW_STEP)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.UNTAP_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.COMBAT_PHASE)).isZero();
     }
 
     @Test
@@ -125,7 +126,7 @@ class IvoryGargoyleTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Ivory Gargoyle");
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.DRAW_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.DRAW_STEP)).isZero();
     }
 
     @Test
@@ -140,15 +141,15 @@ class IvoryGargoyleTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Ivory Gargoyle");
         int handBefore = gd.playerHands.get(player2.getId()).size();
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
         harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
 
         harness.assertOnBattlefield(player1, "Ivory Gargoyle");
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.DRAW_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.DRAW_STEP)).isZero();
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore);
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckBefore);
     }
@@ -176,7 +177,7 @@ class IvoryGargoyleTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Ivory Gargoyle");
         harness.assertNotOnBattlefield(player1, "Ivory Gargoyle");
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
     }
 
     @Test
@@ -217,7 +218,7 @@ class IvoryGargoyleTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_STEP);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Ivory Gargoyle");
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
     }
 
     private void killGargoyle(Permanent gargoyle) {

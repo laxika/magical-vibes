@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -56,7 +57,7 @@ class DireFleetDaredevilTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
         harness.passBothPriorities();
 
-        assertThat(harness.getGameData().exilePlayAnyManaTypeCardIds()).contains(spell.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(harness.getGameData())).contains(spell.getId());
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.castFromExile(player1, spell.getId());
         harness.passBothPriorities();

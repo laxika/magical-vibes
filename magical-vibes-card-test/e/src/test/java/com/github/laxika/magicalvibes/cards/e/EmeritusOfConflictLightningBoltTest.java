@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -190,7 +191,7 @@ class EmeritusOfConflictLightningBoltTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(emeritus);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(emeritus.getCard());
         assertThat(gd.findExiledCard(copyId)).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(copyId);
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(copyId);
     }
 
     private Permanent addEmeritus() {

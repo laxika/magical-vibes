@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -108,7 +109,7 @@ class AnarchyTest extends BaseCardTest {
     @DisplayName("Allows a white permanent to regenerate")
     void allowsRegeneration() {
         var angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
-        gd.addRegenerationShields(angel.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, angel.getId(), 1);
         castAnarchy();
 
         harness.assertOnBattlefield(player2, "Serra Angel");

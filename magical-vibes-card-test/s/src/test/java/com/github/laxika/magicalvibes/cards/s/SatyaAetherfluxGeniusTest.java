@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -279,7 +280,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
             assertThat(token.isAttacking()).isTrue();
             assertThat(token.getAttackTarget()).isEqualTo(player2.getId());
         });
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(4);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(4);
     }
 
     @Test
@@ -295,7 +296,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
 
         assertThat(bearTokens()).hasSize(2);
         assertThat(findPermanents(player1, "Soldier")).hasSize(1);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(3);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(3);
     }
 
     private void attackUnderQueenAndParallelLives() {

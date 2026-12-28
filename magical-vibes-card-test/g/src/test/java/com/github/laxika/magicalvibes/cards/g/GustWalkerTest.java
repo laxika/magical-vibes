@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -58,7 +59,7 @@ class GustWalkerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(walker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(walker.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, walker.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -73,7 +74,7 @@ class GustWalkerTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, walker)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, walker)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, walker, Keyword.FLYING)).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(walker.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, walker.getId())).isZero();
     }
 
     @Test
@@ -86,7 +87,7 @@ class GustWalkerTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.nextUntapStepsSkipped(walker.getId())).isPositive();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, walker.getId())).isPositive();
             assertThat(gqs.getEffectivePower(gd, walker)).isEqualTo(2);
             assertThat(gqs.hasKeyword(gd, walker, Keyword.FLYING)).isFalse();
         });

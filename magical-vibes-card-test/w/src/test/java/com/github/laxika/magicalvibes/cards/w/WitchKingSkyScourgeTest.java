@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,7 @@ class WitchKingSkyScourgeTest extends BaseCardTest {
                 .containsExactlyElementsOf(library.subList(0, attackingWraithPower));
         assertThat(gd.playerDecks.get(player1.getId()))
                 .containsExactlyElementsOf(library.subList(attackingWraithPower, library.size()));
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(library.getFirst().getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(library.getFirst().getId(), player1.getId());
     }
 
     @Test

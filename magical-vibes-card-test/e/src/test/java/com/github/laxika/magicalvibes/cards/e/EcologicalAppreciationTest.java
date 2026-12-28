@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -215,7 +216,7 @@ class EcologicalAppreciationTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(bears);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(bears, spell);
-        assertThat(gd.exilePlayPermissionHolder(bears.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, bears.getId())).isEqualTo(player2.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }
 
@@ -260,7 +261,7 @@ class EcologicalAppreciationTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(elves);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(bears, elves);
-        assertThat(gd.exilePlayPermissionHolder(elves.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, elves.getId())).isEqualTo(player2.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }
 

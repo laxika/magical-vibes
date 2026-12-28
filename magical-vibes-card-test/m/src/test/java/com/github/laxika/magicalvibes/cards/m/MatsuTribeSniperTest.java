@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class MatsuTribeSniperTest extends BaseCardTest {
 
         assertThat(sniper.isTapped()).isTrue();
         assertThat(flyer.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(flyer.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, flyer.getId())).isEqualTo(1);
         assertThat(flyer.getMarkedDamage()).isEqualTo(1);
     }
 
@@ -57,7 +58,7 @@ class MatsuTribeSniperTest extends BaseCardTest {
 
         Permanent blocker = findPermanent(player2, "Gnarled Mass");
         assertThat(blocker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isEqualTo(1);
     }
 
     @Test
@@ -73,7 +74,7 @@ class MatsuTribeSniperTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 1);
-        assertThat(gd.nextUntapStepsSkipped(sniper.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, sniper.getId())).isZero();
     }
 
     @Test
@@ -86,10 +87,10 @@ class MatsuTribeSniperTest extends BaseCardTest {
 
         harness.performUntapStep(player1);
         assertThat(flyer.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(flyer.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, flyer.getId())).isEqualTo(1);
         harness.performUntapStep(player2);
         assertThat(flyer.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(flyer.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, flyer.getId())).isZero();
         harness.performUntapStep(player2);
         assertThat(flyer.isTapped()).isFalse();
     }
@@ -126,6 +127,6 @@ class MatsuTribeSniperTest extends BaseCardTest {
 
         assertThat(blocker.getMarkedDamage()).isEqualTo(3);
         assertThat(blocker.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isZero();
     }
 }

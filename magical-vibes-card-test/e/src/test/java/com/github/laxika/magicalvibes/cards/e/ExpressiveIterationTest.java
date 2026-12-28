@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import org.junit.jupiter.api.DisplayName;
@@ -53,8 +54,8 @@ class ExpressiveIterationTest extends BaseCardTest {
         assertThat(deck).contains(second);
         assertThat(deck.get(deck.size() - 1)).isSameAs(second);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(third);
-        assertThat(gd.exilePlayPermissionHolder(third.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(third.getId());
+        assertThat(ExilePlayPermissions.holder(gd, third.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(third.getId());
         assertThat(deck).hasSize(initialDeckSize - 2);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
@@ -79,7 +80,7 @@ class ExpressiveIterationTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(first);
         assertThat(deck).containsExactly(second);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -95,11 +96,11 @@ class ExpressiveIterationTest extends BaseCardTest {
         harness.getGameService().handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.CardDistribution(List.of(0, 1, 2)));
 
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(exiled.getId());
         harness.inMutationScope(() ->
                 GameTestEngineContext.get().getBean(TurnCleanupService.class).applyCleanupResets(gd));
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiled.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(exiled);
     }
 

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -102,7 +103,7 @@ class SedgeTrollTest extends BaseCardTest {
     @DisplayName("A regeneration shield saves Sedge Troll from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent troll = harness.addToBattlefieldAndReturn(player1, new SedgeTroll());
-        gd.addRegenerationShields(troll.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, troll.getId(), 1);
         troll.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new HillGiant());

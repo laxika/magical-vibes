@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class BattlefieldScavengerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(scavenger.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(scavenger.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, scavenger.getId())).isGreaterThan(0);
         // The exert-matters ability fires as a second "may" prompt.
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
     }
@@ -95,7 +96,7 @@ class BattlefieldScavengerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.nextUntapStepsSkipped(scavenger.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, scavenger.getId())).isZero();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }

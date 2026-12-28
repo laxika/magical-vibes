@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +45,7 @@ class CombatCelebrantTest extends BaseCardTest {
 
         assertThat(otherCreature.isTapped()).isFalse();
         assertThat(celebrant.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(celebrant.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, celebrant.getId())).isGreaterThan(0);
         harness.forceStep(TurnStep.END_OF_COMBAT);
         gs.advanceStep(gd);
         assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
@@ -62,7 +63,7 @@ class CombatCelebrantTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(otherCreature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(celebrant.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, celebrant.getId())).isZero();
         harness.forceStep(TurnStep.END_OF_COMBAT);
         gs.advanceStep(gd);
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
@@ -82,7 +83,7 @@ class CombatCelebrantTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(otherCreature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(celebrant.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, celebrant.getId())).isGreaterThan(0);
     }
 
     @Test

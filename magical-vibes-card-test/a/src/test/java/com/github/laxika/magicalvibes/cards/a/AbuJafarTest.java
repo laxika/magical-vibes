@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,7 @@ class AbuJafarTest extends BaseCardTest {
     void destroysAllBlockersWhenItDiesAttacking() {
         Permanent abu = addCreatureReady(player1, new AbuJafar());
         Permanent blockerOne = addCreatureReady(player2, new GrizzlyBears());
-        gd.addRegenerationShields(blockerOne.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, blockerOne.getId(), 1);
         Permanent blockerTwo = addCreatureReady(player2, new GrizzlyBears());
         Permanent bystander = addCreatureReady(player2, new GrizzlyBears());
 
@@ -83,7 +84,7 @@ class AbuJafarTest extends BaseCardTest {
     @DisplayName("Dying after regeneration does not destroy a former blocker")
     void deathAfterRegenerationLeavesFormerBlockerAlive() {
         Permanent abu = addCreatureReady(player1, new AbuJafar());
-        gd.addRegenerationShields(abu.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, abu.getId(), 1);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackersAndPrepareBlockers(player1,
@@ -126,7 +127,7 @@ class AbuJafarTest extends BaseCardTest {
     void doesNotDestroyBlockerRemovedFromCombat() {
         Permanent abu = addCreatureReady(player1, new AbuJafar());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
-        gd.addRegenerationShields(blocker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, blocker.getId(), 1);
         declareBlock(abu, blocker);
 
         blocker.setMarkedDamage(2);
@@ -146,7 +147,7 @@ class AbuJafarTest extends BaseCardTest {
     @DisplayName("Does not destroy an attacker it blocked that regenerated out of combat before it died")
     void doesNotDestroyBlockedAttackerRemovedFromCombat() {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
-        gd.addRegenerationShields(attacker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, attacker.getId(), 1);
         Permanent abu = addCreatureReady(player2, new AbuJafar());
         declareBlock(attacker, abu);
 
@@ -191,7 +192,7 @@ class AbuJafarTest extends BaseCardTest {
     void destroysBlockerThatRegeneratesAtTheSameTime() {
         Permanent abu = addCreatureReady(player1, new AbuJafar());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
-        gd.addRegenerationShields(blocker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, blocker.getId(), 1);
         declareBlock(abu, blocker);
 
         abu.setMarkedDamage(1);
@@ -209,7 +210,7 @@ class AbuJafarTest extends BaseCardTest {
     void destroysBlockerThatLeavesCombatInResponse() {
         Permanent abu = addCreatureReady(player1, new AbuJafar());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
-        gd.addRegenerationShields(blocker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, blocker.getId(), 1);
         declareBlock(abu, blocker);
 
         abu.setMarkedDamage(1);

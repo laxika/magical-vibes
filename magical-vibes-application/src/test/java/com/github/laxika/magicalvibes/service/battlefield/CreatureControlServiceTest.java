@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -164,7 +165,7 @@ class CreatureControlServiceTest {
 
             applySteal(player2Id, source, Duration.PERMANENT, null);
 
-            assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiledCardId);
+            assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiledCardId);
         }
 
         @Test

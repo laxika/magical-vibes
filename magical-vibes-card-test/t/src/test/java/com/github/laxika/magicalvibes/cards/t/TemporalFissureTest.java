@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.g.GoblinBrigand;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -126,7 +127,7 @@ class TemporalFissureTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();
 
-        assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(2);
+        assertThat(CastHistory.countCast(gd.turnHistory())).isEqualTo(2);
         assertThat(gd.playerHands.get(player2.getId())).contains(target.getCard());
         assertThat(gd.playerGraveyards.get(player1.getId()).stream()
                 .filter(card -> card instanceof TemporalFissure)).hasSize(1);

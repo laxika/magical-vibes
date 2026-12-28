@@ -997,9 +997,4 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public PlayerSubject choosingPlayer() {
         return chooser == null ? Subjects.you() : chooser;
     }
-
-    /** Who sacrifices the one chosen in a {@link #sacrificing} choice: the {@link #sacrificer}, else the chooser. */
-    public PlayerSubject sacrificingPlayer() {
-        return sacrificer == null ? choosingPlayer() : sacrificer;
-    }
 }

@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryKickedPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsSourcePredicate;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -118,8 +119,8 @@ class SpellAbilityTriggerTest {
         gameData.removePerpetualAbilitiesIf(cardId, removal.triggeredAbilityTrigger(),
                 removal.triggeredAbilityType()::isInstance);
 
-        assertThat(gameData.perpetualTriggerEffects(cardId, Triggers.youCastThisSpell(), Zone.STACK)).isEmpty();
-        assertThat(gameData.perpetualTriggerEffects(cardId, Triggers.youCastSpell(), Zone.BATTLEFIELD))
+        assertThat(PermanentGrants.perpetualTriggerEffects(gameData, cardId, Triggers.youCastThisSpell(), Zone.STACK)).isEmpty();
+        assertThat(PermanentGrants.perpetualTriggerEffects(gameData, cardId, Triggers.youCastSpell(), Zone.BATTLEFIELD))
                 .containsExactly(new LoseLifeEffect(2));
     }
 

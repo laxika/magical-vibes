@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.t.TheSpearOfLeonidas;
 import com.github.laxika.magicalvibes.cards.u.UmezawasJitte;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -331,7 +332,7 @@ class KassandraEagleBearerTest extends BaseCardTest {
         harness.handleCardChosen(player2, 0);
 
         harness.assertNotOnBattlefield(player1, "The Spear of Leonidas");
-        assertThat(gd.exilePlayPermissionHolder(spear.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, spear.getId())).isEqualTo(player2.getId());
     }
 
     @Test
@@ -349,6 +350,6 @@ class KassandraEagleBearerTest extends BaseCardTest {
 
         harness.assertNotInHand(player1, "The Spear of Leonidas");
         harness.assertNotOnBattlefield(player1, "The Spear of Leonidas");
-        assertThat(gd.exilePlayPermissionHolder(spear.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, spear.getId())).isEqualTo(player2.getId());
     }
 }

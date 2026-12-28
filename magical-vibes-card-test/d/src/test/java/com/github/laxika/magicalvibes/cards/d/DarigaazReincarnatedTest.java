@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -105,7 +106,7 @@ class DarigaazReincarnatedTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .noneMatch(c -> c.getName().equals("Darigaaz Reincarnated"));
         // Counter tracking removed
-        assertThat(gd.exiledCardsWithCounter(CounterType.EGG)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).doesNotContainKey(card.getId());
         // Log confirms return
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log ->
                 log.contains("Darigaaz Reincarnated") && log.contains("enters the battlefield"));
@@ -145,7 +146,7 @@ class DarigaazReincarnatedTest extends BaseCardTest {
         // Upkeep 3: 1 → 0, return to battlefield
         triggerUpkeep(player1);
         harness.assertOnBattlefield(player1, "Darigaaz Reincarnated");
-        assertThat(gd.exiledCardsWithCounter(CounterType.EGG)).doesNotContainKey(exiledCard.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).doesNotContainKey(exiledCard.getId());
     }
 
     // ===== Edge case: only triggers during controller's upkeep =====
@@ -216,7 +217,7 @@ class DarigaazReincarnatedTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Darigaaz Reincarnated");
         harness.assertInGraveyard(player1, "Darigaaz Reincarnated");
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(darigaaz.getCard());
-        assertThat(gd.exiledCardsWithCounter(CounterType.EGG)).doesNotContainKey(darigaaz.getCard().getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).doesNotContainKey(darigaaz.getCard().getId());
     }
 
     @Test
@@ -261,7 +262,7 @@ class DarigaazReincarnatedTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(card);
         harness.assertNotOnBattlefield(player1, "Darigaaz Reincarnated");
-        assertThat(gd.exiledCardsWithCounter(CounterType.EGG)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).doesNotContainKey(card.getId());
     }
 
     @Test

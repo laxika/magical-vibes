@@ -120,7 +120,7 @@ class LifeFindsAWayTest extends BaseCardTest {
                 .filter(permanent -> !permanent.getId().equals(original.getId()))
                 .findFirst().orElseThrow();
         assertThat(copy.isTapped()).isFalse();
-        assertThat(copy.getPlusOnePlusOneCounters()).isZero();
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, copy)).isEqualTo(1);
     }

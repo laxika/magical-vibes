@@ -89,6 +89,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -474,7 +475,7 @@ class StepResultsTest extends BaseCardTest {
             StepOutcome exiled = entry.getResolutionResults().outcome(StepKind.EXILE);
             assertThat(exiled.objectIds()).containsExactly(giant.getId());
             assertThat(exiled.playerIds()).containsExactly(player2.getId());
-            assertThat(gd.exilePlayPermissionHolder(giant.getId())).isEqualTo(player1.getId());
+            assertThat(ExilePlayPermissions.holder(gd, giant.getId())).isEqualTo(player1.getId());
             assertThat(gd.getLife(player1.getId())).isEqualTo(24);
         }
 
@@ -508,12 +509,12 @@ class StepResultsTest extends BaseCardTest {
             assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds())
                     .containsExactly(giant.getId(), forest.getId());
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
-            assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+            assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
             assertThat(gd.getLife(player1.getId())).isEqualTo(20);
 
             harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
 
-            assertThat(gd.exilePlayPermissionHolders()).containsOnlyKeys(forest.getId());
+            assertThat(ExilePlayPermissions.holders(gd)).containsOnlyKeys(forest.getId());
             assertThat(gd.getLife(player1.getId())).isEqualTo(22);
         }
 
@@ -530,7 +531,7 @@ class StepResultsTest extends BaseCardTest {
             resolve(player1, null, null,
                     new ExileTopCardMayPlayThisTurnEffect(3, false).mayOnlyCast(instantOrSorcery));
 
-            assertThat(gd.exilePlayPermissionHolders()).containsOnlyKeys(giant.getId());
+            assertThat(ExilePlayPermissions.holders(gd)).containsOnlyKeys(giant.getId());
             assertThat(gd.exilePlayPermission(giant.getId()).orElseThrow().spellFilter()).isEqualTo(instantOrSorcery);
         }
 
@@ -683,9 +684,9 @@ class StepResultsTest extends BaseCardTest {
 
             assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds()).containsExactly(giant.getId());
             assertThat(gd.findExiledCard(giant.getId()).faceDown()).isTrue();
-            assertThat(gd.exilePlayPermissionHolder(giant.getId())).isEqualTo(player1.getId());
-            assertThat(gd.exilePlayPermissionDuration(giant.getId())).isEqualTo(Duration.PERMANENT);
-            assertThat(gd.exilePlayForLifeCardIds()).contains(giant.getId());
+            assertThat(ExilePlayPermissions.holder(gd, giant.getId())).isEqualTo(player1.getId());
+            assertThat(ExilePlayPermissions.duration(gd, giant.getId())).isEqualTo(Duration.PERMANENT);
+            assertThat(ExilePlayPermissions.forLifeCardIds(gd)).contains(giant.getId());
         }
 
         @Test

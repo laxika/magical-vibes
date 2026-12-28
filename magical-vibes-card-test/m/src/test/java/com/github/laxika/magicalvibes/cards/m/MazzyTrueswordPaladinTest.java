@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -69,8 +70,8 @@ class MazzyTrueswordPaladinTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(aura.getCard());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(aura.getCard());
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(aura.getCard().getId(), player1.getId());
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_END_OF_YOUR_NEXT_TURN)).containsKey(aura.getCard().getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(aura.getCard().getId(), player1.getId());
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_END_OF_YOUR_NEXT_TURN)).containsKey(aura.getCard().getId());
     }
 
     @Test
@@ -99,7 +100,7 @@ class MazzyTrueswordPaladinTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(aura.getCard());
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(aura.getCard());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(aura.getCard().getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(aura.getCard().getId());
     }
 
     @Test
@@ -113,7 +114,7 @@ class MazzyTrueswordPaladinTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(equipment.getCard());
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(equipment.getCard());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(equipment.getCard().getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(equipment.getCard().getId());
     }
 
     @Test
@@ -155,7 +156,7 @@ class MazzyTrueswordPaladinTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(aura.getCard());
         assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(aura.getCard());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(aura.getCard().getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(aura.getCard().getId());
     }
 
     @Test
@@ -175,7 +176,7 @@ class MazzyTrueswordPaladinTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(aura.getCard());
         assertThat(findPermanent(player1, "Holy Strength").getAttachedTo()).isEqualTo(creature.getId());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(aura.getCard().getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(aura.getCard().getId());
     }
 
     @Test
@@ -196,7 +197,7 @@ class MazzyTrueswordPaladinTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(aura.getCard());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(aura.getCard());
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(aura.getCard().getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(aura.getCard().getId(), player1.getId());
     }
 
     @Test
@@ -211,15 +212,15 @@ class MazzyTrueswordPaladinTest extends BaseCardTest {
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(aura.getCard().getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(aura.getCard().getId(), player1.getId());
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(aura.getCard().getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(aura.getCard().getId(), player1.getId());
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(aura.getCard().getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(aura.getCard().getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(aura.getCard());
     }
 

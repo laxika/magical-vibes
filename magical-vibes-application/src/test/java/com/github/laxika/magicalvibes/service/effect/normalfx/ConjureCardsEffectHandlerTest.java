@@ -46,7 +46,7 @@ class ConjureCardsEffectHandlerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, EVENDO).getCard().isConjured()).isTrue();
-        assertThat(evokers.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gameLogContains("conjures " + EVENDO + " onto the battlefield.")).isTrue();
     }
 
@@ -61,7 +61,7 @@ class ConjureCardsEffectHandlerTest extends BaseCardTest {
         Permanent evendo = findPermanent(player1, EVENDO);
         assertThat(evendo.getCard().isConjured()).isFalse();
         assertThat(entry.getCreatedPermanentIds()).contains(evendo.getId());
-        assertThat(evokers.getPlusOnePlusOneCounters()).isZero();
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gameLogContains("puts " + EVENDO + " onto the battlefield.")).isTrue();
         assertThat(gameLogContains("conjures " + EVENDO)).isFalse();
     }
@@ -77,7 +77,7 @@ class ConjureCardsEffectHandlerTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).singleElement()
                 .satisfies(card -> assertThat(card.isConjured()).isFalse());
-        assertThat(evokers.getPlusOnePlusOneCounters()).isZero();
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test

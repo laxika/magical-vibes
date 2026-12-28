@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -121,7 +122,7 @@ class CudgelTrollTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Cudgel Troll from lethal combat damage when blocking")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent trollPerm = addCudgelTrollReady(player1);
-        gd.addRegenerationShields(trollPerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, trollPerm.getId(), 1);
         trollPerm.setBlocking(true);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CudgelTroll());

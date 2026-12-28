@@ -42,7 +42,7 @@ class AustereCommandTest extends BaseCardTest {
             harness.setHand(player1, List.of(new AustereCommand()));
             harness.addMana(player1, ManaColor.WHITE, 6);
 
-            harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 0, 1));
+            harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 2, new int[]{0, 1}));
 
             harness.assertNotOnBattlefield(player1, "Springleaf Drum");
             harness.assertNotOnBattlefield(player2, "Boggart Shenanigans");
@@ -64,7 +64,7 @@ class AustereCommandTest extends BaseCardTest {
             harness.setHand(player1, List.of(new AustereCommand()));
             harness.addMana(player1, ManaColor.WHITE, 6);
 
-            harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 2, 3));
+            harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 2, new int[]{2, 3}));
 
             harness.assertNotOnBattlefield(player1, "Blind-Spot Giant");
             harness.assertNotOnBattlefield(player2, "Hillcomber Giant");
@@ -82,7 +82,7 @@ class AustereCommandTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AustereCommand()));
         harness.addMana(player1, ManaColor.WHITE, 6);
 
-        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 0, 2));
+        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 2, new int[]{0, 2}));
 
         harness.assertNotOnBattlefield(player1, "Springleaf Drum");
         harness.assertOnBattlefield(player1, "Boggart Shenanigans");
@@ -98,7 +98,7 @@ class AustereCommandTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AustereCommand()));
         harness.addMana(player1, ManaColor.WHITE, 6);
 
-        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 2, 1));
+        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 2, new int[]{2, 1}));
 
         harness.assertNotOnBattlefield(player2, "Boggart Shenanigans");
         harness.assertNotOnBattlefield(player2, "Boggart Forager");
@@ -117,7 +117,7 @@ class AustereCommandTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AustereCommand()));
         harness.addMana(player1, ManaColor.WHITE, 6);
 
-        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 0, 3));
+        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 2, new int[]{0, 3}));
 
         harness.assertNotOnBattlefield(player1, "Springleaf Drum");
         harness.assertOnBattlefield(player1, "Blind-Spot Giant");
@@ -136,7 +136,7 @@ class AustereCommandTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AustereCommand()));
         harness.addMana(player1, ManaColor.WHITE, 6);
 
-        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 1, 3));
+        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 2, new int[]{1, 3}));
 
         harness.assertOnBattlefield(player1, "Springleaf Drum");
         harness.assertNotOnBattlefield(player1, "Boggart Shenanigans");
@@ -161,7 +161,7 @@ class AustereCommandTest extends BaseCardTest {
 
         harness.setHand(player1, List.of(new AustereCommand()));
         harness.addMana(player1, ManaColor.WHITE, 6);
-        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 1, 2));
+        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 2, new int[]{1, 2}));
 
         harness.assertInGraveyard(player1, "Banishing Light");
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
@@ -178,7 +178,7 @@ class AustereCommandTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AustereCommand()));
         harness.addMana(player1, ManaColor.WHITE, 6);
 
-        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 0, 3));
+        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 2, new int[]{0, 3}));
 
         harness.assertNotOnBattlefield(player2, "Myr Enforcer");
         harness.assertInGraveyard(player2, "Myr Enforcer");
@@ -194,7 +194,7 @@ class AustereCommandTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AustereCommand()));
         harness.addMana(player1, ManaColor.WHITE, 6);
 
-        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 0, 3));
+        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 2, new int[]{0, 3}));
 
         harness.assertOnBattlefield(player2, "Myr Enforcer");
         assertThat(enforcer.isTapped()).isTrue();
@@ -213,7 +213,7 @@ class AustereCommandTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AustereCommand()));
         harness.addMana(player1, ManaColor.WHITE, 6);
 
-        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 0, 1));
+        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 2, new int[]{0, 1}));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

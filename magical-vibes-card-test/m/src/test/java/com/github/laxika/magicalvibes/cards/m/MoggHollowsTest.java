@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +44,7 @@ class MoggHollowsTest extends BaseCardTest {
 
         assertThat(land.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(land.getId())).isEqualTo(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, land.getId())).isEqualTo(0);
 
         harness.performUntapStep(player1);
 
@@ -59,7 +60,7 @@ class MoggHollowsTest extends BaseCardTest {
 
         assertThat(land.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(land.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, land.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -71,7 +72,7 @@ class MoggHollowsTest extends BaseCardTest {
 
         assertThat(land.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(land.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, land.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -87,8 +88,8 @@ class MoggHollowsTest extends BaseCardTest {
 
         assertThat(redLand.isTapped()).isTrue();
         assertThat(greenLand.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(redLand.getId())).isZero();
-        assertThat(gd.nextUntapStepsSkipped(greenLand.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, redLand.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, greenLand.getId())).isZero();
 
         harness.performUntapStep(player1);
 

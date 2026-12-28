@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -91,13 +92,13 @@ class MoltenFirebirdTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Molten Firebird");
         harness.assertNotOnBattlefield(player1, "Molten Firebird");
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.DRAW_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.DRAW_STEP)).isZero();
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Molten Firebird");
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.DRAW_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.DRAW_STEP)).isZero();
     }
 
     @Test
@@ -110,8 +111,8 @@ class MoltenFirebirdTest extends BaseCardTest {
         killFirebird(firebird);
 
         harness.assertNotOnBattlefield(player2, "Molten Firebird");
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.DRAW_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.DRAW_STEP)).isZero();
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
@@ -149,7 +150,7 @@ class MoltenFirebirdTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player2, List.of(firebird.getCard().getId()));
         harness.passBothPriorities();
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
         harness.assertNotInGraveyard(player1, "Molten Firebird");
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
@@ -177,7 +178,7 @@ class MoltenFirebirdTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Molten Firebird");
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
     }
 
     @Test
@@ -196,7 +197,7 @@ class MoltenFirebirdTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, firebird.getCard().getId());
         harness.assertInGraveyard(player1, "Molten Firebird");
         harness.assertNotOnBattlefield(player1, "Molten Firebird");
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.DRAW_STEP)).isEqualTo(1);
     }
 
     @Test
@@ -209,7 +210,7 @@ class MoltenFirebirdTest extends BaseCardTest {
         harness.runStateBasedActions();
         harness.passBothPriorities();
         harness.passBothPriorities();
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.DRAW_STEP)).isEqualTo(2);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.DRAW_STEP)).isEqualTo(2);
 
         harness.forceActivePlayer(player1);
         gd.turnNumber = 2;
@@ -221,7 +222,7 @@ class MoltenFirebirdTest extends BaseCardTest {
             assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
             assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckBefore);
         }
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.DRAW_STEP)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.DRAW_STEP)).isZero();
 
         harness.forceStep(TurnStep.UPKEEP);
         harness.passUntil(TurnStep.PRECOMBAT_MAIN);

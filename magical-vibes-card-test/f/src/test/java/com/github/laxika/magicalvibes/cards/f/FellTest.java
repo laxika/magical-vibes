@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -76,7 +77,7 @@ class FellTest extends BaseCardTest {
     @DisplayName("Regeneration replaces destruction and consumes the shield")
     void regenerationPreventsDestruction() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new RavineRaider());
-        gd.addRegenerationShields(creature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creature.getId(), 1);
         harness.setHand(player1, List.of(new Fell()));
         harness.addMana(player1, ManaColor.BLACK, 2);
 

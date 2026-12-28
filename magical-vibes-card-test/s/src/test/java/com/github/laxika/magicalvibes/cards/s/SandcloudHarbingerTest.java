@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
 import com.github.laxika.magicalvibes.cards.i.IrrigatedFarmland;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -177,7 +178,7 @@ class SandcloudHarbingerTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new SandcloudHarbinger());
         resolveAllTriggers();
 
-        assertThat(ownEvokers.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(opponentEvokers.getPlusOnePlusOneCounters()).isZero();
+        assertThat(ownEvokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(opponentEvokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 }

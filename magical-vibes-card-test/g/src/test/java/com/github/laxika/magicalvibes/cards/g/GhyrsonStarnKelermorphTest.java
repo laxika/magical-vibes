@@ -11,10 +11,10 @@ import com.github.laxika.magicalvibes.cards.z.ZuranSpellcaster;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ModeEncodings;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -238,7 +238,7 @@ class GhyrsonStarnKelermorphTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FieryConfluence()));
         harness.addMana(player1, ManaColor.RED, 4);
 
-        harness.castModalSorcery(player1, 0, ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 0, 1), List.of());
+        harness.castModalSorcery(player1, 0, ModeEncodings.repeated(3, 0, 0, 1), List.of());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Ghyrson Starn, Kelermorph");
@@ -289,7 +289,7 @@ class GhyrsonStarnKelermorphTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FieryConfluence()));
         harness.addMana(player1, ManaColor.RED, 4);
 
-        harness.castModalSorcery(player1, 0, ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 1, 1), List.of());
+        harness.castModalSorcery(player1, 0, ModeEncodings.repeated(3, 0, 1, 1), List.of());
         harness.passBothPriorities();
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();

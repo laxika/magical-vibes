@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -82,7 +83,7 @@ class RuinationTest extends BaseCardTest {
     @DisplayName("Regeneration saves one nonbasic land without saving the others")
     void allowsRegeneration() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Taiga());
-        gd.addRegenerationShields(land.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, land.getId(), 1);
         harness.addToBattlefield(player1, new SavageLands());
 
         castRuinationAndResolve();

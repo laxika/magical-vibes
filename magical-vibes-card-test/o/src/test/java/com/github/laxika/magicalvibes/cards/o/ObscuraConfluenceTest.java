@@ -10,9 +10,9 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ModeEncodings;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -86,7 +86,7 @@ class ObscuraConfluenceTest extends BaseCardTest {
         addMana();
 
         assertThatThrownBy(() -> harness.castModalInstant(player1, 0,
-                ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 0, 0),
+                ModeEncodings.repeated(3, 0, 0, 0),
                 List.of(player1.getId(), player1.getId(), player1.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -249,7 +249,7 @@ class ObscuraConfluenceTest extends BaseCardTest {
     private void cast(int[] modeIndices, List<java.util.UUID> targetIds) {
         addMana();
         harness.castModalInstant(player1, 0,
-                ChooseOneEffect.encodeRepeatedModeSelection(3, modeIndices), targetIds);
+                ModeEncodings.repeated(3, modeIndices), targetIds);
         harness.passBothPriorities();
     }
 

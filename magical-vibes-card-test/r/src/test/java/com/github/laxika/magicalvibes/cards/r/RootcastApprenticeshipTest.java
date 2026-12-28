@@ -8,9 +8,9 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ModeEncodings;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -62,7 +62,7 @@ class RootcastApprenticeshipTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castSorcery(player1, 0,
-                ChooseOneEffect.encodeRepeatedModeSelection(4, modeIndices), targetIds);
+                ModeEncodings.repeated(4, modeIndices), targetIds);
     }
 
     private Permanent addToken(Player player, String name, int power, int toughness) {

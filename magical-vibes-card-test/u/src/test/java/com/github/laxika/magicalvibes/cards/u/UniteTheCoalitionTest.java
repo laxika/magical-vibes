@@ -8,9 +8,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ModeEncodings;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -135,7 +135,7 @@ class UniteTheCoalitionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new UniteTheCoalition()));
         addMana();
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .xValue(ChooseOneEffect.encodeRepeatedModeSelection(5, modeIndices)).targetIds(targetIds).build());
+                .xValue(ModeEncodings.repeated(5, modeIndices)).targetIds(targetIds).build());
     }
 
     private void addMana() {

@@ -204,9 +204,11 @@ class ChoosePermanentsEffectHandlerTest {
     void sacrificerNeedsASacrificeChoice() {
         ChoosePermanentsEffect plain = ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(), "a creature");
 
-        assertThat(plain.toBeSacrificedBy(Subjects.you()).sacrificingPlayer()).isEqualTo(Subjects.you());
-        assertThat(plain.toSacrifice().sacrificingPlayer()).isEqualTo(Subjects.you());
-        assertThat(plain.chosenBy(CHOSEN_PLAYER).toSacrifice().sacrificingPlayer()).isEqualTo(CHOSEN_PLAYER);
+        assertThat(plain.toBeSacrificedBy(Subjects.you()).sacrificer()).isEqualTo(Subjects.you());
+        assertThat(plain.toSacrifice().sacrificer()).as("the choosing player sacrifices").isNull();
+        assertThat(plain.toSacrifice().choosingPlayer()).isEqualTo(Subjects.you());
+        assertThat(plain.chosenBy(CHOSEN_PLAYER).toSacrifice().sacrificer()).isNull();
+        assertThat(plain.chosenBy(CHOSEN_PLAYER).toSacrifice().choosingPlayer()).isEqualTo(CHOSEN_PLAYER);
         assertThatThrownBy(() -> new ChoosePermanentsEffect(
                         plain.candidates(), plain.minimum(), plain.maximum(), null, "a creature", null, false, null,
                         null, null, null, false, ChoosePermanentsEffect.Purpose.ANY, Subjects.you(), null, null, null, false, false))

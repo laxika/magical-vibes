@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -38,7 +39,7 @@ class EpochrasiteTest extends BaseCardTest {
         Card epochrasiteCard = exileEpochrasiteWithFatalAttraction();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(epochrasiteCard);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(epochrasiteCard.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(epochrasiteCard.getId(), 3);
 
         for (int i = 0; i < 3; i++) {
             advanceToUpkeep(player1);
@@ -60,13 +61,13 @@ class EpochrasiteTest extends BaseCardTest {
         advanceToUpkeep(player2);
         resolveAllTriggers();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(epochrasiteCard.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(epochrasiteCard.getId(), 3);
 
         for (int remaining = 2; remaining >= 1; remaining--) {
             advanceToUpkeep(player1);
             resolveAllTriggers();
 
-            assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(epochrasiteCard.getId(), remaining);
+            assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(epochrasiteCard.getId(), remaining);
             assertThat(gd.getPlayerExiledCards(player1.getId())).contains(epochrasiteCard);
             assertThat(countPermanents(player1, "Epochrasite")).isZero();
         }
@@ -85,7 +86,7 @@ class EpochrasiteTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(epochrasiteCard);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(epochrasiteCard.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(epochrasiteCard.getId());
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().equals(epochrasiteCard));
     }

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -166,7 +167,7 @@ class ElandUmbraTest extends BaseCardTest {
     void offersChoiceBetweenRegenerationAndUmbraArmor() {
         Permanent creature = addReadyCreature(player1);
         Permanent aura = attachUmbra(creature);
-        gd.addRegenerationShields(creature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creature.getId(), 1);
         creature.setMarkedDamage(6);
 
         harness.runStateBasedActions();

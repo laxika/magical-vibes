@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -70,7 +71,7 @@ class DiabolicMachineTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Diabolic Machine from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent machinePerm = addCreatureReady(player1, new DiabolicMachine());
-        gd.addRegenerationShields(machinePerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, machinePerm.getId(), 1);
         machinePerm.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new DiabolicMachine());

@@ -41,7 +41,7 @@ class GameDataTurnHistoryTest {
     void pendingEventIsVisibleBeforeDrain() {
         sacrifice(new Card());
 
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), playerId)).isTrue();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), playerId).findAny().isPresent()).isTrue();
     }
 
     @Test
@@ -52,7 +52,7 @@ class GameDataTurnHistoryTest {
         gd.rulesEvents.beginIsolatedBatch();
         gd.rulesEvents.arrived(new Card(), playerId, Zone.EXILE);
 
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), playerId)).isTrue();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), playerId).findAny().isPresent()).isTrue();
         assertThat(gd.turnHistory().size()).isEqualTo(2);
 
         gd.rulesEvents.endIsolatedBatch();
@@ -88,7 +88,7 @@ class GameDataTurnHistoryTest {
 
         assertThat(gd.turnHistory().events(ZoneChangeEvent.class).map(ZoneChangeEvent::to))
                 .containsExactly(Zone.EXILE);
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), playerId)).isTrue();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), playerId).findAny().isPresent()).isTrue();
     }
 
     @Test
@@ -246,7 +246,7 @@ class GameDataTurnHistoryTest {
         gd.beginTurnRecords();
         sacrifice(new Card());
 
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), playerId)).isTrue();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), playerId).findAny().isPresent()).isTrue();
         gd.drainRulesEvents();
         assertThat(gd.turnHistory().entries()).singleElement()
                 .extracting(TurnHistory.Entry::activePlayerId).isNull();
@@ -258,7 +258,7 @@ class GameDataTurnHistoryTest {
         Card token = new Card();
         token.setToken(true);
         gd.rulesEvents.holdTokenEntries();
-        gd.rulesEvents.entered(new Permanent(token), playerId, playerId);
+        gd.rulesEvents.entered(new Permanent(token), playerId, playerId, null);
 
         assertThat(EntryHistory.createdToken(gd.turnHistory(), playerId)).isTrue();
         gd.rulesEvents.releaseTokenEntries();

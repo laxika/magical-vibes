@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.TestCards;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -164,7 +165,7 @@ class RainOfTearsTest extends BaseCardTest {
     @DisplayName("A regeneration shield saves the targeted land")
     void landCanRegenerate() {
         var mountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
-        gd.addRegenerationShields(mountain.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, mountain.getId(), 1);
         harness.setHand(player1, List.of(new RainOfTears()));
         harness.addMana(player1, ManaColor.BLACK, 3);
 

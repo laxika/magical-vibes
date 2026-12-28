@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,7 @@ class TakeIntoCustodyTest extends BaseCardTest {
         castTakeIntoCustody(creature);
 
         assertThat(creature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isEqualTo(1);
 
         advanceToNextTurn(player1);
         assertThat(creature.isTapped()).isTrue();

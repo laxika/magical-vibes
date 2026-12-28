@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -54,7 +55,7 @@ class TelJiladExileTest extends BaseCardTest {
     @DisplayName("A regeneration shield saves Tel-Jilad Exile from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent exile = addTelJiladExileReady(player1);
-        gd.addRegenerationShields(exile.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, exile.getId(), 1);
         exile.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new Cathodion());

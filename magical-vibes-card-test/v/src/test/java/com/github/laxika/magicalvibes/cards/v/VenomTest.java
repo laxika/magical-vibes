@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.TestCards;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +50,7 @@ class VenomTest extends BaseCardTest {
                         && se.getSourcePermanentId().equals(venom.getId()));
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(attacker.getId()));
     }
 
@@ -68,7 +69,7 @@ class VenomTest extends BaseCardTest {
 
         assertThat(gd.stack)
                 .noneMatch(se -> se.getCard().getName().equals("Venom"));
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
     }
 
     @Test
@@ -90,7 +91,7 @@ class VenomTest extends BaseCardTest {
                         && se.getSourcePermanentId().equals(venom.getId()));
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(blocker.getId()));
     }
 
@@ -126,7 +127,7 @@ class VenomTest extends BaseCardTest {
 
         assertThat(gd.stack)
                 .noneMatch(se -> se.getCard().getName().equals("Venom"));
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
     }
 
     @Test
@@ -169,7 +170,7 @@ class VenomTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
                 .containsExactlyInAnyOrder(firstBlocker.getId(), secondBlocker.getId());
     }
@@ -190,7 +191,7 @@ class VenomTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .anyMatch(a -> a.watchedPermanentId().equals(blocker.getId()));
     }
 
@@ -238,7 +239,7 @@ class VenomTest extends BaseCardTest {
             assertThat(trigger.getControllerId()).isEqualTo(player2.getId());
         });
         resolveAllTriggers();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .singleElement().satisfies(trigger -> {
                     assertThat(trigger.controllerId()).isEqualTo(player2.getId());
                     assertThat(trigger.watchedPermanentId()).isEqualTo(blocker.getId());
@@ -280,7 +281,7 @@ class VenomTest extends BaseCardTest {
                 new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                 .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
                 .containsExactly(nonWall.getId());
     }

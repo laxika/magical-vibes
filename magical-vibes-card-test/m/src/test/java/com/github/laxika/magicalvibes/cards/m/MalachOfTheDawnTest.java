@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +45,7 @@ class MalachOfTheDawnTest extends BaseCardTest {
     @DisplayName("A regeneration shield saves Malach of the Dawn from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent malach = addCreatureReady(player1, new MalachOfTheDawn());
-        gd.addRegenerationShields(malach.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, malach.getId(), 1);
         malach.setBlocking(true);
 
         MalachOfTheDawn attackerCard = new MalachOfTheDawn();

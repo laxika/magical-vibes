@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -46,8 +47,8 @@ class CaseyRaphHotheadsTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(exiledCard.getId(), player1.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(exiledCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(exiledCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(exiledCard.getId());
 
         harness.castFromExile(player1, exiledCard.getId());
         harness.passBothPriorities();
@@ -79,7 +80,7 @@ class CaseyRaphHotheadsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanents(player2, "Treasure")).hasSize(2);
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -93,11 +94,11 @@ class CaseyRaphHotheadsTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player1.getId());
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(exiledCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(exiledCard.getId(), player1.getId());
         harness.passUntil(player1, TurnStep.END_STEP);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiledCard.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(exiledCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiledCard.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(exiledCard.getId());
     }
 
     @Test
@@ -112,8 +113,8 @@ class CaseyRaphHotheadsTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
         assertThat(gd.findExiledCard(exiledCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(exiledCard.getId(), player2.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(exiledCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(exiledCard.getId(), player2.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(exiledCard.getId());
     }
 
     private void castCasey() {

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -56,7 +57,7 @@ class WatchfulNagaTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(naga.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(naga.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, naga.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -69,7 +70,7 @@ class WatchfulNagaTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         harness.assertNotInHand(player1, "Colossapede");
-        assertThat(gd.nextUntapStepsSkipped(naga.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, naga.getId())).isZero();
     }
 
     @Test
@@ -117,7 +118,7 @@ class WatchfulNagaTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.nextUntapStepsSkipped(naga.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, naga.getId())).isEqualTo(1);
         harness.assertNotInHand(player1, "Colossapede");
 
         harness.castInstant(player2, 0, naga.getId());

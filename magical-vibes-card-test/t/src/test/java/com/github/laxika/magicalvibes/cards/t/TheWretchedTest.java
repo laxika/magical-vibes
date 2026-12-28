@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -112,7 +113,7 @@ class TheWretchedTest extends BaseCardTest {
     @DisplayName("Does not gain control of a blocker after The Wretched regenerates")
     void doesNotGainControlOfBlockerAfterSourceRegenerates() {
         Permanent wretched = addCreatureReady(player1, new TheWretched());
-        gd.addRegenerationShields(wretched.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, wretched.getId(), 1);
         Permanent blocker = addCreatureReady(player2, new CrawGiant());
 
         declareAttackersAndPrepareBlockers(List.of(0));

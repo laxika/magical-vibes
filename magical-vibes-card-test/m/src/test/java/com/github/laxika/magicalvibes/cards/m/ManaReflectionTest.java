@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -155,7 +156,7 @@ class ManaReflectionTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(4);
-        assertThat(gd.playerManaPools.get(player1.getId()).getRiderMana(new ManaRider.Haste(null, true), ManaColor.COLORLESS))
+        assertThat(ManaPools.riderMana(gd.playerManaPools.get(player1.getId()), new ManaRider.Haste(null, true), ManaColor.COLORLESS))
                 .isEqualTo(4);
         harness.assertInGraveyard(player1, "Generator Servant");
         assertThat(gd.stack).isEmpty();

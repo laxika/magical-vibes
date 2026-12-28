@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.n.NessianCourser;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -35,7 +36,7 @@ class CyclicalEvolutionTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, bears)).isEqualTo(3);
         assertThat(PermanentGrants.toughnessBoostOf(gd, bears)).isEqualTo(3);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(card.getId(), 3));
     }
 
@@ -82,7 +83,7 @@ class CyclicalEvolutionTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
     }
 
     @Test
@@ -104,7 +105,7 @@ class CyclicalEvolutionTest extends BaseCardTest {
 
         assertThat(PermanentGrants.powerBoostOf(gd, bears)).isEqualTo(3);
         assertThat(PermanentGrants.toughnessBoostOf(gd, bears)).isEqualTo(3);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(card.getId(), 3));
     }
 
@@ -124,8 +125,8 @@ class CyclicalEvolutionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
     }
 
     @Test
@@ -166,7 +167,7 @@ class CyclicalEvolutionTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(card.getId(), 3));
     }
 

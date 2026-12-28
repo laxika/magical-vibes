@@ -103,7 +103,7 @@ class ManaAbilityTriggerDeferralTest extends BaseCardTest {
 
             // Activate Shrine mana ability — sacrifices an artifact, triggering Viridian Revel.
             // Shrine is the only permanent on player2's battlefield → index 0.
-            harness.activateAbilityToPayFor(player2, 0, ManaPaymentIntent.forCast(0, 0));
+            harness.activateAbilityToPayFor(player2, 0, new ManaPaymentIntent(0, 0, null, null));
 
             // Trigger should be deferred, not on the stack
             assertThat(gd.stack).isEmpty();
@@ -126,7 +126,7 @@ class ManaAbilityTriggerDeferralTest extends BaseCardTest {
             armWithInstantResponse(player1);
 
             // Activate Shrine (index 0) — 3 colorless + 1 blue = enough for {2}{U}
-            harness.activateAbilityToPayFor(player2, 0, ManaPaymentIntent.forCast(0, 0));
+            harness.activateAbilityToPayFor(player2, 0, new ManaPaymentIntent(0, 0, null, null));
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.pendingManaAbilityTriggers).isNotEmpty();
@@ -151,7 +151,7 @@ class ManaAbilityTriggerDeferralTest extends BaseCardTest {
             harness.setHand(player2, List.of(new GrizzlyBears()));
             armWithInstantResponse(player1);
 
-            harness.activateAbilityToPayFor(player2, 0, ManaPaymentIntent.forCast(0, 0));
+            harness.activateAbilityToPayFor(player2, 0, new ManaPaymentIntent(0, 0, null, null));
             harness.castCreature(player2, 0);
 
             // Bottom of stack: creature spell, top: triggered ability
@@ -170,7 +170,7 @@ class ManaAbilityTriggerDeferralTest extends BaseCardTest {
             harness.setHand(player2, List.of(new Divination()));
             armWithInstantResponse(player1);
 
-            harness.activateAbilityToPayFor(player2, 0, ManaPaymentIntent.forCast(0, 0));
+            harness.activateAbilityToPayFor(player2, 0, new ManaPaymentIntent(0, 0, null, null));
             harness.castSorcery(player2, 0, 0);
 
             assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
@@ -276,11 +276,11 @@ class ManaAbilityTriggerDeferralTest extends BaseCardTest {
             armWithInstantResponse(player1);
 
             // Activate first shrine (index 0)
-            harness.activateAbilityToPayFor(player2, 0, ManaPaymentIntent.forCast(0, 0));
+            harness.activateAbilityToPayFor(player2, 0, new ManaPaymentIntent(0, 0, null, null));
             assertThat(gd.pendingManaAbilityTriggers).hasSize(1);
 
             // After sacrifice, second shrine moves to index 0
-            harness.activateAbilityToPayFor(player2, 0, ManaPaymentIntent.forCast(0, 0));
+            harness.activateAbilityToPayFor(player2, 0, new ManaPaymentIntent(0, 0, null, null));
             assertThat(gd.pendingManaAbilityTriggers).hasSize(2);
 
             // Stack should still be empty
@@ -338,7 +338,7 @@ class ManaAbilityTriggerDeferralTest extends BaseCardTest {
             harness.addMana(player2, ManaColor.GREEN, 1);
             harness.setHand(player2, List.of(new GrizzlyBears()));
 
-            harness.activateAbilityToPayFor(player2, 0, ManaPaymentIntent.forCast(0, 0));
+            harness.activateAbilityToPayFor(player2, 0, new ManaPaymentIntent(0, 0, null, null));
             harness.castCreature(player2, 0);
 
             // Resolve the Viridian Revel trigger (top of stack) — should prompt player1
@@ -360,7 +360,7 @@ class ManaAbilityTriggerDeferralTest extends BaseCardTest {
             harness.addMana(player2, ManaColor.GREEN, 1);
             harness.setHand(player2, List.of(new GrizzlyBears()));
 
-            harness.activateAbilityToPayFor(player2, 0, ManaPaymentIntent.forCast(0, 0));
+            harness.activateAbilityToPayFor(player2, 0, new ManaPaymentIntent(0, 0, null, null));
             harness.castCreature(player2, 0);
 
             // Resolve Viridian Revel trigger first (it's on top)
@@ -427,7 +427,7 @@ class ManaAbilityTriggerDeferralTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.RED, 1);
 
             // tap Leaden Myr to pay for the Bond → Relic Putrescence triggers, deferred
-            harness.tapPermanentToPayFor(player2, 0, ManaPaymentIntent.forCast(0, 0));
+            harness.tapPermanentToPayFor(player2, 0, new ManaPaymentIntent(0, 0, null, null));
             assertThat(gd.stack).isEmpty();
             assertThat(gd.pendingManaAbilityTriggers).hasSize(1);
 
@@ -496,7 +496,7 @@ class ManaAbilityTriggerDeferralTest extends BaseCardTest {
             armWithInstantResponse(player1);
 
             // Activate Pristine Talisman (index 0) — adds {C} + 1 life → Sanguine Bond triggers.
-            harness.activateAbilityToPayFor(player2, 0, ManaPaymentIntent.forCast(0, 0));
+            harness.activateAbilityToPayFor(player2, 0, new ManaPaymentIntent(0, 0, null, null));
 
             // Before the fix, the Sanguine Bond trigger went straight to the stack,
             // blocking the sorcery cast. Now it must sit in the deferred queue.
@@ -530,7 +530,7 @@ class ManaAbilityTriggerDeferralTest extends BaseCardTest {
             harness.addMana(player2, ManaColor.COLORLESS, 2);
             armWithInstantResponse(player1);
 
-            harness.activateAbilityToPayFor(player2, 0, ManaPaymentIntent.forCast(0, 0));
+            harness.activateAbilityToPayFor(player2, 0, new ManaPaymentIntent(0, 0, null, null));
 
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
             assertThat(gd.pendingManaAbilityTriggers.getFirst().isHeldUnchosen()).isTrue();
@@ -607,7 +607,7 @@ class ManaAbilityTriggerDeferralTest extends BaseCardTest {
             harness.addMana(player2, ManaColor.BLUE, 1);
             armWithInstantResponse(player1);
 
-            harness.activateAbilityToPayFor(player2, 0, ManaPaymentIntent.forCast(0, 0));
+            harness.activateAbilityToPayFor(player2, 0, new ManaPaymentIntent(0, 0, null, null));
 
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
             assertThat(gd.stack).isEmpty();

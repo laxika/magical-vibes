@@ -33,7 +33,7 @@ class QuantumEntanglementTest extends BaseCardTest {
         Permanent returned = findPermanent(player1, "Warriors of Wakanda");
         assertThat(returned.getId()).isNotEqualTo(creature.getId());
         assertThat(returned.isTapped()).isFalse();
-        assertThat(returned.getPlusOnePlusOneCounters()).isZero();
+        assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 

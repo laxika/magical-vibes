@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -128,7 +129,7 @@ class CarrionWallTest extends BaseCardTest {
     void regenerationSavesFromLethalCombatDamage() {
         // Carrion Wall (3/2) with regen shield blocks Grizzly Bears (2/2) — 2 damage = lethal
         Permanent wallPerm = addCreatureReady(player1, new CarrionWall());
-        gd.addRegenerationShields(wallPerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, wallPerm.getId(), 1);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);

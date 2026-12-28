@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class EngulfingFlamesTest extends BaseCardTest {
     @DisplayName("Deals 1 damage and prevents regeneration of the target creature")
     void dealsDamageAndPreventsRegeneration() {
         Permanent grunt = addCreatureReady(player2, new DwarvenGrunt());
-        gd.addRegenerationShields(grunt.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, grunt.getId(), 1);
         harness.setHand(player1, List.of(new EngulfingFlames()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -93,7 +94,7 @@ class EngulfingFlamesTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Dwarven Grunt");
         assertThat(grunt.getMarkedDamage()).isZero();
         harness.assertInGraveyard(player1, "Engulfing Flames");
-        gd.addRegenerationShields(grunt.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, grunt.getId(), 1);
 
         harness.castAndResolveSorcery(player1, 0, grunt.getId());
 
@@ -105,7 +106,7 @@ class EngulfingFlamesTest extends BaseCardTest {
     @DisplayName("Flashback prevents an existing regeneration shield from saving a creature")
     void flashbackPreventsRegeneration() {
         Permanent grunt = harness.addToBattlefieldAndReturn(player2, new DwarvenGrunt());
-        gd.addRegenerationShields(grunt.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, grunt.getId(), 1);
         harness.setGraveyard(player1, List.of(new EngulfingFlames()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);

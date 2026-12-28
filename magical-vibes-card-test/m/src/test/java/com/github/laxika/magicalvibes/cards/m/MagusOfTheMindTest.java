@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -33,8 +34,8 @@ class MagusOfTheMindTest extends BaseCardTest {
         Card exiled = gd.getPlayerExiledCards(player1.getId()).getFirst();
         assertThat(exiled).isEqualTo(land);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(exiled.getId(), player1.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(exiled.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(exiled.getId());
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -72,6 +73,6 @@ class MagusOfTheMindTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(2);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player1.getId()))
-                .allMatch(card -> gd.exilePlayWithoutPayingCardIds().contains(card.getId()));
+                .allMatch(card -> ExilePlayPermissions.withoutPayingCardIds(gd).contains(card.getId()));
     }
 }

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -68,7 +69,7 @@ class EssenceVortexTest extends BaseCardTest {
     @DisplayName("A creature destroyed this way can't be regenerated")
     void destroyedCreatureCannotRegenerate() {
         Permanent target = addCreatureReady(player2, new BalduvianBears());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
         harness.setLife(player2, 20);
         castVortexOn(target);
 
@@ -180,7 +181,7 @@ class EssenceVortexTest extends BaseCardTest {
     @DisplayName("Paying life leaves the creature's regeneration shield intact")
     void payingLifePreservesRegenerationShield() {
         Permanent target = addCreatureReady(player2, new BalduvianBears());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
         harness.setLife(player2, 20);
         castVortexOn(target);
 

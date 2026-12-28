@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.s.Stifle;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -168,7 +169,7 @@ class AstralSteelTest extends BaseCardTest {
             assertThat(gqs.getEffectiveToughness(gd, knight)).isEqualTo(4);
         });
         // The copies aren't cast, so only the two earlier spells and Astral Steel count.
-        assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(3);
+        assertThat(CastHistory.countCast(gd.turnHistory())).isEqualTo(3);
     }
 
     @Test

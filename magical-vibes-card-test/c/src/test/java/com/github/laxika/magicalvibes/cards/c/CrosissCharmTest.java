@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -39,7 +40,7 @@ class CrosissCharmTest extends BaseCardTest {
     @Test
     void destroysTargetNonblackCreatureWithoutRegeneration() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
         cast(1, target.getId());
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -99,7 +100,7 @@ class CrosissCharmTest extends BaseCardTest {
     @Test
     void nonblackCreatureModeDestroysColorlessArtifactCreatureWithoutRegeneration() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
 
         cast(1, target.getId());
 
@@ -110,7 +111,7 @@ class CrosissCharmTest extends BaseCardTest {
     @Test
     void artifactModeAllowsRegeneration() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
 
         cast(2, target.getId());
 

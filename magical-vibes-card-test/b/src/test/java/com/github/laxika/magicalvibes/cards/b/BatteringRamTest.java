@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.TestCards;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -81,7 +82,7 @@ class BatteringRamTest extends BaseCardTest {
                             && se.getTargetId().equals(wall.getId()));
 
             harness.passBothPriorities();
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                     .anyMatch(a -> a.watchedPermanentId().equals(wall.getId()));
         });
     }
@@ -152,7 +153,7 @@ class BatteringRamTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         harness.passBothPriorities();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT)).isEmpty();
     }
 
     @Test
@@ -185,7 +186,7 @@ class BatteringRamTest extends BaseCardTest {
             TestCards.mutableCard(wall).setSubtypes(List.of());
             harness.passBothPriorities();
 
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                     .anyMatch(a -> a.watchedPermanentId().equals(wall.getId()));
         });
     }
@@ -211,7 +212,7 @@ class BatteringRamTest extends BaseCardTest {
 
             resolveAllTriggers();
 
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                     .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
                     .containsExactlyInAnyOrder(firstWall.getId(), secondWall.getId());
         });
@@ -231,7 +232,7 @@ class BatteringRamTest extends BaseCardTest {
             assertThat(wall.getBlockingTargetIds()).containsExactlyInAnyOrder(ram.getId(), bandmate.getId());
             resolveAllTriggers();
 
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                     .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
                     .containsExactly(wall.getId());
         });
@@ -259,7 +260,7 @@ class BatteringRamTest extends BaseCardTest {
             assertThat(wall.getBlockingTargetIds()).containsExactlyInAnyOrder(ram.getId(), bandmate.getId());
             resolveAllTriggers();
 
-            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+            assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_OF_COMBAT))
                     .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
                     .containsExactly(wall.getId());
         });

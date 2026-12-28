@@ -136,8 +136,8 @@ class AugmenterPugilistTest extends BaseCardTest {
         assertThat(target.getCard().getSupertypes()).contains(CardSupertype.LEGENDARY);
         assertThat(other.getCard().getName()).isEqualTo("Tanazir Quandrix");
         assertThat(other.getCard().getSupertypes()).doesNotContain(CardSupertype.LEGENDARY);
-        assertThat(other.getPlusOnePlusOneCounters()).isEqualTo(2);
-        assertThat(target.getPlusOnePlusOneCounters()).isEqualTo(3);
+        assertThat(other.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, other)).isEqualTo(6);
         assertThat(other.isTapped()).isTrue();
@@ -152,7 +152,7 @@ class AugmenterPugilistTest extends BaseCardTest {
         assertThat(other.getCard().getName()).isEqualTo("Tanazir Quandrix");
         harness.passBothPriorities();
         assertThat(other.getCard().getName()).isEqualTo("Bayou Groff");
-        assertThat(other.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(other.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -52,7 +53,7 @@ class KeywordTriggersTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         // Four mana is greater than the 1/1's power, then than the 2/2's.
-        assertThat(augmenter.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(augmenter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test

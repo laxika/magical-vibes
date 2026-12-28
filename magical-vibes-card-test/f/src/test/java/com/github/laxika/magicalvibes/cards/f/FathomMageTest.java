@@ -47,7 +47,7 @@ class FathomMageTest extends BaseCardTest {
 
         castBearsAndResolveTriggers();
 
-        assertThat(mage.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(mage.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
 
@@ -82,7 +82,7 @@ class FathomMageTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(mage.getPlusOnePlusOneCounters()).isZero();
+        assertThat(mage.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
@@ -96,7 +96,7 @@ class FathomMageTest extends BaseCardTest {
         harness.castFromHand(player1, new FathomMage(), "{2}{G}{U}");
         harness.passBothPriorities();
 
-        assertThat(gd.playerBattlefields.get(player1.getId()).get(1).getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(gd.playerBattlefields.get(player1.getId()).get(1).getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         resolveAllTriggers();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, false);
@@ -116,7 +116,7 @@ class FathomMageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.castAndResolveSorcery(player1, 0, mage.getId());
 
-        assertThat(mage.getPlusOnePlusOneCounters()).isEqualTo(5);
+        assertThat(mage.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
         for (int i = 0; i < 5; i++) {
             resolveAllTriggers();
             assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
@@ -134,7 +134,7 @@ class FathomMageTest extends BaseCardTest {
         harness.castFromHand(player1, new Crocanura(), "{2}{G}");
         resolveAllTriggers();
 
-        assertThat(mage.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(mage.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -147,7 +147,7 @@ class FathomMageTest extends BaseCardTest {
         harness.castFromHand(player2, new GrizzlyBears(), "{1}{G}");
         resolveAllTriggers();
 
-        assertThat(mage.getPlusOnePlusOneCounters()).isZero();
+        assertThat(mage.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
@@ -162,7 +162,7 @@ class FathomMageTest extends BaseCardTest {
         mage.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         resolveAllTriggers();
 
-        assertThat(mage.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(mage.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }

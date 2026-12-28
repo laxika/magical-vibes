@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -53,10 +54,10 @@ class KorvoldAndTheNobleThiefTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders().values())
+        assertThat(ExilePlayPermissions.holders(gd).values())
                 .containsOnly(player1.getId());
-        assertThat(gd.exilePlayPermissionHolders()).hasSize(3);
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).hasSize(3);
+        assertThat(ExilePlayPermissions.holders(gd)).hasSize(3);
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).hasSize(3);
     }
 
     @Test
@@ -96,8 +97,8 @@ class KorvoldAndTheNobleThiefTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsOnlyKeys(card.getId());
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(card.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsOnlyKeys(card.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(card.getId(), player1.getId());
     }
 
     @Test
@@ -105,7 +106,7 @@ class KorvoldAndTheNobleThiefTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         resolveThirdChapter();
 
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
         harness.assertNotOnBattlefield(player1, "Korvold and the Noble Thief");
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card instanceof KorvoldAndTheNobleThief);
@@ -146,7 +147,7 @@ class KorvoldAndTheNobleThiefTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
         assertThatThrownBy(() -> harness.castFromExile(player1, card.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("No permission to play this exiled card");

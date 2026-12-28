@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -129,7 +130,7 @@ class WibblyWobblyTimeyWimeyTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "REMOVE");
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(suspended.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(suspended.getId(), 3);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
         resolveAllTriggers();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);

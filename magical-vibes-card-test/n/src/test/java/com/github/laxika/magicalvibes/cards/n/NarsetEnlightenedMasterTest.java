@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,11 +44,11 @@ class NarsetEnlightenedMasterTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getId)
                 .containsExactlyInAnyOrder(spell.getId(), creature.getId(), land.getId(), otherSpell.getId());
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(spell.getId(), player1.getId())
                 .containsEntry(otherSpell.getId(), player1.getId())
                 .doesNotContainKeys(creature.getId(), land.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds())
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd))
                 .contains(spell.getId(), otherSpell.getId())
                 .doesNotContain(creature.getId(), land.getId());
     }
@@ -62,8 +63,8 @@ class NarsetEnlightenedMasterTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        assertThat(gd.exilePlayPermissionHolders()).containsOnlyKeys(adventurer.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).containsExactly(adventurer.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsOnlyKeys(adventurer.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).containsExactly(adventurer.getId());
     }
 
     @Test
@@ -84,7 +85,7 @@ class NarsetEnlightenedMasterTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(spell);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(spell.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(spell.getId());
     }
 
     @Test
@@ -118,7 +119,7 @@ class NarsetEnlightenedMasterTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery-speed");
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(spell.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(spell.getId(), player1.getId());
     }
 
     @Test
@@ -154,8 +155,8 @@ class NarsetEnlightenedMasterTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(spell.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(spell.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(spell.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(spell.getId());
         harness.addMana(player1, ManaColor.RED, 1);
         assertThatThrownBy(() -> harness.castFromExile(player1, spell.getId(), player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -198,8 +199,8 @@ class NarsetEnlightenedMasterTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(modalCard);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(modalCard.getId(), player1.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(modalCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(modalCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(modalCard.getId());
     }
 
     @Test

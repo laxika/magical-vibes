@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({TeferiHeroOfDominaria.class, PrimordialWurm.class, LlanowarElves.class, Plains.class, Island.class})
 class TeferiHeroOfDominariaTest extends BaseCardTest {
@@ -41,8 +42,8 @@ class TeferiHeroOfDominariaTest extends BaseCardTest {
         // Loyalty should increase
         assertThat(teferi.getCounterCount(CounterType.LOYALTY)).isEqualTo(5); // 4 + 1
         // Delayed trigger should be registered
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP).getFirst().controllerId())
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP).getFirst().controllerId())
                 .isEqualTo(player1.getId());
     }
 
@@ -62,7 +63,7 @@ class TeferiHeroOfDominariaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Delayed trigger registered
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
 
         // Advance to end step to fire delayed trigger
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -86,7 +87,7 @@ class TeferiHeroOfDominariaTest extends BaseCardTest {
         assertThat(plains.isTapped()).isFalse();
         assertThat(island.isTapped()).isFalse();
         // Pending list should be cleared
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
     }
 
     @Test

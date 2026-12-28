@@ -19,11 +19,6 @@ public interface CounterReplacementEffect extends CardEffect {
         return false;
     }
 
-    /** Whether this replacement uses the controller-aware global applicability path. */
-    default boolean appliesGlobally() {
-        return false;
-    }
-
     default boolean appliesTo(CounterType counterType, boolean affectedPermanentIsCreature) {
         return true;
     }

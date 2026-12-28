@@ -24,7 +24,7 @@ class SummitfestClosingCeremonyTest extends BaseCardTest {
         harness.castFromHand(player1, ceremony, "{4}{U}{R}");
         harness.passBothPriorities();
 
-        assertThat(gd.getCardIntensity(ceremony.getId())).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(ceremony.getId(), 0)).isEqualTo(3);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(3);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(3);
         assertThat(gd.playerHands.get(player1.getId())).contains(drawn);
@@ -42,13 +42,13 @@ class SummitfestClosingCeremonyTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        assertThat(gd.getCardIntensity(ceremony.getId())).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(ceremony.getId(), 0)).isEqualTo(3);
 
         harness.castFromHand(player1, new JacesIngenuity(), "{3}{U}{U}");
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.getCardIntensity(ceremony.getId())).isEqualTo(4);
+        assertThat(gd.cardIntensities.getOrDefault(ceremony.getId(), 0)).isEqualTo(4);
     }
 
     @Test
@@ -148,6 +148,6 @@ class SummitfestClosingCeremonyTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Jace's Ingenuity");
         harness.passBothPriorities();
 
-        assertThat(gd.getCardIntensity(ceremony.getId())).isEqualTo(4);
+        assertThat(gd.cardIntensities.getOrDefault(ceremony.getId(), 0)).isEqualTo(4);
     }
 }

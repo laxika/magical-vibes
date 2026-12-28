@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.TestCards;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -98,7 +99,7 @@ class ThermokarstTest extends BaseCardTest {
     @Test
     void gainsLifeEvenWhenSnowLandRegenerates() {
         Permanent snow = harness.addToBattlefieldAndReturn(player2, new SnowCoveredForest());
-        gd.addRegenerationShields(snow.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, snow.getId(), 1);
 
         castThermokarst(snow.getId());
 

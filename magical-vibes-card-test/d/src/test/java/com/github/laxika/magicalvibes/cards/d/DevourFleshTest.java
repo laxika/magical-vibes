@@ -124,6 +124,6 @@ class DevourFleshTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
         harness.assertLife(player2, 22);
-        assertThat(infiltrator.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(infiltrator.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

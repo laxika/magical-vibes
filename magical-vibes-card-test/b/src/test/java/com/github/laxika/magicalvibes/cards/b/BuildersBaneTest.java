@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -134,7 +135,7 @@ class BuildersBaneTest extends BaseCardTest {
     void regeneratedArtifactDoesNotCauseDamage() {
         Permanent regenerating = harness.addToBattlefieldAndReturn(player2, new SkyDiamond());
         Permanent destroyed = harness.addToBattlefieldAndReturn(player2, new SkyDiamond());
-        gd.addRegenerationShields(regenerating.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, regenerating.getId(), 1);
         harness.setLife(player2, 20);
         harness.setHand(player1, List.of(new BuildersBane()));
         harness.addMana(player1, ManaColor.RED, 5);

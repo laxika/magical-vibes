@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -127,7 +128,7 @@ class AetherStormTest extends BaseCardTest {
     @DisplayName("The destruction cannot be regenerated")
     void destructionCannotBeRegenerated() {
         Permanent storm = harness.addToBattlefieldAndReturn(player1, new AetherStorm());
-        gd.addRegenerationShields(storm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, storm.getId(), 1);
         harness.setLife(player1, 20);
 
         harness.activateAbility(player1, 0, null, null);

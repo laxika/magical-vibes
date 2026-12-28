@@ -3639,11 +3639,6 @@ public class StackEntry {
         return alternativeCost == AlternativeCostKind.DASH;
     }
 
-    /** Whether this spell was cast for a blitz cost (CR 702.152a), not any other alternative cost. */
-    public boolean isBlitzCostPaid() {
-        return alternativeCost == AlternativeCostKind.BLITZ;
-    }
-
     /**
      * Whether this spell was cast from {@code zone}, a hand being its caster's own ("from your hand"): a spell cast from
      * another player's hand (Sen Triplets) carries {@link #ownerIdOverride} and wasn't cast from its caster's hand.

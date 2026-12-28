@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -37,7 +38,7 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactly(suspended, creature, land, anotherCreature, anotherLand);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .doesNotContainKey(suspended.getId())
                 .containsEntry(creature.getId(), creature.getManaValue())
                 .containsEntry(anotherCreature.getId(), anotherCreature.getManaValue())
@@ -59,7 +60,7 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
         harness.handleListChoice(player1, "ADD");
         harness.handleListChoice(player1, "ADD");
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(suspended.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(suspended.getId(), 3);
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(2);
     }
 
@@ -108,7 +109,7 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(land, artifact);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(artifact.getId(), 1)
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(artifact.getId(), 1)
                 .doesNotContainKey(land.getId());
     }
 

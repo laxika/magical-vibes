@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -61,7 +62,7 @@ class FurnaceBroodTest extends BaseCardTest {
     void marksTargetCreature() {
         addCreatureReady(player1, new FurnaceBrood());
         Permanent troll = addCreatureReady(player2, new PygmyTroll());
-        gd.addRegenerationShields(troll.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, troll.getId(), 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 0, null, troll.getId());
@@ -106,7 +107,7 @@ class FurnaceBroodTest extends BaseCardTest {
     void preventsRegenerationFromSavingCreature() {
         addCreatureReady(player1, new FurnaceBrood());
         Permanent troll = addCreatureReady(player2, new PygmyTroll());
-        gd.addRegenerationShields(troll.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, troll.getId(), 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 0, null, troll.getId());

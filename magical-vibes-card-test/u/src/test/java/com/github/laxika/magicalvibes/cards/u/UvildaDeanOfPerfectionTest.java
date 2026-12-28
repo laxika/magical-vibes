@@ -16,6 +16,8 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +46,7 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
         harness.handleCardChosen(player1, 1);
 
         assertThat(gd.findExiledCard(ritual.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.REFINE)).containsEntry(ritual.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.REFINE)).containsEntry(ritual.getId(), 3);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId()).getFirst()).isInstanceOf(GrizzlyBears.class);
     }
@@ -60,7 +62,7 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
         offerLastCounterCast();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.REFINE)).doesNotContainKey(ritual.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.REFINE)).doesNotContainKey(ritual.getId());
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -89,8 +91,8 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
                 .filter(c -> c instanceof DarkRitual)
                 .findFirst()
                 .orElseThrow();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(exiled.getId(), player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(exiled.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(exiled.getId());
 
         harness.castFromExile(player1, exiled.getId());
         while (!gd.stack.isEmpty()) {
@@ -136,7 +138,7 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
 
         harness.handleCardChosen(player1, 1);
         assertThat(gd.findExiledCard(curve.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.REFINE)).containsEntry(curve.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.REFINE)).containsEntry(curve.getId(), 3);
     }
 
     @Test
@@ -152,10 +154,10 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).clear();
 
         triggerUpkeep(player2);
-        assertThat(gd.exiledCardsWithCounter(CounterType.REFINE)).containsEntry(curve.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.REFINE)).containsEntry(curve.getId(), 3);
 
         triggerUpkeep(player1);
-        assertThat(gd.exiledCardsWithCounter(CounterType.REFINE)).containsEntry(curve.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.REFINE)).containsEntry(curve.getId(), 2);
         assertThat(gd.findExiledCard(curve.getId())).isNotNull();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
@@ -176,7 +178,7 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
             assertThat(gd.stack).hasSize(1);
             harness.passBothPriorities();
 
-            assertThat(gd.exiledCardsWithCounter(CounterType.REFINE)).doesNotContainKey(curve.getId());
+            assertThat(ExiledCards.withCounter(gd, CounterType.REFINE)).doesNotContainKey(curve.getId());
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
             assertThat(gd.stack).singleElement().satisfies(entry -> {
                 assertThat(entry.getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY);
@@ -393,8 +395,8 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 4);
 
         assertThat(gd.findExiledCard(curve.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(curve.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(curve.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(curve.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).doesNotContain(curve.getId());
         assertThatThrownBy(() -> harness.castFromExile(player1, curve.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }

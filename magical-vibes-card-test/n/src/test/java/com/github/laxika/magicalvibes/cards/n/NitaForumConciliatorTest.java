@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -83,9 +84,9 @@ class NitaForumConciliatorTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(target);
         assertThat(gd.findExiledCard(target.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(target.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(target.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(target.getId());
+        assertThat(ExilePlayPermissions.holder(gd, target.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(target.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(target.getId());
         assertThat(gd.exilesInsteadOfGraveyard(target.getId())).isTrue();
         // The other creature was sacrificed to pay the cost.
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -134,14 +135,14 @@ class NitaForumConciliatorTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, 0, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(target.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(target.getId());
 
         // Advance through end step to the cleanup step.
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.CLEANUP);
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(target.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(target.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(target.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).doesNotContain(target.getId());
         assertThat(gd.exilesInsteadOfGraveyard(target.getId())).isFalse();
     }
 
@@ -243,7 +244,7 @@ class NitaForumConciliatorTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.findExiledCard(target.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(target.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, target.getId())).isEqualTo(player1.getId());
     }
 
 }

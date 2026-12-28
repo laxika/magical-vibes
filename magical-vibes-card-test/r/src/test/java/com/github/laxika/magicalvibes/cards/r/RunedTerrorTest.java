@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -223,14 +224,14 @@ class RunedTerrorTest extends BaseCardTest {
         harness.castCreature(player1, 0, 0, player2.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
 
         assertNextPhase(player2, TurnStep.PRECOMBAT_MAIN);
         assertNextPhase(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.forceStep(TurnStep.END_OF_COMBAT);
         assertNextPhase(player1, TurnStep.POSTCOMBAT_MAIN);
 
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isZero();
     }
 
     @Test
@@ -1521,7 +1522,7 @@ class RunedTerrorTest extends BaseCardTest {
         harness.setLibrary(player1, impulseCards);
         harness.castFromHand(player1, new ActOnImpulse(), "{2}{R}");
         harness.passBothPriorities();
-        impulseCards.forEach(card -> assertThat(gd.exilePlayPermissionHolders()).containsEntry(card.getId(), player1.getId()));
+        impulseCards.forEach(card -> assertThat(ExilePlayPermissions.holders(gd)).containsEntry(card.getId(), player1.getId()));
         gs.advanceStep(gd);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         Card milled = new Shock();
@@ -1531,8 +1532,8 @@ class RunedTerrorTest extends BaseCardTest {
         assertThat(graveyardPlayPermissionsByCard()).containsEntry(milled.getId(), player2.getId());
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        impulseCards.forEach(card -> assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId()));
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).isEmpty();
+        impulseCards.forEach(card -> assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId()));
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).isEmpty();
         assertThat(graveyardPlayPermissionsByCard()).containsEntry(milled.getId(), player2.getId());
         assertThat(graveyardPlayPermissionsByCard().keySet()).containsExactly(milled.getId());
 
@@ -1554,11 +1555,11 @@ class RunedTerrorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        impulseCards.forEach(card -> assertThat(gd.exilePlayPermissionHolders()).containsEntry(card.getId(), player2.getId()));
+        impulseCards.forEach(card -> assertThat(ExilePlayPermissions.holders(gd)).containsEntry(card.getId(), player2.getId()));
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        impulseCards.forEach(card -> assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId()));
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).isEmpty();
+        impulseCards.forEach(card -> assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId()));
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).isEmpty();
     }
 
     @Test
@@ -1577,11 +1578,11 @@ class RunedTerrorTest extends BaseCardTest {
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
         assertThat(gd.exilePlayGrantBySource(musicBox.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(exiled.getId(), player2.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(exiled.getId(), player2.getId());
 
         harness.passUntil(player2, TurnStep.CLEANUP);
         assertThat(gd.exilePlayGrantBySource(musicBox.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiled.getId());
     }
 
     @Test
@@ -1801,8 +1802,7 @@ class RunedTerrorTest extends BaseCardTest {
                 new ExileTopCardMayPlayThisTurnEffect(false));
         addUntilEndOfTurn(player2, exile);
         FloatingContinuousEffect usedExile = addUntilEndOfTurn(player2, exile);
-        var damage = RegisterNextDrawReplacementEffect.of(DealDamageEffect.toAnyTarget(2))
-                .bound(new GrizzlyBears(), player1.getId());
+        var damage = RegisterNextDrawReplacementEffect.of(DealDamageEffect.toAnyTarget(2)).bound(new GrizzlyBears(), player1.getId(), 0);
         addUntilEndOfTurn(player2, damage);
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         var reflection = new RegisterMysticReflectionEffect(

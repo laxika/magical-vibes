@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class MagetaTheLionTest extends BaseCardTest {
         mageta.setSummoningSick(false);
         harness.addToBattlefield(player1, new GrizzlyBears());
         Permanent skeletons = harness.addToBattlefieldAndReturn(player2, new DrudgeSkeletons());
-        gd.addRegenerationShields(skeletons.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skeletons.getId(), 1);
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new Forest(), new Mountain()));
         harness.addMana(player1, ManaColor.WHITE, 2);

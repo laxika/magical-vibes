@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -78,7 +79,7 @@ class KirtarsWrathTest extends BaseCardTest {
     @DisplayName("Kirtar's Wrath cannot be stopped by a regeneration shield")
     void destructionCannotBeRegenerated() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new DuskImp());
-        gd.addRegenerationShields(creature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creature.getId(), 1);
         harness.setHand(player1, List.of(new KirtarsWrath()));
         harness.addMana(player1, ManaColor.WHITE, 6);
 
@@ -106,7 +107,7 @@ class KirtarsWrathTest extends BaseCardTest {
     @DisplayName("Threshold destruction bypasses regeneration before creating Spirits")
     void thresholdDestructionCannotBeRegenerated() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new DuskImp());
-        gd.addRegenerationShields(creature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creature.getId(), 1);
         harness.setGraveyard(player1, List.of(
                 new Forest(), new Forest(), new Forest(), new Forest(),
                 new Forest(), new Forest(), new Forest()));

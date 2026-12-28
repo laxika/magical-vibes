@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -31,7 +32,7 @@ class QueenOfIceTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
         assertThat(harness.getGameData().findExiledCard(card.getId())).isNotNull();
     }
 
@@ -48,7 +49,7 @@ class QueenOfIceTest extends BaseCardTest {
 
         Permanent spider = findPermanent(player2, "Giant Spider");
         assertThat(spider.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(spider.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, spider.getId())).isEqualTo(1);
     }
 
     @Test

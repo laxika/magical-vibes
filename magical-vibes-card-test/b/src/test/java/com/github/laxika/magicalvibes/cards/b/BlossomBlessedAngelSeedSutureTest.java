@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -37,7 +38,7 @@ class BlossomBlessedAngelSeedSutureTest extends BaseCardTest {
         assertThat(angel.isPrepared()).isFalse();
         harness.passBothPriorities();
 
-        assertThat(bears.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(life + 1);
     }
 
@@ -50,7 +51,7 @@ class BlossomBlessedAngelSeedSutureTest extends BaseCardTest {
         harness.castFromExile(player1, angel.getPreparedSpellCardId(), angel.getId());
         harness.passBothPriorities();
 
-        assertThat(angel.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(angel.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     private Permanent castAngel() {

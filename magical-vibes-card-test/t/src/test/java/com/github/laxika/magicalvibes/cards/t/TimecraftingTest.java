@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -45,7 +46,7 @@ class TimecraftingTest extends BaseCardTest {
 
         cast(0, 2, target.getId());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 2);
     }
 
     @Test
@@ -54,7 +55,7 @@ class TimecraftingTest extends BaseCardTest {
 
         cast(1, 3, target.getId());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 4);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 4);
     }
 
     @Test
@@ -151,7 +152,7 @@ class TimecraftingTest extends BaseCardTest {
 
         cast(0, 5, target.getId());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(target.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(target.getId());
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(target);
         assertThat(gd.stack).hasSize(3);
         harness.assertNotOnBattlefield(player2, "Aeon Chronicler");
@@ -167,7 +168,7 @@ class TimecraftingTest extends BaseCardTest {
         gd.setExiledCardCounters(target.getId(), CounterType.TIME, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(target.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(target.getId());
         harness.assertInGraveyard(player1, "Timecrafting");
     }
 
@@ -177,7 +178,7 @@ class TimecraftingTest extends BaseCardTest {
 
         cast(0, 2, target.getId());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(target.getId(), 1));
     }
 
@@ -187,7 +188,7 @@ class TimecraftingTest extends BaseCardTest {
 
         cast(1, 2, target.getId());
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(target.getId(), 5));
     }
 

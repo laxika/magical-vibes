@@ -105,12 +105,12 @@ class PolyraptorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(source.getMarkedDamage()).isEqualTo(4);
-        assertThat(source.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken())
                 .singleElement()
                 .satisfies(token -> {
-                    assertThat(token.getPlusOnePlusOneCounters()).isZero();
+                    assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
                     assertThat(token.getMarkedDamage()).isZero();
                     assertThat(token.getCard().getPower()).isEqualTo(source.getCard().getPower());
                     assertThat(token.getCard().getToughness()).isEqualTo(source.getCard().getToughness());

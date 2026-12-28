@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -212,10 +213,10 @@ class ConspiracyTheoristTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.getCardsExiledByPermanent(source.getId())).containsExactly(discarded);
-        assertThat(gd.exilePlayPermissionHolder(discarded.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, discarded.getId())).isEqualTo(player1.getId());
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.exilePlayPermissionHolder(discarded.getId())).isNull();
+        assertThat(ExilePlayPermissions.holder(gd, discarded.getId())).isNull();
     }
 }

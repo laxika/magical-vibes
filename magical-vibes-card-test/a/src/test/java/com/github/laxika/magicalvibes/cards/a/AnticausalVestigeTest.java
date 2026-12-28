@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -89,7 +90,7 @@ class AnticausalVestigeTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
     }
 
     @Test
@@ -115,7 +116,7 @@ class AnticausalVestigeTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(gd.findExiledCard(vestige.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(vestige.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(vestige.getId());
 
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -124,10 +125,10 @@ class AnticausalVestigeTest extends BaseCardTest {
         harness.setHand(player2, List.of());
 
         harness.passUntil(player2, TurnStep.UPKEEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(vestige.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(vestige.getId(), player1.getId());
 
         harness.passUntil(player1, TurnStep.UPKEEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(vestige.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(vestige.getId(), player1.getId());
 
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 6);

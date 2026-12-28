@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -47,7 +48,7 @@ class FogOfGnatsTest extends BaseCardTest {
     @DisplayName("A regeneration shield saves Fog of Gnats from lethal combat damage")
     void regenerationShieldSavesFromLethalCombatDamage() {
         Permanent gnats = addGnatsReady(player1);
-        gd.addRegenerationShields(gnats.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, gnats.getId(), 1);
         gnats.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new PhyrexianDebaser());

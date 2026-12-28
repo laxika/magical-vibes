@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +35,7 @@ class EvelynTheCovetousTest extends BaseCardTest {
 
         castVampireAndResolveTrigger();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.COLLECTION).keySet())
+        assertThat(ExiledCards.withCounter(gd, CounterType.COLLECTION).keySet())
                 .containsExactlyInAnyOrder(playerTop.getId(), opponentTop.getId());
         assertThat(gd.findExiledCard(playerTop.getId()).exilerId()).isEqualTo(player1.getId());
         assertThat(gd.findExiledCard(opponentTop.getId()).exilerId()).isEqualTo(player1.getId());
@@ -97,7 +98,7 @@ class EvelynTheCovetousTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new EvelynTheCovetous());
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.COLLECTION).keySet()).containsExactly(top.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.COLLECTION).keySet()).containsExactly(top.getId());
         assertThat(gd.findExiledCard(top.getId()).exilerId()).isEqualTo(player1.getId());
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
     }
@@ -112,7 +113,7 @@ class EvelynTheCovetousTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player2, new VampireOfTheDireMoon());
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.COLLECTION).keySet()).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.COLLECTION).keySet()).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top);
     }
 

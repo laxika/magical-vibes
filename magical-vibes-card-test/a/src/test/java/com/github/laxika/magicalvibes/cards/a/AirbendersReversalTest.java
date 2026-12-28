@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -48,7 +49,7 @@ class AirbendersReversalTest extends BaseCardTest {
         cast(1, creature.getId());
 
         assertThat(gd.findExiledCard(creature.getOriginalCard().getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(creature.getOriginalCard().getId()))
+        assertThat(ExilePlayPermissions.holder(gd, creature.getOriginalCard().getId()))
                 .isEqualTo(player1.getId());
     }
 
@@ -86,7 +87,7 @@ class AirbendersReversalTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Forecasting Fortune Teller");
         assertThat(gd.findExiledCard(creature.getOriginalCard().getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(creature.getOriginalCard().getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(creature.getOriginalCard().getId());
         harness.assertOnBattlefield(player1, "Clue");
     }
 
@@ -129,7 +130,7 @@ class AirbendersReversalTest extends BaseCardTest {
         cast(1, creature.getId());
 
         assertThat(gd.findExiledCard(creature.getOriginalCard().getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(creature.getOriginalCard().getId()))
+        assertThat(ExilePlayPermissions.holder(gd, creature.getOriginalCard().getId()))
                 .isEqualTo(player2.getId());
     }
 

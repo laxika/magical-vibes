@@ -33,7 +33,7 @@ class EntryHistoryTest {
         assertThat(EntryHistory.cardsEnteredUnder(history, alice)).extracting(Card::getId)
                 .containsExactly(first.getId(), second.getId());
         assertThat(EntryHistory.cardsEnteredUnder(history, bob)).extracting(Card::getId).containsExactly(bobs.getId());
-        assertThat(EntryHistory.cardsEntered(history)).hasSize(3);
+        assertThat(EntryHistory.cardsEnteredByController(history).values().stream().flatMap(List::stream)).hasSize(3);
     }
 
     @Test

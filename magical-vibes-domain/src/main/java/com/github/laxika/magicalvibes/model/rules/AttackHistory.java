@@ -180,12 +180,6 @@ public final class AttackHistory {
         return countAttackersDeclaredBy(history, playerId, filter) > 0;
     }
 
-    /** The players {@code attackerId} attacked itself; attacking a planeswalker its controller controls isn't one. */
-    public static Set<UUID> playersAttackedBy(TurnHistory history, UUID attackerId) {
-        return attacksOf(history, attackerId).filter(Attack::attackedPlayer).map(Attack::targetId)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-    }
-
     /** Whether {@code attackerId} attacked the player {@code playerId}. */
     public static boolean attackedPlayer(TurnHistory history, UUID attackerId, UUID playerId) {
         return playerId != null && attacksOf(history, attackerId).anyMatch(attack -> attack.attackedPlayer(playerId));

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,10 +36,10 @@ class RenoAndRudeTest extends BaseCardTest {
         ExiledCardEntry exiled = gd.findExiledCard(topCard.getId());
         assertThat(exiled).isNotNull();
         assertThat(exiled.sourcePermanentId()).isEqualTo(reno.getId());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
     }
 
@@ -54,9 +55,9 @@ class RenoAndRudeTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(topCard.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(topCard.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(topCard.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(artifact.getCard());
 
         harness.forceActivePlayer(player1);
@@ -104,7 +105,7 @@ class RenoAndRudeTest extends BaseCardTest {
                 () -> harness.handleMayAbilityChosen(player1, true));
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
     }
 
     @Test
@@ -128,7 +129,7 @@ class RenoAndRudeTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(earlierCard.getId())).isNotNull();
         assertThat(gd.findExiledCard(currentCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(currentCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(currentCard.getId(), player1.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -136,7 +137,7 @@ class RenoAndRudeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromExile(player1, earlierCard.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(earlierCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(earlierCard.getId());
     }
 
     @Test
@@ -162,7 +163,7 @@ class RenoAndRudeTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
     }
 
     @Test
@@ -176,7 +177,7 @@ class RenoAndRudeTest extends BaseCardTest {
         resolveCombatAndTrigger();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
 
         reno.setAttacking(false);
         harness.forceStep(TurnStep.END_STEP);
@@ -184,8 +185,8 @@ class RenoAndRudeTest extends BaseCardTest {
         harness.passUntil(TurnStep.CLEANUP);
 
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).doesNotContain(topCard.getId());
     }
 
     @Test
@@ -201,7 +202,7 @@ class RenoAndRudeTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Reno and Rude");
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
     }
 
     @Test

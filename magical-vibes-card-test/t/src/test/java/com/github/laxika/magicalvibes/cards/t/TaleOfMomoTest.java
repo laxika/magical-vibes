@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -200,7 +201,7 @@ class TaleOfMomoTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(ally);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(ally);
-        assertThat(gd.exilePlayPermissionHolder(ally.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, ally.getId())).isEqualTo(player2.getId());
     }
 
     @Test
@@ -239,8 +240,8 @@ class TaleOfMomoTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(ally);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(ally);
-        assertThat(gd.exilePlayPermissionHolder(ally.getId())).isEqualTo(player2.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(ally.getId());
+        assertThat(ExilePlayPermissions.holder(gd, ally.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(ally.getId());
     }
 
     @Test

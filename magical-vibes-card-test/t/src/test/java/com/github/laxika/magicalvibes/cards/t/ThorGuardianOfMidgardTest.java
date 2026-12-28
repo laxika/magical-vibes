@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -37,8 +38,8 @@ class ThorGuardianOfMidgardTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(first.getId())).isNotNull();
         assertThat(gd.findExiledCard(second.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(first.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayPermissionHolder(second.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, first.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, second.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -122,7 +123,7 @@ class ThorGuardianOfMidgardTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, bear.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.findExiledCard(bear.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(bear.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(bear.getId());
     }
 
     @Test

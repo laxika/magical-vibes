@@ -129,11 +129,11 @@ class CastHistoryTest {
 
         assertThat(CastHistory.colorsWhenCast(once, spell.getId())).containsExactly(CardColor.RED);
         assertThat(CastHistory.latestCastOf(once, spell.getId()).wasOfType(CardType.ARTIFACT)).isTrue();
-        assertThat(CastHistory.castUsingTreasureMana(once, spell.getId())).isTrue();
+        assertThat(CastHistory.latestCastOf(once, spell.getId()).asCast().treasureManaSpent()).isTrue();
         assertThat(CastHistory.castWithConvokeGrant(once, spell.getId())).isFalse();
         assertThat(CastHistory.colorsWhenCast(twice, spell.getId())).containsExactly(CardColor.BLUE);
         assertThat(CastHistory.latestCastOf(twice, spell.getId()).wasOfType(CardType.ARTIFACT)).isFalse();
-        assertThat(CastHistory.castUsingTreasureMana(twice, spell.getId())).isFalse();
+        assertThat(CastHistory.latestCastOf(twice, spell.getId()).asCast().treasureManaSpent()).isFalse();
         assertThat(CastHistory.castWithConvokeGrant(twice, spell.getId())).isTrue();
         assertThat(CastHistory.latestCastOf(twice, UUID.randomUUID())).isNull();
         assertThat(CastHistory.colorsWhenCast(TurnHistory.EMPTY, spell.getId())).isNull();

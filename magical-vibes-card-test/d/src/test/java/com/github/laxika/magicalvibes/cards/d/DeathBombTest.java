@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -51,7 +52,7 @@ class DeathBombTest extends BaseCardTest {
     void cannotBeRegenerated() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new AncientSpider());
         Permanent victim = harness.addToBattlefieldAndReturn(player2, new AncientSpider());
-        gd.addRegenerationShields(victim.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, victim.getId(), 1);
 
         harness.setHand(player1, List.of(new DeathBomb()));
         giveMana();

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -34,8 +35,7 @@ class GuildmagesForumTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isEqualTo(3);
-        assertThat(pool.getRiderMana(new ManaRider.AdditionalCounter(ManaRider.CounterSpells.MULTICOLORED_CREATURE),
-                ManaColor.RED)).isEqualTo(1);
+        assertThat(ManaPools.riderMana(pool, new ManaRider.AdditionalCounter(ManaRider.CounterSpells.MULTICOLORED_CREATURE), ManaColor.RED)).isEqualTo(1);
         assertThat(pool.getUnits()).containsEntry(ManaUnit.plain(ManaColor.RED), 2);
     }
 

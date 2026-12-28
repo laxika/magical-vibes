@@ -27,6 +27,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({Nekrataal.class, GrizzlyBears.class, BogWraith.class, Ornithopter.class, Forest.class, GloriousAnthem.class})
 class NekrataalTest extends BaseCardTest {
@@ -207,7 +208,7 @@ class NekrataalTest extends BaseCardTest {
 
         // Give the target a regeneration shield before ETB resolves
         Permanent target = findPermanent(player2, "Grizzly Bears");
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
 
         // Resolve ETB — should destroy despite regeneration shield
         harness.passBothPriorities();

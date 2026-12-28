@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -131,7 +132,7 @@ class VisceridDroneTest extends BaseCardTest {
         UUID fodderId = addCreatureReady(player1, new GrizzlyBears()).getId();
         harness.addToBattlefield(player1, new Swamp());
         Permanent victim = addCreatureReady(player2, new GrizzlyBears());
-        gd.addRegenerationShields(victim.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, victim.getId(), 1);
 
         harness.activateAbility(player1, 0, 0, null, victim.getId());
         harness.handlePermanentChosen(player1, fodderId);
@@ -158,7 +159,7 @@ class VisceridDroneTest extends BaseCardTest {
         UUID fodderId = addCreatureReady(player1, new GrizzlyBears()).getId();
         harness.addToBattlefield(player1, new SnowCoveredSwamp());
         Permanent victim = addCreatureReady(player2, new Ornithopter());
-        gd.addRegenerationShields(victim.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, victim.getId(), 1);
 
         harness.activateAbility(player1, 0, 1, null, victim.getId());
         harness.handlePermanentChosen(player1, fodderId);

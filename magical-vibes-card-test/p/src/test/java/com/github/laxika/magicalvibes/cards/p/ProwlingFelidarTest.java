@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -48,9 +49,9 @@ class ProwlingFelidarTest extends BaseCardTest {
 
         harness.enterBattlefieldAndReturn(player1, new Forest());
 
-        assertThat(felidar.getPlusOnePlusOneCounters()).isZero();
+        assertThat(felidar.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         harness.passBothPriorities();
-        assertThat(felidar.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(felidar.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -63,7 +64,7 @@ class ProwlingFelidarTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new Forest());
         harness.passBothPriorities();
 
-        assertThat(felidar.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(felidar.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test
@@ -72,13 +73,13 @@ class ProwlingFelidarTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new ProwlingFelidar());
         Permanent second = harness.enterBattlefieldAndReturn(player1, new ProwlingFelidar());
 
-        assertThat(first.getPlusOnePlusOneCounters()).isZero();
-        assertThat(second.getPlusOnePlusOneCounters()).isZero();
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         harness.enterBattlefieldAndReturn(player1, new Forest());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(first.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(second.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

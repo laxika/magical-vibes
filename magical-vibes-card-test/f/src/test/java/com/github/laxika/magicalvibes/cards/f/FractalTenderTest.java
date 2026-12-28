@@ -32,7 +32,7 @@ class FractalTenderTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.passBothPriorities();
 
-        assertThat(tender.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(tender.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
         advanceToEndStepAndResolve(player1);
 
@@ -118,12 +118,12 @@ class FractalTenderTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 4);
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.passBothPriorities();
-        assertThat(tender.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(tender.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
         harness.addMana(player1, ManaColor.BLUE, 4);
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThat(tender.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(tender.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
 

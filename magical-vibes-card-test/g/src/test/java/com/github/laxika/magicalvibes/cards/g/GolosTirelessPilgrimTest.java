@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -80,11 +81,11 @@ class GolosTirelessPilgrimTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getId)
                 .containsExactlyInAnyOrder(first.getId(), second.getId(), third.getId());
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(first.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId())
                 .containsEntry(third.getId(), player1.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds())
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd))
                 .contains(first.getId(), second.getId(), third.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(fourth);
     }
@@ -159,8 +160,8 @@ class GolosTirelessPilgrimTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(creature);
         assertThatThrownBy(() -> harness.castFromExile(player1, creature.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(creature.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(creature.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(creature.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(creature.getId());
     }
 
     @Test

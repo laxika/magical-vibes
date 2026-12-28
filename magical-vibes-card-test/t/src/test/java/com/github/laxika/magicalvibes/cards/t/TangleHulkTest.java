@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -141,7 +142,7 @@ class TangleHulkTest extends BaseCardTest {
         // Tangle Hulk (5/3) with regen shield blocks Ogre Resister (4/3)
         // Ogre Resister deals 4 damage >= 3 toughness - lethal, but regen saves
         Permanent hulkPerm = addTangleHulkReady(player1);
-        gd.addRegenerationShields(hulkPerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, hulkPerm.getId(), 1);
         hulkPerm.setBlocking(true);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new OgreResister());
@@ -192,7 +193,7 @@ class TangleHulkTest extends BaseCardTest {
     void regenerationSavesAttackingCreature() {
         // Tangle Hulk (5/3) with regen attacks, blocked by Ogre Resister (4/3)
         Permanent hulkPerm = addTangleHulkReady(player1);
-        gd.addRegenerationShields(hulkPerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, hulkPerm.getId(), 1);
         hulkPerm.setAttacking(true);
 
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new OgreResister());

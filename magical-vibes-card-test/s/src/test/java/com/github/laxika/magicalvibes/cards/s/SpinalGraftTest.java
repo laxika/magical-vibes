@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -146,7 +147,7 @@ class SpinalGraftTest extends BaseCardTest {
     @DisplayName("A creature destroyed this way can't be regenerated")
     void destroyedCreatureCannotRegenerate() {
         Permanent giant = addCreatureReady(player2, new LowlandGiant());
-        gd.addRegenerationShields(giant.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, giant.getId(), 1);
         attachGraft(player1, giant);
 
         castKindleAt(player1, giant);

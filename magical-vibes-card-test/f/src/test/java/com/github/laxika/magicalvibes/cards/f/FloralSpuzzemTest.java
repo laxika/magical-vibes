@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -125,7 +126,7 @@ class FloralSpuzzemTest extends BaseCardTest {
     @DisplayName("Regeneration replaces destruction but the accepted choice still stops combat damage")
     void regeneratedArtifactStillStopsCombatDamage() {
         Permanent artifact = addDefenderArtifact();
-        gd.addRegenerationShields(artifact.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, artifact.getId(), 1);
         addAttacker();
         int defenderLifeBefore = gd.playerLifeTotals.get(player2.getId());
 

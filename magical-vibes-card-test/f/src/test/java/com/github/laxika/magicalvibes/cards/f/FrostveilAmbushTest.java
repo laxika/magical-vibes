@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,9 +29,9 @@ class FrostveilAmbushTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, List.of(first.getId(), second.getId()));
 
         assertThat(first.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(first.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, first.getId())).isEqualTo(1);
         assertThat(second.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(second.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, second.getId())).isEqualTo(1);
     }
 
     @Test
@@ -44,7 +45,7 @@ class FrostveilAmbushTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, List.of(target.getId()));
 
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
     }
 
     @Test
@@ -86,7 +87,7 @@ class FrostveilAmbushTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, List.of());
 
         assertThat(creature.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isZero();
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Frostveil Ambush");
     }
@@ -103,11 +104,11 @@ class FrostveilAmbushTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, List.of(target.getId()));
         harness.performUntapStep(player1);
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
 
         harness.performUntapStep(player2);
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
 
         harness.performUntapStep(player2);
         assertThat(target.isTapped()).isFalse();
@@ -126,7 +127,7 @@ class FrostveilAmbushTest extends BaseCardTest {
         harness.performUntapStep(player1);
         assertThat(own.isTapped()).isTrue();
         assertThat(opposing.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(opposing.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opposing.getId())).isEqualTo(1);
 
         harness.performUntapStep(player2);
         assertThat(opposing.isTapped()).isTrue();
@@ -207,7 +208,7 @@ class FrostveilAmbushTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(unchosen.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(unchosen.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, unchosen.getId())).isZero();
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Frostveil Ambush");
     }

@@ -8,9 +8,9 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ModeEncodings;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -207,7 +207,7 @@ class VerdantConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new VerdantConfluence()));
         addMana();
         harness.castModalSorcery(player1, 0,
-                ChooseOneEffect.encodeRepeatedModeSelection(3, modeIndices),
+                ModeEncodings.repeated(3, modeIndices),
                 targetIds);
     }
 

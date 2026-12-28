@@ -141,7 +141,7 @@ class TurnToFrogTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(3);
-        assertThat(bear.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(bear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,8 +22,8 @@ class RevenantPatriarchTest extends BaseCardTest {
     void skipsCombatPhaseWhenWhiteManaWasSpent() {
         castRevenantPatriarch(ManaColor.WHITE, player2.getId());
 
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(0);
     }
 
     @Test
@@ -30,7 +31,7 @@ class RevenantPatriarchTest extends BaseCardTest {
     void doesNotSkipCombatPhaseWithoutWhiteMana() {
         castRevenantPatriarch(ManaColor.COLORLESS, player2.getId());
 
-        assertThat(gd.skipNextCount(null, SkipKind.COMBAT_PHASE)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.COMBAT_PHASE)).isZero();
     }
 
     @Test
@@ -38,8 +39,8 @@ class RevenantPatriarchTest extends BaseCardTest {
     void mayTargetEitherPlayer() {
         castRevenantPatriarch(ManaColor.WHITE, player1.getId());
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(0);
     }
 
     @Test
@@ -60,7 +61,7 @@ class RevenantPatriarchTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.POSTCOMBAT_MAIN);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.skipNextCount(null, SkipKind.COMBAT_PHASE)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.COMBAT_PHASE)).isZero();
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(player2, TurnStep.BEGINNING_OF_COMBAT);
@@ -75,7 +76,7 @@ class RevenantPatriarchTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.skipNextCount(null, SkipKind.COMBAT_PHASE)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, null, SkipKind.COMBAT_PHASE)).isZero();
     }
 
     private void castRevenantPatriarch(ManaColor extraManaColor, java.util.UUID targetId) {

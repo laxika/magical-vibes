@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.FirstLittlePig;
 import com.github.laxika.magicalvibes.cards.s.SecondLittlePig;
 import com.github.laxika.magicalvibes.cards.s.SwineRebellion;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -27,7 +28,7 @@ class ThirdLittlePigTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, pig)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, pig)).isEqualTo(3);
-        assertThat(pig.getPlusOnePlusOneCounters()).isZero();
+        assertThat(pig.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test

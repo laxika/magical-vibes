@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -51,7 +52,7 @@ class ThadaAdelAcquisitorTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
 
         assertThat(gd.findExiledCard(millstone.getId()).faceDown()).isFalse();
-        assertThat(gd.exilePlayPermissionHolder(millstone.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, millstone.getId())).isEqualTo(player1.getId());
 
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 2);

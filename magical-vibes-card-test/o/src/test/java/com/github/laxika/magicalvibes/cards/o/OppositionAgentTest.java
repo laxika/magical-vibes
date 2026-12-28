@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -47,8 +48,8 @@ class OppositionAgentTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(chosen);
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(chosen);
-        assertThat(gd.exilePlayPermissionHolder(chosen.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(chosen.getId());
+        assertThat(ExilePlayPermissions.holder(gd, chosen.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(chosen.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
     }
 

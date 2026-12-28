@@ -39,11 +39,6 @@ public record ManaSpendPermissions(boolean whiteAsRed, boolean whiteAsAnyColorOt
         return new ManaSpendPermissions(false, false, false, AnyManaSpending.NONE, true, false);
     }
 
-    /** Only the permission to spend blue mana as though it were mana of any color. */
-    public static ManaSpendPermissions blueManaAsAnyColor() {
-        return new ManaSpendPermissions(false, false, false, AnyManaSpending.NONE, false, true);
-    }
-
     /** These permissions with {@code spending} too, the wider of it and this one's for every mana. */
     public ManaSpendPermissions withAnyMana(AnyManaSpending spending) {
         AnyManaSpending wider = anyMana.or(spending);

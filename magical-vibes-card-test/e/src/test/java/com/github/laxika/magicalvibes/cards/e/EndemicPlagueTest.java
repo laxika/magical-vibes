@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -47,7 +48,7 @@ class EndemicPlagueTest extends BaseCardTest {
     void destructionDoesNotAllowRegeneration() {
         Permanent sacrificed = addCreatureReady(player1, new ElvishWarrior());
         Permanent matchingCreature = harness.addToBattlefieldAndReturn(player2, new WirewoodElf());
-        gd.addRegenerationShields(matchingCreature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, matchingCreature.getId(), 1);
         prepareCast();
 
         harness.castSorceryWithSacrifice(player1, 0, sacrificed.getId());

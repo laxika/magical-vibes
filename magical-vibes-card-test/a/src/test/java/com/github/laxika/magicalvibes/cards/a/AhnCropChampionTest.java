@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -46,7 +47,7 @@ class AhnCropChampionTest extends BaseCardTest {
 
         assertThat(otherCreature.isTapped()).isFalse();
         assertThat(champion.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(champion.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, champion.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -61,7 +62,7 @@ class AhnCropChampionTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(otherCreature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(champion.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, champion.getId())).isZero();
     }
 
     @Test
@@ -78,7 +79,7 @@ class AhnCropChampionTest extends BaseCardTest {
 
         assertThat(other.isTapped()).isTrue();
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.nextUntapStepsSkipped(champion.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, champion.getId())).isGreaterThan(0);
     }
 
     @Test

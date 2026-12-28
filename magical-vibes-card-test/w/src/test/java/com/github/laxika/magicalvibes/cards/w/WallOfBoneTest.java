@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -105,7 +106,7 @@ class WallOfBoneTest extends BaseCardTest {
     void regenerationSavesFromLethalCombatDamage() {
         // Wall of Bone (1/4) with a regeneration shield blocks Earth Elemental (4/5): 4 damage is lethal.
         Permanent wallPerm = addWallOfBoneReady(player1);
-        gd.addRegenerationShields(wallPerm.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, wallPerm.getId(), 1);
         wallPerm.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new EarthElemental());
@@ -140,7 +141,7 @@ class WallOfBoneTest extends BaseCardTest {
     @DisplayName("A regeneration shield remains after nonlethal combat damage")
     void regenerationShieldRemainsAfterNonlethalDamage() {
         Permanent wall = addWallOfBoneReady(player1);
-        gd.addRegenerationShields(wall.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, wall.getId(), 1);
         wall.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());

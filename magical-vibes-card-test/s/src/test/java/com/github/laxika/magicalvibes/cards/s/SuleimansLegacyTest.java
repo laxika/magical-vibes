@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,7 @@ class SuleimansLegacyTest extends BaseCardTest {
     @DisplayName("ETB destruction ignores regeneration shields")
     void etbCannotBeRegenerated() {
         Permanent djinn = harness.addToBattlefieldAndReturn(player2, new NettletoothDjinn());
-        gd.addRegenerationShields(djinn.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, djinn.getId(), 1);
 
         castLegacy();
         harness.passBothPriorities();
@@ -70,7 +71,7 @@ class SuleimansLegacyTest extends BaseCardTest {
         harness.castFromHand(player2, new HarmattanEfreet(), "{2}{U}{U}");
         harness.passBothPriorities(); // resolve creature → Legacy trigger queues
         Permanent efreet = findPermanent(player2, "Harmattan Efreet");
-        gd.addRegenerationShields(efreet.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, efreet.getId(), 1);
         harness.passBothPriorities(); // resolve Legacy trigger
 
         harness.assertNotOnBattlefield(player2, "Harmattan Efreet");

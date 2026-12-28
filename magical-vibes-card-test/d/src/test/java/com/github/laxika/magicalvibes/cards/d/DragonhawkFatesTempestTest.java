@@ -11,7 +11,9 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -37,10 +39,10 @@ class DragonhawkFatesTempestTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getId)
                 .containsExactly(first.getId(), second.getId());
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(first.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId());
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP))
                 .hasSize(1);
     }
 
@@ -75,7 +77,7 @@ class DragonhawkFatesTempestTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.inMutationScope(() -> stepTriggerService.handleEndStepTriggers(gd));
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
 
         harness.forceActivePlayer(player1);
         harness.inMutationScope(() -> stepTriggerService.handleEndStepTriggers(gd));

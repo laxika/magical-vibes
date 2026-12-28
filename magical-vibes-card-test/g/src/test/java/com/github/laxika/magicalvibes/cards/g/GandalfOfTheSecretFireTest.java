@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +33,7 @@ class GandalfOfTheSecretFireTest extends BaseCardTest {
 
         harness.assertLife(player2, 18);
         assertThat(gd.findExiledCard(shock.getId())).isNotNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(shock.getId(), 3));
         harness.assertNotInGraveyard(player1, "Shock");
     }
@@ -53,7 +54,7 @@ class GandalfOfTheSecretFireTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Shock");
         assertThat(gd.findExiledCard(shock.getId())).isNull();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
     }
 
     private void enterOpponentTurn() {

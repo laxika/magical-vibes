@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class WeaveTheNightmareTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).extracting(Card::getId)
                 .contains(chosen.getId());
-        assertThat(gd.exilePlayPermissionHolder(chosen.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, chosen.getId())).isEqualTo(player1.getId());
     }
 
     @Test

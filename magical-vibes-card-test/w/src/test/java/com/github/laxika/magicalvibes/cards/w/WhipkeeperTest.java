@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -56,7 +57,7 @@ class WhipkeeperTest extends BaseCardTest {
     void countsDamageRemovedByRegeneration() {
         addCreatureReady(player1, new Whipkeeper());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DwarvenGrunt());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
         harness.setHand(player1, List.of(new Firebolt()));
         harness.addMana(player1, ManaColor.RED, 1);
 

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class DoOrDieTest extends BaseCardTest {
     void targetPlayerChoosesPileToDestroy() {
         Permanent kavu = harness.addToBattlefieldAndReturn(player2, new RagingKavu());
         Permanent griffin = harness.addToBattlefieldAndReturn(player2, new RazorfootGriffin());
-        gd.addRegenerationShields(kavu.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, kavu.getId(), 1);
 
         castDoOrDie(player2.getId());
 

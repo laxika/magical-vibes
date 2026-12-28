@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -44,7 +45,7 @@ class DinosaursOnASpaceshipTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 4);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 4);
     }
 
     @Test
@@ -63,7 +64,7 @@ class DinosaursOnASpaceshipTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
         assertThat(countPermanents(player1, "Dinosaur")).isEqualTo(4);
 
         Permanent token = findPermanent(player1, "Dinosaur");
@@ -92,13 +93,13 @@ class DinosaursOnASpaceshipTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 4);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 4);
         assertThat(countPermanents(player1, "Dinosaur")).isZero();
 
         for (int i = 1; i <= 3; i++) {
             advanceToUpkeep(player1);
             resolveAllTriggers();
-            assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 4 - i);
+            assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 4 - i);
             assertThat(countPermanents(player1, "Dinosaur")).isEqualTo(i);
         }
 
@@ -109,7 +110,7 @@ class DinosaursOnASpaceshipTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(card.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(card.getId());
         Permanent spaceship = findPermanent(player1, "Dinosaurs on a Spaceship");
         assertThat(gqs.getEffectivePower(gd, spaceship)).isEqualTo(7);
         assertThat(gqs.hasKeyword(gd, spaceship, Keyword.HASTE)).isTrue();
@@ -131,7 +132,7 @@ class DinosaursOnASpaceshipTest extends BaseCardTest {
         DinosaursOnASpaceship card = suspendCard();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 4);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 4);
         assertThat(gd.stack).isEmpty();
     }
 

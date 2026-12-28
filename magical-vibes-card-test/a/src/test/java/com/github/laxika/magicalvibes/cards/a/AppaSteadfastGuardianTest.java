@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -295,7 +296,7 @@ class AppaSteadfastGuardianTest extends BaseCardTest {
         addAppaMana();
         harness.castCreature(player1, 0, List.of(stolen.getId()));
         resolveAllTriggers();
-        assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player2.getId());
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

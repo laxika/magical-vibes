@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -80,7 +81,7 @@ class StarWhaleTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(whale);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(whale.getId(), 6);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(whale.getId(), 6);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -138,11 +139,11 @@ class StarWhaleTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(whale.getId(), 6);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(whale.getId(), 6);
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(whale.getId(), 5);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(whale.getId(), 5);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(whale);
     }
 
@@ -160,7 +161,7 @@ class StarWhaleTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Star Whale");
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(whale);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(whale.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(whale.getId());
         declareAttackersAndPrepareBlockers(List.of(0));
         assertThat(findPermanent(player1, "Star Whale").isTapped()).isFalse();
         gs.declareBlockers(gd, player2, List.of());
@@ -181,7 +182,7 @@ class StarWhaleTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(whale);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(whale.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(whale.getId());
         harness.assertNotOnBattlefield(player1, "Star Whale");
         assertThat(gd.stack).isEmpty();
     }

@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -62,8 +63,8 @@ class ArmsScavengerTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(drafted);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(drafted);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(drafted.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(drafted.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(drafted.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(drafted.getId());
     }
 
     @Test
@@ -109,7 +110,7 @@ class ArmsScavengerTest extends BaseCardTest {
         harness.inMutationScope(() ->
                 GameTestEngineContext.get().getBean(TurnCleanupService.class).applyCleanupResets(gd));
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(drafted.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(drafted.getId());
         assertThat(gd.findExiledCard(drafted.getId())).isNotNull();
     }
 
@@ -222,7 +223,7 @@ class ArmsScavengerTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(drafted);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContainAnyElementsOf(choice.cards());
         for (Card unchosen : choice.cards().subList(1, 3)) {
-            assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(unchosen.getId());
+            assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(unchosen.getId());
         }
     }
 

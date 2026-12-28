@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -46,7 +47,7 @@ class SerenityTest extends BaseCardTest {
     void cannotBeRegenerated() {
         harness.addToBattlefield(player1, new Serenity());
         var scimitar = harness.addToBattlefieldAndReturn(player2, new DancingScimitar());
-        gd.addRegenerationShields(scimitar.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, scimitar.getId(), 1);
 
         advanceToUpkeepAndResolveTrigger(player1);
 

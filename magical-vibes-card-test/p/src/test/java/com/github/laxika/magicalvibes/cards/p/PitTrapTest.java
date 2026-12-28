@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -58,7 +59,7 @@ class PitTrapTest extends BaseCardTest {
     void cannotBeRegenerated() {
         Permanent trap = addReadyTrap(player1);
         Permanent attacker = addAttacker(player2, new GoblinSpelunkers());
-        gd.addRegenerationShields(attacker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, attacker.getId(), 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, idxOf(player1, trap), 0, null, attacker.getId());

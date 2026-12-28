@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class PillageTest extends BaseCardTest {
     @DisplayName("Resolving Pillage destroys a target artifact and it can't be regenerated")
     void destroysTargetArtifact() {
         Permanent millstone = harness.addToBattlefieldAndReturn(player2, new Millstone());
-        gd.addRegenerationShields(millstone.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, millstone.getId(), 1);
 
         harness.setHand(player1, List.of(new Pillage()));
         harness.addMana(player1, ManaColor.RED, 3);

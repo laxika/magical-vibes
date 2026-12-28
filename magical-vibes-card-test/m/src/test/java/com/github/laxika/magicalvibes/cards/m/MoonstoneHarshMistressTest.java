@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -33,7 +34,7 @@ class MoonstoneHarshMistressTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(discarded);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(discarded);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(discarded.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(discarded.getId(), player1.getId());
 
         harness.castFromExile(player1, discarded.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(discarded);
@@ -50,7 +51,7 @@ class MoonstoneHarshMistressTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(discarded);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(discarded.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(discarded.getId());
     }
 
     @Test
@@ -68,7 +69,7 @@ class MoonstoneHarshMistressTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(discarded);
         assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(discarded);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(discarded.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(discarded.getId());
     }
 
     @Test
@@ -99,13 +100,13 @@ class MoonstoneHarshMistressTest extends BaseCardTest {
         harness.setHand(player2, List.of());
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(discarded.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(discarded.getId(), player1.getId());
         harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(discarded.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(discarded.getId(), player1.getId());
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(discarded);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(discarded.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(discarded.getId());
         assertThatThrownBy(() -> harness.castFromExile(player1, discarded.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -121,7 +122,7 @@ class MoonstoneHarshMistressTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(discarded);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(discarded.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(discarded.getId());
     }
 
     @Test
@@ -139,7 +140,7 @@ class MoonstoneHarshMistressTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(discarded);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(discarded.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(discarded.getId());
     }
 
     private Forest discardCard() {

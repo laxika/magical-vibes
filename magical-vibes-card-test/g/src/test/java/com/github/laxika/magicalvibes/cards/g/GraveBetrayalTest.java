@@ -20,6 +20,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({GraveBetrayal.class, GrizzlyBears.class, Shock.class, Recover.class, CorpsejackMenace.class})
 class GraveBetrayalTest extends BaseCardTest {
@@ -52,7 +53,7 @@ class GraveBetrayalTest extends BaseCardTest {
 
         // Nothing happens right away — the return is delayed to the beginning of the next end step.
         harness.assertInGraveyard(player2, "Grizzly Bears");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
 
         advanceToEndStep();
 
@@ -90,7 +91,7 @@ class GraveBetrayalTest extends BaseCardTest {
         UUID bearsId = harness.getPermanentId(player1, "Grizzly Bears");
         harness.castAndResolveInstant(player2, 0, bearsId);
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
 
         advanceToEndStep();
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -107,7 +108,7 @@ class GraveBetrayalTest extends BaseCardTest {
 
         advanceToEndStep();
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
     }
 
     @Test

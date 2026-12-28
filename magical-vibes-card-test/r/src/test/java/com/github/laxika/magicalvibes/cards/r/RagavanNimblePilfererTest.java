@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -36,9 +37,9 @@ class RagavanNimblePilfererTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(topCard.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(topCard.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(topCard.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).doesNotContain(topCard.getId());
     }
 
     @Test
@@ -74,7 +75,7 @@ class RagavanNimblePilfererTest extends BaseCardTest {
         resolveCombatAndTrigger();
 
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
     }
 
@@ -108,7 +109,7 @@ class RagavanNimblePilfererTest extends BaseCardTest {
         resolveCombatAndTrigger();
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -177,8 +178,8 @@ class RagavanNimblePilfererTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).doesNotContain(topCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).doesNotContain(topCard.getId());
     }
     @Test
     @DisplayName("A town exiled by the trigger can be cast as its Adventure but not played as a land")
@@ -200,7 +201,7 @@ class RagavanNimblePilfererTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Wizard")).hasSize(1);
         assertThat(gd.findExiledCard(town.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(town.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, town.getId())).isEqualTo(player1.getId());
         assertThat(gd.landsPlayedThisTurn(player1.getId())).isZero();
     }
 

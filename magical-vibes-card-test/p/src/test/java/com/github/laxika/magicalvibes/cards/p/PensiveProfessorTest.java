@@ -37,7 +37,7 @@ class PensiveProfessorTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        assertThat(professor.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(professor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         // Cast Grizzly Bears left hand empty (handBefore - 1), then the trigger drew one back.
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
     }
@@ -55,7 +55,7 @@ class PensiveProfessorTest extends BaseCardTest {
         resolveAllTriggers();
 
         // Growth Curve has two placement events: one counter, then four counters.
-        assertThat(professor.getPlusOnePlusOneCounters()).isEqualTo(8);
+        assertThat(professor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(8);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
     }
@@ -86,7 +86,7 @@ class PensiveProfessorTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        assertThat(professor.getPlusOnePlusOneCounters()).isEqualTo(3);
+        assertThat(professor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 
@@ -102,7 +102,7 @@ class PensiveProfessorTest extends BaseCardTest {
         harness.castCreature(player2, 0);
         resolveAllTriggers();
 
-        assertThat(professor.getPlusOnePlusOneCounters()).isZero();
+        assertThat(professor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 
@@ -119,7 +119,7 @@ class PensiveProfessorTest extends BaseCardTest {
         harness.castInstant(player2, 0, professor.getId());
         resolveAllTriggers();
 
-        assertThat(professor.getPlusOnePlusOneCounters()).isZero();
+        assertThat(professor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 
@@ -137,7 +137,7 @@ class PensiveProfessorTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(professor.getPlusOnePlusOneCounters()).isZero();
+        assertThat(professor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 }

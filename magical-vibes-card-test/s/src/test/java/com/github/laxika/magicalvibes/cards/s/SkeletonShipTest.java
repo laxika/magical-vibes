@@ -92,7 +92,7 @@ class SkeletonShipTest extends BaseCardTest {
     void survivesWhenControlledLandHasBecomeIsland() {
         Permanent terrain = harness.addToBattlefieldAndReturn(player1, new IllusionaryTerrain());
         terrain.setChosenSubtype(CardSubtype.FOREST);
-        terrain.setSecondChosenSubtype(CardSubtype.ISLAND);
+        terrain.updateOwnChoices(choices -> choices.withSecondSubtype(CardSubtype.ISLAND));
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
 
         assertThat(gqs.effectiveBasicLandTypes(gd, forest)).containsExactly(CardSubtype.ISLAND);
@@ -139,7 +139,7 @@ class SkeletonShipTest extends BaseCardTest {
         addReadySkeletonShip(player1);
         Permanent terrain = harness.addToBattlefieldAndReturn(player1, new IllusionaryTerrain());
         terrain.setChosenSubtype(CardSubtype.ISLAND);
-        terrain.setSecondChosenSubtype(CardSubtype.FOREST);
+        terrain.updateOwnChoices(choices -> choices.withSecondSubtype(CardSubtype.FOREST));
 
         harness.runStateBasedActions();
         assertThat(gd.stack).hasSize(1);

@@ -25,6 +25,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({Seraph.class, BalduvianBears.class, DarkBanishing.class, FolkOfThePines.class,
         GiantGrowth.class, Shyft.class, RaiseDead.class, GrizzlyBears.class, Pacifism.class, SoulSummons.class})
@@ -113,7 +114,7 @@ class SeraphTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Balduvian Bears");
         harness.assertNotInGraveyard(player2, "Balduvian Bears");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
     }
 
     @Test
@@ -140,7 +141,7 @@ class SeraphTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, bears.getId());
 
         harness.assertInGraveyard(player2, "Balduvian Bears");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
 
         harness.passUntil(player1, TurnStep.END_STEP);
         harness.assertNotOnBattlefield(player1, "Balduvian Bears");

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -74,7 +75,7 @@ class HelldozerTest extends BaseCardTest {
     void untapsWhenNonbasicLandRegenerates() {
         Permanent helldozer = addReadyHelldozer();
         Permanent land = harness.addToBattlefieldAndReturn(player2, new VituGhaziTheCityTree());
-        gd.addRegenerationShields(land.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, land.getId(), 1);
 
         activateAgainst(helldozer, land);
 
@@ -90,7 +91,7 @@ class HelldozerTest extends BaseCardTest {
     void untapsAfterRegeneratingItselfAsNonbasicLand() {
         Permanent helldozer = addReadyHelldozer();
         harness.addToBattlefield(player1, new AshayaSoulOfTheWild());
-        gd.addRegenerationShields(helldozer.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, helldozer.getId(), 1);
 
         activateAgainst(helldozer, helldozer);
 

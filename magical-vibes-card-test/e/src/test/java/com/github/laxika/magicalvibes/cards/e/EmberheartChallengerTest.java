@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,8 +30,8 @@ class EmberheartChallengerTest extends BaseCardTest {
         castGrowth(player1, challenger);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
-        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(topCard.getId());
+        assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(topCard.getId());
     }
 
     @Test
@@ -147,7 +148,7 @@ class EmberheartChallengerTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(firstCard);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(firstCard.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(firstCard.getId());
 
         harness.setLibrary(player1, List.of(nextCard));
         castGrowth(player1, challenger);
@@ -156,7 +157,7 @@ class EmberheartChallengerTest extends BaseCardTest {
         }
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(firstCard, nextCard);
-        assertThat(gd.exilePlayPermissionHolder(nextCard.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, nextCard.getId())).isEqualTo(player1.getId());
     }
     private Permanent addChallenger() {
         return harness.addToBattlefieldAndReturn(player1, new EmberheartChallenger());

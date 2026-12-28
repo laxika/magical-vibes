@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -109,7 +110,7 @@ class DoggedHunterTest extends BaseCardTest {
     void creatureTokenCanRegenerate() {
         addHunter(player1);
         Permanent token = addCreature(player2, true);
-        gd.addRegenerationShields(token.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, token.getId(), 1);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 

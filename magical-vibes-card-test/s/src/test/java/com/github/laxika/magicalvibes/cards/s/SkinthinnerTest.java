@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,7 +22,7 @@ class SkinthinnerTest extends BaseCardTest {
     @Test
     void turningFaceUpDestroysTargetNonblackCreatureWithoutRegeneration() {
         Permanent wizard = harness.addToBattlefieldAndReturn(player2, new FugitiveWizard());
-        gd.addRegenerationShields(wizard.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, wizard.getId(), 1);
         Permanent skinthinner = castFaceDown();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.BLACK, 2);

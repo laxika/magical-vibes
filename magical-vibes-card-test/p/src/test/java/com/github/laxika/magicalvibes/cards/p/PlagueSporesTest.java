@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -27,8 +28,8 @@ class PlagueSporesTest extends BaseCardTest {
     void destroysNonblackCreatureAndLandWithoutRegeneration() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Mountain());
-        gd.addRegenerationShields(creature.getId(), 1);
-        gd.addRegenerationShields(land.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, land.getId(), 1);
         prepareCast();
 
         harness.castAndResolveSorcery(player1, 0, List.of(creature.getId(), land.getId()));
@@ -94,7 +95,7 @@ class PlagueSporesTest extends BaseCardTest {
     void destroysLandWhenCreatureTargetLeaves() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Mountain());
-        gd.addRegenerationShields(land.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, land.getId(), 1);
         prepareCast();
         harness.castSorcery(player1, 0, List.of(creature.getId(), land.getId()));
 
@@ -114,7 +115,7 @@ class PlagueSporesTest extends BaseCardTest {
     void destroysCreatureWhenLandTargetLeaves() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Mountain());
-        gd.addRegenerationShields(creature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creature.getId(), 1);
         prepareCast();
         harness.castSorcery(player1, 0, List.of(creature.getId(), land.getId()));
 
@@ -178,7 +179,7 @@ class PlagueSporesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        gd.addRegenerationShields(creatureLand.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creatureLand.getId(), 1);
         prepareCast();
         harness.castSorcery(player1, 0, List.of(creatureLand.getId(), creatureLand.getId()));
 

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +61,7 @@ class ThranduilsDecreeTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         assertThat(gd.findExiledCard(blitz.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(blitz.getId())).isNull();
+        assertThat(ExilePlayPermissions.holder(gd, blitz.getId())).isNull();
     }
 
     @Test
@@ -82,7 +83,7 @@ class ThranduilsDecreeTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         harness.assertInGraveyard(player2, "Tidings of War");
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(tidings.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(tidings.getId());
     }
 
     @Test
@@ -106,7 +107,7 @@ class ThranduilsDecreeTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Smaug, the Great Calamity");
         assertThat(gd.findExiledCard(smaug.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(smaug.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(smaug.getId());
         harness.assertOnBattlefield(player1, "Large Bear");
     }
 
@@ -188,8 +189,8 @@ class ThranduilsDecreeTest extends BaseCardTest {
         harness.castFromExile(player1, bears.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(bears.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(bears.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(bears.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(bears.getId());
     }
 
     private void castDecreeAgainstCreature(LargeBear bears) {

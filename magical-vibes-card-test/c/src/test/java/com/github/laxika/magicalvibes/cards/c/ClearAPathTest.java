@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +46,7 @@ class ClearAPathTest extends BaseCardTest {
     @DisplayName("A regeneration shield saves the creature")
     void regenerationShieldSavesTheCreature() {
         Permanent wall = harness.addToBattlefieldAndReturn(player2, new WallOfFire());
-        gd.addRegenerationShields(wall.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, wall.getId(), 1);
 
         prepare();
         harness.castAndResolveSorcery(player1, 0, wall.getId());

@@ -41,7 +41,7 @@ class GameLogViewFactoryTest {
             GameLogEntry line = GameLog.isDestroyed(bears);
 
             for (UUID viewerId : new UUID[]{controllerId, opponentId, null}) {
-                GameLogSegmentView segment = factory.create(line, viewerId).segments().getFirst();
+                GameLogSegmentView segment = factory.create(line, viewerId, (shown, view) -> view).segments().getFirst();
                 assertThat(segment.type()).isEqualTo("card");
                 assertThat(segment.card().id()).isEqualTo(bears.getId());
             }
@@ -53,7 +53,7 @@ class GameLogViewFactoryTest {
             Card nameless = card(null);
             GameLogEntry line = GameLog.textCardText("It copies ", nameless, ".");
 
-            assertThat(factory.create(line, controllerId).segments())
+            assertThat(factory.create(line, controllerId, (shown, view) -> view).segments())
                     .containsExactly(GameLogSegmentView.text("It copies "),
                             GameLogSegmentView.text(Permanent.NAMELESS_PERMANENT), GameLogSegmentView.text("."));
         }
@@ -69,7 +69,7 @@ class GameLogViewFactoryTest {
             Card angel = card("Exalted Angel");
             GameLogEntry line = hidden("Player2 targets ", angel, ".");
 
-            GameLogSegmentView segment = factory.create(line, controllerId).segments().get(1);
+            GameLogSegmentView segment = factory.create(line, controllerId, (shown, view) -> view).segments().get(1);
 
             assertThat(segment.type()).isEqualTo("card");
             assertThat(segment.card().name()).isEqualTo("Exalted Angel");
@@ -82,7 +82,7 @@ class GameLogViewFactoryTest {
             GameLogEntry line = hidden("Player2 targets ", angel, ".");
 
             for (UUID viewerId : new UUID[]{opponentId, null}) {
-                assertThat(factory.create(line, viewerId).segments()).containsExactly(
+                assertThat(factory.create(line, viewerId, (shown, view) -> view).segments()).containsExactly(
                         GameLogSegmentView.text("Player2 targets "),
                         GameLogSegmentView.text(Permanent.FACE_DOWN_PERMANENT),
                         GameLogSegmentView.text("."));
@@ -95,7 +95,7 @@ class GameLogViewFactoryTest {
             GameLogEntry line = new GameLogEntry(List.of(segment(card("Exalted Angel")),
                     new GameLogSegment.Text(" is destroyed.")));
 
-            assertThat(factory.create(line, opponentId).segments().getFirst())
+            assertThat(factory.create(line, opponentId, (shown, view) -> view).segments().getFirst())
                     .isEqualTo(GameLogSegmentView.text("A face-down permanent"));
             assertThat(line.plainText()).isEqualTo("A face-down permanent is destroyed.");
         }
@@ -106,9 +106,9 @@ class GameLogViewFactoryTest {
             GameLogEntry afterSentence = hidden("Bears dies. ", card("Exalted Angel"), " survives.");
             GameLogEntry midSentence = hidden("Shock targets ", card("Exalted Angel"), ".");
 
-            assertThat(factory.create(afterSentence, opponentId).segments().get(1).text())
+            assertThat(factory.create(afterSentence, opponentId, (shown, view) -> view).segments().get(1).text())
                     .isEqualTo("A face-down permanent");
-            assertThat(factory.create(midSentence, opponentId).segments().get(1).text())
+            assertThat(factory.create(midSentence, opponentId, (shown, view) -> view).segments().get(1).text())
                     .isEqualTo("a face-down permanent");
         }
     }
@@ -122,8 +122,8 @@ class GameLogViewFactoryTest {
         List<GameLogEntryView> opponentLog = factory.createAll(log, opponentId, (card, view) -> view);
         List<GameLogEntryView> controllerLog = factory.createAll(log, controllerId, (card, view) -> view);
 
-        assertThat(opponentLog).containsExactly(factory.create(log.get(0), opponentId),
-                factory.create(log.get(1), opponentId));
+        assertThat(opponentLog).containsExactly(factory.create(log.get(0), opponentId, (shown, view) -> view),
+                factory.create(log.get(1), opponentId, (shown, view) -> view));
         assertThat(opponentLog.get(1).segments()).noneMatch(segment -> segment.card() != null);
         assertThat(controllerLog.get(1).segments().get(1).card().name()).isEqualTo("Exalted Angel");
     }

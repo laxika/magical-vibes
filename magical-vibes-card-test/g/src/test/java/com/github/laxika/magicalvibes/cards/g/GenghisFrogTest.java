@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.Conspiracy;
 import com.github.laxika.magicalvibes.cards.f.FootNinjas;
 import com.github.laxika.magicalvibes.cards.m.MichelangeloImproviser;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -90,10 +91,10 @@ class GenghisFrogTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, frog.getId());
 
         assertThat(findPermanents(player1, "Mutagen")).isEmpty();
-        assertThat(frog.getPlusOnePlusOneCounters()).isZero();
+        assertThat(frog.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
-        assertThat(frog.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(frog.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -105,7 +106,7 @@ class GenghisFrogTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, target.getId());
         resolveAllTriggers();
 
-        assertThat(target.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(findPermanents(player1, "Mutagen")).isEmpty();
     }
 

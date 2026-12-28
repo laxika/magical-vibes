@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.combat.CombatService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -106,7 +107,7 @@ class ControlTargetPlayerNextTurnEffectHandlerTest {
 
                 controlTargetPlayerNextTurnEffectHandler.resolve(gd, entry, new ControlTargetPlayerNextTurnEffect());
 
-                assertThat(gd.pendingTurnControl()).containsEntry(player2Id, player1Id);
+                assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2Id, player1Id);
             }
 
             @Test
@@ -130,7 +131,7 @@ class ControlTargetPlayerNextTurnEffectHandlerTest {
 
                 controlTargetPlayerNextTurnEffectHandler.resolve(gd, entry, new ControlTargetPlayerNextTurnEffect());
 
-                assertThat(gd.pendingTurnControl()).isEmpty();
+                assertThat(WaitingEffects.turnControl(gd)).isEmpty();
                 verify(gameLogService, never()).append(eq(gd), any(GameLogEntry.class));
             }
 
@@ -144,7 +145,7 @@ class ControlTargetPlayerNextTurnEffectHandlerTest {
 
                 controlTargetPlayerNextTurnEffectHandler.resolve(gd, entry, new ControlTargetPlayerNextTurnEffect());
 
-                assertThat(gd.pendingTurnControl()).isEmpty();
+                assertThat(WaitingEffects.turnControl(gd)).isEmpty();
             }
 
             @Test
@@ -159,7 +160,7 @@ class ControlTargetPlayerNextTurnEffectHandlerTest {
 
                 controlTargetPlayerNextTurnEffectHandler.resolve(gd, entry, new ControlTargetPlayerNextTurnEffect());
 
-                assertThat(gd.pendingTurnControl()).containsEntry(player2Id, player1Id);
+                assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2Id, player1Id);
             }
 
             @Test
@@ -171,8 +172,8 @@ class ControlTargetPlayerNextTurnEffectHandlerTest {
 
                 controlTargetPlayerNextTurnEffectHandler.resolve(gd, entry, effect);
 
-                assertThat(gd.pendingTurnControl()).containsEntry(player2Id, player1Id);
-                assertThat(gd.pendingTurnControlExtraTurns()).contains(player2Id);
+                assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2Id, player1Id);
+                assertThat(WaitingEffects.turnControlExtraTurns(gd)).contains(player2Id);
                 verify(gameLogService).append(eq(gd), eq(GameLog.text(
                         "Player1 will control Player2 during their next turn. After that turn, Player2 takes an extra turn.")));
             }
@@ -189,7 +190,7 @@ class ControlTargetPlayerNextTurnEffectHandlerTest {
 
                 controlTargetPlayerNextTurnEffectHandler.resolve(gd, entry, effect);
 
-                assertThat(gd.pendingTurnControl()).containsEntry(player2Id, player1Id);
-                assertThat(gd.pendingTurnControlExtraTurns()).doesNotContain(player2Id);
+                assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2Id, player1Id);
+                assertThat(WaitingEffects.turnControlExtraTurns(gd)).doesNotContain(player2Id);
             }
 }

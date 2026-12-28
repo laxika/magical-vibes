@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,7 +39,7 @@ class TheDominionBraceletTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.pendingTurnControl()).containsEntry(player2.getId(), player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2.getId(), player1.getId());
         assertThat(gd.findExiledCard(bracelet.getCard().getId())).isNotNull();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
     }
@@ -129,10 +130,10 @@ class TheDominionBraceletTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(bracelet.getCard().getId())).isNotNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bracelet);
-        assertThat(gd.pendingTurnControl()).isEmpty();
+        assertThat(WaitingEffects.turnControl(gd)).isEmpty();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(22);
         harness.passBothPriorities();
-        assertThat(gd.pendingTurnControl()).containsEntry(player2.getId(), player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2.getId(), player1.getId());
     }
 
     @Test
@@ -148,7 +149,7 @@ class TheDominionBraceletTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(bracelet.getCard().getId())).isNotNull();
-        assertThat(gd.pendingTurnControl()).containsEntry(player2.getId(), player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2.getId(), player1.getId());
     }
 
     @Test
@@ -167,7 +168,7 @@ class TheDominionBraceletTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         assertThat(gd.mindControlledPlayerId()).isEqualTo(player2.getId());
         assertThat(gd.mindControllerPlayerId()).isEqualTo(player1.getId());
-        assertThat(gd.pendingTurnControl()).isEmpty();
+        assertThat(WaitingEffects.turnControl(gd)).isEmpty();
 
         harness.forceStep(TurnStep.CLEANUP);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);

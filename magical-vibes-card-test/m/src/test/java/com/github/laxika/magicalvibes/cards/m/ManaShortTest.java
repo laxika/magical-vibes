@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -115,7 +116,7 @@ class ManaShortTest extends BaseCardTest {
         castAndResolve(player2.getId());
 
         assertThat(targetPool.getTotalAllMana()).isZero();
-        assertThat(targetPool.get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isZero();
+        assertThat(ManaPools.manaLasting(targetPool, ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isZero();
     }
 
     @Test

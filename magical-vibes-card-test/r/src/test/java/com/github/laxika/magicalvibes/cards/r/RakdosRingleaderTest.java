@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -70,7 +71,7 @@ class RakdosRingleaderTest extends BaseCardTest {
     void regenerationSavesFromLethalCombatDamage() {
         // The 2/4 attacker survives first-strike damage and deals lethal damage in the normal step.
         Permanent ringleader = addCreatureReady(player1, new RakdosRingleader());
-        gd.addRegenerationShields(ringleader.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, ringleader.getId(), 1);
         ringleader.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new ToweringIndrik());

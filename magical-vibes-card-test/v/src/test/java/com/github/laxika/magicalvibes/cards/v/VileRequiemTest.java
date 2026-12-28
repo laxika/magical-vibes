@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -48,7 +49,7 @@ class VileRequiemTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new CoralMerfolk());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new CoralMerfolk());
         Permanent blackCreature = harness.addToBattlefieldAndReturn(player2, new BogRaiders());
-        gd.addRegenerationShields(first.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, first.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(first.getId(), second.getId()));

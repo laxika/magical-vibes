@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -89,7 +90,7 @@ class RadiantsJudgmentTest extends BaseCardTest {
     @DisplayName("Allows the target to regenerate")
     void allowsRegeneration() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new YavimayaScion());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
 
         harness.setHand(player1, List.of(new RadiantsJudgment()));
         harness.addMana(player1, ManaColor.WHITE, 1);

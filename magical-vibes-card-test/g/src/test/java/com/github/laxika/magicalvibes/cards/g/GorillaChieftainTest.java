@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -61,7 +62,7 @@ class GorillaChieftainTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Gorilla Chieftain from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent chieftain = addCreatureReady(player1, new GorillaChieftain());
-        gd.addRegenerationShields(chieftain.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, chieftain.getId(), 1);
         chieftain.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new GorillaChieftain());

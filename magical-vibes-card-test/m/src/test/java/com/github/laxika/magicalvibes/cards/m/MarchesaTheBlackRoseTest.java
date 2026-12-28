@@ -18,6 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({MarchesaTheBlackRose.class, GrizzlyBears.class, LightningBolt.class,
         DacksDuplicate.class, Reanimate.class})
@@ -41,7 +42,7 @@ class MarchesaTheBlackRoseTest extends BaseCardTest {
 
         destroyBears();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
         harness.assertInGraveyard(player1, "Grizzly Bears");
 
         advanceToEndStep();
@@ -60,7 +61,7 @@ class MarchesaTheBlackRoseTest extends BaseCardTest {
 
         destroyBears();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
         advanceToEndStep();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -77,7 +78,7 @@ class MarchesaTheBlackRoseTest extends BaseCardTest {
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
         advanceToEndStep();
 
         harness.assertOnBattlefield(player1, "Marchesa, the Black Rose");

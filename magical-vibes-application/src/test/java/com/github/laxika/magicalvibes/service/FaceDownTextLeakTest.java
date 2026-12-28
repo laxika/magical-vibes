@@ -76,7 +76,7 @@ class FaceDownTextLeakTest extends BaseCardTest {
             harness.inMutationScope(() -> {
                 for (Permanent source : List.of(angel, survivalist)) {
                     gd.queueMayAbilityForPlayer(FaceDownVisibility.ref(gd, source), player1.getId(),
-                            new MayEffect(new DrawCardEffect(), "Draw a card?"), null, source.getId(),
+                            new MayEffect(new DrawCardEffect(), "Draw a card?"), GameText.plain("Draw a card?"), null, source.getId(),
                             player1.getId(), null);
                 }
                 harness.getPlayerInputService().processNextMayAbility(gd);

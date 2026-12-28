@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class BasriTomorrowsChampionTest extends BaseCardTest {
         assertThat(cat.getCard().getToughness()).isEqualTo(1);
         assertThat(cat.getCard().getKeywords()).contains(Keyword.LIFELINK);
         assertThat(basri.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(basri.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, basri.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -77,7 +78,7 @@ class BasriTomorrowsChampionTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(basri.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(basri.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, basri.getId())).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(basri);
     }
 
@@ -174,7 +175,7 @@ class BasriTomorrowsChampionTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(basri.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(basri.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, basri.getId())).isZero();
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -137,13 +138,13 @@ class ClingingMistsTest extends BaseCardTest {
 
             harness.assertLife(player1, 5);
             assertThat(blocker.isTapped()).isFalse();
-            assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isZero();
             assertThat(blocker.getMarkedDamage()).isZero();
             harness.performUntapStep(player2);
             assertThat(firstAttacker.isTapped()).isTrue();
             assertThat(secondAttacker.isTapped()).isTrue();
-            assertThat(gd.nextUntapStepsSkipped(firstAttacker.getId())).isZero();
-            assertThat(gd.nextUntapStepsSkipped(secondAttacker.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, firstAttacker.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, secondAttacker.getId())).isZero();
         }
 
         @Test
@@ -160,7 +161,7 @@ class ClingingMistsTest extends BaseCardTest {
             harness.passBothPriorities();
 
             assertThat(attacker.isTapped()).isTrue();
-            assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
         }
 
         @Test
@@ -177,7 +178,7 @@ class ClingingMistsTest extends BaseCardTest {
             harness.passBothPriorities();
 
             assertThat(attacker.isTapped()).isFalse();
-            assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isZero();
             assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
         }
 
@@ -193,11 +194,11 @@ class ClingingMistsTest extends BaseCardTest {
             harness.castAndResolveInstant(player1, 0);
 
             harness.performUntapStep(player1);
-            assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
             harness.performUntapStep(player2);
 
             assertThat(attacker.isTapped()).isTrue();
-            assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isZero();
             harness.performUntapStep(player2);
             assertThat(attacker.isTapped()).isFalse();
         }
@@ -229,7 +230,7 @@ class ClingingMistsTest extends BaseCardTest {
 
             harness.castAndResolveInstant(player1, 0);
 
-            assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
         }
 
         @Test
@@ -245,7 +246,7 @@ class ClingingMistsTest extends BaseCardTest {
             harness.castAndResolveInstant(player1, 0);
 
             assertThat(attacker.isTapped()).isTrue();
-            assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
         }
 
         @Test
@@ -261,7 +262,7 @@ class ClingingMistsTest extends BaseCardTest {
             harness.castAndResolveInstant(player1, 0);
 
             // Attacker may be tapped from attacking, but not from the spell
-            assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isZero();
         }
 
         @Test
@@ -275,7 +276,7 @@ class ClingingMistsTest extends BaseCardTest {
 
             harness.castAndResolveInstant(player1, 0);
 
-            assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isZero();
         }
 
         @Test
@@ -293,9 +294,9 @@ class ClingingMistsTest extends BaseCardTest {
             harness.castAndResolveInstant(player1, 0);
 
             assertThat(nonAttacker.isTapped()).isFalse();
-            assertThat(gd.nextUntapStepsSkipped(nonAttacker.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, nonAttacker.getId())).isZero();
             assertThat(attacker.isTapped()).isTrue();
-            assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
         }
 
         @Test
@@ -311,7 +312,7 @@ class ClingingMistsTest extends BaseCardTest {
             harness.castAndResolveInstant(player1, 0);
 
             assertThat(attacker.isTapped()).isTrue();
-            assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
 
             // Advance to player2's untap step
             harness.performUntapStep(player2);

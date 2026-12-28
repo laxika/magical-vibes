@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.networking.message.GameStateMessage;
 import com.github.laxika.magicalvibes.service.JacksonConfig;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -67,7 +68,7 @@ class FlamewarBrashVeteranTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
         assertThat(flamewar.isTransformed()).isFalse();
-        assertThat(gd.exiledCardsWithCounter(CounterType.INTEL).keySet())
+        assertThat(ExiledCards.withCounter(gd, CounterType.INTEL).keySet())
                 .containsExactlyInAnyOrder(first.getId(), second.getId());
         for (Card card : List.of(first, second)) {
             ExiledCardEntry entry = gd.findExiledCard(card.getId());

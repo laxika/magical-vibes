@@ -148,7 +148,7 @@ class ArtilleryBlastTest extends BaseCardTest {
         target.tap();
         castArtilleryBlast(target);
 
-        assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.records(gd.turnHistory()))).contains(target.getId());
+        assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.since(gd.turnHistory(), 0))).contains(target.getId());
     }
 
     @Test
@@ -160,7 +160,7 @@ class ArtilleryBlastTest extends BaseCardTest {
         castArtilleryBlast(target);
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.records(gd.turnHistory()))).doesNotContain(target.getId());
+        assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.since(gd.turnHistory(), 0))).doesNotContain(target.getId());
     }
 
     @Test

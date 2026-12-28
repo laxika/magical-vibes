@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.p.PenumbraWurm;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -171,7 +172,7 @@ class OrimsThunderTest extends BaseCardTest {
     void kickedDealsDamageEvenWhenArtifactRegenerates() {
         harness.addToBattlefield(player2, new Dodecapod());
         harness.addToBattlefield(player2, new PenumbraWurm());
-        gd.addRegenerationShields(findPermanent(player2, "Dodecapod").getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, findPermanent(player2, "Dodecapod").getId(), 1);
         harness.setHand(player1, List.of(new OrimsThunder()));
         addOrimsThunderMana();
 

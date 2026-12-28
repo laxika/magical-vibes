@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -150,7 +151,7 @@ class GraveDefilerTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Grave Defiler from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent defiler = addCreatureReady(player1, new GraveDefiler());
-        gd.addRegenerationShields(defiler.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, defiler.getId(), 1);
         defiler.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new Dodecapod());

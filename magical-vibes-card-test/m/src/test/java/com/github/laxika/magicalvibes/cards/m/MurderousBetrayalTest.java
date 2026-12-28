@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -102,7 +103,7 @@ class MurderousBetrayalTest extends BaseCardTest {
     void cannotBeRegenerated() {
         Permanent enchantment = betrayal(20);
         Permanent toady = harness.addToBattlefieldAndReturn(player2, new MoggToady());
-        gd.addRegenerationShields(toady.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, toady.getId(), 1);
 
         int idx = gd.playerBattlefields.get(player1.getId()).indexOf(enchantment);
         harness.activateAbility(player1, idx, null, toady.getId());

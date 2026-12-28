@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -33,9 +34,9 @@ class SporeCloudTest extends BaseCardTest {
         assertThat(attacker.isTapped()).isFalse();
         assertThat(blocker.isTapped()).isTrue();
         assertThat(uninvolved.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(uninvolved.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, uninvolved.getId())).isZero();
         assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
     }
 
@@ -48,9 +49,9 @@ class SporeCloudTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
         castAndResolve(player2);
 
-        assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
         assertThat(blocker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isEqualTo(1);
 
         resolveCombat(player1);
 
@@ -91,7 +92,7 @@ class SporeCloudTest extends BaseCardTest {
         resolveCombat(player1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isZero();
 
         advanceToNextUpkeep(player2);
         assertThat(Prevention.allCombatDamagePrevented(gd)).isFalse();
@@ -114,7 +115,7 @@ class SporeCloudTest extends BaseCardTest {
         advanceToNextUpkeep(player2);
         assertThat(blocker.isTapped()).isTrue();
         assertThat(uninvolved.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
 
         advanceToNextUpkeep(player1);
         assertThat(attacker.isTapped()).isTrue();

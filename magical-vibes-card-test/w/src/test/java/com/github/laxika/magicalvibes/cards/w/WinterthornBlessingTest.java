@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -24,7 +25,7 @@ class WinterthornBlessingTest extends BaseCardTest {
 
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(opposingCreature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(opposingCreature.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opposingCreature.getId())).isEqualTo(1);
     }
 
     @Test
@@ -68,7 +69,7 @@ class WinterthornBlessingTest extends BaseCardTest {
 
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(ownCreature.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(ownCreature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, ownCreature.getId())).isZero();
     }
 
     @Test
@@ -113,7 +114,7 @@ class WinterthornBlessingTest extends BaseCardTest {
 
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(opposingCreature.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(opposingCreature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opposingCreature.getId())).isZero();
     }
 
     @Test
@@ -131,7 +132,7 @@ class WinterthornBlessingTest extends BaseCardTest {
 
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(opposingCreature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(opposingCreature.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opposingCreature.getId())).isEqualTo(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
         harness.assertNotInGraveyard(player1, "Winterthorn Blessing");
     }

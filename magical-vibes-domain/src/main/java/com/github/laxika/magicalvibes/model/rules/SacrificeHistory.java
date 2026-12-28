@@ -37,16 +37,6 @@ public final class SacrificeHistory {
         return sacrificesBy(history, playerId).map(SacrificeHistory::lastKnownCard);
     }
 
-    /** Whether {@code playerId} sacrificed a permanent. */
-    public static boolean sacrificedBy(TurnHistory history, UUID playerId) {
-        return sacrificesBy(history, playerId).findAny().isPresent();
-    }
-
-    /** Whether {@code playerId} sacrificed a permanent whose last-known card matches {@code filter}. */
-    public static boolean sacrificedBy(TurnHistory history, UUID playerId, Predicate<Card> filter) {
-        return cardsSacrificedBy(history, playerId).anyMatch(filter);
-    }
-
     /** The card a sacrificed permanent left as: its last-known effective card, or its physical card without one. */
     public static Card lastKnownCard(ZoneChangeEvent departure) {
         return departure.permanent() != null ? departure.permanent().getCard() : departure.card();

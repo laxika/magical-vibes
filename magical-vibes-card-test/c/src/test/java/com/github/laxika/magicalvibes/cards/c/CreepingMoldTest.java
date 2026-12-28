@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.p.PatagiaGolem;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianHulk;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({Boomerang.class, CreepingMold.class, Forest.class, GloriousAnthem.class, GrizzlyBears.class, PhyrexianArena.class, Millstone.class, PatagiaGolem.class, PhyrexianHulk.class})
 class CreepingMoldTest extends BaseCardTest {
@@ -203,7 +204,7 @@ class CreepingMoldTest extends BaseCardTest {
     @DisplayName("Regeneration prevents Creeping Mold from destroying the target")
     void regenerationPreventsDestruction() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PhyrexianHulk());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
         harness.setHand(player1, List.of(new CreepingMold()));
         harness.addMana(player1, ManaColor.GREEN, 4);
 

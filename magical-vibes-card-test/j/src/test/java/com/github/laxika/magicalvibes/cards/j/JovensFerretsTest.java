@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -60,11 +61,11 @@ class JovensFerretsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(blocker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isEqualTo(1);
 
         harness.performUntapStep(player2);
         assertThat(blocker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isZero();
 
         harness.performUntapStep(player2);
         assertThat(blocker.isTapped()).isFalse();
@@ -86,7 +87,7 @@ class JovensFerretsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(blocker.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isZero();
     }
 
     @Test
@@ -122,10 +123,10 @@ class JovensFerretsTest extends BaseCardTest {
 
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(first.getId())).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(second.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, first.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, second.getId())).isEqualTo(1);
         assertThat(unrelated.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(unrelated.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, unrelated.getId())).isZero();
     }
 
     @Test
@@ -144,6 +145,6 @@ class JovensFerretsTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(blocker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isEqualTo(1);
     }
 }

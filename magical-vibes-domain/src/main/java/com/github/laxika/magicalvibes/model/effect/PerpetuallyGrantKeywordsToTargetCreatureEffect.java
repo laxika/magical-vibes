@@ -59,9 +59,4 @@ public record PerpetuallyGrantKeywordsToTargetCreatureEffect(
     public TargetSpec targetSpec() {
         return TargetSpec.benign(declaredTarget, filter());
     }
-
-    /** The effect of {@link #grantedAbility}, or {@code null} when there is none. */
-    public CardEffect triggeredAbility() {
-        return grantedAbility == null ? null : AbilityEffects.effectsOf(grantedAbility).getFirst();
-    }
 }

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,8 +26,8 @@ class SavageVentmawTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isEqualTo(3);
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(3);
-        assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(3);
-        assertThat(pool.get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(3);
+        assertThat(ManaPools.manaLasting(pool, ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(3);
+        assertThat(ManaPools.manaLasting(pool, ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(3);
 
         pool.add(ManaColor.COLORLESS, 2);
         harness.forceActivePlayer(player1);

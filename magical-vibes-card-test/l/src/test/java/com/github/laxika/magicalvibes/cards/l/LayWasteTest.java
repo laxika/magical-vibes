@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -52,7 +53,7 @@ class LayWasteTest extends BaseCardTest {
     @DisplayName("Allows a regeneration shield to save the target land")
     void allowsRegeneration() {
         Permanent mountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
-        gd.addRegenerationShields(mountain.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, mountain.getId(), 1);
         harness.setHand(player1, List.of(new LayWaste()));
         harness.addMana(player1, ManaColor.RED, 4);
 

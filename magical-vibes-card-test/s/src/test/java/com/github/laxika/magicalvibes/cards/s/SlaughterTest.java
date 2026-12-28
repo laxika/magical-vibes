@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,7 @@ class SlaughterTest extends BaseCardTest {
     @DisplayName("Destroys a target nonblack creature and cannot be regenerated")
     void destroysNonblackCreatureWithoutRegeneration() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new RagingGoblin());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
         prepareCast();
 
         harness.castAndResolveInstant(player1, 0, target.getId());

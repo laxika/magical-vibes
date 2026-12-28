@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.FlyingMen;
 import com.github.laxika.magicalvibes.cards.s.SpittingSlug;
@@ -47,7 +48,7 @@ class PendelhavenTest extends BaseCardTest {
 
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(3);
         assertThat(pool.getSourceMana(ManaSourceTrait.LEGENDARY, ManaColor.GREEN)).isEqualTo(1);
-        assertThat(pool.count(unit -> unit.has(ManaSourceTrait.LEGENDARY) && unit.has(ManaSourceTrait.CREATURE)))
+        assertThat(ManaPools.count(pool, unit -> unit.has(ManaSourceTrait.LEGENDARY) && unit.has(ManaSourceTrait.CREATURE)))
                 .isZero();
         assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.GREEN)).isEqualTo(1);
     }

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,7 @@ class HarshMercyTest extends BaseCardTest {
     void creaturesCannotBeRegenerated() {
         harness.addToBattlefield(player1, new DaruLancer());
         var goblin = harness.addToBattlefieldAndReturn(player1, new SkirkProspector());
-        gd.addRegenerationShields(goblin.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, goblin.getId(), 1);
         cast();
 
         harness.handleListChoice(player1, "HUMAN");

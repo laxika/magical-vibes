@@ -171,11 +171,6 @@ public sealed interface ManaPaidFor {
         return new SpecialAction(SpecialActionKind.UNLOCK_DOOR, room, null);
     }
 
-    /** Activating {@code permanent}'s ability, a power-up ability when {@code powerUp}. */
-    static ManaPaidFor ability(Permanent permanent, boolean powerUp) {
-        return ability(permanent, powerUp ? AbilityKind.POWER_UP : AbilityKind.ACTIVATED);
-    }
-
     /**
      * Activating {@code ability} of {@code permanent}: a class level bar's (CR 717.2c), a power-up ability, an equip
      * ability (CR 702.6a) or any other.

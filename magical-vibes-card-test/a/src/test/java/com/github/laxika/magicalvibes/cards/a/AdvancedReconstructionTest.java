@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(bears);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(bears.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(bears.getId(), player1.getId());
     }
 
     @Test
@@ -57,7 +58,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(1);
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsOnlyKeys(gd.getPlayerExiledCards(player1.getId()).getFirst().getId());
     }
 
@@ -217,7 +218,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(milled);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(milled.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(milled.getId(), player1.getId());
     }
 
     @Test
@@ -379,7 +380,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(milled);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(milled.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(milled.getId());
     }
 
     private void levelUpToTwo(Permanent reconstruction) {

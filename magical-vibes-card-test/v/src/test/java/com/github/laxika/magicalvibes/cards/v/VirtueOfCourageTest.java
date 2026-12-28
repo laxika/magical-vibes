@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -31,7 +32,7 @@ class VirtueOfCourageTest extends BaseCardTest {
 
         harness.assertLife(player2, 18);
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -52,8 +53,8 @@ class VirtueOfCourageTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(first.getId())).isNotNull();
         assertThat(gd.findExiledCard(second.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(first.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayPermissionHolder(second.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, first.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, second.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -127,7 +128,7 @@ class VirtueOfCourageTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
 
         assertThat(gd.findExiledCard(land.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(land.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(land.getId());
     }
 
     @Test
@@ -248,6 +249,6 @@ class VirtueOfCourageTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, exiled.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(exiled.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, exiled.getId())).isEqualTo(player1.getId());
     }
 }

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -138,7 +139,7 @@ class WeftstalkerArdentTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.assertNotOnBattlefield(player1, "Weftstalker Ardent");
             assertThat(gd.findExiledCard(ardent.getId())).isNotNull();
-            assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(ardent.getId());
+            assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(ardent.getId());
         });
 
         harness.setHand(player1, List.of());

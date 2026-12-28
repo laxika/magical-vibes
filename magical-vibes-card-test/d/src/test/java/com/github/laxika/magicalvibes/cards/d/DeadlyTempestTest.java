@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -61,7 +62,7 @@ class DeadlyTempestTest extends BaseCardTest {
     @DisplayName("Regenerated creatures survive and do not count toward life loss")
     void regeneratedCreaturesDoNotCount() {
         Permanent regenerated = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.addRegenerationShields(regenerated.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, regenerated.getId(), 1);
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         castDeadlyTempest();

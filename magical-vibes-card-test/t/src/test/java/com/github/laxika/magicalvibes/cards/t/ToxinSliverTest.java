@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -72,7 +73,7 @@ class ToxinSliverTest extends BaseCardTest {
         Permanent toxin = addCreatureReady(player1, new ToxinSliver());
         toxin.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new EnormousBaloth());
-        gd.addRegenerationShields(blocker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, blocker.getId(), 1);
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));

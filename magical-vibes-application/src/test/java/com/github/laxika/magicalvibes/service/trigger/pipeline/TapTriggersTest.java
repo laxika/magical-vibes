@@ -58,6 +58,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.DealDamageEffectHa
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -256,7 +257,7 @@ class TapTriggersTest {
 
             assertThat(tapLand(vorinclex, player1Id, effect, player2Id, forest.getId())).isTrue();
 
-            assertThat(gd.nextUntapStepsSkipped(forest.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, forest.getId())).isZero();
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getTriggeringPermanentId()).isEqualTo(forest.getId());
         }

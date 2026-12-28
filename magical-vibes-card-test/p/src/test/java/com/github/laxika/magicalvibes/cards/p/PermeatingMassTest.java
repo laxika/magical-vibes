@@ -97,7 +97,7 @@ class PermeatingMassTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(blocker.getCard().getName()).isEqualTo("Permeating Mass");
-        assertThat(blocker.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(blocker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, blocker)).isEqualTo(5);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);

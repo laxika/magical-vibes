@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -300,7 +301,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
                     opponentsRodLabel(), "Exile it with a dream counter");
             harness.handleListChoice(player1, "Exile it with a dream counter");
 
-            assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).containsEntry(ritual.getId(), 1);
+            assertThat(ExiledCards.withCounter(gd, CounterType.DREAM)).containsEntry(ritual.getId(), 1);
             assertThat(gd.getCardsExiledByPermanent(rod.getId())).isEmpty();
             harness.assertNotInGraveyard(player1, "Dark Ritual");
         }
@@ -317,7 +318,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
 
             assertThat(gd.getCardsExiledByPermanent(rod.getId()))
                     .extracting(Card::getId).containsExactly(ritual.getId());
-            assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).doesNotContainKey(ritual.getId());
+            assertThat(ExiledCards.withCounter(gd, CounterType.DREAM)).doesNotContainKey(ritual.getId());
         }
 
         @Test
@@ -385,7 +386,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
             harness.handleListChoice(player1, "Exile it with 3 time counters");
 
             harness.assertLife(player2, 18);
-            assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(shock.getId(), 3);
+            assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(shock.getId(), 3);
             assertThat(gd.getCardsExiledByPermanent(rod.getId())).isEmpty();
         }
 
@@ -503,7 +504,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
             harness.handleListChoice(player1, "Exile it");
 
             assertThat(gd.findExiledCard(ritual.getId())).isNotNull();
-            assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).doesNotContainKey(ritual.getId());
+            assertThat(ExiledCards.withCounter(gd, CounterType.DREAM)).doesNotContainKey(ritual.getId());
         }
 
         private DarkRitual castDarkRitual() {

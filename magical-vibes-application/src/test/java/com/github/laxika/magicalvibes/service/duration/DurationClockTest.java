@@ -43,6 +43,7 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -117,14 +118,14 @@ class DurationClockTest extends BaseCardTest {
                 Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN, true);
         gd.controlPlayer("Emrakul, the Promised End", null, player1.getId(), player2.getId(),
                 Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN, true);
-        assertThat(gd.pendingTurnControlExtraTurns()).containsExactly(player2.getId(), player2.getId());
+        assertThat(WaitingEffects.turnControlExtraTurns(gd)).containsExactly(player2.getId(), player2.getId());
 
         gd.controlPlayer("Secret of Bloodbending", null, player1.getId(), player2.getId(),
                 Duration.DURING_AFFECTED_CONTROLLERS_NEXT_COMBAT, false);
 
-        assertThat(gd.pendingTurnControl()).isEmpty();
-        assertThat(gd.pendingTurnControlExtraTurns()).isEmpty();
-        assertThat(gd.pendingCombatControl()).containsEntry(player2.getId(), player1.getId());
+        assertThat(WaitingEffects.turnControl(gd)).isEmpty();
+        assertThat(WaitingEffects.turnControlExtraTurns(gd)).isEmpty();
+        assertThat(WaitingEffects.combatControl(gd)).containsEntry(player2.getId(), player1.getId());
     }
 
     @Test

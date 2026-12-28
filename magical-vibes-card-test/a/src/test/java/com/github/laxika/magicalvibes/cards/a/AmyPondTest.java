@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.i.InspiringRefrain;
 import com.github.laxika.magicalvibes.cards.r.RoryWilliams;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class AmyPondTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2)
                 .allMatch(card -> card instanceof Forest);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(refrain.getId(), 3));
     }
 
@@ -97,7 +98,7 @@ class AmyPondTest extends BaseCardTest {
                 .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(vision.getId()));
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(vision.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(vision.getId(), 3);
     }
 
     @Test
@@ -140,7 +141,7 @@ class AmyPondTest extends BaseCardTest {
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(first.getId(), 5)
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(first.getId(), 5)
                 .containsEntry(second.getId(), 2).containsEntry(opposing.getId(), 5);
     }
 
@@ -172,7 +173,7 @@ class AmyPondTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(exiled.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(exiled.getId(), 3);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -186,7 +187,7 @@ class AmyPondTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castCreature(player1, 0, player2.getId());
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).contains(
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).contains(
                 Map.entry(rory.getId(), 3));
 
         declareAttackers(List.of(0));
@@ -197,7 +198,7 @@ class AmyPondTest extends BaseCardTest {
                 .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(rory.getId()));
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).contains(
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).contains(
                 Map.entry(rory.getId(), 1));
     }
 
@@ -214,7 +215,7 @@ class AmyPondTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMultipleCardsChosen(player1, List.of(refrain.getId()));
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(refrain.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(refrain.getId());
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY);
@@ -234,7 +235,7 @@ class AmyPondTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMultipleCardsChosen(player1, List.of(rory.getId()));
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY);

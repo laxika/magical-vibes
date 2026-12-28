@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -105,7 +106,7 @@ class SoldeviSentryTest extends BaseCardTest {
     @DisplayName("A shield from another source regenerates without offering a draw")
     void foreignShieldOffersNoDraw() {
         Permanent sentry = addSentryReady();
-        gd.addRegenerationShields(sentry.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, sentry.getId(), 1);
         harness.setLibrary(player2, List.of(new Forest()));
 
         blockGrizzlyBears(findPermanent(player1, "Soldevi Sentry"));

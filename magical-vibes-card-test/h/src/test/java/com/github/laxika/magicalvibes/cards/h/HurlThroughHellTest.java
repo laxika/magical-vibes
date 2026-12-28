@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -35,9 +36,9 @@ class HurlThroughHellTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.findExiledCard(bearsId)).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(bearsId, player1.getId());
-        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_END_OF_YOUR_NEXT_TURN)).containsEntry(bearsId, player1.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(bearsId);
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(bearsId, player1.getId());
+        assertThat(ExilePlayPermissions.durationPlayers(gd, Duration.UNTIL_END_OF_YOUR_NEXT_TURN)).containsEntry(bearsId, player1.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(bearsId);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -62,7 +63,7 @@ class HurlThroughHellTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, arbor.getId());
 
         assertThat(gd.findExiledCard(arborId)).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(arborId);
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(arborId);
     }
 
     @Test

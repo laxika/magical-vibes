@@ -43,27 +43,124 @@ class PermanentViewFactoryTest {
 
     /** The plainest projection: no bonuses, no static layer input. */
     private PermanentView create(Permanent p) {
-        return factory.create(p, 0, 0, Set.of(), false, List.of());
+        return new Projection().of(p);
     }
 
-    /** A projection of a permanent that lost the printed activated abilities {@code lost}. */
-    private PermanentView createWithLost(Permanent p, List<ActivatedAbility> granted, List<ActivatedAbility> lost) {
-        return factory.create(p, 0, 0, Set.of(), false, granted, Set.of(), List.of(), Set.of(),
-                false, false, false, false, Set.of(), false, false, Set.of(), List.of(), List.of(), 0, null,
-                Set.of(), 0, lost, List.of());
-    }
+    /** What the layered pass says about a permanent; what a test doesn't set is as if no effect touched it. */
+    private class Projection {
+        private int power;
+        private int toughness;
+        private Set<Keyword> keywords = Set.of();
+        private Set<Keyword> removedKeywords = Set.of();
+        private List<ActivatedAbility> grantedAbilities = List.of();
+        private List<ActivatedAbility> lostAbilities = List.of();
+        private Set<CardColor> colors = Set.of();
+        private boolean colorOverriding;
+        private List<CardSubtype> subtypes = List.of();
+        private boolean subtypeOverriding;
+        private boolean landSubtypeOverriding;
+        private Set<CardType> cardTypes = Set.of();
+        private boolean cardTypeOverriding;
+        private Set<CardSupertype> supertypes = Set.of();
+        private boolean losesAllAbilities;
+        private List<ModifierLine> modifierLines = List.of();
+        private List<CardView> faceUpExiled = List.of();
+        private int faceDownExiledCount;
+        private List<TextReplacement> textReplacements = List.of();
 
-    /** A projection of a permanent with the text changes {@code textReplacements} on it. */
-    private PermanentView createWithTextChanges(Permanent p, List<TextReplacement> textReplacements) {
-        return factory.create(p, 0, 0, Set.of(), false, List.of(), Set.of(), List.of(), Set.of(),
-                false, false, false, false, Set.of(), false, false, Set.of(), List.of(), List.of(), 0, null,
-                Set.of(), 0, List.of(), textReplacements);
-    }
+        Projection bonus(int power, int toughness) {
+            this.power = power;
+            this.toughness = toughness;
+            return this;
+        }
 
-    private PermanentView createWithExiled(Permanent p, List<Card> faceUpExiled, int faceDownCount) {
-        return factory.create(p, 0, 0, Set.of(), false, List.of(), Set.of(), List.of(), Set.of(),
-                false, false, false, false, Set.of(), false, Set.of(), List.of(),
-                faceUpExiled.stream().map(cardViewFactory::create).toList(), faceDownCount);
+        Projection keywords(Keyword... keywords) {
+            this.keywords = Set.of(keywords);
+            return this;
+        }
+
+        Projection removedKeywords(Keyword... removedKeywords) {
+            this.removedKeywords = Set.of(removedKeywords);
+            return this;
+        }
+
+        Projection grantedAbilities(List<ActivatedAbility> grantedAbilities) {
+            this.grantedAbilities = grantedAbilities;
+            return this;
+        }
+
+        Projection lostAbilities(List<ActivatedAbility> lostAbilities) {
+            this.lostAbilities = lostAbilities;
+            return this;
+        }
+
+        Projection colors(CardColor... colors) {
+            this.colors = Set.of(colors);
+            return this;
+        }
+
+        Projection overridingColors() {
+            this.colorOverriding = true;
+            return this;
+        }
+
+        Projection subtypes(CardSubtype... subtypes) {
+            this.subtypes = List.of(subtypes);
+            return this;
+        }
+
+        Projection overridingSubtypes() {
+            this.subtypeOverriding = true;
+            return this;
+        }
+
+        Projection overridingLandSubtypes() {
+            this.landSubtypeOverriding = true;
+            return this;
+        }
+
+        Projection cardTypes(Set<CardType> cardTypes) {
+            this.cardTypes = cardTypes;
+            return this;
+        }
+
+        Projection overridingCardTypes() {
+            this.cardTypeOverriding = true;
+            return this;
+        }
+
+        Projection supertypes(CardSupertype... supertypes) {
+            this.supertypes = Set.of(supertypes);
+            return this;
+        }
+
+        Projection losingAllAbilities() {
+            this.losesAllAbilities = true;
+            return this;
+        }
+
+        Projection modifierLines(ModifierLine... modifierLines) {
+            this.modifierLines = List.of(modifierLines);
+            return this;
+        }
+
+        Projection exiledWith(List<Card> faceUp, int faceDownCount) {
+            this.faceUpExiled = faceUp.stream().map(cardViewFactory::create).toList();
+            this.faceDownExiledCount = faceDownCount;
+            return this;
+        }
+
+        Projection textReplacements(List<TextReplacement> textReplacements) {
+            this.textReplacements = textReplacements;
+            return this;
+        }
+
+        PermanentView of(Permanent p) {
+            return factory.create(p, power, toughness, keywords, false, grantedAbilities, colors, subtypes, cardTypes,
+                    colorOverriding, subtypeOverriding, landSubtypeOverriding, cardTypeOverriding, removedKeywords,
+                    losesAllAbilities, false, supertypes, modifierLines, faceUpExiled, faceDownExiledCount, null,
+                    Set.of(), 0, lostAbilities, textReplacements);
+        }
     }
 
     @Test
@@ -83,7 +180,7 @@ class PermanentViewFactoryTest {
         Permanent vat = new Permanent(card("Mimic Vat", CardType.ARTIFACT));
         Card exiled = card("Gravecrawler", CardType.CREATURE);
 
-        PermanentView view = createWithExiled(vat, List.of(exiled), 2);
+        PermanentView view = new Projection().exiledWith(List.of(exiled), 2).of(vat);
 
         assertThat(view.exiledWithCards())
                 .extracting(CardView::id, CardView::name)
@@ -98,7 +195,7 @@ class PermanentViewFactoryTest {
     void overloadsDefaultToNoExiledCards() {
         Permanent vat = new Permanent(card("Mimic Vat", CardType.ARTIFACT));
 
-        PermanentView view = factory.create(vat, 0, 0, Set.of(), false, List.of());
+        PermanentView view = create(vat);
 
         assertThat(view.exiledWithCards()).isEmpty();
         assertThat(view.faceDownExiledCount()).isZero();
@@ -111,10 +208,10 @@ class PermanentViewFactoryTest {
         Permanent vat = new Permanent(card("Mimic Vat", CardType.ARTIFACT));
         vat.tap();
         Card exiled = card("Gravecrawler", CardType.CREATURE);
-        PermanentView view = createWithExiled(vat, List.of(exiled), 1);
+        PermanentView view = new Projection().exiledWith(List.of(exiled), 1).of(vat);
         CardView hidden = cardViewFactory.create(card("Hidden Prize", CardType.SORCERY));
 
-        PermanentView revealed = view.withFaceDownRevealed(List.of(hidden));
+        PermanentView revealed = view.withFaceDownRevealed(List.of(hidden), 0);
 
         assertThat(revealed.faceDownExiledCards()).containsExactly(hidden);
         assertThat(revealed.faceDownExiledCount()).isZero();
@@ -133,8 +230,7 @@ class PermanentViewFactoryTest {
                 card("Exalted Angel", CardType.CREATURE), Permanent.FACE_DOWN_PERMANENT, Set.of(controller))),
                 1, 1, null, null, Set.of(Keyword.FLYING), Set.of(), false, false);
 
-        PermanentView view = factory.create(creature, 1, 1, Set.of(Keyword.FLYING), false, List.of(), Set.of(),
-                List.of(), Set.of(), false, false, false, Set.of(), false, Set.of(), List.of(line));
+        PermanentView view = new Projection().bonus(1, 1).keywords(Keyword.FLYING).modifierLines(line).of(creature);
         PermanentView controllers = view.withModifierLines(List.of(ModifierLineView.of(line, controller)));
 
         assertThat(view.modifierLines()).containsExactly(new ModifierLineView(Permanent.FACE_DOWN_PERMANENT,
@@ -151,7 +247,7 @@ class PermanentViewFactoryTest {
         GrantedAbilityView protection = new GrantedAbilityView(
                 "Protection from red", "Voice of All");
 
-        PermanentView view = factory.create(creature, 0, 0, Set.of(), false, List.of())
+        PermanentView view = create(creature)
                 .withGrantedAbilities(List.of(protection));
 
         assertThat(view.grantedAbilities()).containsExactly(protection);
@@ -164,8 +260,7 @@ class PermanentViewFactoryTest {
     void keywordSourcesAreMerged() {
         Permanent creature = new Permanent(card("Grizzly Bears", CardType.CREATURE));
 
-        PermanentView view = factory.create(creature, 0, 0,
-                Set.of(Keyword.FLYING, Keyword.VIGILANCE, Keyword.TRAMPLE), false, List.of());
+        PermanentView view = new Projection().keywords(Keyword.FLYING, Keyword.VIGILANCE, Keyword.TRAMPLE).of(creature);
 
         assertThat(view.grantedKeywords())
                 .containsExactlyInAnyOrder(Keyword.FLYING, Keyword.VIGILANCE, Keyword.TRAMPLE);
@@ -176,8 +271,7 @@ class PermanentViewFactoryTest {
     void removedKeywordsAreExcludedFromGranted() {
         Permanent creature = new Permanent(card("Grizzly Bears", CardType.CREATURE));
 
-        PermanentView view = factory.create(creature, 0, 0, Set.of(), false, List.of(), Set.of(), List.of(),
-                Set.of(), false, false, false, Set.of(Keyword.FLYING, Keyword.FIRST_STRIKE));
+        PermanentView view = new Projection().removedKeywords(Keyword.FLYING, Keyword.FIRST_STRIKE).of(creature);
 
         assertThat(view.removedKeywords()).containsExactlyInAnyOrder(Keyword.FLYING, Keyword.FIRST_STRIKE);
         assertThat(view.grantedKeywords()).doesNotContain(Keyword.FLYING);
@@ -188,8 +282,7 @@ class PermanentViewFactoryTest {
     void keywordRegrantedAfterRemovalWins() {
         Permanent creature = new Permanent(card("Grizzly Bears", CardType.CREATURE));
 
-        PermanentView view = factory.create(creature, 0, 0, Set.of(Keyword.FLYING), false, List.of(), Set.of(),
-                List.of(), Set.of(), false, false, false, Set.of(Keyword.FLYING));
+        PermanentView view = new Projection().keywords(Keyword.FLYING).removedKeywords(Keyword.FLYING).of(creature);
 
         assertThat(view.removedKeywords()).doesNotContain(Keyword.FLYING);
         assertThat(view.grantedKeywords()).contains(Keyword.FLYING);
@@ -205,8 +298,7 @@ class PermanentViewFactoryTest {
                 new ActivatedAbility(true, "{0}", List.of(new DrawCardEffect()), "{T}: Draw a card."));
         Permanent creature = new Permanent(printed);
 
-        PermanentView view = factory.create(creature, 0, 0, Set.of(), false, List.of(), Set.of(), List.of(),
-                Set.of(), false, false, false, Set.of(), true);
+        PermanentView view = new Projection().losingAllAbilities().of(creature);
 
         assertThat(view.removedKeywords()).contains(Keyword.FLYING);
         assertThat(view.card().activatedAbilities()).isEmpty();
@@ -223,7 +315,8 @@ class PermanentViewFactoryTest {
         Permanent creature = new Permanent(printed);
         ActivatedAbility granted = new ActivatedAbility(false, "{1}", List.of(new DrawCardEffect()), "{1}: Draw a card.");
 
-        PermanentView view = createWithLost(creature, List.of(granted), List.of(conjure));
+        PermanentView view = new Projection().grantedAbilities(List.of(granted))
+                .lostAbilities(List.of(conjure)).of(creature);
 
         assertThat(view.card().activatedAbilities())
                 .extracting(ability -> ability.description())
@@ -243,7 +336,7 @@ class PermanentViewFactoryTest {
 
         creature.setCard(copied);
 
-        assertThat(createWithLost(creature, List.of(), List.of(conjure)).card().activatedAbilities())
+        assertThat(new Projection().lostAbilities(List.of(conjure)).of(creature).card().activatedAbilities())
                 .extracting(ability -> ability.description())
                 .containsExactly("{T}: Ping.");
     }
@@ -254,7 +347,7 @@ class PermanentViewFactoryTest {
         Permanent creature = new Permanent(card("Grizzly Bears", CardType.CREATURE));
 
         assertThat(create(creature).summoningSick()).isTrue();
-        assertThat(factory.create(creature, 0, 0, Set.of(Keyword.HASTE), false, List.of()).summoningSick()).isFalse();
+        assertThat(new Projection().keywords(Keyword.HASTE).of(creature).summoningSick()).isFalse();
     }
 
     @Test
@@ -265,10 +358,8 @@ class PermanentViewFactoryTest {
         Permanent creature = new Permanent(printed);
 
         assertThat(create(creature).summoningSick()).isFalse();
-        assertThat(factory.create(creature, 0, 0, Set.of(), false, List.of(), Set.of(), List.of(),
-                Set.of(), false, false, false, Set.of(Keyword.HASTE)).summoningSick()).isTrue();
-        assertThat(factory.create(creature, 0, 0, Set.of(), false, List.of(), Set.of(), List.of(),
-                Set.of(), false, false, false, Set.of(), true).summoningSick()).isTrue();
+        assertThat(new Projection().removedKeywords(Keyword.HASTE).of(creature).summoningSick()).isTrue();
+        assertThat(new Projection().losingAllAbilities().of(creature).summoningSick()).isTrue();
     }
 
     // ── Subtypes ──────────────────────────────────────────────────────────────
@@ -280,8 +371,7 @@ class PermanentViewFactoryTest {
         printed.setSubtypes(List.of(CardSubtype.HUMAN));
         Permanent creature = new Permanent(printed);
 
-        PermanentView view = factory.create(creature, 0, 0, Set.of(), false, List.of(), Set.of(),
-                List.of(CardSubtype.HUMAN));
+        PermanentView view = new Projection().subtypes(CardSubtype.HUMAN).of(creature);
 
         assertThat(view.card().subtypes())
                 .containsExactly(CardSubtype.HUMAN);
@@ -294,8 +384,7 @@ class PermanentViewFactoryTest {
         printed.setSubtypes(List.of(CardSubtype.HUMAN));
         Permanent creature = new Permanent(printed);
 
-        PermanentView view = factory.create(creature, 0, 0, Set.of(), false, List.of(),
-                Set.of(), List.of(CardSubtype.BARD));
+        PermanentView view = new Projection().subtypes(CardSubtype.BARD).of(creature);
 
         assertThat(view.card().subtypes()).containsExactly(CardSubtype.HUMAN, CardSubtype.BARD);
     }
@@ -307,8 +396,7 @@ class PermanentViewFactoryTest {
         printed.setSubtypes(List.of(CardSubtype.HUMAN, CardSubtype.AURA));
         Permanent creature = new Permanent(printed);
 
-        PermanentView view = factory.create(creature, 0, 0, Set.of(), false, List.of(),
-                Set.of(), List.of(CardSubtype.BARD), false, true);
+        PermanentView view = new Projection().subtypes(CardSubtype.BARD).overridingSubtypes().of(creature);
 
         assertThat(view.card().subtypes()).containsExactly(CardSubtype.AURA, CardSubtype.BARD);
     }
@@ -320,8 +408,7 @@ class PermanentViewFactoryTest {
         printed.setSubtypes(List.of(CardSubtype.FOREST, CardSubtype.AURA));
         Permanent land = new Permanent(printed);
 
-        PermanentView view = factory.create(land, 0, 0, Set.of(), false, List.of(),
-                Set.of(), List.of(CardSubtype.SWAMP), Set.of(), false, false, true);
+        PermanentView view = new Projection().subtypes(CardSubtype.SWAMP).overridingLandSubtypes().of(land);
 
         assertThat(view.card().subtypes()).containsExactly(CardSubtype.AURA, CardSubtype.SWAMP);
     }
@@ -362,9 +449,8 @@ class PermanentViewFactoryTest {
     void cardTypeOverrideReplacesPrintedType() {
         Permanent land = new Permanent(card("Mishra's Factory", CardType.LAND));
 
-        PermanentView view = factory.create(land, 0, 0, Set.of(), false, List.of(), Set.of(), List.of(),
-                EnumSet.of(CardType.CREATURE, CardType.ARTIFACT), false, false, false, true, Set.of(), false,
-                Set.of(), List.of(), List.of(), 0);
+        PermanentView view = new Projection()
+                .cardTypes(EnumSet.of(CardType.CREATURE, CardType.ARTIFACT)).overridingCardTypes().of(land);
 
         assertThat(view.card().type()).isEqualTo(CardType.CREATURE);
         assertThat(view.card().additionalTypes()).containsExactly(CardType.ARTIFACT);
@@ -375,8 +461,7 @@ class PermanentViewFactoryTest {
     void emptyCardTypeOverrideFallsBackToLand() {
         Permanent creature = new Permanent(card("Grizzly Bears", CardType.CREATURE));
 
-        PermanentView view = factory.create(creature, 0, 0, Set.of(), false, List.of(), Set.of(), List.of(),
-                Set.of(), false, false, false, true, Set.of(), false, Set.of(), List.of(), List.of(), 0);
+        PermanentView view = new Projection().overridingCardTypes().of(creature);
 
         assertThat(view.card().type()).isEqualTo(CardType.LAND);
         assertThat(view.card().additionalTypes()).isEmpty();
@@ -389,8 +474,7 @@ class PermanentViewFactoryTest {
         printed.setSupertypes(Set.of(CardSupertype.SNOW));
         Permanent creature = new Permanent(printed);
 
-        PermanentView view = factory.create(creature, 0, 0, Set.of(), false, List.of(), Set.of(), List.of(),
-                Set.of(), false, false, false, Set.of(), false, Set.of(CardSupertype.LEGENDARY));
+        PermanentView view = new Projection().supertypes(CardSupertype.LEGENDARY).of(creature);
 
         assertThat(view.card().supertypes())
                 .containsExactlyInAnyOrder(CardSupertype.SNOW, CardSupertype.LEGENDARY);
@@ -406,8 +490,7 @@ class PermanentViewFactoryTest {
         printed.setColors(List.of(CardColor.RED));
         Permanent creature = new Permanent(printed);
 
-        PermanentView view = factory.create(creature, 0, 0, Set.of(), false, List.of(), Set.of(CardColor.BLACK),
-                List.of());
+        PermanentView view = new Projection().colors(CardColor.BLACK).of(creature);
 
         assertThat(view.card().color()).isEqualTo(CardColor.RED);
         assertThat(view.card().colors()).containsExactlyInAnyOrder(CardColor.RED, CardColor.BLACK);
@@ -421,8 +504,7 @@ class PermanentViewFactoryTest {
         printed.setColors(List.of(CardColor.RED));
         Permanent creature = new Permanent(printed);
 
-        PermanentView view = factory.create(creature, 0, 0, Set.of(), false, List.of(),
-                Set.of(), List.of(), true, false);
+        PermanentView view = new Projection().overridingColors().of(creature);
 
         assertThat(view.card().color()).isNull();
         assertThat(view.card().colors()).isEmpty();
@@ -437,7 +519,8 @@ class PermanentViewFactoryTest {
         printed.setCardText("Tap: Add one mana for each Mountain you control.");
         Permanent creature = new Permanent(printed);
 
-        PermanentView view = createWithTextChanges(creature, List.of(new TextReplacement("Mountain", "Island")));
+        PermanentView view = new Projection()
+                .textReplacements(List.of(new TextReplacement("Mountain", "Island"))).of(creature);
 
         assertThat(view.card().cardText()).isEqualTo("Tap: Add one mana for each Island you control.");
     }
@@ -451,7 +534,7 @@ class PermanentViewFactoryTest {
         Permanent creature = new Permanent(printed);
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        PermanentView view = factory.create(creature, 4, 0, Set.of(), false, List.of());
+        PermanentView view = new Projection().bonus(4, 0).of(creature);
 
         assertThat(view.counters()).containsEntry(CounterType.PLUS_ONE_PLUS_ONE, 2);
         assertThat(view.powerModifier()).isEqualTo(4);

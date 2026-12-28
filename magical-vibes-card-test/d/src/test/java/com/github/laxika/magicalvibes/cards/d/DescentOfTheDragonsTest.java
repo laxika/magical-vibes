@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -116,7 +117,7 @@ class DescentOfTheDragonsTest extends BaseCardTest {
     @DisplayName("A regenerated creature survives and creates no Dragon")
     void regeneratedCreatureDoesNotCreateDragon() {
         Permanent regeneratingCreature = harness.addToBattlefieldAndReturn(player2, new ColossodonYearling());
-        gd.addRegenerationShields(regeneratingCreature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, regeneratingCreature.getId(), 1);
         Permanent ordinaryCreature = harness.addToBattlefieldAndReturn(player2, new ColossodonYearling());
 
         castDescent(List.of(regeneratingCreature.getId(), ordinaryCreature.getId()));

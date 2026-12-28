@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -43,8 +44,8 @@ class TashasHideousLaughterTest extends BaseCardTest {
                         .map(Card::getId).toList());
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(remainingCard);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(controllerLibraryCard);
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
-        assertThat(gd.exilePlayWithoutPayingCardIds()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).isEmpty();
     }
 
     @Test

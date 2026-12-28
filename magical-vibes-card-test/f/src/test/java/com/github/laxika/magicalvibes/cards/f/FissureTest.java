@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.w.WaterWurm;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -64,7 +65,7 @@ class FissureTest extends BaseCardTest {
     @DisplayName("Destroys a creature despite its regeneration shield")
     void destroysCreatureDespiteRegenerationShield() {
         var drowned = harness.addToBattlefieldAndReturn(player2, new Drowned());
-        gd.addRegenerationShields(drowned.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, drowned.getId(), 1);
         harness.setHand(player1, List.of(new Fissure()));
         addFissureMana();
 

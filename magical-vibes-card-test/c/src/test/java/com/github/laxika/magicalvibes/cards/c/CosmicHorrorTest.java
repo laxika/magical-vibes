@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -138,7 +139,7 @@ class CosmicHorrorTest extends BaseCardTest {
         giveManaSource(player1);
         giveManaSource(player2);
         Permanent horror = harness.addToBattlefieldAndReturn(player1, new CosmicHorror());
-        gd.addRegenerationShields(horror.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, horror.getId(), 1);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
         advanceToUpkeep(player1);

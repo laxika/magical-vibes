@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -51,9 +52,9 @@ class SwordOfForgeAndFrontierTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getId)
                 .containsExactly(top.getId(), second.getId());
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(top.getId(), player1.getId())
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(top.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN))
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN))
                 .contains(top.getId(), second.getId());
         assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
     }
@@ -71,7 +72,7 @@ class SwordOfForgeAndFrontierTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
         assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
     }
 
@@ -199,7 +200,7 @@ class SwordOfForgeAndFrontierTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first, second);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKeys(first.getId(), second.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKeys(first.getId(), second.getId());
         assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
     }
 

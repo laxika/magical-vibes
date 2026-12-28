@@ -345,8 +345,8 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Kalitas, Traitor of Ghet");
         harness.assertNotOnBattlefield(player2, "Gravebane Zombie");
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(zombie.getCard(), filler);
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player1.getId())).isTrue();
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player2.getId())).isTrue();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), player1.getId()).findAny().isPresent()).isTrue();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), player2.getId()).findAny().isPresent()).isTrue();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
@@ -400,7 +400,7 @@ class GravebaneZombieTest extends BaseCardTest {
         assertThat(gd.stack).extracting(entry -> entry.getCard().getId()).containsExactly(twistedJustice.getId());
         harness.assertOnBattlefield(player2, "Gravebane Zombie");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player2.getId())).isFalse();
+        assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), player2.getId()).findAny().isPresent()).isFalse();
 
         harness.handleListChoice(player2, "Kalitas, Traitor of Ghet");
 

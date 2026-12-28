@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -60,7 +61,7 @@ class DjeruAndHazoretTest extends BaseCardTest {
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(yargle);
-        assertThat(gd.exilePlayWithoutPayingCardIds()).contains(yargle.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(yargle.getId());
 
         harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
         harness.castFromExile(player1, yargle.getId());

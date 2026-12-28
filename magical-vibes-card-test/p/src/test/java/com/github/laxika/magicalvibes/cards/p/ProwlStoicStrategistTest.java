@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -62,7 +63,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
         ExiledCardEntry exiled = gd.findExiledCard(target.getCard().getId());
         assertThat(exiled).isNotNull();
         assertThat(exiled.sourcePermanentId()).isEqualTo(prowl.getId());
-        assertThat(gd.exilePlayPermissionHolder(target.getCard().getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, target.getCard().getId())).isEqualTo(player2.getId());
 
         harness.setLibrary(player1, List.of(new Mountain()));
         harness.forceActivePlayer(player2);
@@ -158,7 +159,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
         ExiledCardEntry exiled = gd.findExiledCard(vehicle.getOriginalCard().getId());
         assertThat(exiled).isNotNull();
         assertThat(exiled.sourcePermanentId()).isEqualTo(attacker.getId());
-        assertThat(gd.exilePlayPermissionHolder(vehicle.getOriginalCard().getId()))
+        assertThat(ExilePlayPermissions.holder(gd, vehicle.getOriginalCard().getId()))
                 .isEqualTo(player1.getId());
     }
 

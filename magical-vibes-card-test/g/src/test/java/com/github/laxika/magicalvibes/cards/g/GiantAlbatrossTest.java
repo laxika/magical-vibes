@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -177,7 +178,7 @@ class GiantAlbatrossTest extends BaseCardTest {
     @DisplayName("A creature destroyed by the ability is not saved by a regeneration shield")
     void destructionIgnoresRegenerationShield() {
         Permanent troll = killByCreatureUntilMayPrompt(new SeaTroll());
-        gd.addRegenerationShields(troll.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, troll.getId(), 1);
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player2, false);

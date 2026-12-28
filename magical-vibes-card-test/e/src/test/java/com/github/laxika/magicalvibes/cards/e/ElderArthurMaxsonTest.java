@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GaryClone;
 import com.github.laxika.magicalvibes.cards.z.ZurgoThundersDecree;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -97,8 +98,8 @@ class ElderArthurMaxsonTest extends BaseCardTest {
         declareAttackers(java.util.List.of(0, 1, 2));
         resolveAllTriggers();
 
-        assertThat(token.getPlusOnePlusOneCounters()).isEqualTo(1);
-        assertThat(arthur.getPlusOnePlusOneCounters()).isZero();
+        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(arthur.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -112,7 +113,7 @@ class ElderArthurMaxsonTest extends BaseCardTest {
         declareAttackers(java.util.List.of(1, 2));
         resolveAllTriggers();
 
-        assertThat(token.getPlusOnePlusOneCounters()).isZero();
+        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -125,7 +126,7 @@ class ElderArthurMaxsonTest extends BaseCardTest {
         declareAttackers(java.util.List.of(1));
         resolveAllTriggers();
 
-        assertThat(token.getPlusOnePlusOneCounters()).isZero();
+        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test

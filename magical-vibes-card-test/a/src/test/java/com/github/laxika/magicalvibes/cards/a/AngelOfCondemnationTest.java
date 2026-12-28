@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -77,7 +78,7 @@ class AngelOfCondemnationTest extends BaseCardTest {
         assertThat(gd.exileReturnOnPermanentLeave).isNotEmpty();
 
         assertThat(angel.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(angel.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, angel.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -142,7 +143,7 @@ class AngelOfCondemnationTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, target.getId());
 
         assertThat(angel.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(angel.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, angel.getId())).isEqualTo(1);
         harness.assertOnBattlefield(player2, "Frilled Sandwalla");
     }
 

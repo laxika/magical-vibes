@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -62,7 +63,7 @@ class GhostShipTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Ghost Ship from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent ship = addCreatureReady(player1, new GhostShip());
-        gd.addRegenerationShields(ship.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, ship.getId(), 1);
         addCreatureReady(player2, new CrawWurm());
 
         declareAttackersAndPrepareBlockers(player2, List.of(0));

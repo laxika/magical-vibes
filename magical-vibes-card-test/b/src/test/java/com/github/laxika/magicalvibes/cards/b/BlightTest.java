@@ -149,7 +149,7 @@ class BlightTest extends BaseCardTest {
         Permanent otherLand = harness.addToBattlefieldAndReturn(player1, new Forest());
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
-        ManaPaymentIntent payForBears = ManaPaymentIntent.forCast(0, 0);
+        ManaPaymentIntent payForBears = new ManaPaymentIntent(0, 0, null, null);
 
         harness.tapPermanentToPayFor(player1, 0, payForBears);
         harness.tapPermanentToPayFor(player1,

@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -177,7 +178,7 @@ class YixlidJailerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(epochrasite);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(epochrasite.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(epochrasite.getId(), 3);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(epochrasite);
     }
 

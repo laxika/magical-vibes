@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -129,7 +130,7 @@ class SeedsOfInnocenceTest extends BaseCardTest {
     @DisplayName("The no-regeneration clause destroys an artifact with a regeneration shield")
     void cannotBeRegenerated() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new CrystalGolem());
-        gd.addRegenerationShields(artifact.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, artifact.getId(), 1);
         int life2 = gd.playerLifeTotals.get(player2.getId());
         castSeedsOfInnocence();
 

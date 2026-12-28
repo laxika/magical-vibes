@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -129,7 +130,7 @@ class ReprisalTest extends BaseCardTest {
     @DisplayName("Reprisal does not allow the destroyed creature to regenerate")
     void cannotRegenerate() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
 
         harness.setHand(player1, List.of(new Reprisal()));
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -145,7 +146,7 @@ class ReprisalTest extends BaseCardTest {
     @DisplayName("Reprisal does not allow the destroyed creature to regenerate")
     void cannotRegenerateUpstreamReview() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
 
         harness.setHand(player1, List.of(new Reprisal()));
         harness.addMana(player1, ManaColor.WHITE, 1);

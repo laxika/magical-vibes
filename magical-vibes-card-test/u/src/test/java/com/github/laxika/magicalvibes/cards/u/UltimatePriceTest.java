@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +61,7 @@ class UltimatePriceTest extends BaseCardTest {
     @DisplayName("A regeneration shield saves the creature — destruction is not regeneration-proof")
     void regenerationShieldSavesTheCreature() {
         Permanent mono = addCreature(player2, "Mono Creature", CardColor.BLACK, null);
-        gd.addRegenerationShields(mono.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, mono.getId(), 1);
 
         castPrice(mono);
 

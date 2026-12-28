@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -172,7 +173,7 @@ class RashidaScalebaneTest extends BaseCardTest {
         addCreatureReady(player1, new RashidaScalebane());
         Permanent dragon = addCreatureReady(player2, new ShivanDragon());
         dragon.setAttacking(true);
-        gd.addRegenerationShields(dragon.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, dragon.getId(), 1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

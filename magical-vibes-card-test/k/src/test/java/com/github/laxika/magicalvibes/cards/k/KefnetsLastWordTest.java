@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -123,7 +124,7 @@ class KefnetsLastWordTest extends BaseCardTest {
 
             cast(target);
 
-            assertThat(gd.nextUntapStepsSkipped(opponentPlains.getId())).isZero();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentPlains.getId())).isZero();
         }
 
         @Test

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -113,7 +114,7 @@ class RideDownTest extends BaseCardTest {
     void regeneratedBlockerStillGrantsTrample() {
         Permanent attacker = addCreatureReady(player1, new AlpineGrizzly());
         Permanent blocker = addCreatureReady(player2, new AlpineGrizzly());
-        gd.addRegenerationShields(blocker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, blocker.getId(), 1);
         declareBlock(attacker, blocker);
 
         castRideDown(blocker);

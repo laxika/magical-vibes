@@ -8,9 +8,9 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ModeEncodings;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +32,7 @@ class CosmiumConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CosmiumConfluence()));
         addMana();
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 1, 1);
+        int modes = ModeEncodings.repeated(3, 1, 1, 1);
         harness.castAndResolveSorcery(player1, 0, modes);
 
         assertThat(cave.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(9);
@@ -50,7 +50,7 @@ class CosmiumConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CosmiumConfluence()));
         addMana();
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 2, 2, 2);
+        int modes = ModeEncodings.repeated(3, 2, 2, 2);
         harness.castSorcery(player1, 0, modes, List.of(first.getId(), second.getId(), third.getId()));
         harness.passBothPriorities();
 
@@ -63,7 +63,7 @@ class CosmiumConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CosmiumConfluence()));
         addMana();
 
-        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 0, 0));
+        harness.castAndResolveSorcery(player1, 0, ModeEncodings.repeated(3, 0, 0, 0));
         for (int i = 0; i < 3; i++) {
             harness.handleCardChosen(player1, 0);
         }
@@ -83,7 +83,7 @@ class CosmiumConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CosmiumConfluence()));
         addMana();
 
-        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 1, 1));
+        harness.castAndResolveSorcery(player1, 0, ModeEncodings.repeated(3, 0, 1, 1));
         harness.handleCardChosen(player1, 0);
 
         Permanent cave = gd.playerBattlefields.get(player1.getId()).getFirst();
@@ -101,7 +101,7 @@ class CosmiumConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CosmiumConfluence()));
         addMana();
 
-        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 1, 0));
+        harness.castAndResolveSorcery(player1, 0, ModeEncodings.repeated(3, 1, 1, 0));
         harness.handleCardChosen(player1, 0);
 
         Permanent cave = gd.playerBattlefields.get(player1.getId()).getFirst();
@@ -119,7 +119,7 @@ class CosmiumConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CosmiumConfluence()));
         addMana();
 
-        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 1, 1));
+        harness.castAndResolveSorcery(player1, 0, ModeEncodings.repeated(3, 1, 1, 1));
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
@@ -141,7 +141,7 @@ class CosmiumConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CosmiumConfluence()));
         addMana();
 
-        harness.castSorcery(player1, 0, ChooseOneEffect.encodeRepeatedModeSelection(3, 2, 2, 2),
+        harness.castSorcery(player1, 0, ModeEncodings.repeated(3, 2, 2, 2),
                 List.of(enchantment.getId(), enchantment.getId(), enchantment.getId()));
         harness.passBothPriorities();
 
@@ -157,7 +157,7 @@ class CosmiumConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CosmiumConfluence()));
         addMana();
 
-        harness.castSorcery(player1, 0, ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 1, 2),
+        harness.castSorcery(player1, 0, ModeEncodings.repeated(3, 0, 1, 2),
                 List.of(enchantment.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(enchantment);
         harness.passBothPriorities();
@@ -176,7 +176,7 @@ class CosmiumConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CosmiumConfluence()));
         addMana();
 
-        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 0, 1));
+        harness.castAndResolveSorcery(player1, 0, ModeEncodings.repeated(3, 0, 0, 1));
         harness.handleCardChosen(player1, -1);
         harness.handleCardChosen(player1, 0);
 
@@ -197,7 +197,7 @@ class CosmiumConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CosmiumConfluence()));
         addMana();
 
-        harness.castSorcery(player1, 0, ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 2, 2),
+        harness.castSorcery(player1, 0, ModeEncodings.repeated(3, 1, 2, 2),
                 List.of(illegal.getId(), legal.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(illegal);
         harness.passBothPriorities();

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +33,7 @@ class EncouragingAviatorJumpTest extends BaseCardTest {
         UUID copyId = aviator.getPreparedSpellCardId();
         assertThat(copyId).isNotNull();
         assertThat(gd.findExiledCard(copyId)).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(copyId)).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, copyId)).isEqualTo(player1.getId());
     }
 
     @Test
@@ -140,7 +141,7 @@ class EncouragingAviatorJumpTest extends BaseCardTest {
         harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aviator);
 
         assertThat(gd.findExiledCard(copyId)).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(copyId);
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(copyId);
     }
 
     @Test
@@ -192,6 +193,6 @@ class EncouragingAviatorJumpTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.exiledCards).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 }

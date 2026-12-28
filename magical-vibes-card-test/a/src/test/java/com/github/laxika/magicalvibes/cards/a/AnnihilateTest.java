@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class AnnihilateTest extends BaseCardTest {
     @DisplayName("Annihilate destroys the creature even with a regeneration shield")
     void cannotBeRegenerated() {
         Permanent barbarian = harness.addToBattlefieldAndReturn(player2, new YavimayaBarbarian());
-        gd.addRegenerationShields(barbarian.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, barbarian.getId(), 1);
 
         harness.setHand(player1, List.of(new Annihilate()));
         harness.addMana(player1, ManaColor.BLACK, 5);

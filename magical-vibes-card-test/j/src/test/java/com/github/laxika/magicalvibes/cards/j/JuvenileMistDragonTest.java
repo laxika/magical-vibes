@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,12 +23,12 @@ class JuvenileMistDragonTest extends BaseCardTest {
         castJuvenileMistDragon(List.of(bear.getId()));
 
         assertThat(bear.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bear.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bear.getId())).isEqualTo(1);
 
         harness.performUntapStep(player2);
 
         assertThat(bear.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bear.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bear.getId())).isZero();
     }
 
     @Test

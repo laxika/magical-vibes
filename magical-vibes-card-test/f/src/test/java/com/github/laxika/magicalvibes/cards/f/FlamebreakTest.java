@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +45,7 @@ class FlamebreakTest extends BaseCardTest {
     @DisplayName("Creatures dealt damage by Flamebreak can't be regenerated this turn")
     void damagedCreaturesCannotRegenerate() {
         Permanent creature = addCreatureReady(player2, new AuriokGlaivemaster());
-        gd.addRegenerationShields(creature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creature.getId(), 1);
 
         castFlamebreak();
 
@@ -56,7 +57,7 @@ class FlamebreakTest extends BaseCardTest {
     @DisplayName("Prevented damage does not stop regeneration")
     void preventedDamageDoesNotStopRegeneration() {
         Permanent creature = addCreatureReady(player2, new AuriokGlaivemaster());
-        gd.addRegenerationShields(creature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creature.getId(), 1);
         Flamebreak flamebreak = new Flamebreak();
         harness.castFromHand(player1, flamebreak, "{R}{R}{R}");
         harness.setHand(player2, List.of(new Hallow()));
@@ -76,7 +77,7 @@ class FlamebreakTest extends BaseCardTest {
     void redirectedDamageAlsoStopsRegeneration() {
         Permanent nomads = addCreatureReady(player1, new NomadsEnKor());
         Permanent flyer = addCreatureReady(player1, new HoverguardObserver());
-        gd.addRegenerationShields(flyer.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, flyer.getId(), 1);
         for (int i = 0; i < 3; i++) {
             harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(nomads),
                     null, flyer.getId());

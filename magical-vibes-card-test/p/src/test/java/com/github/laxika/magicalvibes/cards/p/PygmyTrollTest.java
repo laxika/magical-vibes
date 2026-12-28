@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -102,7 +103,7 @@ class PygmyTrollTest extends BaseCardTest {
     @DisplayName("The regeneration shield saves Pygmy Troll from lethal combat damage")
     void shieldSavesFromLethalCombatDamage() {
         Permanent troll = addCreatureReady(player1, new PygmyTroll());
-        gd.addRegenerationShields(troll.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, troll.getId(), 1);
         troll.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player2, new ElvishBerserker());

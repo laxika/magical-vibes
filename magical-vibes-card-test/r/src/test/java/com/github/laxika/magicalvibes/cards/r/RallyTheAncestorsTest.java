@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -52,7 +53,7 @@ class RallyTheAncestorsTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Island");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Rally the Ancestors"));
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).singleElement()
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).singleElement()
                 .satisfies(delayed -> assertThat(delayed.referents().permanentIds()).hasSize(2));
     }
 
@@ -73,7 +74,7 @@ class RallyTheAncestorsTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.inMutationScope(() -> stepTriggerService().handleUpkeepTriggers(gd));
         harness.assertOnBattlefield(player1, "Grizzly Bears");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
 
         harness.forceActivePlayer(player1);
         harness.inMutationScope(() -> stepTriggerService().handleUpkeepTriggers(gd));
@@ -85,7 +86,7 @@ class RallyTheAncestorsTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(creature.getId()));
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
@@ -172,7 +173,7 @@ class RallyTheAncestorsTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(1, 0);
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName)
                 .doesNotContain("Fanatic of Xenagos");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).singleElement()
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).singleElement()
                 .satisfies(delayed -> assertThat(delayed.referents().permanentIds()).hasSize(2));
     }
 }

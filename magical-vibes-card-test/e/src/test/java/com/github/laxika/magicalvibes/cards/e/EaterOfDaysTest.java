@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -17,8 +18,8 @@ class EaterOfDaysTest extends BaseCardTest {
     void queuesTwoNextTurnSkips() {
         castEaterOfDays();
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(2);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(2);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isEqualTo(0);
     }
 
     @Test
@@ -31,11 +32,11 @@ class EaterOfDaysTest extends BaseCardTest {
 
         advanceTurn();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
 
         advanceTurn();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(0);
     }
 
     @Test
@@ -45,8 +46,8 @@ class EaterOfDaysTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new EaterOfDays());
         harness.passBothPriorities();
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(2);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isEqualTo(0);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(2);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isEqualTo(0);
     }
 
     @Test
@@ -57,11 +58,11 @@ class EaterOfDaysTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Eater of Days");
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
 
         harness.passBothPriorities();
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(2);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -71,13 +72,13 @@ class EaterOfDaysTest extends BaseCardTest {
         castEaterOfDays();
         castEaterOfDays();
 
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(4);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(4);
 
         advanceTurn();
         for (int remaining = 3; remaining >= 0; remaining--) {
             advanceTurn();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-            assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(remaining);
+            assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(remaining);
         }
 
         advanceTurn();
@@ -96,7 +97,7 @@ class EaterOfDaysTest extends BaseCardTest {
 
         advanceTurn();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
 
         advanceTurn();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());

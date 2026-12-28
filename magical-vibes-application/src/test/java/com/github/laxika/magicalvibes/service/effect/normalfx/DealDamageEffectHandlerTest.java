@@ -385,7 +385,7 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
 
                     handler.resolve(gd, entry, effect);
 
-                    assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.records(gd.turnHistory()))).contains(bears.getId());
+                    assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.since(gd.turnHistory(), 0))).contains(bears.getId());
                 }
 
                 @Test

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
@@ -305,6 +306,20 @@ public final class PermanentGrants {
             abilities.add(((GrantActivatedAbilityEffect) fe.effect()).ability());
         }
         return abilities;
+    }
+
+    /**
+     * The effects of the triggered abilities perpetually granted to the card {@code cardId} that trigger on
+     * {@code trigger} in {@code zone}, in grant order.
+     */
+    public static List<CardEffect> perpetualTriggerEffects(GameData gd, UUID cardId, Trigger trigger, Zone zone) {
+        List<CardEffect> effects = new ArrayList<>();
+        for (Ability ability : gd.perpetualAbilities(cardId)) {
+            if (ability instanceof TriggeredAbility triggered && triggered.hasTrigger(trigger, zone)) {
+                triggered.effects().forEach(registration -> effects.add(registration.effect()));
+            }
+        }
+        return effects;
     }
 
     private static FloatingContinuousEffect untilEndOfTurn(GameData gd, Permanent permanent, CardEffect effect) {

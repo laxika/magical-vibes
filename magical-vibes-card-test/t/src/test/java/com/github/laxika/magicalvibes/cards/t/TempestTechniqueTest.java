@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -122,7 +123,7 @@ class TempestTechniqueTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, originalTarget)).isEqualTo(4);
         assertThat(gqs.getEffectivePower(gd, copyTarget)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, copyTarget)).isEqualTo(4);
-        assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(2);
+        assertThat(CastHistory.countCast(gd.turnHistory())).isEqualTo(2);
     }
 
     @Test
@@ -146,7 +147,7 @@ class TempestTechniqueTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(11);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(11);
-        assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(3);
+        assertThat(CastHistory.countCast(gd.turnHistory())).isEqualTo(3);
         assertThat(gd.stack).isEmpty();
     }
 

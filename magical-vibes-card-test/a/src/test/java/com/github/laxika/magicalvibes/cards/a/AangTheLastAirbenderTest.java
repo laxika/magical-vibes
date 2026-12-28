@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class AangTheLastAirbenderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(bears.getOriginalCard().getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(bears.getOriginalCard().getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, bears.getOriginalCard().getId())).isEqualTo(player2.getId());
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -117,7 +118,7 @@ class AangTheLastAirbenderTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.findExiledCard(bears.getOriginalCard().getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(bears.getOriginalCard().getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, bears.getOriginalCard().getId())).isEqualTo(player1.getId());
     }
 
     @Test

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -141,7 +142,7 @@ class AlabornZealotTest extends BaseCardTest {
     @DisplayName("Regenerating Alaborn Zealot does not save the blocked creature")
     void regeneratingZealotStillDestroysAttacker() {
         Permanent zealot = addZealotBlocker();
-        gd.addRegenerationShields(zealot.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, zealot.getId(), 1);
         Permanent attacker = addCreatureReady(player1, new AlabornTrooper());
         attacker.setAttacking(true);
 
@@ -161,7 +162,7 @@ class AlabornZealotTest extends BaseCardTest {
         addZealotBlocker();
         Permanent attacker = addCreatureReady(player1, new AlabornTrooper());
         attacker.setAttacking(true);
-        gd.addRegenerationShields(attacker.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, attacker.getId(), 1);
 
         declareZealotBlock();
         resolveAllTriggers();

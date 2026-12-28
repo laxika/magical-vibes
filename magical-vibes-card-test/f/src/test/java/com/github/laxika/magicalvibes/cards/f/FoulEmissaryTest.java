@@ -157,7 +157,7 @@ class FoulEmissaryTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ElderDeepFiend()));
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        harness.activateAbilityToPayFor(player1, 0, ManaPaymentIntent.forCast(0, 0));
+        harness.activateAbilityToPayFor(player1, 0, new ManaPaymentIntent(0, 0, null, null));
         harness.assertInGraveyard(player1, "Foul Emissary");
         harness.castCreature(player1, 0);
         harness.handleMultiplePermanentsChosen(player1, List.of());
@@ -192,8 +192,8 @@ class FoulEmissaryTest extends BaseCardTest {
         addCreatureReady(player1, new FoulEmissary());
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
-        harness.tapPermanentToPayFor(player1, 0, ManaPaymentIntent.forCast(0, 0));
-        harness.activateAbilityToPayFor(player1, 1, ManaPaymentIntent.forCast(0, 0));
+        harness.tapPermanentToPayFor(player1, 0, new ManaPaymentIntent(0, 0, null, null));
+        harness.activateAbilityToPayFor(player1, 1, new ManaPaymentIntent(0, 0, null, null));
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).singleElement()

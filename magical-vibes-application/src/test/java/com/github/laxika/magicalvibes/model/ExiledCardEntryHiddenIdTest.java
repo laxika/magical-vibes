@@ -34,9 +34,6 @@ class ExiledCardEntryHiddenIdTest {
 
         assertThat(faceDown.hiddenId()).isNotNull().isNotEqualTo(card.getId());
         assertThat(faceUp.hiddenId()).isNull();
-        assertThat(faceDown.isIdentifiedBy(faceDown.hiddenId())).isTrue();
-        assertThat(faceDown.isIdentifiedBy(card.getId())).isTrue();
-        assertThat(faceUp.isIdentifiedBy(UUID.randomUUID())).isFalse();
     }
 
     @Test

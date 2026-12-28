@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class TsaboTavocTest extends BaseCardTest {
     void destroysTargetLegendaryCreature() {
         Permanent tsaboTavoc = addTsaboTavoc();
         Permanent captainSisay = harness.addToBattlefieldAndReturn(player2, new CaptainSisay());
-        gd.addRegenerationShields(captainSisay.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, captainSisay.getId(), 1);
         addBlackMana();
 
         harness.activateAbility(player1, 0, null, captainSisay.getId());

@@ -150,8 +150,8 @@ class SunderingGrowthTest extends BaseCardTest {
                 .filter(p -> "Centaur".equals(p.getCard().getName()) && !p.getId().equals(centaur.getId()))
                 .findFirst().orElseThrow();
         assertThat(copy.isTapped()).isFalse();
-        assertThat(copy.getPlusOnePlusOneCounters()).isZero();
-        assertThat(centaur.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(centaur.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(harness.getGameQueryService().getEffectivePower(gd, copy)).isEqualTo(3);
         assertThat(centaur.isTapped()).isTrue();
         harness.assertInGraveyard(player1, "Sundering Growth");

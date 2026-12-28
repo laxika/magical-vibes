@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -37,7 +38,7 @@ class OpalPalaceTest extends BaseCardTest {
         harness.handleListChoice(player1, ManaColor.RED.name());
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getRiderMana(new ManaRider.CommanderCounters(), ManaColor.RED)).isEqualTo(1);
+        assertThat(ManaPools.riderMana(pool, new ManaRider.CommanderCounters(), ManaColor.RED)).isEqualTo(1);
         assertThat(pool.getSourceMana(ManaSourceTrait.MULTICOLORED, ManaColor.RED)).isEqualTo(1);
     }
 

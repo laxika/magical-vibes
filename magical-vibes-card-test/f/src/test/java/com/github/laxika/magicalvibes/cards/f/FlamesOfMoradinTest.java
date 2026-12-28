@@ -6,11 +6,13 @@ import com.github.laxika.magicalvibes.cards.h.HurkylsRecall;
 import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -122,7 +124,7 @@ class FlamesOfMoradinTest extends BaseCardTest {
     @Test
     void doesNotConjureDuplicateOfRegeneratedArtifact() {
         Permanent regenerated = harness.addToBattlefieldAndReturn(player2, new SolRing());
-        gd.addRegenerationShields(regenerated.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, regenerated.getId(), 1);
         Permanent destroyed = harness.addToBattlefieldAndReturn(player2, new SolRing());
         harness.setHand(player1, List.of(new FlamesOfMoradin()));
         harness.addMana(player1, ManaColor.RED, 2);
@@ -200,7 +202,7 @@ class FlamesOfMoradinTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
-        assertThat(evokers.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
     @Test
     void conjuresDuplicateOfArtifactExiledByRestInPeaceInsteadOfGoingToGraveyard() {

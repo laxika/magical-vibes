@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -381,7 +382,7 @@ class BosiumStripTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.findExiledCard(giant.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(giant.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, giant.getId())).isEqualTo(player1.getId());
     }
 
     @Test

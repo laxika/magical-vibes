@@ -28,14 +28,14 @@ class GreatDesertHellionTest extends BaseCardTest {
 
         Permanent hellion = findHellion();
 
-        assertThat(gd.getCardIntensity(hellion.getCard().getId())).isEqualTo(1);
+        assertThat(gd.cardIntensities.getOrDefault(hellion.getCard().getId(), 0)).isEqualTo(1);
 
         resolveUpkeepTrigger();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.getCardIntensity(hellion.getCard().getId())).isEqualTo(2);
+        assertThat(gd.cardIntensities.getOrDefault(hellion.getCard().getId(), 0)).isEqualTo(2);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(hellion);
         harness.assertInGraveyard(player1, "Grizzly Bears");
     }
@@ -72,7 +72,7 @@ class GreatDesertHellionTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.getCardIntensity(hellionCard.getId())).isEqualTo(3);
+        assertThat(gd.cardIntensities.getOrDefault(hellionCard.getId(), 0)).isEqualTo(3);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
         harness.assertInGraveyard(player1, "Great Desert Hellion");
     }
@@ -87,7 +87,7 @@ class GreatDesertHellionTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.getCardIntensity(hellion.getCard().getId())).isEqualTo(2);
+        assertThat(gd.cardIntensities.getOrDefault(hellion.getCard().getId(), 0)).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
     }
 

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -60,9 +61,9 @@ class HaldanAvidArcanistTest extends BaseCardTest {
         Card land = new Forest();
         Card spell = new Shock();
         Card creature = new GrizzlyBears();
-        gd.addToExileWithFetchCounter(player2.getId(), land, player1.getId());
-        gd.addToExileWithFetchCounter(player2.getId(), spell, player1.getId());
-        gd.addToExileWithFetchCounter(player2.getId(), creature, player1.getId());
+        ExiledCards.addWithFetchCounter(gd, player2.getId(), land, null, player1.getId());
+        ExiledCards.addWithFetchCounter(gd, player2.getId(), spell, null, player1.getId());
+        ExiledCards.addWithFetchCounter(gd, player2.getId(), creature, null, player1.getId());
 
         prepareMainPhase();
         harness.castFromExile(player1, land.getId());
@@ -84,7 +85,7 @@ class HaldanAvidArcanistTest extends BaseCardTest {
         Card unmarked = new Shock();
         Card opponentExiled = new Shock();
         gd.addToExile(player1.getId(), unmarked);
-        gd.addToExileWithFetchCounter(player2.getId(), opponentExiled, player2.getId());
+        ExiledCards.addWithFetchCounter(gd, player2.getId(), opponentExiled, null, player2.getId());
 
         prepareMainPhase();
         assertThatThrownBy(() -> harness.castFromExile(player1, unmarked.getId(), player2.getId()))
@@ -114,7 +115,7 @@ class HaldanAvidArcanistTest extends BaseCardTest {
     @DisplayName("Fetch-counter permission disappears when Haldan leaves and returns with a new Haldan")
     void permissionRequiresHaldanOnBattlefield() {
         Card spell = new Shock();
-        gd.addToExileWithFetchCounter(player2.getId(), spell, player1.getId());
+        ExiledCards.addWithFetchCounter(gd, player2.getId(), spell, null, player1.getId());
         prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         assertThatThrownBy(() -> harness.castFromExile(player1, spell.getId(), player2.getId()))
@@ -136,7 +137,7 @@ class HaldanAvidArcanistTest extends BaseCardTest {
     void landsRetainNormalTiming() {
         harness.addToBattlefield(player1, new HaldanAvidArcanist());
         Card land = new Forest();
-        gd.addToExileWithFetchCounter(player2.getId(), land, player1.getId());
+        ExiledCards.addWithFetchCounter(gd, player2.getId(), land, null, player1.getId());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -151,7 +152,7 @@ class HaldanAvidArcanistTest extends BaseCardTest {
     void instantsRetainInstantTiming() {
         harness.addToBattlefield(player1, new HaldanAvidArcanist());
         Card spell = new Shock();
-        gd.addToExileWithFetchCounter(player2.getId(), spell, player1.getId());
+        ExiledCards.addWithFetchCounter(gd, player2.getId(), spell, null, player1.getId());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -188,7 +189,7 @@ class HaldanAvidArcanistTest extends BaseCardTest {
     void fetchCounterSpellsAreNotFree() {
         harness.addToBattlefield(player1, new HaldanAvidArcanist());
         Card spell = new Shock();
-        gd.addToExileWithFetchCounter(player2.getId(), spell, player1.getId());
+        ExiledCards.addWithFetchCounter(gd, player2.getId(), spell, null, player1.getId());
         prepareMainPhase();
 
         assertThatThrownBy(() -> harness.castFromExile(player1, spell.getId(), player2.getId()))
@@ -203,8 +204,8 @@ class HaldanAvidArcanistTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HaldanAvidArcanist());
         Card first = new Forest();
         Card second = new Forest();
-        gd.addToExileWithFetchCounter(player2.getId(), first, player1.getId());
-        gd.addToExileWithFetchCounter(player2.getId(), second, player1.getId());
+        ExiledCards.addWithFetchCounter(gd, player2.getId(), first, null, player1.getId());
+        ExiledCards.addWithFetchCounter(gd, player2.getId(), second, null, player1.getId());
         prepareMainPhase();
         harness.castFromExile(player1, first.getId());
 
@@ -218,7 +219,7 @@ class HaldanAvidArcanistTest extends BaseCardTest {
     void losingAbilitiesRemovesFetchPermission() {
         var haldan = harness.addToBattlefieldAndReturn(player1, new HaldanAvidArcanist());
         Card spell = new Shock();
-        gd.addToExileWithFetchCounter(player2.getId(), spell, player1.getId());
+        ExiledCards.addWithFetchCounter(gd, player2.getId(), spell, null, player1.getId());
         harness.setHand(player1, List.of(new TurnToFrog()));
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -235,7 +236,7 @@ class HaldanAvidArcanistTest extends BaseCardTest {
     void coloredManaCannotPayColorlessRequirement() {
         var haldan = harness.addToBattlefieldAndReturn(player1, new HaldanAvidArcanist());
         Card spell = new SpatialContortion();
-        gd.addToExileWithFetchCounter(player2.getId(), spell, player1.getId());
+        ExiledCards.addWithFetchCounter(gd, player2.getId(), spell, null, player1.getId());
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 2);
 
@@ -249,7 +250,7 @@ class HaldanAvidArcanistTest extends BaseCardTest {
     void playsCreatureLandWithFetchCounter() {
         harness.addToBattlefield(player1, new HaldanAvidArcanist());
         Card arbor = new DryadArbor();
-        gd.addToExileWithFetchCounter(player2.getId(), arbor, player1.getId());
+        ExiledCards.addWithFetchCounter(gd, player2.getId(), arbor, null, player1.getId());
         prepareMainPhase();
 
         harness.castFromExile(player1, arbor.getId());

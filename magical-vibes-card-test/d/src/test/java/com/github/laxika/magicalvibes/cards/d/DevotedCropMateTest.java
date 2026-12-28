@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -187,7 +188,7 @@ class DevotedCropMateTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
-        assertThat(gd.nextUntapStepsSkipped(cropMate.getId())).isPositive();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, cropMate.getId())).isPositive();
         harness.performUntapStep(player1);
         assertThat(cropMate.isTapped()).isTrue();
         harness.performUntapStep(player1);

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -113,7 +114,7 @@ class SkeletonScavengersTest extends BaseCardTest {
     @DisplayName("A foreign regeneration shield does not trigger the rider")
     void foreignShieldDoesNotAddCounter() {
         Permanent scavengers = addScavengersReady();
-        gd.addRegenerationShields(scavengers.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, scavengers.getId(), 1);
 
         blockWithSpinedWurm(scavengers);
 

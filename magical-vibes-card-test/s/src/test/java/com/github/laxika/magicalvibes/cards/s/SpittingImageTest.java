@@ -104,7 +104,7 @@ class SpittingImageTest extends BaseCardTest {
         var tokens = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(p -> p.getCard().isToken()).toList();
         assertThat(tokens).hasSize(1);
-        assertThat(tokens.getFirst().getPlusOnePlusOneCounters()).isZero();
+        assertThat(tokens.getFirst().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(tokens.getFirst().isTapped()).isFalse();
         assertThat(tokens.getFirst().getMarkedDamage()).isZero();
     }

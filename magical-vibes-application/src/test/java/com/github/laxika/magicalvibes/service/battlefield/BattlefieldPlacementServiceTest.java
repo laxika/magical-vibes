@@ -301,7 +301,7 @@ class BattlefieldPlacementServiceTest {
 
         assertThat(entering.getRememberedTargetPlayerId()).isEqualTo(opponentId);
         assertThat(entering.getChosenPlayerIds()).containsExactly(opponentId);
-        assertThat(entering.getAsEntersPlayerChooserId()).isEqualTo(player1Id);
+        assertThat(entering.ownChoices().playerChooser()).isEqualTo(player1Id);
         assertThat(gd.stack).isEmpty();
     }
 

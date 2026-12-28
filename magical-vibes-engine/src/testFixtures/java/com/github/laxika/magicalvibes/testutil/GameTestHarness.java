@@ -629,7 +629,7 @@ public class GameTestHarness {
      * and then wants its entry to count. Call it inside a mutation scope.
      */
     public void announceEntry(UUID controllerId, Permanent permanent) {
-        gameData.rulesEvents.entered(permanent, gameData.ownerOf(permanent.getOriginalCard()), controllerId);
+        gameData.rulesEvents.entered(permanent, gameData.ownerOf(permanent.getOriginalCard()), controllerId, null);
         staticRulesEventPipeline.triggerEnteringObservers(gameData, permanent, controllerId);
     }
 
@@ -638,12 +638,7 @@ public class GameTestHarness {
      * does, so "whenever you sacrifice …" abilities see it.
      */
     public void sacrifice(Permanent permanent) {
-        inMutationScope(() -> {
-            UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-            if (permanentRemovalService.sacrificePermanentToGraveyard(gameData, permanent)) {
-                ActionEvents.sacrificed(gameData, controllerId, permanent.getCard());
-            }
-        });
+        inMutationScope(() -> departures().sacrifice(gameData, permanent));
     }
 
     public void setGraveyard(Player player, List<Card> cards) {
@@ -2199,7 +2194,7 @@ public class GameTestHarness {
                                               List<UUID> targetIds) {
         ensurePriority(player);
         casts.playModalXCard(player, cardIndex,
-                ChooseOneEffect.encodeModeSelection(choicesRequired, modeIndices),
+                ChooseOneEffect.encodeModeSelection(choicesRequired, choicesRequired, modeIndices),
                 xValue, targetId, targetIds);
     }
 
@@ -2209,7 +2204,7 @@ public class GameTestHarness {
                                                                   Map<UUID, Integer> damageAssignments) {
         ensurePriority(player);
         casts.playModalXCard(player, cardIndex,
-                ChooseOneEffect.encodeModeSelection(choicesRequired, modeIndices),
+                ChooseOneEffect.encodeModeSelection(choicesRequired, choicesRequired, modeIndices),
                 xValue, null, List.of(), damageAssignments);
     }
 
@@ -2243,7 +2238,7 @@ public class GameTestHarness {
     public void castSorceryWithModes(Player player, int cardIndex, int choicesRequired, int... modeIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex,
-                ChooseOneEffect.encodeModeSelection(choicesRequired, modeIndices), null, null);
+                ChooseOneEffect.encodeModeSelection(choicesRequired, choicesRequired, modeIndices), null, null);
     }
 
     /**
@@ -2274,7 +2269,7 @@ public class GameTestHarness {
                                           int[] modeIndices, UUID targetId, List<UUID> targetIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .xValue(ChooseOneEffect.encodeModeSelection(choicesRequired, modeIndices)).targetId(targetId)
+                .xValue(ChooseOneEffect.encodeModeSelection(choicesRequired, choicesRequired, modeIndices)).targetId(targetId)
                 .targetIds(targetIds).build());
     }
 
@@ -3799,6 +3794,11 @@ public class GameTestHarness {
 
     public WebSocketSessionManager getSessionManager() {
         return sessionManager;
+    }
+
+    /** Moves single permanents to a graveyard directly; call it inside a mutation scope. */
+    public SingleDepartures departures() {
+        return new SingleDepartures(departureService, gameQueryService, permanentRemovalService);
     }
 
     public PermanentRemovalService getPermanentRemovalService() {

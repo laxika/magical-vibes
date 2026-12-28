@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +36,7 @@ class BlackWidowSuperSpyTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .extracting(Card::getId)
                 .containsExactly(land.getId(), nonland.getId());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(nonland.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(nonland.getId());
     }
 
     @Test
@@ -50,9 +51,9 @@ class BlackWidowSuperSpyTest extends BaseCardTest {
         resolveCombatAndTrigger();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.exilePlayPermissionHolder(nonland.getId())).isEqualTo(player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(nonland.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(nonland.getId());
+        assertThat(ExilePlayPermissions.holder(gd, nonland.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(nonland.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(nonland.getId());
 
         if (gd.interaction.isAwaitingInput()) {
             harness.handleMayAbilityChosen(player1, false);
@@ -108,7 +109,7 @@ class BlackWidowSuperSpyTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.findExiledCard(nonland.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(nonland.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, nonland.getId())).isEqualTo(player1.getId());
     }
 
     @Test
@@ -126,8 +127,8 @@ class BlackWidowSuperSpyTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.findExiledCard(nonland.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(nonland.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(nonland.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(nonland.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).doesNotContain(nonland.getId());
     }
 
     @Test
@@ -143,7 +144,7 @@ class BlackWidowSuperSpyTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(nonland.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(nonland.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, nonland.getId())).isEqualTo(player1.getId());
     }
 
     private Permanent addAttackingBlackWidow() {

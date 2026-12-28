@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -59,7 +60,7 @@ class ShatterstormTest extends BaseCardTest {
     @DisplayName("Artifacts destroyed by Shatterstorm cannot be regenerated")
     void ignoresRegenerationShields() {
         Permanent ornithopter = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
-        gd.addRegenerationShields(ornithopter.getId(), 2);
+        WaitingEffects.addRegenerationShields(gd, ornithopter.getId(), 2);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +50,7 @@ class AppaLoyalSkyBisonTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(creature.getOriginalCard().getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(creature.getOriginalCard().getId()))
+        assertThat(ExilePlayPermissions.holder(gd, creature.getOriginalCard().getId()))
                 .isEqualTo(player1.getId());
     }
 
@@ -212,7 +213,7 @@ class AppaLoyalSkyBisonTest extends BaseCardTest {
         castAppa(1, stolen.getId());
         resolveAllTriggers();
 
-        assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player2.getId());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

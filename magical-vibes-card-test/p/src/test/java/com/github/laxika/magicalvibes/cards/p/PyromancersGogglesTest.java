@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -306,8 +307,7 @@ class PyromancersGogglesTest extends BaseCardTest {
     }
 
     private int gogglesMana() {
-        return gd.playerManaPools.get(player1.getId())
-                .getRiderMana(new ManaRider.Copy(ManaCopyRider.RED_INSTANT_OR_SORCERY_SPELL), ManaColor.RED);
+        return ManaPools.riderMana(gd.playerManaPools.get(player1.getId()), new ManaRider.Copy(ManaCopyRider.RED_INSTANT_OR_SORCERY_SPELL), ManaColor.RED);
     }
 
     private Permanent addGoggles(Player player) {

@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -57,7 +58,7 @@ class ArmsRaceTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, ornithopter, Keyword.HASTE)).isTrue();
         assertThat(als.canAttack(gd, ornithopter, gd.findControllerOf(ornithopter))).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP))
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP))
                 .anySatisfy(delayed -> {
                     assertThat(delayed.watchedPermanentId()).isEqualTo(ornithopter.getId());
                     assertThat(delayed.controllerId()).isEqualTo(player1.getId());

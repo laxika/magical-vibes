@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.t.Terminate;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,7 @@ class WaterspoutElementalTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Waterspout Elemental");
         harness.assertOnBattlefield(player2, "Grizzly Bears");
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
     }
 
     @Test
@@ -51,7 +52,7 @@ class WaterspoutElementalTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertInHand(player2, "Grizzly Bears");
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
     }
 
     @Test
@@ -65,8 +66,8 @@ class WaterspoutElementalTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Waterspout Elemental");
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isZero();
     }
 
     @Test
@@ -83,7 +84,7 @@ class WaterspoutElementalTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Waterspout Elemental");
         harness.assertNotOnBattlefield(player2, "Waterspout Elemental");
         harness.assertInHand(player2, "Waterspout Elemental");
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
     }
 
     @Test
@@ -105,8 +106,8 @@ class WaterspoutElementalTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Waterspout Elemental");
         harness.assertNotOnBattlefield(player2, "Waterspout Elemental");
         harness.assertInHand(player2, "Waterspout Elemental");
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isZero();
     }
 
     private void addBaseMana() {

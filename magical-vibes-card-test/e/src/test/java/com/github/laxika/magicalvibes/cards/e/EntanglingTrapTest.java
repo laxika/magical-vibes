@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -39,13 +40,13 @@ class EntanglingTrapTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(opponentCreature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(opponentCreature.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentCreature.getId())).isEqualTo(1);
         assertThat(otherOpponentCreature.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(otherOpponentCreature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, otherOpponentCreature.getId())).isZero();
 
         harness.performUntapStep(player2);
         assertThat(opponentCreature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(opponentCreature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentCreature.getId())).isZero();
 
         harness.performUntapStep(player2);
         assertThat(opponentCreature.isTapped()).isFalse();
@@ -72,7 +73,7 @@ class EntanglingTrapTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(opponentCreature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(opponentCreature.getId())).isEqualTo(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentCreature.getId())).isEqualTo(0);
 
         harness.performUntapStep(player2);
         assertThat(opponentCreature.isTapped()).isFalse();
@@ -112,7 +113,7 @@ class EntanglingTrapTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(opponentCreature.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(opponentCreature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentCreature.getId())).isZero();
 
         harness.performUntapStep(player2);
         assertThat(opponentCreature.isTapped()).isFalse();
@@ -142,7 +143,7 @@ class EntanglingTrapTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(opponentCreature.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(opponentCreature.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentCreature.getId())).isZero();
     }
 
     // ===== Targeting is restricted to opponent creatures =====

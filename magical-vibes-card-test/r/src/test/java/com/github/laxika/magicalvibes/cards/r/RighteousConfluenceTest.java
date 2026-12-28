@@ -5,9 +5,9 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ModeEncodings;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,7 +23,7 @@ class RighteousConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RighteousConfluence()));
         addMana();
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 0, 0);
+        int modes = ModeEncodings.repeated(3, 0, 0, 0);
         harness.castSorcery(player1, 0, modes);
         harness.passBothPriorities();
 
@@ -39,7 +39,7 @@ class RighteousConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RighteousConfluence()));
         addMana();
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 2, 2, 2);
+        int modes = ModeEncodings.repeated(3, 2, 2, 2);
         harness.castSorcery(player1, 0, modes);
         harness.passBothPriorities();
 
@@ -52,7 +52,7 @@ class RighteousConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RighteousConfluence()));
         addMana();
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 0, 2);
+        int modes = ModeEncodings.repeated(3, 1, 0, 2);
         harness.castSorcery(player1, 0, modes, List.of(enchantment.getId()));
         harness.passBothPriorities();
 
@@ -66,7 +66,7 @@ class RighteousConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RighteousConfluence()));
         addMana();
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 0, 2);
+        int modes = ModeEncodings.repeated(3, 1, 0, 2);
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, modes, List.of(creature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -79,7 +79,7 @@ class RighteousConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RighteousConfluence()));
         addMana();
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 1, 1);
+        int modes = ModeEncodings.repeated(3, 1, 1, 1);
         harness.castSorcery(player1, 0, modes, List.of(first.getId(), second.getId(), third.getId()));
         harness.passBothPriorities();
 
@@ -96,7 +96,7 @@ class RighteousConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RighteousConfluence()));
         addMana();
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 1, 2);
+        int modes = ModeEncodings.repeated(3, 1, 1, 2);
         harness.castSorcery(player1, 0, modes, List.of(enchantment.getId(), enchantment.getId()));
         harness.passBothPriorities();
 
@@ -112,7 +112,7 @@ class RighteousConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RighteousConfluence()));
         addMana();
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 1, 1, 2);
+        int modes = ModeEncodings.repeated(3, 1, 1, 2);
         harness.castSorcery(player1, 0, modes, List.of(gone.getId(), remaining.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(gone);
         gd.playerGraveyards.get(player2.getId()).add(gone.getCard());
@@ -129,7 +129,7 @@ class RighteousConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RighteousConfluence()));
         addMana();
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 1, 2);
+        int modes = ModeEncodings.repeated(3, 0, 1, 2);
         harness.castSorcery(player1, 0, modes, List.of(enchantment.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(enchantment);
         gd.playerGraveyards.get(player2.getId()).add(enchantment.getCard());
@@ -146,7 +146,7 @@ class RighteousConfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RighteousConfluence()));
         addMana();
 
-        int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 1, 2);
+        int modes = ModeEncodings.repeated(3, 0, 1, 2);
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, modes))
                 .isInstanceOf(IllegalStateException.class);
     }

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class CinderMarshTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(marsh.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(marsh.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, marsh.getId())).isZero();
         // Mana ability — does not use the stack
         assertThat(gd.stack).isEmpty();
     }
@@ -40,7 +41,7 @@ class CinderMarshTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(marsh.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(marsh.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, marsh.getId())).isGreaterThan(0);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -53,7 +54,7 @@ class CinderMarshTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
         assertThat(marsh.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(marsh.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, marsh.getId())).isGreaterThan(0);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -68,7 +69,7 @@ class CinderMarshTest extends BaseCardTest {
         advanceToNextTurn(player1);
         advanceToNextTurn(player2);
         assertThat(marsh.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(marsh.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, marsh.getId())).isZero();
 
         advanceToNextTurn(player1);
         advanceToNextTurn(player2);

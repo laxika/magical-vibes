@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -91,7 +92,7 @@ class AnnihilatingFireTest extends BaseCardTest {
     @DisplayName("A damaged creature can still regenerate, and is exiled if it dies later that turn")
     void damagedCreatureCanRegenerate() {
         Permanent troll = harness.addToBattlefieldAndReturn(player2, new LotlethTroll());
-        gd.addRegenerationShields(troll.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, troll.getId(), 1);
         harness.setHand(player1, List.of(new AnnihilatingFire(), new AugerSpree()));
         harness.addMana(player1, ManaColor.RED, 5);
         harness.addMana(player1, ManaColor.BLACK, 1);

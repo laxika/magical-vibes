@@ -98,7 +98,7 @@ class GorillaPackTest extends BaseCardTest {
     void sacrificeTriggerSeesEffectiveForestSubtype() {
         Permanent terrain = harness.addToBattlefieldAndReturn(player1, new IllusionaryTerrain());
         terrain.setChosenSubtype(CardSubtype.FOREST);
-        terrain.setSecondChosenSubtype(CardSubtype.ISLAND);
+        terrain.updateOwnChoices(choices -> choices.withSecondSubtype(CardSubtype.ISLAND));
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent pack = harness.addToBattlefieldAndReturn(player1, new GorillaPack());
 

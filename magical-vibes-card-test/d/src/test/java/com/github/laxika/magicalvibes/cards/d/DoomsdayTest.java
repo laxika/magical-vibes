@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -410,9 +411,9 @@ class DoomsdayTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(6).containsAll(found);
         assertThat(found).allSatisfy(card ->
-                assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player2.getId()));
+                assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player2.getId()));
         // "Exile the rest" is Doomsday's own instruction: nobody may play that card.
-        assertThat(gd.exilePlayPermissionHolder(library.get(4).getId())).isNull();
+        assertThat(ExilePlayPermissions.holder(gd, library.get(4).getId())).isNull();
         harness.assertLife(player1, 10);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }

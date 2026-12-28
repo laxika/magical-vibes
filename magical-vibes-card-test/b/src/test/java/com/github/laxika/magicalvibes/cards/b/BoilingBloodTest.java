@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +33,7 @@ class BoilingBloodTest extends BaseCardTest {
 
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isTrue();
         // No specific defender is required, unlike Alluring Siren.
-        assertThat(gd.mustAttackDefender(target.getId())).isNull();
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, target.getId())).isNull();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         harness.assertInGraveyard(player1, "Boiling Blood");
     }

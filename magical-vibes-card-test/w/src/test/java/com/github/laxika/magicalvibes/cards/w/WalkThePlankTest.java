@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -76,7 +77,7 @@ class WalkThePlankTest extends BaseCardTest {
     @DisplayName("Walk the Plank allows regeneration")
     void allowsRegeneration() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new AncientBrontodon());
-        gd.addRegenerationShields(bears.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, bears.getId(), 1);
 
         harness.setHand(player1, List.of(new WalkThePlank()));
         harness.addMana(player1, ManaColor.BLACK, 2);

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.s.SplendidReclamation;
 import com.github.laxika.magicalvibes.cards.t.TheGitrogMonster;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -184,7 +185,7 @@ class MythweaverPoqTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Plains")).hasSize(2);
-        assertThat(evokers.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test

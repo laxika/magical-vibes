@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ManaPools;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -54,7 +55,7 @@ class ColossalPlowTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.WHITE)).isEqualTo(3);
-        assertThat(pool.get(ManaColor.WHITE, ManaExpiry.END_OF_TURN)).isEqualTo(3);
+        assertThat(ManaPools.manaLasting(pool, ManaColor.WHITE, ManaExpiry.END_OF_TURN)).isEqualTo(3);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(13);
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

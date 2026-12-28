@@ -176,7 +176,7 @@ class FaceDownMayQuestionTest extends BaseCardTest {
     private void askAbout(Permanent source, Player chooser) {
         harness.inMutationScope(() -> {
             gd.queueMayAbilityForPlayer(FaceDownVisibility.ref(gd, source), player1.getId(),
-                    new MayEffect(new DrawCardEffect(), "Draw a card?"), null, source.getId(), chooser.getId(), null);
+                    new MayEffect(new DrawCardEffect(), "Draw a card?"), GameText.plain("Draw a card?"), null, source.getId(), chooser.getId(), null);
             harness.getPlayerInputService().processNextMayAbility(gd);
         });
         assertThat(mayChoice().playerId()).isEqualTo(chooser.getId());

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,7 +28,7 @@ class LivingWallTest extends BaseCardTest {
     @Test
     void regenerationShieldSavesLivingWallFromLethalCombatDamage() {
         Permanent wall = addLivingWallReady(player1);
-        gd.addRegenerationShields(wall.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, wall.getId(), 1);
         wall.setBlocking(true);
         addAttackingCrawWurm(player2);
         blockAttackerAt(wall, 0);

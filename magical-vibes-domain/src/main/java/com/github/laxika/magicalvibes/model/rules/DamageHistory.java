@@ -64,11 +64,6 @@ public final class DamageHistory {
         return any(history, toPermanent(creatureId).and(toCreature()).and(byPermanent()).and(by(sourceId)));
     }
 
-    /** The damage records, oldest first. The list is shared: never change it. */
-    public static List<DamageRecord> records(TurnHistory history) {
-        return Collections.unmodifiableList(history.fold(RECORDS));
-    }
-
     /** The damage records matching {@code filter}, oldest first. */
     public static Stream<DamageRecord> damage(TurnHistory history, Predicate<DamageRecord> filter) {
         return history.fold(RECORDS).stream().filter(filter);
@@ -168,12 +163,6 @@ public final class DamageHistory {
     /** The names of the sources of the damage matching {@code filter} that had one. */
     public static Set<String> sourceNames(TurnHistory history, Predicate<DamageRecord> filter) {
         return damage(history, filter).map(damage -> damage.source().name()).filter(Objects::nonNull)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-    }
-
-    /** The controllers of the sources of the damage matching {@code filter}. */
-    public static Set<UUID> sourceControllers(TurnHistory history, Predicate<DamageRecord> filter) {
-        return damage(history, filter).map(damage -> damage.source().controllerId()).filter(Objects::nonNull)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 

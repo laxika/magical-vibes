@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +34,7 @@ class RealityStrobeTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Blind Phantasm");
         harness.assertInHand(player2, "Blind Phantasm");
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(strobe);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(strobe.getId(), 3));
     }
 
@@ -44,7 +45,7 @@ class RealityStrobeTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(strobe);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(strobe.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(strobe.getId(), 3);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -66,7 +67,7 @@ class RealityStrobeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Blind Phantasm");
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(strobe.getId(), 3));
     }
 
@@ -86,7 +87,7 @@ class RealityStrobeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(strobe);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(strobe.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(strobe.getId());
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().getName().equals("Reality Strobe"));
     }
@@ -126,7 +127,7 @@ class RealityStrobeTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Reality Strobe");
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(strobe);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
         harness.assertNotInHand(player2, "Horizon Canopy");
     }
 
@@ -141,12 +142,12 @@ class RealityStrobeTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, target.getId());
 
         advanceToUpkeep(player2);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(strobe.getId(), 3));
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(strobe.getId(), 2));
 
         for (int i = 0; i < 2; i++) {
@@ -158,7 +159,7 @@ class RealityStrobeTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(strobe);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
     }
 
     private RealityStrobe suspendCard() {

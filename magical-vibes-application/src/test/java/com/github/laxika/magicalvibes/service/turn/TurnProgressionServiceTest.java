@@ -46,6 +46,7 @@ import com.github.laxika.magicalvibes.service.combat.CombatResult;
 import com.github.laxika.magicalvibes.service.combat.CombatService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -699,14 +700,14 @@ class TurnProgressionServiceTest {
             turnProgressionService.advanceTurn(gd);
 
             assertThat(gd.activePlayerId).isEqualTo(player2Id);
-            assertThat(gd.skipNextCount(player2Id, com.github.laxika.magicalvibes.model.effect.SkipKind.UNTAP_STEP))
+            assertThat(FloatingCombatRules.skipNextCount(gd, player2Id, com.github.laxika.magicalvibes.model.effect.SkipKind.UNTAP_STEP))
                     .isEqualTo(1);
 
             gd.activePlayerId = player1Id;
             when(untapStepService.playersSkipUntapStepApplies(gd)).thenReturn(false);
             turnProgressionService.advanceTurn(gd);
 
-            assertThat(gd.skipNextCount(player2Id, com.github.laxika.magicalvibes.model.effect.SkipKind.UNTAP_STEP))
+            assertThat(FloatingCombatRules.skipNextCount(gd, player2Id, com.github.laxika.magicalvibes.model.effect.SkipKind.UNTAP_STEP))
                     .isZero();
             assertThat(gd.turnRecords.untapStepSkipped).isTrue();
         }
@@ -795,7 +796,7 @@ class TurnProgressionServiceTest {
 
             assertThat(gd.activePlayerId).isEqualTo(player2Id);
             assertThat(gd.isExtraTurn()).isFalse();
-            assertThat(gd.skipNextCount(player2Id, SkipKind.TURN)).isZero();
+            assertThat(FloatingCombatRules.skipNextCount(gd, player2Id, SkipKind.TURN)).isZero();
         }
 
         @Test
@@ -873,7 +874,7 @@ class TurnProgressionServiceTest {
             turnProgressionService.advanceTurn(gd);
 
             assertThat(gd.activePlayerId).isEqualTo(player1Id);
-            assertThat(gd.skipNextCount(player2Id, SkipKind.TURN)).isEqualTo(0);
+            assertThat(FloatingCombatRules.skipNextCount(gd, player2Id, SkipKind.TURN)).isEqualTo(0);
             assertThat(gd.turnsTakenByPlayer.get(player2Id)).isEqualTo(1);
             assertThat(gd.turnsTakenByPlayer.get(player1Id)).isEqualTo(2);
             assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
@@ -941,7 +942,7 @@ class TurnProgressionServiceTest {
             turnProgressionService.advanceTurn(gd);
 
             assertThat(gd.activePlayerId).isEqualTo(player1Id);
-            assertThat(gd.pendingTurnControl()).containsEntry(player2Id, player1Id);
+            assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2Id, player1Id);
             assertThat(gd.mindControlledPlayerId()).isNull();
         }
 
@@ -998,15 +999,15 @@ class TurnProgressionServiceTest {
             turnProgressionService.advanceTurn(gd);
 
             assertThat(gd.landDropsUsedThisTurn(player1Id)).isZero();
-            assertThat(gd.isSpellsCastThisTurnEmpty()).isTrue();
+            assertThat(CastHistory.countCast(gd.turnHistory()) == 0).isTrue();
             assertThat(AttackHistory.declarations(gd.turnHistory())).isEmpty();
             assertThat(gd.turnRecords.activatedAbilityUses).isEmpty();
             assertThat(DepartureHistory.creatureDeaths(gd.turnHistory())).isEmpty();
             assertThat(gd.turnHistory().events(LibraryEvent.Drew.class)).isEmpty();
             assertThat(gd.turnHistory().events(LifeEvent.Gained.class)).isEmpty();
-            assertThat(DamageHistory.records(gd.turnHistory())).isEmpty();
+            assertThat(DamageHistory.since(gd.turnHistory(), 0)).isEmpty();
             assertThat(DamageHistory.playersDealtDamage(gd.turnHistory(), damage -> true)).isEmpty();
-            assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.records(gd.turnHistory()))).isEmpty();
+            assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.since(gd.turnHistory(), 0))).isEmpty();
             assertThat(gd.turnRecords.paidSearchTaxPermanentIds).isEmpty();
         }
 
@@ -1042,7 +1043,7 @@ class TurnProgressionServiceTest {
 
             assertThat(CastHistory.countCastBy(gd.pastTurns.lastTurn(), player1Id)).isEqualTo(2);
             assertThat(CastHistory.countCastBy(gd.pastTurns.lastTurn(), player2Id)).isEqualTo(1);
-            assertThat(gd.isSpellsCastThisTurnEmpty()).isTrue();
+            assertThat(CastHistory.countCast(gd.turnHistory()) == 0).isTrue();
         }
 
         @Test
@@ -1110,7 +1111,7 @@ class TurnProgressionServiceTest {
             turnProgressionService.advanceTurn(gd);
 
             assertThat(gd.activePlayerId).isEqualTo(player2Id);
-            assertThat(gd.skipNextCount(player2Id, SkipKind.UNTAP_STEP)).isZero();
+            assertThat(FloatingCombatRules.skipNextCount(gd, player2Id, SkipKind.UNTAP_STEP)).isZero();
             verify(untapStepService).untapPermanents(gd, player2Id, null, true);
         }
 
@@ -1122,7 +1123,7 @@ class TurnProgressionServiceTest {
 
             turnProgressionService.advanceTurn(gd);
 
-            assertThat(gd.skipNextCount(player2Id, SkipKind.UNTAP_STEP)).isEqualTo(1);
+            assertThat(FloatingCombatRules.skipNextCount(gd, player2Id, SkipKind.UNTAP_STEP)).isEqualTo(1);
         }
 
         @Test
@@ -1133,7 +1134,7 @@ class TurnProgressionServiceTest {
 
             turnProgressionService.advanceTurn(gd);
 
-            assertThat(EntryHistory.cardsEntered(gd.turnHistory())).isEmpty();
+            assertThat(EntryHistory.cardsEnteredByController(gd.turnHistory()).values().stream().flatMap(List::stream)).isEmpty();
             assertThat(EntryHistory.cardsEnteredUnder(gd.pastTurns.lastTurn(), player1Id)).containsExactly(entered);
         }
 
@@ -1204,7 +1205,7 @@ class TurnProgressionServiceTest {
             assertThat(gd.mindControlledPlayerId()).isEqualTo(player2Id);
             assertThat(extraTurnPlayers(gd)).containsExactly(player2Id);
             assertThat(gd.extraTurns.getFirst().skipsUntapStep()).isFalse();
-            assertThat(gd.pendingTurnControlExtraTurns()).isEmpty();
+            assertThat(WaitingEffects.turnControlExtraTurns(gd)).isEmpty();
         }
 
         @Test
@@ -1218,7 +1219,7 @@ class TurnProgressionServiceTest {
 
             assertThat(gd.mindControlledPlayerId()).isNull();
             assertThat(gd.extraTurns).isEmpty();
-            assertThat(gd.pendingTurnControlExtraTurns()).isEmpty();
+            assertThat(WaitingEffects.turnControlExtraTurns(gd)).isEmpty();
         }
     }
 

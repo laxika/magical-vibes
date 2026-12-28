@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +35,7 @@ class TwiningTwinsTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Rootrider Faun");
         assertThat(gd.findExiledCard(target.getCard().getId())).isNotNull();
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player1.getId());
+        assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player1.getId());
 
         harness.passUntil(TurnStep.END_STEP);
         harness.assertNotOnBattlefield(player2, "Rootrider Faun");
@@ -155,9 +156,9 @@ class TwiningTwinsTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Twining Twins");
         assertThat(gd.findExiledCard(first.getId())).isNull();
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(first.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(first.getId());
         assertThat(gd.findExiledCard(response.getId())).isNotNull();
-        assertThat(gd.exilePlayPermissionHolder(response.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, response.getId())).isEqualTo(player2.getId());
     }
 
     @Test

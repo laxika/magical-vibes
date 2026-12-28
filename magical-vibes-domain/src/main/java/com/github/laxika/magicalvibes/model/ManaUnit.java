@@ -57,11 +57,6 @@ public record ManaUnit(ManaColor color, ManaRestriction restriction, Set<ManaRid
         return restriction == null;
     }
 
-    /** Whether this mana carries {@code rider}. */
-    public boolean has(ManaRider rider) {
-        return riders.contains(rider);
-    }
-
     /** This unit with its expiry replaced. */
     public ManaUnit withExpiry(ManaExpiry newExpiry) {
         return new ManaUnit(color, restriction, riders, provenance, newExpiry);

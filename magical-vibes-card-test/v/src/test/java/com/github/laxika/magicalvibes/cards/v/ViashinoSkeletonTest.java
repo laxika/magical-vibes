@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -94,7 +95,7 @@ class ViashinoSkeletonTest extends BaseCardTest {
     @DisplayName("Regeneration shield saves Viashino Skeleton from lethal combat damage")
     void regenerationSavesFromLethalCombatDamage() {
         Permanent skeleton = addSkeletonReady(player1);
-        gd.addRegenerationShields(skeleton.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, skeleton.getId(), 1);
         skeleton.setBlocking(true);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CylianElf());

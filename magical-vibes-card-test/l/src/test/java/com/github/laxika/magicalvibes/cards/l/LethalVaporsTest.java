@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -62,13 +63,13 @@ class LethalVaporsTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Lethal Vapors");
         assertThat(vapors).isNotIn(gd.playerBattlefields.get(player1.getId()));
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
 
         advanceTurn(player2);
         advanceTurn(player2);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isZero();
     }
 
     @Test
@@ -102,12 +103,12 @@ class LethalVaporsTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Lethal Vapors");
         harness.passBothPriorities();
 
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isEqualTo(2);
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isEqualTo(2);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
         advanceTurn(player1);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isEqualTo(1);
         advanceTurn(player1);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isZero();
         advanceTurn(player2);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
     }
@@ -130,8 +131,8 @@ class LethalVaporsTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Goblin Brigand");
         harness.assertNotOnBattlefield(player1, "Goblin Brigand");
-        assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
-        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isZero();
+        assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
+        assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isZero();
     }
 
     private void advanceTurn(Player expectedActivePlayer) {

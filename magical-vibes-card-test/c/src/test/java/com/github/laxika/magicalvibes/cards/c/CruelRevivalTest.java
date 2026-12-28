@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -79,7 +80,7 @@ class CruelRevivalTest extends BaseCardTest {
     void destroyedCreatureCannotRegenerate() {
         harness.addToBattlefield(player2, new BarkhideMauler());
         Permanent mauler = findPermanent(player2, "Barkhide Mauler");
-        gd.addRegenerationShields(mauler.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, mauler.getId(), 1);
         harness.setHand(player1, List.of(new CruelRevival()));
         harness.addMana(player1, ManaColor.BLACK, 5);
         harness.forceActivePlayer(player1);

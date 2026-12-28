@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.laxika.magicalvibes.cards.g.GlorySeeker;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 
 @CardUsed({Execute.class, AvenFlock.class, AirElemental.class, CircleOfProtectionBlack.class, GlorySeeker.class})
 class ExecuteTest extends BaseCardTest {
@@ -57,7 +58,7 @@ class ExecuteTest extends BaseCardTest {
     @DisplayName("Execute destroys the creature even with a regeneration shield")
     void cannotBeRegenerated() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GlorySeeker());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
 
         harness.setHand(player1, List.of(new Execute()));
         harness.addMana(player1, ManaColor.BLACK, 3);

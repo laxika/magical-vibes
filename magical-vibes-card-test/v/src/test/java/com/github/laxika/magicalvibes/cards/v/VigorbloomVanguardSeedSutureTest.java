@@ -40,7 +40,7 @@ class VigorbloomVanguardSeedSutureTest extends BaseCardTest {
         assertThat(vanguard.isPrepared()).isFalse();
         harness.passBothPriorities();
 
-        assertThat(bears.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(life + 1);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isTrue();
         assertThat(gqs.hasKeyword(gd, vanguard, Keyword.VIGILANCE)).isFalse();

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,8 +34,8 @@ class IcyBlastTest extends BaseCardTest {
 
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(first.getId())).isZero();
-        assertThat(gd.nextUntapStepsSkipped(second.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, first.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, second.getId())).isZero();
     }
 
     @Test
@@ -49,7 +50,7 @@ class IcyBlastTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(bears.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isEqualTo(1);
     }
 
     @Test
@@ -63,7 +64,7 @@ class IcyBlastTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(bears.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isZero();
     }
 
     @Test
@@ -109,7 +110,7 @@ class IcyBlastTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(target.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(target.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
         assertThat(gd.playerGraveyards.get(player1.getId())).anyMatch(card -> card instanceof IcyBlast);
     }
 
@@ -155,7 +156,7 @@ class IcyBlastTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.performUntapStep(player2);
         assertThat(opposing.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(own.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, own.getId())).isEqualTo(1);
         harness.performUntapStep(player1);
         assertThat(own.isTapped()).isTrue();
         harness.performUntapStep(player2);
@@ -206,7 +207,7 @@ class IcyBlastTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(removed.isTapped()).isFalse();
-        assertThat(gd.nextUntapStepsSkipped(removed.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, removed.getId())).isZero();
         assertThat(remaining.isTapped()).isTrue();
         harness.performUntapStep(player2);
         assertThat(remaining.isTapped()).isTrue();

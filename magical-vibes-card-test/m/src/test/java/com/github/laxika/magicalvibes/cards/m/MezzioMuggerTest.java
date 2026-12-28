@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -38,13 +39,13 @@ class MezzioMuggerTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(ownTopCard);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(opposingTopCard);
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(ownTopCard.getId(), player1.getId())
                 .containsEntry(opposingTopCard.getId(), player1.getId());
-        assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN))
+        assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN))
                 .contains(ownTopCard.getId(), opposingTopCard.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(opposingTopCard.getId());
-        assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(ownTopCard.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).contains(opposingTopCard.getId());
+        assertThat(ExilePlayPermissions.anyManaTypeCardIds(gd)).doesNotContain(ownTopCard.getId());
     }
 
     @Test
@@ -127,7 +128,7 @@ class MezzioMuggerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(land);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(land.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(land.getId(), player1.getId());
     }
 
     @Test

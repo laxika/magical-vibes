@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -209,7 +210,7 @@ class CongregationAtDawnTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(notFound);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(first, second);
         assertThat(List.of(first, second)).allSatisfy(card ->
-                assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player2.getId()));
+                assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player2.getId()));
     }
 
     @Test

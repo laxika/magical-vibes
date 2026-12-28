@@ -58,9 +58,9 @@ class ActivationRequestTest {
             ActivationRequest zero = ActivationRequest.from(BATTLEFIELD).xValue(0).build();
 
             assertThat(none.x()).isZero();
-            assertThat(none.announcesX()).isFalse();
+            assertThat(none.xValue() != null).isFalse();
             assertThat(zero.x()).isZero();
-            assertThat(zero.announcesX()).isTrue();
+            assertThat(zero.xValue() != null).isTrue();
             assertThat(ActivationRequest.from(BATTLEFIELD).xValue(3).build().x()).isEqualTo(3);
         }
 
@@ -120,9 +120,9 @@ class ActivationRequestTest {
             CostPayment sacrifice = CostPayment.permanent(CostKey.ability(0), SECOND);
 
             ActivationRequest one = ActivationRequest.from(BATTLEFIELD)
-                    .costPayments(List.of(imposed, discard, sacrifice)).build();
+                    .pay(imposed).pay(discard).pay(sacrifice).build();
             ActivationRequest other = ActivationRequest.from(BATTLEFIELD)
-                    .costPayments(List.of(sacrifice, imposed, discard)).build();
+                    .pay(sacrifice).pay(imposed).pay(discard).build();
 
             assertThat(one.costPayments()).containsExactly(imposed, sacrifice, discard);
             assertThat(one).isEqualTo(other);
@@ -131,9 +131,9 @@ class ActivationRequestTest {
         @Test
         @DisplayName("Two payments of one cost are refused")
         void duplicatePaymentsAreRefused() {
-            assertThatThrownBy(() -> ActivationRequest.from(BATTLEFIELD).costPayments(List.of(
-                    CostPayment.permanent(CostKey.ability(0), FIRST),
-                    CostPayment.permanent(CostKey.ability(0), SECOND))).build())
+            assertThatThrownBy(() -> ActivationRequest.from(BATTLEFIELD)
+                    .pay(CostPayment.permanent(CostKey.ability(0), FIRST))
+                    .pay(CostPayment.permanent(CostKey.ability(0), SECOND)).build())
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("ABILITY 0");
         }

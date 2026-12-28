@@ -110,8 +110,8 @@ class ButcherOrggTest extends BaseCardTest {
         assertThat(ownCreature.getMarkedDamage()).isEqualTo(2);
         assertThat(orgg.getMarkedDamage()).isEqualTo(2);
         assertThat(attacker.getMarkedDamage()).isZero();
-        assertThat(DamageHistory.sourceControllers(gd.turnHistory(),
-                DamageHistory.combat().and(DamageHistory.toAnyPlayer())))
+        assertThat(DamageHistory.damage(gd.turnHistory(),
+                DamageHistory.combat().and(DamageHistory.toAnyPlayer())).map(damage -> damage.source().controllerId()))
                 .contains(player2.getId()).doesNotContain(player1.getId());
     }
 

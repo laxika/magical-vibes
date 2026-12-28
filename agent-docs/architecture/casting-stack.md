@@ -267,7 +267,7 @@ Why: one boolean served both wordings, so one of them was always wrong on a {C} 
 
 ### The mana pool is mana units (CR 106.4, 106.6, 106.13)
 A pool is a count per `ManaUnit(color, restriction, riders, provenance, expiry)`; restrictions, riders and sources are properties of the mana, not its type, and move with it (Drain Power, recolouring).
-Owner: `ManaPool` (reads: `get`/`getTotal` unrestricted, `getRestrictedMana`, `getSourceMana`, `getRiderMana`, `count`), `ManaUnitStore`.
+Owner: `ManaPool` (reads: `get`/`getTotal` unrestricted, `getRestrictedMana`, `getSourceMana`, `getUnits`), `ManaUnitStore`.
 Why: a bucket per restriction or rider needed its own add, drain, copy and payment code, and mixed mana had no single place.
 
 ### Mana is added with its source, riders and restriction (CR 106.3, 106.6, 106.6a)

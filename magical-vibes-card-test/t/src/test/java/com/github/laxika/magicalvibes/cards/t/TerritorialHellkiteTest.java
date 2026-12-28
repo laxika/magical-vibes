@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class TerritorialHellkiteTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.hasFloatingEffectOnPermanent(hellkite.getId(), MustAttackEffect.class)).isTrue();
-        assertThat(gd.mustAttackDefender(hellkite.getId())).isEqualTo(player2.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, hellkite.getId())).isEqualTo(player2.getId());
     }
 
     @Test
@@ -87,7 +88,7 @@ class TerritorialHellkiteTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> harness.passBothPriorities());
 
         assertThat(hellkite.isTapped()).isTrue();
-        assertThat(gd.mustAttackDefender(hellkite.getId())).isEqualTo(player2.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, hellkite.getId())).isEqualTo(player2.getId());
     }
 
     @Test
@@ -108,7 +109,7 @@ class TerritorialHellkiteTest extends BaseCardTest {
 
         assertThat(hellkite.isTapped()).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(hellkite.getId(), MustAttackEffect.class)).isTrue();
-        assertThat(gd.mustAttackDefender(hellkite.getId())).isEqualTo(player2.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, hellkite.getId())).isEqualTo(player2.getId());
     }
 
     private Permanent addReadyHellkite(Player player) {

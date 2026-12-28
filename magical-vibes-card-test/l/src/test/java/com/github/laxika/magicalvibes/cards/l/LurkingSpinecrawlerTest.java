@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +45,7 @@ class LurkingSpinecrawlerTest extends BaseCardTest {
         ManaCost incorporation = gd.perpetualManaCostIncreases.get(chosen.getId());
         assertThat(incorporation.countColorSymbols(ManaColor.BLACK)).isEqualTo(1);
         assertThat(incorporation.getGenericCost()).isEqualTo(1);
-        assertThat(gd.perpetualTriggerEffects(chosen.getId(), Triggers.youCastThisSpell(), Zone.STACK)).isNotEmpty();
+        assertThat(PermanentGrants.perpetualTriggerEffects(gd, chosen.getId(), Triggers.youCastThisSpell(), Zone.STACK)).isNotEmpty();
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);

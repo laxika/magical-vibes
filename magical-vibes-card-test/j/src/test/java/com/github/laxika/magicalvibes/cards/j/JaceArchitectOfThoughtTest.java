@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -317,7 +318,7 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
         assertThat(ownSearch.decidingPlayerId()).isEqualTo(player2.getId());
         harness.handleCardChosen(player2, 0);
 
-        assertThat(gd.exilePlayPermissionHolder(ownShock.getId())).isEqualTo(player2.getId());
+        assertThat(ExilePlayPermissions.holder(gd, ownShock.getId())).isEqualTo(player2.getId());
         PendingInteraction.LibrarySearch opponentSearch =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(opponentSearch).isNotNull();

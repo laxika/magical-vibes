@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
 import com.github.laxika.magicalvibes.cards.m.MabelsMettle;
 import com.github.laxika.magicalvibes.cards.m.MightOfTheMeek;
 import com.github.laxika.magicalvibes.cards.m.MomentOfHeroism;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.cards.u.UnleashFury;
 import com.github.laxika.magicalvibes.cards.w.WarSqueak;
@@ -137,6 +138,6 @@ class RecruitInstructorTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId()))
                 .extracting(Card::getName)
                 .contains(choice.cards().getFirst().getName());
-        assertThat(evokers.getPlusOnePlusOneCounters()).isZero();
+        assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 }

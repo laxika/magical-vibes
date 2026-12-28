@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -95,7 +96,7 @@ class FrostwalkBastionTest extends BaseCardTest {
         resolveStack();
 
         assertThat(blocker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isEqualTo(1);
     }
 
     @Test
@@ -144,7 +145,7 @@ class FrostwalkBastionTest extends BaseCardTest {
 
         assertThat(attacker.isTapped()).isTrue();
         harness.performUntapStep(player2);
-        assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
         harness.performUntapStep(player1);
         assertThat(attacker.isTapped()).isTrue();
         harness.performUntapStep(player1);

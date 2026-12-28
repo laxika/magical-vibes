@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class RavingDeadTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.hasFloatingEffectOnPermanent(ravingDead.getId(), MustAttackEffect.class)).isTrue();
-        assertThat(gd.mustAttackDefender(ravingDead.getId())).isEqualTo(player2.getId());
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, ravingDead.getId())).isEqualTo(player2.getId());
         assertThatThrownBy(() -> declareAttackers(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
@@ -93,7 +94,7 @@ class RavingDeadTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.hasFloatingEffectOnPermanent(ravingDead.getId(), MustAttackEffect.class)).isFalse();
-        assertThat(gd.mustAttackDefender(ravingDead.getId())).isNull();
+        assertThat(FloatingCombatRules.mustAttackDefender(gd, ravingDead.getId())).isNull();
     }
 
     @Test

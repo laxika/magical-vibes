@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -28,7 +29,7 @@ class CrossoverCollaborationTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first, second);
-        assertThat(gd.exilePlayPermissionHolders())
+        assertThat(ExilePlayPermissions.holders(gd))
                 .containsEntry(first.getId(), player1.getId())
                 .containsEntry(second.getId(), player1.getId());
         assertThat(countPermanents(player1, "Treasure")).isZero();
@@ -137,9 +138,9 @@ class CrossoverCollaborationTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0);
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(first.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(first.getId(), player1.getId());
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(first.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(first.getId(), player1.getId());
 
         addMana();
         harness.castFromExile(player1, first.getId());
@@ -147,7 +148,7 @@ class CrossoverCollaborationTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(first);
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(second.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(second.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(second);
         addMana();
         assertThatThrownBy(() -> harness.castFromExile(player1, second.getId()))

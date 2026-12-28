@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -92,7 +93,7 @@ class GuanYus1000LiMarchTest extends BaseCardTest {
     void tappedCreatureCanRegenerate() {
         Permanent shuFootSoldiers = harness.addToBattlefieldAndReturn(player2, new ShuFootSoldiers());
         shuFootSoldiers.tap();
-        gd.addRegenerationShields(shuFootSoldiers.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, shuFootSoldiers.getId(), 1);
 
         harness.castFromHand(player1, new GuanYus1000LiMarch(), "{4}{W}{W}");
         harness.passBothPriorities();

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LavaAxe;
 import com.github.laxika.magicalvibes.cards.v.VolcanicRush;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -55,12 +56,12 @@ class StratusDancerTest extends BaseCardTest {
     void payingMegamorphCostAddsCounterEvenWithNoSpellToTarget() {
         Permanent dancer = castFaceDown();
         assertThat(dancer.isFaceDown()).isTrue();
-        assertThat(dancer.getPlusOnePlusOneCounters()).isZero();
+        assertThat(dancer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
         turnFaceUp(dancer);
 
         assertThat(dancer.isFaceDown()).isFalse();
-        assertThat(dancer.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(dancer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }
@@ -97,7 +98,7 @@ class StratusDancerTest extends BaseCardTest {
 
         Permanent dancer = findPermanent(player1, "Stratus Dancer");
         assertThat(dancer.isFaceDown()).isFalse();
-        assertThat(dancer.getPlusOnePlusOneCounters()).isZero();
+        assertThat(dancer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }

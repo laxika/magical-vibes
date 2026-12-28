@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -179,7 +180,7 @@ class CursedTotemTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(forest);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(gargadon.getId(), 9);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(gargadon.getId(), 9);
     }
 
     private Permanent addCursedTotem(Player player) {

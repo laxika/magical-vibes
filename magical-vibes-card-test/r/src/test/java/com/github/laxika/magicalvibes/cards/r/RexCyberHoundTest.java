@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -45,7 +46,7 @@ class RexCyberHoundTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(skeletons);
-        assertThat(gd.exiledCardsWithCounter(CounterType.BRAIN).keySet()).containsExactly(skeletons.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.BRAIN).keySet()).containsExactly(skeletons.getId());
     }
 
     @Test
@@ -216,7 +217,7 @@ class RexCyberHoundTest extends BaseCardTest {
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isZero();
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(skeletons);
-        assertThat(gd.exiledCardsWithCounter(CounterType.BRAIN).keySet()).doesNotContain(skeletons.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.BRAIN).keySet()).doesNotContain(skeletons.getId());
     }
 
     @Test

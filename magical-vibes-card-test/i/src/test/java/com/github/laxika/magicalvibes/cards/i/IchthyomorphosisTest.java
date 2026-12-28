@@ -91,7 +91,7 @@ class IchthyomorphosisTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
-        assertThat(creature.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test

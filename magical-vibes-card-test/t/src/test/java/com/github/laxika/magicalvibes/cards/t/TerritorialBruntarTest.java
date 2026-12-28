@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,8 +32,8 @@ class TerritorialBruntarTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(card -> card.getId())
                 .containsExactly(exiledLand.getId(), bears.getId());
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(bears.getId(), player1.getId());
-        assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(bears.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsEntry(bears.getId(), player1.getId());
+        assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(bears.getId());
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -57,8 +58,8 @@ class TerritorialBruntarTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.exilePlayPermissionHolders()).containsKey(bears.getId());
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiledLand.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).containsKey(bears.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiledLand.getId());
     }
 
     @Test
@@ -92,7 +93,7 @@ class TerritorialBruntarTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(card -> card.getId())
                 .containsExactly(first.getId(), second.getId());
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -147,7 +148,7 @@ class TerritorialBruntarTest extends BaseCardTest {
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(bears);
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(bears.getId());
+        assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(bears.getId());
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -168,7 +169,7 @@ class TerritorialBruntarTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
         assertThat(gd.stack).isEmpty();
     }
 }

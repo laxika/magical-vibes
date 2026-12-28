@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ControlTargetPlayersNextTurnsEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -69,7 +70,7 @@ class ControlTargetPlayersNextTurnsEffectHandlerTest {
 
         handler.resolve(gameData, entry, new ControlTargetPlayersNextTurnsEffect());
 
-        assertThat(gameData.pendingTurnControl())
+        assertThat(WaitingEffects.turnControl(gameData))
                 .containsEntry(firstPlayerId, secondPlayerId)
                 .containsEntry(secondPlayerId, firstPlayerId);
     }

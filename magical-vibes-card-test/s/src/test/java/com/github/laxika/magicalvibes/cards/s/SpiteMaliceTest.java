@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -69,7 +70,7 @@ class SpiteMaliceTest extends BaseCardTest {
     @DisplayName("Malice destroys a nonblack creature without allowing regeneration")
     void maliceDestroysNonblackCreatureWithoutRegeneration() {
         Permanent kavu = harness.addToBattlefieldAndReturn(player2, new KavuRunner());
-        gd.addRegenerationShields(kavu.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, kavu.getId(), 1);
 
         harness.setHand(player1, List.of(new SpiteMalice()));
         harness.addMana(player1, ManaColor.BLACK, 1);

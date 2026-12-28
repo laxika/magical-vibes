@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -141,7 +142,7 @@ class DemolishTest extends BaseCardTest {
     @DisplayName("Regeneration prevents Demolish from destroying the target")
     void regenerationPreventsDestruction() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Millstone());
-        gd.addRegenerationShields(target.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, target.getId(), 1);
         harness.setHand(player1, List.of(new Demolish()));
         harness.addMana(player1, ManaColor.RED, 4);
 

@@ -25,13 +25,11 @@ public class GameLogViewFactory {
 
     private final CardViewFactory cardViewFactory;
 
-    /** {@code entry} as {@code viewerId} reads it; a null viewer, such as a spectator, reads the public form. */
-    public GameLogEntryView create(GameLogEntry entry, UUID viewerId) {
-        return create(entry, viewerId, (card, view) -> view);
-    }
-
-    /** {@link #create(GameLogEntry, UUID)} with {@code characteristics} adding what is public of each card in the game. */
-    private GameLogEntryView create(GameLogEntry entry, UUID viewerId, BiFunction<Card, CardView, CardView> characteristics) {
+    /**
+     * {@code entry} as {@code viewerId} reads it; a null viewer, such as a spectator, reads the public form.
+     * {@code characteristics} adds what is public of each card in the game.
+     */
+    GameLogEntryView create(GameLogEntry entry, UUID viewerId, BiFunction<Card, CardView, CardView> characteristics) {
         List<GameLogSegmentView> segments = new ArrayList<>(entry.segments().size());
         for (int i = 0; i < entry.segments().size(); i++) {
             segments.add(switch (entry.segments().get(i)) {

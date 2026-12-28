@@ -689,22 +689,9 @@ public class ManaCost {
         return payable(pool, context, asGeneric(xValue));
     }
 
-    public void pay(ManaPool pool) {
-        pay(pool, 0);
-    }
-
-    public void pay(ManaPool pool, int xValue) {
-        pay(pool, ManaSpendContext.NONE, xValue);
-    }
-
     /** Pays this cost as {@link #canPay(ManaPool, ManaSpendContext, int)} checks it, and returns the units spent. */
     public ManaPayment pay(ManaPool pool, ManaSpendContext context, int xValue) {
         return spend(pool, context, asGeneric(xValue));
-    }
-
-    /** Checks payment with a chosen X value and an independent generic-cost modifier. */
-    public boolean canPayWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost) {
-        return payable(pool, ManaSpendContext.NONE, xDemand(xValue) + additionalGenericCost);
     }
 
     /**
@@ -749,11 +736,6 @@ public class ManaCost {
         return calculateMaxX(pool, resolutionCost(context), 0);
     }
 
-    /** Pays a resolution-time cost with the given X; see {@link #canPayResolutionCost(ManaPool)}. */
-    public void payResolutionCost(ManaPool pool, int xValue) {
-        payResolutionCost(pool, RESOLUTION_COST, xValue);
-    }
-
     /**
      * Pays a resolution-time cost with the given X for the payment {@code context} describes; see
      * {@link #canPayResolutionCost(ManaPool)}.
@@ -768,39 +750,22 @@ public class ManaCost {
             ManaSpendContext.of(ManaSpendContext.Purpose.RESOLUTION_COST);
 
     /**
-     * Checks a special action's cost (CR 116.2), such as a Room's unlock cost or Leonin Arbiter's
-     * search tax. A special action isn't a spell, so mana that only can't be spent to cast spells or
-     * nonartifact spells is usable too (Hydraulic Helper, Powerstone, Thran Turbine).
+     * Checks a special action's cost (CR 116.2), such as a Room's unlock cost or Leonin Arbiter's search tax, for the
+     * payment {@code context} describes. A special action isn't a spell, so mana that only can't be spent to cast
+     * spells or nonartifact spells is usable too (Hydraulic Helper, Powerstone, Thran Turbine).
      */
-    public boolean canPayForSpecialAction(ManaPool pool) {
-        return canPayForSpecialAction(pool, SPECIAL_ACTION);
-    }
-
-    /** {@link #canPayForSpecialAction(ManaPool)} for the payment {@code context} describes. */
     public boolean canPayForSpecialAction(ManaPool pool, ManaSpendContext context) {
         return payable(pool, specialAction(context), 0);
     }
 
-    /** Pays a special action's cost; see {@link #canPayForSpecialAction(ManaPool)}. */
-    public void payForSpecialAction(ManaPool pool) {
-        payForSpecialAction(pool, SPECIAL_ACTION);
-    }
-
-    /** {@link #payForSpecialAction(ManaPool)} for the payment {@code context} describes. */
+    /** Pays a special action's cost; see {@link #canPayForSpecialAction}. */
     public ManaPayment payForSpecialAction(ManaPool pool, ManaSpendContext context) {
         return spend(pool, specialAction(context), 0);
     }
 
-    private static final ManaSpendContext SPECIAL_ACTION =
-            ManaSpendContext.of(ManaSpendContext.Purpose.SPECIAL_ACTION);
-
     /** {@code context} as a special action's payment. */
     private static ManaSpendContext specialAction(ManaSpendContext context) {
         return context.withPurpose(ManaSpendContext.Purpose.SPECIAL_ACTION, context.source());
-    }
-
-    public boolean canPayCreatureOnly(ManaPool pool) {
-        return canPayCreatureOnly(pool, ManaSpendContext.NONE, 0);
     }
 
     /**
@@ -819,10 +784,6 @@ public class ManaCost {
         execute(pool, new Request(context, additionalGenericCost, null, Map.of(), PlainSource.CREATURE));
     }
 
-    public boolean canPayBasicLandOnly(ManaPool pool) {
-        return canPayBasicLandOnly(pool, ManaSpendContext.NONE, 0, 0);
-    }
-
     /** Whether mana produced by basic lands alone can pay this cost for the payment {@code context} describes. */
     public boolean canPayBasicLandOnly(ManaPool pool, ManaSpendContext context, int xValue,
                                        int additionalGenericCost) {
@@ -834,18 +795,6 @@ public class ManaCost {
     public void payBasicLandOnly(ManaPool pool, ManaSpendContext context, int xValue, int additionalGenericCost) {
         execute(pool, new Request(context, xDemand(xValue) + additionalGenericCost, null,
                 Map.of(), PlainSource.BASIC_LAND));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, ManaColor xColorRestriction, int additionalGenericCost) {
-        return canPay(pool, xValue, EnumSet.of(xColorRestriction), additionalGenericCost);
-    }
-
-    /**
-     * Like {@link #canPay(ManaPool, int, ManaColor, int)} but X may be paid with any mix of the
-     * allowed colors (Soul Burn: black and/or red).
-     */
-    public boolean canPay(ManaPool pool, int xValue, Set<ManaColor> xColorRestrictions, int additionalGenericCost) {
-        return canPay(pool, ManaSpendContext.NONE, xValue, xColorRestrictions, additionalGenericCost);
     }
 
     /**
@@ -869,41 +818,6 @@ public class ManaCost {
     }
 
     /**
-     * Pays an X cost where each point of X must come from {@code xColorRestriction}.
-     *
-     * @return per-color counts of mana removed specifically for X (not for the rest of the cost)
-     */
-    public EnumMap<ManaColor, Integer> pay(ManaPool pool, int xValue, ManaColor xColorRestriction,
-                                           int additionalGenericCost) {
-        return pay(pool, xValue, EnumSet.of(xColorRestriction), additionalGenericCost);
-    }
-
-    /**
-     * Pays an X cost where each point of X must come from one of {@code xColorRestrictions}. Among mana that
-     * could pay X, earlier colors in {@link ManaColor} order go to X first, which for Soul Burn (BLACK before
-     * RED) maximizes black spent on X, and thus life gained.
-     *
-     * @return per-color counts of mana removed specifically for X (not for the rest of the cost)
-     */
-    public EnumMap<ManaColor, Integer> pay(ManaPool pool, int xValue, Set<ManaColor> xColorRestrictions,
-                                           int additionalGenericCost) {
-        return pay(pool, xValue, xColorRestrictions, additionalGenericCost, false);
-    }
-
-    /**
-     * As {@link #pay(ManaPool, int, Set, int)}, and when {@code xEachColorAtMostOnce} is set no
-     * restricted color may be spent on X more than once.
-     *
-     * @return per-color counts of mana removed specifically for X, by the color the mana actually is (CR
-     *         609.4b: mana spent as though it were another color stays its own color)
-     */
-    public EnumMap<ManaColor, Integer> pay(ManaPool pool, int xValue, Set<ManaColor> xColorRestrictions,
-                                           int additionalGenericCost, boolean xEachColorAtMostOnce) {
-        return pay(pool, ManaSpendContext.NONE, xValue, xColorRestrictions, additionalGenericCost,
-                xEachColorAtMostOnce);
-    }
-
-    /**
      * Pays this cost as {@link #canPay(ManaPool, ManaSpendContext, int, Set, int)} checks it; when
      * {@code xEachColorAtMostOnce} is set no restricted color may be spent on X more than once.
      *
@@ -919,22 +833,9 @@ public class ManaCost {
     }
 
     /**
-     * Calculates the maximum X value that can be paid with the given mana pool (unrestricted X).
-     * Returns 0 if the base cost (colored + generic) cannot be paid.
+     * The greatest X payable from the pool for the payment {@code context} describes, on top of
+     * {@code additionalGenericCost}; 0 when the rest of the cost can't be paid.
      */
-    public int calculateMaxX(ManaPool pool) {
-        return calculateMaxX(pool, 0);
-    }
-
-    /**
-     * Calculates the maximum X value that can be paid with the given mana pool and an independent
-     * generic-cost modifier.
-     */
-    public int calculateMaxX(ManaPool pool, int additionalGenericCost) {
-        return calculateMaxX(pool, ManaSpendContext.NONE, additionalGenericCost);
-    }
-
-    /** {@link #calculateMaxX(ManaPool, int)} for the payment {@code context} describes. */
     public int calculateMaxX(ManaPool pool, ManaSpendContext context, int additionalGenericCost) {
         if (xSymbolCount <= 0) {
             return 0;
@@ -944,20 +845,9 @@ public class ManaCost {
     }
 
     /**
-     * Calculates the maximum X value that can be paid with the given mana pool
-     * when X must be paid with a specific color (e.g., Consume Spirit requires {B} for X).
-     * Returns 0 if the base cost cannot be paid.
+     * As {@link #calculateMaxX(ManaPool, ManaSpendContext, int)}, when X must be paid with mana of
+     * {@code xColorRestrictions} in any mix (Consume Spirit: black).
      */
-    public int calculateMaxX(ManaPool pool, ManaColor xColorRestriction, int additionalGenericCost) {
-        return calculateMaxX(pool, EnumSet.of(xColorRestriction), additionalGenericCost);
-    }
-
-    /** Max X when X must be paid with any mix of the allowed colors. */
-    public int calculateMaxX(ManaPool pool, Set<ManaColor> xColorRestrictions, int additionalGenericCost) {
-        return calculateMaxX(pool, ManaSpendContext.NONE, xColorRestrictions, additionalGenericCost);
-    }
-
-    /** {@link #calculateMaxX(ManaPool, Set, int)} for the payment {@code context} describes. */
     public int calculateMaxX(ManaPool pool, ManaSpendContext context, Set<ManaColor> xColorRestrictions,
                              int additionalGenericCost) {
         if (xSymbolCount <= 0) {
@@ -1013,20 +903,13 @@ public class ManaCost {
     }
 
     /**
-     * Auto-pays Phyrexian symbols, choosing per symbol: colored mana from the pool when the rest
-     * of this cost (colored + hybrid + generic + X) stays payable afterwards, otherwise 2 life.
-     * {@link #canPay} treats Phyrexian symbols as always satisfiable (paying life is always an
-     * option), so auto-payment must never spend mana that the approved payment plan needs
-     * elsewhere.
+     * Auto-pays Phyrexian symbols for the payment {@code context} describes, choosing per symbol: colored mana from the
+     * pool when the rest of this cost (colored + hybrid + generic + X) stays payable afterwards, otherwise 2 life.
+     * {@link #canPay} treats Phyrexian symbols as always satisfiable (paying life is always an option), so auto-payment
+     * must never spend mana that the approved payment plan needs elsewhere.
      *
-     * @param xValue same semantics as the second argument of {@link #canPay(ManaPool, int)}
      * @return the total life that must be paid
      */
-    public int payPhyrexianManaAuto(ManaPool pool, int xValue) {
-        return payPhyrexianManaAuto(pool, ManaSpendContext.NONE, xValue);
-    }
-
-    /** {@link #payPhyrexianManaAuto(ManaPool, int)} for the payment {@code context} describes. */
     public int payPhyrexianManaAuto(ManaPool pool, ManaSpendContext context, int xValue) {
         EnumMap<ManaColor, Integer> reserved = new EnumMap<>(ManaColor.class);
         int lifeCost = 0;
@@ -1089,16 +972,12 @@ public class ManaCost {
     }
 
     /**
-     * Whether the pool can pay this cost and {@code additionalGenericCost} with mana spent as {@code spending} lets it:
-     * mana of any type pays every symbol, {C} included (CR 118.14); mana spent as though it were mana of any color pays
-     * the colored symbols but leaves a {C} symbol to colorless mana (CR 107.4c); otherwise the mana is spent as it is.
-     * The castability readers ask this, so they show what the payment then accepts.
+     * Whether the pool can pay this cost and {@code additionalGenericCost} for the payment {@code context} describes,
+     * with mana spent as {@code spending} lets it: mana of any type pays every symbol, {C} included (CR 118.14); mana
+     * spent as though it were mana of any color pays the colored symbols but leaves a {C} symbol to colorless mana
+     * (CR 107.4c); otherwise the mana is spent as it is. The castability readers ask this, so they show what the payment
+     * then accepts.
      */
-    public boolean canPayWithSpending(ManaPool pool, int additionalGenericCost, AnyManaSpending spending) {
-        return canPayWithSpending(pool, ManaSpendContext.NONE, additionalGenericCost, spending);
-    }
-
-    /** {@link #canPayWithSpending(ManaPool, int, AnyManaSpending)} for the payment {@code context} describes. */
     public boolean canPayWithSpending(ManaPool pool, ManaSpendContext context, int additionalGenericCost,
                                       AnyManaSpending spending) {
         if (spending == AnyManaSpending.ANY_TYPE
@@ -1796,15 +1675,9 @@ public class ManaCost {
     }
 
     /**
-     * Pay the cost using convoke contributions and the mana pool.
-     * Each convoke contribution pays for one mana: colored if it matches an unpaid colored or
-     * hybrid cost, otherwise reduces generic cost.
+     * Pays the cost with convoke contributions and the mana pool, for the payment {@code context} describes. Each
+     * contribution pays for one mana: colored if it matches an unpaid colored or hybrid cost, otherwise generic.
      */
-    public void payWithConvoke(ManaPool pool, int additionalGenericCost, List<ManaColor> convokeContributions) {
-        payWithConvoke(pool, ManaSpendContext.NONE, additionalGenericCost, convokeContributions);
-    }
-
-    /** {@link #payWithConvoke(ManaPool, int, List)} for the payment {@code context} describes. */
     public void payWithConvoke(ManaPool pool, ManaSpendContext context, int additionalGenericCost,
                                List<ManaColor> convokeContributions) {
         ManaCost remainingCost = findConvokePaymentPlan(pool, context, additionalGenericCost, convokeContributions);

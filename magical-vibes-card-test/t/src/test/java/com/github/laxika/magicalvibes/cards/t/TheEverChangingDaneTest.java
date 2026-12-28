@@ -159,7 +159,7 @@ class TheEverChangingDaneTest extends BaseCardTest {
         assertThat(dane.getCard().getName()).isEqualTo("Grizzly Bears");
         assertThat(dane.getCard().getPower()).isEqualTo(2);
         assertThat(dane.getCard().getToughness()).isEqualTo(2);
-        assertThat(dane.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(dane.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(dane.isTapped()).isTrue();
     }
 

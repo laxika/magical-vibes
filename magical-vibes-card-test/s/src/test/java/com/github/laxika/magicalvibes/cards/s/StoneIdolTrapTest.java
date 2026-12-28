@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -76,7 +77,7 @@ class StoneIdolTrapTest extends BaseCardTest {
         assertThat(token.getCard().getAdditionalTypes()).contains(CardType.ARTIFACT);
         assertThat(token.getCard().getSubtypes()).containsExactly(CardSubtype.CONSTRUCT);
         assertThat(token.getCard().getKeywords()).containsExactly(Keyword.TRAMPLE);
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).anySatisfy(delayed -> {
+        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).anySatisfy(delayed -> {
             assertThat(delayed.watchedPermanentId()).isEqualTo(token.getId());
             assertThat(delayed.controllerId()).isEqualTo(player1.getId());
         });

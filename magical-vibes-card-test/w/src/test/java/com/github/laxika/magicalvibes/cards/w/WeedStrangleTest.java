@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -126,7 +127,7 @@ class WeedStrangleTest extends BaseCardTest {
     @DisplayName("A regenerated target survives but a clash win still gains life")
     void regeneratedTargetStillGrantsLife() {
         Permanent creature = prepareTargetCreature();
-        gd.addRegenerationShields(creature.getId(), 1);
+        WaitingEffects.addRegenerationShields(gd, creature.getId(), 1);
         stackClashWinForCaster();
         harness.castAndResolveSorcery(player1, 0, creature.getId());
         finishClash();

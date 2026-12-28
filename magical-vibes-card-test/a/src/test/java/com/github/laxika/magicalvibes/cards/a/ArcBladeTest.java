@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +33,7 @@ class ArcBladeTest extends BaseCardTest {
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(blade);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(blade.getId(), 3));
     }
 
@@ -58,7 +59,7 @@ class ArcBladeTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(blade);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(blade.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(blade.getId(), 3);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -80,7 +81,7 @@ class ArcBladeTest extends BaseCardTest {
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(blade);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(blade.getId(), 3));
     }
 
@@ -98,8 +99,8 @@ class ArcBladeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(blade);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(blade.getId());
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(blade.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
     }
 
     @Test
@@ -149,7 +150,7 @@ class ArcBladeTest extends BaseCardTest {
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(blade);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME))
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME))
                 .containsExactly(Map.entry(blade.getId(), 3));
     }
 
@@ -167,7 +168,7 @@ class ArcBladeTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(blade);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(blade);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
     }
 
     @Test
@@ -187,7 +188,7 @@ class ArcBladeTest extends BaseCardTest {
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(blade);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).isEmpty();
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
     }
 
     @Test
@@ -214,7 +215,7 @@ class ArcBladeTest extends BaseCardTest {
         advanceToUpkeep(player2);
         resolveAllTriggers();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(blade.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(blade.getId(), 3);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(blade);
     }
 

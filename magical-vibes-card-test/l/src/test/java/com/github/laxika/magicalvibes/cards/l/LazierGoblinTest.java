@@ -60,7 +60,7 @@ class LazierGoblinTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 0, null, null);
-        assertThat(goblin.isMotivated()).isTrue();
+        assertThat(goblin.getMotivatedByPlayerId() != null).isTrue();
         declareAttackers(player1, List.of(0));
 
         assertThat(AttackHistory.attacksBy(gd.turnHistory(), player1.getId())).hasSize(1);
@@ -77,7 +77,7 @@ class LazierGoblinTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(goblin.isMotivated()).isTrue();
+        assertThat(goblin.getMotivatedByPlayerId() != null).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
@@ -129,7 +129,7 @@ class LazierGoblinTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
 
-        assertThat(goblin.isMotivated()).isFalse();
+        assertThat(goblin.getMotivatedByPlayerId() != null).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(4);
     }
 

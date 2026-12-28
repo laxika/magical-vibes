@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +56,7 @@ class NefCropEntanglerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(entangler.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(entangler.getId())).isGreaterThan(0);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, entangler.getId())).isGreaterThan(0);
     }
 
     @Test
@@ -68,7 +69,7 @@ class NefCropEntanglerTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, entangler)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, entangler)).isEqualTo(1);
-        assertThat(gd.nextUntapStepsSkipped(entangler.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, entangler.getId())).isZero();
     }
 
     @Test
@@ -80,7 +81,7 @@ class NefCropEntanglerTest extends BaseCardTest {
             declareAttackers(List.of(0));
             harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.nextUntapStepsSkipped(entangler.getId())).isPositive();
+            assertThat(WaitingEffects.nextUntapStepsSkipped(gd, entangler.getId())).isPositive();
             assertThat(gqs.getEffectivePower(gd, entangler)).isEqualTo(2);
             assertThat(gqs.getEffectiveToughness(gd, entangler)).isEqualTo(1);
         });

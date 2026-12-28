@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -95,7 +96,7 @@ class ChaosChannelerTest extends BaseCardTest {
         attackWithChanneler(List.of());
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.exilePlayPermissionHolders()).isEmpty();
+        assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
     }
 
     @Test
@@ -127,8 +128,8 @@ class ChaosChannelerTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyElementsOf(library.subList(0, 2));
         for (Card card : library.subList(0, 2)) {
-            assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
-            assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).doesNotContain(card.getId());
+            assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(card.getId());
+            assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).doesNotContain(card.getId());
         }
     }
 
@@ -143,9 +144,9 @@ class ChaosChannelerTest extends BaseCardTest {
     private void assertExiledWithPermission(List<Card> cards) {
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyElementsOf(cards);
         for (Card card : cards) {
-            assertThat(gd.exilePlayPermissionHolders()).containsEntry(card.getId(), player1.getId());
-            assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).contains(card.getId());
-            assertThat(gd.exilePlayWithoutPayingCardIds()).doesNotContain(card.getId());
+            assertThat(ExilePlayPermissions.holders(gd)).containsEntry(card.getId(), player1.getId());
+            assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN)).contains(card.getId());
+            assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).doesNotContain(card.getId());
         }
     }
 

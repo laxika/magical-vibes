@@ -91,7 +91,7 @@ class SquareUpTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(bear.getPlusOnePlusOneCounters()).isEqualTo(2);
+        assertThat(bear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(4);
     }

@@ -435,16 +435,9 @@ public final class RulesEventLog {
     }
 
     /**
-     * {@code permanent} entered the battlefield under {@code controllerId}'s control. Emits the zone change
-     * from the zone its card was last seen in, with a snapshot of the permanent as it entered.
-     */
-    public void entered(Permanent permanent, UUID ownerId, UUID controllerId) {
-        entered(permanent, ownerId, controllerId, null);
-    }
-
-    /**
-     * As {@link #entered(Permanent, UUID, UUID)}, recording {@code enteredAs}, the permanent's characteristics as it
-     * entered ({@link ZoneChangeEvent#enteredAs}).
+     * {@code permanent} entered the battlefield under {@code controllerId}'s control. Emits the zone change from the
+     * zone its card was last seen in, with a snapshot of the permanent as it entered and {@code enteredAs}, its
+     * characteristics as it entered ({@link ZoneChangeEvent#enteredAs}).
      */
     public void entered(Permanent permanent, UUID ownerId, UUID controllerId, Card enteredAs) {
         if (suppressDepth > 0) {

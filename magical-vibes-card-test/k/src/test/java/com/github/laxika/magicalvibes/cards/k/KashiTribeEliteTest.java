@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.WaitingEffects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -77,11 +78,11 @@ class KashiTribeEliteTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(blocker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isEqualTo(1);
 
         harness.performUntapStep(player2);
         assertThat(blocker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isZero();
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isZero();
 
         harness.performUntapStep(player2);
         assertThat(blocker.isTapped()).isFalse();
@@ -104,7 +105,7 @@ class KashiTribeEliteTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
         assertThat(blocker.isTapped()).isTrue();
-        assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, blocker.getId())).isEqualTo(1);
     }
 
     @Test
@@ -139,7 +140,7 @@ class KashiTribeEliteTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.performUntapStep(player2);
-        assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
+        assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
         harness.performUntapStep(player1);
         assertThat(attacker.isTapped()).isTrue();
         harness.performUntapStep(player1);

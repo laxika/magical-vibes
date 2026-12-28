@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ExiledCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +36,7 @@ class SoovrilPatientAntiquarianTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, target.getId(), Zone.EXILE);
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 2);
         assertThat(gd.exiledCardsWithNonSuspendTimeCounters).doesNotContain(target.getId());
     }
 
@@ -55,7 +56,7 @@ class SoovrilPatientAntiquarianTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, target.getId(), Zone.EXILE);
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 3);
     }
 
     @Test
@@ -82,7 +83,7 @@ class SoovrilPatientAntiquarianTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, target.getId(), Zone.EXILE))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(target.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(target.getId());
     }
 
     @Test
@@ -98,7 +99,7 @@ class SoovrilPatientAntiquarianTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, target.getId(), Zone.EXILE))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(target.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(target.getId());
     }
 
     @Test
@@ -116,11 +117,11 @@ class SoovrilPatientAntiquarianTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 2);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 2);
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 1);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 1);
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
@@ -128,7 +129,7 @@ class SoovrilPatientAntiquarianTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(target);
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).doesNotContainKey(target.getId());
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).doesNotContainKey(target.getId());
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anySatisfy(permanent -> assertThat(permanent.getCard()).isSameAs(target));
     }
@@ -150,7 +151,7 @@ class SoovrilPatientAntiquarianTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, target.getId(), Zone.EXILE);
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(target.getId(), 3);
+        assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(target.getId(), 3);
         assertThat(gd.isSuspended(target.getId())).isTrue();
     }
 
