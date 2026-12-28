@@ -576,6 +576,13 @@ tests of every card that targets a spell with a filter. For the last point, only
 
 ---
 
+## 156. Two predicates for "with mana value X or less"
+
+**Found:** 2026-12-28. `PermanentMaxManaValueXPredicate` and `PermanentManaValueAtMostXPredicate` say the same thing;
+readers such as `AiUtils.boundsManaValueByX` have to list both. Keep one.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

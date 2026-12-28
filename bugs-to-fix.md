@@ -424,40 +424,6 @@ all six are (CR 603.2, 603.10a: each Blood Artist sees both others and itself di
 
 ---
 
-## 717. An AI answers "remove X counters" with an X its own target doesn't allow, and stops
-
-**Found:** 2026-12-27, AI games of R82s5 (6 of 6 games on main without R82s5, each with Quillmane Baku in play from the start).
-
-Quillmane Baku: "{1}, {T}, Remove X ki counters from this creature: Return target creature with mana value X or less to its owner's
-hand." With one ki counter and only creatures of a greater mana value to choose from, the Hard AI activates the ability at such a
-creature. `XValueChoiceAiStrategy` then answers with the greatest X (1), and the engine refuses it: "Target must be a creature with
-mana value X or less." Nothing asks the AI again, so in the test games it did nothing more and the game stood still.
-
-**Likely fix:** when the AI picks targets for an activated ability with a counter-removal X, judge them with the greatest X the
-counters allow (as is done for an X paid with mana), and don't activate without a target. An AI whose X was refused should also
-give the activation up, as it gives up a cast. Dominate and Blue Sun's Twilight have the same target text; not checked.
-
----
-
-## 719. An AI that casts Guff Rewrites History for free answers its targets illegally, and stops
-
-**Found:** 2026-12-28, AI games of R82s6 (game 29 of 80, the same on main without R82s6).
-
-"For each player, choose target nonenchantment, nonland permanent that player controls" allows one target for each player
-(`MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE`). When discover, cascade or another free cast during a resolution asks for the
-targets in one list (`MultiPermanentChoiceContext.FreeCastTargetGroup`), `MultiPermanentChoiceAiStrategy` takes as many of the
-offered permanents as the maximum allows, here all 15. The engine refuses: "Those targets can't be chosen together"
-(`CastTargetSupport`), nothing asks the AI again and the game stands still.
-
-Reproduction: a discover 3 (Geological Appraiser) that finds Guff Rewrites History, with two or more nonland permanents under one
-player's control, the caster an AI.
-
-**Likely fix:** the strategy already keeps one graveyard card for each owner under this constraint (`onePerGraveyardIfLimited`); keep
-one permanent for each controller the same way, its best choice of them. Better still for every constraint: add the targets one at a
-time and leave out each that can't be chosen with those before it.
-
----
-
 ## 720. Discover doesn't count a land exiled last as the discovered card
 
 **Found:** 2026-12-28, review of R82s6 (the same before it).
@@ -675,3 +641,30 @@ the known bottom, though it would have been shuffled in had it moved at once.
 
 Fix: apply `HeldMove.shuffled()` to every held move of that library's owner, and let `GraveyardService.place` and
 `PermanentRemovalService.placeDeparted` put it at random without a second shuffle event.
+
+---
+
+## 739. The AI pays no mana for an activated ability's {X} beyond the least it allows
+
+**Found:** 2026-12-28, reading `AiCostPayment.planAbility` while fixing the X of abilities that remove X counters.
+
+"{X}, {T}: Tap target creature with power X or less" (Entrancing Lyre, `EntrancingLyre`) and every other ability with an
+{X} in its mana cost is only ever activated with X 0 (or 1 where "X can't be 0"), so the AI finds no target or no worth
+in it and never uses it. An {X} next to X counters to remove is planned with the mana (Chamber Sentry).
+
+**Likely fix:** let `AiCostPayment.xToAnnounce` offer values up to what the AI can pay for such a cost too, the least that
+allows the target for a target bounded by X, and `AiCostPayment.greatestX` the greatest payable one for the listing of
+targets. It costs the search a plan per value, so measure it (`cpucost`).
+
+---
+
+## 740. A refused combat damage assignment of the AI is asked again without end
+
+**Found:** 2026-12-28, from reading only, no game that does it is known.
+
+`GameService.actInCombat` asks for the decision again when the engine refuses it, and the AI gives the same answer to the
+same question (`AiChoiceHandler.handleCombatDamageAssignment`). Other prompts have a last resort
+(`AiDecisionEngine.answerAsLastResort`); this one, answered through its own `AiDecisionKind`, does not.
+
+**Likely fix:** after a refusal assign the damage in the plainest legal way (lethal damage to each blocker in order, the
+rest to the last), with the same warning.
