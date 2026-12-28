@@ -7,6 +7,7 @@
 #   ./scripts/run-card-test.sh ShockTest
 #   ./scripts/run-card-test.sh com.github.laxika.magicalvibes.service.cast.CastingCostServiceTest
 #   ./scripts/run-card-test.sh ShockTest CloneTest com.github.laxika.magicalvibes.layers.LayeredBoardCacheTest
+#   ./scripts/run-card-test.sh com.github.laxika.magicalvibes.e2e.CastingScenarios
 #
 # Usage: run-card-test.sh <TestClass>... [--timeout-seconds N]
 #   <TestClass>            A card test's simple name, or any fully qualified class name.
@@ -46,7 +47,7 @@ done
 
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" || exit 1
 
-# The --tests filters of each test task, and "<class> <project directory>" for each class to report.
+# The --tests filters of each test task, and "<class> <project directory> <task name>" for each class to report.
 declare -A task_filters=()
 class_projects=()
 for test_class in "${test_classes[@]}"; do
@@ -58,13 +59,18 @@ for test_class in "${test_classes[@]}"; do
     fi
     if [[ "$test_class" =~ (^|\.)cards\.([a-z])\.[A-Za-z0-9_]+$ ]]; then
         project_directory="magical-vibes-card-test/${BASH_REMATCH[2]}"
+        task_name="test"
+    elif [[ "$test_class" == *.magicalvibes.e2e.* ]]; then
+        project_directory="magical-vibes-e2e"
+        task_name="e2eTest"
     else
         project_directory="magical-vibes-application"
+        task_name="test"
     fi
-    task=":${project_directory//\//:}:test"
+    task=":${project_directory//\//:}:$task_name"
     [[ " ${task_filters[$task]:-} " == *" $test_class "* ]] && continue
     task_filters[$task]+=" --tests $test_class"
-    class_projects+=("$test_class $project_directory")
+    class_projects+=("$test_class $project_directory $task_name")
 done
 
 gradle_arguments=()
@@ -104,12 +110,12 @@ with open(log, encoding="utf-8", errors="replace") as file:
     log_lines = file.read().splitlines()
 
 
-def report(test_class, project):
+def report(test_class, project, task_name):
     """Prints how test_class went and returns whether it passed, or None when it left no result."""
-    task = ":" + project.replace("/", ":") + ":test"
+    task = ":" + project.replace("/", ":") + ":" + task_name
     reused = any(re.fullmatch(rf"> Task {re.escape(task)} (UP-TO-DATE|FROM-CACHE)", line) for line in log_lines)
     # A @Nested class has a result file of its own: TEST-Outer$Inner.xml.
-    base = os.path.join(glob.escape(f"{project}/build/test-results/test"), "TEST-" + test_class)
+    base = os.path.join(glob.escape(f"{project}/build/test-results/{task_name}"), "TEST-" + test_class)
     suites = [ElementTree.parse(path).getroot()
               for path in sorted(glob.glob(base + ".xml") + glob.glob(base + "$*.xml"))
               if reused or os.path.getmtime(path) >= float(started_at)]
@@ -142,8 +148,8 @@ def report(test_class, project):
     return False
 
 
-results = {test_class: report(test_class, project)
-           for test_class, project in (entry.split(" ") for entry in class_projects)}
+results = {test_class: report(test_class, project, task_name)
+           for test_class, project, task_name in (entry.split(" ") for entry in class_projects)}
 missing = [test_class for test_class, passed in results.items() if passed is None]
 if missing:
     # Gradle accepts a filter that matches nothing as long as another one of the task matches.

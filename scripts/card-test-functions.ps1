@@ -2,20 +2,31 @@ function Get-TestProjectDirectory {
     <#
         .SYNOPSIS
             The project directory holding a test class: card tests (package ...cards.{letter}) live in
-            the per-letter magical-vibes-card-test/{letter} modules, everything else in the application.
+            the per-letter magical-vibes-card-test/{letter} modules, end-to-end scenarios (package ...e2e) in
+            magical-vibes-e2e, everything else in the application.
     #>
     param([Parameter(Mandatory = $true)][string] $TestClass)
 
     if ($TestClass -match '(^|\.)cards\.([a-z])\.[A-Za-z_$][A-Za-z0-9_$]*$') {
         return "magical-vibes-card-test/$($Matches[2])"
     }
+    if ($TestClass -match '\.magicalvibes\.e2e\.') {
+        return 'magical-vibes-e2e'
+    }
     return 'magical-vibes-application'
+}
+
+function Get-TestTaskName {
+    param([Parameter(Mandatory = $true)][string] $TestClass)
+
+    if ((Get-TestProjectDirectory $TestClass) -eq 'magical-vibes-e2e') { return 'e2eTest' }
+    return 'test'
 }
 
 function Get-TestTaskPath {
     param([Parameter(Mandatory = $true)][string] $TestClass)
 
-    return ':' + (Get-TestProjectDirectory $TestClass).Replace('/', ':') + ':test'
+    return ':' + (Get-TestProjectDirectory $TestClass).Replace('/', ':') + ':' + (Get-TestTaskName $TestClass)
 }
 
 function Invoke-CardTestGradle {

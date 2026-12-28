@@ -364,6 +364,12 @@ export class CardDisplayComponent implements OnInit, OnChanges, OnDestroy, After
     return hasCardType(this.card, 'LAND') ? this.card.colorIdentity : this.card.colors;
   }
 
+  /** The name in its own attribute: what the end-to-end scenarios find a card by. */
+  @HostBinding('attr.data-card-name')
+  get cardName(): string {
+    return this.card.name;
+  }
+
   @HostBinding('attr.data-card-color')
   get cardColor(): string | null {
     const colors = this.frameColors;

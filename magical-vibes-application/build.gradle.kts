@@ -57,6 +57,11 @@ tasks.named("resolveMainClassName") {
     mustRunAfter(copyFrontend)
 }
 
+// Their class path holds the directory copyFrontend writes to
+listOf("compileTestJava", "test").forEach { name ->
+    tasks.named(name) { mustRunAfter(copyFrontend) }
+}
+
 tasks.named("bootRun") {
     dependsOn(copyFrontend)
 }

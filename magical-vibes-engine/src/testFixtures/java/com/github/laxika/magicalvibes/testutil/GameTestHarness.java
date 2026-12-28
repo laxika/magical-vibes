@@ -223,6 +223,7 @@ public class GameTestHarness {
     private final ValidTargetService validTargetService;
     private final GameSetupService gameSetupService;
     private final GameData gameData;
+    private final BoardSetup board;
     private final Player player1;
     private final Player player2;
     private final FakeConnection conn1;
@@ -319,6 +320,7 @@ public class GameTestHarness {
         gameSetupService.joinGame(gd, player2, "10e-white-theme-deck");
 
         this.gameData = gameRegistry.getGameForPlayer(player1.getId());
+        this.board = new BoardSetup(gameData);
 
         for (Player player : List.of(player1, player2)) {
             keepInstantsOutOfReach(player);
@@ -449,22 +451,11 @@ public class GameTestHarness {
     }
 
     public void setHand(Player player, List<Card> cards) {
-        gameData.playerHands.put(player.getId(), new ArrayList<>(cards));
-        markUnownedCardsAsStartingDeckCards(player, cards);
+        board.setHand(player, cards);
     }
 
     public void setLibrary(Player player, List<? extends Card> cards) {
-        gameData.playerDecks.put(player.getId(), new ArrayList<>(cards));
-        markUnownedCardsAsStartingDeckCards(player, cards);
-    }
-
-    private void markUnownedCardsAsStartingDeckCards(Player player, List<? extends Card> cards) {
-        var startingDeckCardIds = gameData.startingDeckCardIds.computeIfAbsent(
-                player.getId(), ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet());
-        cards.stream()
-                .filter(card -> card.getOwnerId() == null)
-                .map(Card::getId)
-                .forEach(startingDeckCardIds::add);
+        board.setLibrary(player, cards);
     }
 
     public void addMana(Player player, ManaColor color, int amount) {
@@ -516,13 +507,11 @@ public class GameTestHarness {
     }
 
     public void addToBattlefield(Player player, Card card) {
-        gameData.playerBattlefields.get(player.getId()).add(new Permanent(card));
+        board.addToBattlefield(player, card);
     }
 
     public Permanent addToBattlefieldAndReturn(Player player, Card card) {
-        Permanent perm = new Permanent(card);
-        gameData.playerBattlefields.get(player.getId()).add(perm);
-        return perm;
+        return board.addToBattlefield(player, card);
     }
 
     public Permanent enterBattlefieldAndReturn(Player player, Card card) {
@@ -658,17 +647,15 @@ public class GameTestHarness {
     }
 
     public void setGraveyard(Player player, List<Card> cards) {
-        gameData.playerGraveyards.put(player.getId(), new ArrayList<>(cards));
+        board.setGraveyard(player, cards);
     }
 
     public void setExile(Player player, List<Card> cards) {
-        for (Card card : cards) {
-            gameData.addToExile(player.getId(), card);
-        }
+        board.setExile(player, cards);
     }
 
     public void setLife(Player player, int life) {
-        gameData.playerLifeTotals.put(player.getId(), life);
+        board.setLife(player, life);
     }
 
     /** Play a land from hand (a land play, not a cast — same entry point, no stack). */
@@ -3613,8 +3600,7 @@ public class GameTestHarness {
     }
 
     public void forceActivePlayer(Player player) {
-        gameData.activePlayerId = player.getId();
-        gameData.startingPlayerId = player.getId();
+        board.forceActivePlayer(player);
     }
 
     /**
@@ -3642,10 +3628,7 @@ public class GameTestHarness {
     }
 
     public void forceStep(TurnStep step) {
-        gameData.currentStep = step;
-        if (step == TurnStep.DECLARE_BLOCKERS) {
-            gameData.combatRecords.declareBlockersStep = true;
-        }
+        board.forceStep(step);
     }
 
     public void performUntapStep(Player activePlayer) {
@@ -3657,7 +3640,7 @@ public class GameTestHarness {
     }
 
     public void clearPriorityPassed() {
-        gameData.resetPriorityToActivePlayer();
+        board.clearPriorityPassed();
     }
 
     public void assertLife(Player player, int expectedLife) {

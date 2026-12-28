@@ -890,6 +890,45 @@ void backFaceAbilityWorks() {
 
 Reference: `ChaliceOfLifeTest.java`, `ArguelsBloodFastTest.java`, `TreasureMapTest.java`
 
+## Recipe: end-to-end scenario in the browser
+
+A scenario in `magical-vibes-e2e` plays through the real client and server: two browsers against the real application. Write one
+for a path through the client (a kind of prompt, a zone to cast from), never for what a card does. Extend `E2eTest`:
+
+```java
+@Test
+@DisplayName("A targeted burn spell cast from hand kills the creature clicked")
+void targetedSpell() {
+    scenario.hand(alice, new Shock());                 // hands and battlefields are empty, libraries hold 20 Plains
+    scenario.battlefield(alice, new Mountain());       // not summoning sick
+    scenario.battlefield(bob, new GrizzlyBears());
+    scenario.start(alice, TurnStep.PRECOMBAT_MAIN);    // both log in; from here on use only the pages
+
+    alicePage.cast("Shock");
+    alicePage.choosePermanent(bob, "Grizzly Bears");
+    alicePage.tapForMana("Mountain", 1);
+    alicePage.pay();
+    alicePage.pass();
+    bobPage.pass();
+
+    alicePage.expectInGraveyard(bob, "Grizzly Bears");
+}
+```
+
+- Selectors and waiting belong in `PlayerPage`, never a sleep. An action there first waits until the page *offers* it (`.playable`,
+  `.choosable-permanent`, `.can-attack`): a click before that does nothing, and the scenario fails somewhere later. It returns only when the
+  page shows what came of it, so the next click can't hit a button of the old state. Add `data-testid`s for what has none.
+- Both players stop in both main phases, and wherever something is on the stack: resolving it, or leaving the step, takes both to pass.
+- Start in a main phase and pass into combat; `Scenario.start` refuses the steps in which the engine asks something as they begin.
+- Visual effects are skipped, as they take seconds and the page shows the new board only after them. A class about them overrides
+  `playsEffects()`.
+- Every scenario also fails on an error in a page's console, an error message from the server, an `ERROR` in its log and a request to a
+  host `BrowserSession` has no answer for.
+- Run a class by its full name: `scripts/run-card-test.sh com.github.laxika.magicalvibes.e2e.CastingScenarios`. All of them:
+  `./gradlew :magical-vibes-e2e:e2eTest`. The first run downloads the browser and builds the client. `gradlew test` only compiles them.
+- A failed scenario leaves `magical-vibes-e2e/build/e2e-failures/<Class>.<method>/` with `server.log` and a trace of each player. Open one with
+  `npx playwright show-trace <file>` in `magical-vibes-frontend`: it shows the page before and after each action.
+
 ## Reference tests
 
 - `magical-vibes-card-test/o/src/test/java/com/github/laxika/magicalvibes/cards/o/OrcishArtilleryTest.java`

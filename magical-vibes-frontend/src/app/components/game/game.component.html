@@ -296,14 +296,14 @@
 
 
     @if (choice.damage.assigningCombatDamage) {
-      <div class="combat-damage-popup">
+      <div class="combat-damage-popup" data-testid="damage-assignment">
         <div class="combat-damage-header">
           <span class="combat-damage-title">{{ choice.damage.combatDamageAttackerName }}</span>
           <span class="combat-damage-info">{{ choice.damage.combatDamageRemaining }} of {{ choice.damage.combatDamageTotalDamage }} damage remaining</span>
         </div>
         <div class="combat-damage-targets">
           @for (target of choice.damage.combatDamageTargets; track target.id) {
-            <div class="combat-damage-target" [class.is-player]="target.isPlayer"
+            <div class="combat-damage-target" data-testid="damage-target" [attr.data-target-name]="target.name" [class.is-player]="target.isPlayer"
               [class.needs-more-damage]="choice.damage.isTargetMissingLethalDamage(target)">
               <span class="target-name">{{ target.name }}</span>
               @if (!target.isPlayer) {
@@ -333,6 +333,7 @@
         <div class="phase-group">
           @for (stepInfo of group.steps; track stepInfo.step) {
             <div class="step-pip"
+                 data-testid="step" [attr.data-step]="stepInfo.step"
                  [class.active]="game()?.currentStep === stepInfo.step"
                  [class.auto-stop]="isAutoStop(stepInfo.step)"
                  [class.force-stop]="isForceStop(stepInfo.step)"
@@ -383,6 +384,7 @@
         animate.enter="permanent-enter" animate.leave="permanent-leave">
         @for (aura of getAttachedAuras(ip.perm.id); track aura.perm.id) {
           <app-card-display
+            data-testid="permanent"
             [card]="aura.perm.card"
             [permanent]="aura.perm"
             appCueAnchor="permanent" [cueAnchorId]="aura.perm.id" [cueAnchorCardId]="aura.perm.card.id"
@@ -413,6 +415,7 @@
           <div class="card attached-aura face-down-exiled-card" [style.--card-shift-x]="creature ? combatShift(ip.perm.id) : null"></div>
         }
         <app-card-display
+          data-testid="permanent"
           [card]="ip.perm.card"
           [permanent]="ip.perm"
           appCueAnchor="permanent" [cueAnchorId]="ip.perm.id" [cueAnchorCardId]="ip.perm.card.id"
@@ -486,7 +489,7 @@
         (activate)="choice.targeting.activatePlanarAbility($event.sourceId, $event.abilityIndex)" />
     }
     <div class="battlefield-area" #battlefieldArea [style.--density-zoom]="battlefieldZoom">
-      <div class="battlefield-row" [style.--density-zoom]="opponentBattlefieldZoom"
+      <div class="battlefield-row" data-testid="opponent-battlefield" [style.--density-zoom]="opponentBattlefieldZoom"
         [class.active-turn]="isActivePlayer(opponentPlayerIndex)">
         <div class="battlefield-sub-row lands-row">
           @for (item of opponentLandStacks; track landStackTrackKey(item)) {
@@ -538,7 +541,7 @@
 
       <div class="battlefield-divider" [class.in-combat]="inCombat"></div>
 
-      <div class="battlefield-row" [style.--density-zoom]="myBattlefieldZoom"
+      <div class="battlefield-row" data-testid="my-battlefield" [style.--density-zoom]="myBattlefieldZoom"
         [class.active-turn]="isActivePlayer(myPlayerIndex)">
         <div class="battlefield-sub-row creatures-row">
           @for (ip of myCreatures(); track ip.perm.id) {
@@ -654,7 +657,7 @@
 
 
     <div class="hand-area">
-      <div class="hand-cards" [style.--density-zoom]="handZoom">
+      <div class="hand-cards" data-testid="my-hand" [style.--density-zoom]="handZoom">
         @for (card of hand; track $index) {
           <!-- Enter only. The hand is tracked by index, so playing a card from the middle
                destroys the LAST view rather than that card's, and a leave animation would
@@ -718,9 +721,9 @@
       <div class="game-over-card">
         <h2>Game Over</h2>
         @if (gameOverWinner()) {
-          <p class="winner-text">{{ gameOverWinner() }} wins!</p>
+          <p class="winner-text" data-testid="game-result">{{ gameOverWinner() }} wins!</p>
         } @else {
-          <p class="winner-text">The game is a draw.</p>
+          <p class="winner-text" data-testid="game-result">The game is a draw.</p>
         }
         <button class="btn-keep" (click)="backToLobby()">Back to Lobby</button>
       </div>

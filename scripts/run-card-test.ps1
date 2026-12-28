@@ -24,7 +24,7 @@ if (-not (Test-Path $buildDir)) {
     New-Item -ItemType Directory -Force $buildDir | Out-Null
 }
 $log = Join-Path $buildDir "card-test.log"
-$xmlPath = "$buildDir/test-results/test/TEST-$TestClass.xml"
+$xmlPath = "$buildDir/test-results/$(Get-TestTaskName $TestClass)/TEST-$TestClass.xml"
 
 function Test-XmlFresh {
     param([datetime] $Since)

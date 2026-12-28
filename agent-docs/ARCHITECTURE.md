@@ -127,6 +127,9 @@ application → engine, websocket, ai (config @Imports)
   `BEGIN_CAST`, and each choice of the cast arrives as an ordinary interaction prompt (`game-choice.service.ts`)
   whose `cast` names the spell; the client never builds a cast itself. `targeting-choice.service.ts` activates
   abilities.
+- **`magical-vibes-e2e`**: end-to-end scenarios only: the real client in two browsers (Playwright) against the real
+  application, on a board set up with the engine's `BoardSetup` fixture. Run by its task `e2eTest`, not by `test`. See the
+  recipe in [TEST_RECIPES.md](TEST_RECIPES.md).
 
 ## Invariants for every change
 

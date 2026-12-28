@@ -28,7 +28,7 @@
 
   <div class="turn-info">
     <div class="player-badge-wrapper">
-      <div class="player-badge" appCueAnchor="player" [cueAnchorId]="opponentBadgePlayerId" [class.active]="opponentBadgeIsActive" [class.inactive]="!opponentBadgeIsActive" [class.has-priority]="opponentBadgeHoldsPriority" [class.targetable]="(choice.targeting.selectingTarget && choice.targeting.validTargetPlayerIds().size > 0) || (choice.targeting.multiTargeting && choice.targeting.validTargetPlayerIds().size > 0)" [class.multi-target-selected]="choice.targeting.multiTargeting && choice.targeting.validTargetPlayerIds().size > 0 && choice.targeting.isMultiTargetSelected(opponentBadgePlayerId)" [class.stack-targeted]="isStackTargetPlayer(opponentPlayerIndex)" [class.choosable-permanent]="(choice.choosingPermanent || choice.choosingMultiplePermanents) && (choice.choosablePermanentIds().has(opponentBadgePlayerId) || choice.choosablePlayerIds().has(opponentBadgePlayerId) || choice.multiPermanentChoiceIds().has(opponentBadgePlayerId))" [class.selected-multi-permanent]="choice.choosingMultiplePermanents && choice.multiPermanentSelectedIds().has(opponentBadgePlayerId)" (click)="onPlayerBadgeClick($event, opponentPlayerIndex)">
+      <div class="player-badge" data-testid="opponent-badge" appCueAnchor="player" [cueAnchorId]="opponentBadgePlayerId" [class.active]="opponentBadgeIsActive" [class.inactive]="!opponentBadgeIsActive" [class.has-priority]="opponentBadgeHoldsPriority" [class.targetable]="(choice.targeting.selectingTarget && choice.targeting.validTargetPlayerIds().size > 0) || (choice.targeting.multiTargeting && choice.targeting.validTargetPlayerIds().size > 0)" [class.multi-target-selected]="choice.targeting.multiTargeting && choice.targeting.validTargetPlayerIds().size > 0 && choice.targeting.isMultiTargetSelected(opponentBadgePlayerId)" [class.stack-targeted]="isStackTargetPlayer(opponentPlayerIndex)" [class.choosable-permanent]="(choice.choosingPermanent || choice.choosingMultiplePermanents) && (choice.choosablePermanentIds().has(opponentBadgePlayerId) || choice.choosablePlayerIds().has(opponentBadgePlayerId) || choice.multiPermanentChoiceIds().has(opponentBadgePlayerId))" [class.selected-multi-permanent]="choice.choosingMultiplePermanents && choice.multiPermanentSelectedIds().has(opponentBadgePlayerId)" (click)="onPlayerBadgeClick($event, opponentPlayerIndex)">
         <span class="badge-name" [title]="opponentPlayerName">{{ opponentPlayerName }}</span>
         <span class="badge-stats">
           <span class="badge-stat badge-life" title="Life">
@@ -36,7 +36,7 @@
             keyed on the total so the number is recreated on change, restarting its pop
             (the same idiom the mana count badge uses)
             -->@for (life of [opponentBadgeLifeTotal]; track life) {
-              <span class="badge-life-value">{{ life }}</span>
+              <span class="badge-life-value" data-testid="life">{{ life }}</span>
             }
           </span>
           @if (opponentBadgePoisonCounters > 0) {
@@ -65,17 +65,17 @@
       }
     </div>
     <div class="turn-center">
-      <span class="turn-number">Turn {{ turnNumber }}</span>
+      <span class="turn-number" data-testid="turn">Turn {{ turnNumber }}</span>
       <span class="vs-label">VS</span>
     </div>
     <div class="player-badge-wrapper">
-      <div class="player-badge" appCueAnchor="player" [cueAnchorId]="myBadgePlayerId" [class.active]="myBadgeIsActive" [class.inactive]="!myBadgeIsActive" [class.has-priority]="myBadgeHoldsPriority" [class.targetable]="(choice.targeting.selectingTarget && choice.targeting.validTargetPlayerIds().size > 0) || (choice.targeting.multiTargeting && choice.targeting.validTargetPlayerIds().size > 0)" [class.multi-target-selected]="choice.targeting.multiTargeting && choice.targeting.validTargetPlayerIds().size > 0 && choice.targeting.isMultiTargetSelected(myBadgePlayerId)" [class.stack-targeted]="isStackTargetPlayer(myPlayerIndex)" [class.choosable-permanent]="(choice.choosingPermanent || choice.choosingMultiplePermanents) && (choice.choosablePermanentIds().has(myBadgePlayerId) || choice.choosablePlayerIds().has(myBadgePlayerId) || choice.multiPermanentChoiceIds().has(myBadgePlayerId))" [class.selected-multi-permanent]="choice.choosingMultiplePermanents && choice.multiPermanentSelectedIds().has(myBadgePlayerId)" (click)="onPlayerBadgeClick($event, myPlayerIndex)">
+      <div class="player-badge" data-testid="my-badge" appCueAnchor="player" [cueAnchorId]="myBadgePlayerId" [class.active]="myBadgeIsActive" [class.inactive]="!myBadgeIsActive" [class.has-priority]="myBadgeHoldsPriority" [class.targetable]="(choice.targeting.selectingTarget && choice.targeting.validTargetPlayerIds().size > 0) || (choice.targeting.multiTargeting && choice.targeting.validTargetPlayerIds().size > 0)" [class.multi-target-selected]="choice.targeting.multiTargeting && choice.targeting.validTargetPlayerIds().size > 0 && choice.targeting.isMultiTargetSelected(myBadgePlayerId)" [class.stack-targeted]="isStackTargetPlayer(myPlayerIndex)" [class.choosable-permanent]="(choice.choosingPermanent || choice.choosingMultiplePermanents) && (choice.choosablePermanentIds().has(myBadgePlayerId) || choice.choosablePlayerIds().has(myBadgePlayerId) || choice.multiPermanentChoiceIds().has(myBadgePlayerId))" [class.selected-multi-permanent]="choice.choosingMultiplePermanents && choice.multiPermanentSelectedIds().has(myBadgePlayerId)" (click)="onPlayerBadgeClick($event, myPlayerIndex)">
         <span class="badge-name" [title]="myBadgeName">{{ myBadgeName }}</span>
         <span class="badge-stats">
           <span class="badge-stat badge-life" title="Life">
             <svg viewBox="0 0 12 12"><path d="M6 10.6C3.1 8.2 1.2 6.4 1.2 4.4c0-1.5 1.2-2.7 2.6-2.7 1 0 1.7.5 2.2 1.2.5-.7 1.2-1.2 2.2-1.2 1.4 0 2.6 1.2 2.6 2.7 0 2-1.9 3.8-4.8 6.2z"/></svg><!--
             -->@for (life of [myBadgeLifeTotal]; track life) {
-              <span class="badge-life-value">{{ life }}</span>
+              <span class="badge-life-value" data-testid="life">{{ life }}</span>
             }
           </span>
           @if (myBadgePoisonCounters > 0) {
@@ -110,7 +110,7 @@
     </div>
   </div>
 
-  <div class="tab-header">
+  <div class="tab-header" data-testid="tabs">
     <div class="tab" [class.active]="activeTab() === 'log'" (click)="onTabTap('log')">
       Log
       @if (logUnreadCount() > 0) {
@@ -125,7 +125,7 @@
         <span class="tab-badge">{{ stackEntries.length }}</span>
       </span>
     </div>
-    <div class="tab" [class.active]="activeTab() === 'graveyard'" (click)="onTabTap('graveyard')">
+    <div class="tab" data-testid="graveyard-tab" [class.active]="activeTab() === 'graveyard'" (click)="onTabTap('graveyard')">
       Grave
       <span class="tab-badges">
         <span class="tab-badge">{{ myGraveyard.length }}</span>
@@ -134,7 +134,7 @@
     </div>
   </div>
 
-  <div class="tab-content">
+  <div class="tab-content" data-testid="tab-content">
     @if (activeTab() === 'log') {
       <div class="log-tab">
         <div class="log-entries" #logEntries (scroll)="onLogScroll()">
@@ -208,7 +208,7 @@
           @if (opponentGraveyard.length === 0) {
             <div class="log-entry empty">No cards in graveyard.</div>
           } @else {
-            <div class="graveyard-tab-cards">
+            <div class="graveyard-tab-cards" data-testid="opponent-graveyard">
               @for (card of opponentGraveyard; track $index) {
                 <app-card-display [card]="card" class="graveyard-card"
                   animate.enter="grave-card-enter"
@@ -222,7 +222,7 @@
           @if (myGraveyard.length === 0) {
             <div class="log-entry empty">No cards in graveyard.</div>
           } @else {
-            <div class="graveyard-tab-cards">
+            <div class="graveyard-tab-cards" data-testid="my-graveyard">
               @for (card of myGraveyard; track $index) {
                 <app-card-display [card]="card" class="graveyard-card"
                   animate.enter="grave-card-enter"
@@ -237,7 +237,7 @@
     }
   </div>
 
-  <div class="side-prompts">
+  <div class="side-prompts" data-testid="prompts">
     @if (isMindControlling) {
       <div class="side-prompt prompt-mind-control">
         <span class="side-prompt-text">Mindslaver — You control {{ mindControlledPlayerName }}'s turn</span>
@@ -389,7 +389,7 @@
     }
   </div>
 
-  <div class="action-bar">
+  <div class="action-bar" data-testid="actions">
     @if (declaringAttackers) {
       @if (attackTaxPerCreature > 0) {
         <div class="attack-tax-banner">Each attacker costs {{ '{' + attackTaxPerCreature + '}' }} mana. Tap lands to pay.</div>

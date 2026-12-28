@@ -445,98 +445,40 @@ and run the tests of the classes you touched. Don't commit.
 
 ---
 
-## 151. End-to-end scenarios that drive the real client against the real server
+## 151. More end-to-end scenarios, and a test that says which are missing
 
-**Status:** open · **Found:** 2026-12-28, during entry 140; the owner asked for it and wants many scenarios
+**Status:** open, steps 1 and 2 done · **Found:** 2026-12-28, during entry 140; the owner asked for it and wants many scenarios
 
-**Problem.** Nothing tests the client and the server together. The client's specs use a fake `WebsocketService`, also those that run in
-a browser (`*.browser.spec.ts`). The server's tests, the card tests and the AI games never go through the client's messages. The GitHub
-build (`.github/workflows/build.yml`) skips the frontend.
+**What there is.** `magical-vibes-e2e` drives the real client in two browsers against the real server: `Scenario` sets up a board, `PlayerPage`
+is what a player does and sees, `BrowserSession` holds the browsers and the checks every scenario gets. It has a whole game from registration to
+the win, a land from hand, a targeted spell and a combat with a block, and runs in a GitHub job of its own. How to write one is in
+`agent-docs/TEST_RECIPES.md`.
 
-**Why it matters.** A change can pass every test and still break play. Example: the client began every hand card with `BEGIN_CAST`, whose
-face step (`CastAnnouncer.announcePlayerFace`) skipped lands, so a Forest in hand was refused with "No face of the card can be cast now".
-By git history that was on main from about 2026-12-19 to 2026-12-28. Each side did what its own tests expected.
-
-**Proposed direction.** JUnit tests in a new module `magical-vibes-e2e`, written with Playwright for Java. The test JVM starts the real
-`MagicalVibesApplication` on a free port, sets up a board directly in `GameData`, and drives two browser contexts, one per player.
-
-```java
-@Test
-@DisplayName("A targeted burn spell cast from hand kills the creature clicked")
-void targetedSpell() {
-    scenario.hand(alice, new Shock());
-    scenario.battlefield(alice, new Mountain());
-    scenario.battlefield(bob, new GrizzlyBears());
-    scenario.start(alice, TurnStep.PRECOMBAT_MAIN);   // both browsers log in here
-
-    alicePage.clickInHand("Shock");
-    alicePage.clickPermanent("Grizzly Bears");
-    alicePage.tapForMana("Mountain");
-    bobPage.pass();
-
-    alicePage.expectInGraveyard(bob, "Grizzly Bears");
-    bobPage.expectInGraveyard(bob, "Grizzly Bears");
-}
-```
-
-*Why prepared boards and not a seeded game per scenario:* with a seed, each scenario needs its own seed and decks, and any change to what
-is drawn from the random source breaks its script. *Why Java and not the client's own Playwright:* a TypeScript test would need an endpoint
-on the server that sets up boards, which must not exist in production code.
-
-- **Getting into a prepared game needs no new server code.** `GameMessageHandler.handleLogin` puts a player who has a running game back
-  into it and resends the open prompt, and the client then goes to `/game`. Set the board up before either browser logs in, so that the
-  test and the server never change a game at the same time. The login isn't stored in the browser: after a page reload, log in again.
-- **`Scenario` (board setup).** Move the setters that only write to `GameData` (`setHand`, `setLibrary`, `addToBattlefield`, `setGraveyard`,
-  `setExile`, `setLife`, `forceActivePlayer`, `forceStep`, ...) out of `GameTestHarness` into a test fixture that takes any `GameData`; the
-  harness calls it and its own methods stay. The harness itself can't be used here: it is bound to `GameTestEngineContext` and its fake
-  connections. Every scenario sets hands, libraries and the starting player. Coin flips and dice come from `ScriptedGameRandom`, which is
-  package-private today.
-- **`PlayerPage` (page object).** All selectors and all waiting are here, never in a scenario. It addresses cards by name and zone, not by id
-  or position. The components have no `data-testid` yet; add those for zone, card name, prompt and the main buttons.
-- **No fixed waits:** wait for what the page shows.
-- **Checked in every scenario without asking:** no browser console error, no error message from the server, no `ERROR` in the server log.
-- **Server setup:** a temporary SQLite file, the built Angular files as static content, `oracle.data-load-mode=ON_DEMAND` with the shared
-  `card-data-cache`. One server for all scenarios of a JVM, two new users for each scenario.
-- **No network from the browser:** answer the client's Scryfall requests in the test with a fixed picture, and fail on any other host.
-- **Own Gradle task and GitHub job.** `gradlew test` must neither run the scenarios nor build the frontend for them. A failed scenario keeps
-  Playwright's trace and the server log, and the job uploads them.
+**Problem.** Those four take only a few of the paths through the client. Most prompts, zones to cast from and kinds of ability are still
+tested on one side at a time, where a disagreement between client and server passes every test.
 
 **Which scenarios.** Choose them by path through the client, not by card: what cards do is tested by the card tests.
 
-| Area | Scenarios |
+| Area | Scenarios still missing |
 |---|---|
-| Full game (one) | register, create, join, mulligan and bottom a card, keep, play, win; the only one with `magicalvibes.game.seed` and fixed decks |
-| Casting | land from hand, creature, one target, several targets, X, modes, kicker, convoke, alternative cost, cancel, mana taken back, from graveyard, from exile, face down |
+| Casting | several targets, X, modes, kicker, convoke, alternative cost, cancel, mana taken back, from graveyard, from exile, face down, foretell, plot |
 | Abilities | mana ability with a color choice, activated with a target, loyalty, from graveyard, from hand, from exile |
-| Combat | attack, attack a planeswalker, block, several blockers on one attacker, assign combat damage |
-| Prompts | one for each of the 12 values of `InteractionShape` |
-| Turn | pass priority, auto stops, answer on the opponent's turn |
+| Combat | attack a planeswalker, several blockers on one attacker |
+| Prompts | one for each of the 12 values of `InteractionShape` but `PERMANENT_PICK` |
+| Turn | auto stops, answer on the opponent's turn |
 | Reveals | hand, top of library, permanent |
 | Connection | log in again during a prompt, opponent disconnects, surrender, leave |
 | Later | draft, deck builder, planechase, subgame |
 
+For coin flips and dice, let `Scenario` give the game a `ScriptedGameRandom`, which is package-private in the engine's test fixtures today.
+
 When the areas are covered, add a test that fails if a message type the client can send, or an `InteractionShape`, has no scenario. Record what
 was sent from the browser's WebSocket frames, and keep the exceptions in a list with a reason each.
 
-**Order.** (1) Module, `Scenario`, `PlayerPage`, the full game, and three scenarios: land from hand, targeted spell, combat with a block.
-(2) The GitHub job. (3) The other areas in batches, one area at a time. (4) The coverage test.
-
-**Prompt to start it:**
+**Prompt for each batch:**
 
 ```
-Do steps 1 and 2 of refactors-to-do.md entry 151: end-to-end scenarios with Playwright for Java in a new module magical-vibes-e2e. Read
-AGENTS.md and agent-docs/ARCHITECTURE.md. First move the setters of GameTestHarness that only write to GameData into a fixture that takes any
-GameData, without changing the harness's own methods. Then build the server setup, Scenario and PlayerPage as the entry describes, and show me
-one scenario before writing the others: land from hand, targeted spell, combat with a block, and the full game from registration to the win. No
-test endpoint in main code, no fixed waits, no network from the browser. Run all of them 20 times in a row and report every failure. Show that
-the land scenario fails when hand lands are refused again, then undo that. Add the Gradle task and the GitHub job. Write a recipe for a new
-scenario in agent-docs/TEST_RECIPES.md. Leave steps 3 and 4 in the entry. Don't commit.
-```
-
-**Prompt for each later batch:**
-
-```
-Do the next area of step 3 of refactors-to-do.md entry 151. Read AGENTS.md and the end-to-end recipe in agent-docs/TEST_RECIPES.md. List the
+Do the next area of refactors-to-do.md entry 151. Read AGENTS.md and the end-to-end recipe in agent-docs/TEST_RECIPES.md. List the
 scenarios with the cards you would use and the client messages each one covers, then write them. If one finds a bug, show me the bug and don't
 change the scenario to pass. Run the new ones 20 times in a row, then remove the area from the entry's table. Don't commit.
 ```

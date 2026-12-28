@@ -20,7 +20,7 @@
     <div class="hand-area bottom-selection">
       <div class="hand-label">Select {{ bottomCardCount() }} card{{ bottomCardCount() > 1 ? 's' : '' }} to put on the bottom of your library</div>
       <div class="selection-count">Selected: {{ selectedCardIndices().size }} / {{ bottomCardCount() }}</div>
-      <div class="hand-cards">
+      <div class="hand-cards" data-testid="mulligan-hand">
         @for (card of hand; track $index) {
           <app-card-display
             [card]="card"
@@ -42,7 +42,7 @@
   } @else {
     <div class="hand-area">
       <div class="hand-label">Your Hand ({{ hand.length }} cards)</div>
-      <div class="hand-cards">
+      <div class="hand-cards" data-testid="mulligan-hand">
         @for (card of hand; track $index) {
           <app-card-display [card]="card" (mouseenter)="cardHover.emit(card)" (mouseleave)="cardHoverEnd.emit()" />
         }

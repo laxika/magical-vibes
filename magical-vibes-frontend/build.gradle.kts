@@ -28,6 +28,11 @@ tasks.register<com.github.gradle.node.npm.task.NpmTask>("buildAngular") {
     description = "Build the Angular application"
     dependsOn("npmInstall")
     args.set(listOf("run", "build"))
+    // Everything the bundle is made of, so an unchanged client isn't built again
+    inputs.files("angular.json", "package.json", "package-lock.json", "tsconfig.json", "tsconfig.app.json")
+    inputs.dir("src")
+    inputs.dir("public")
+    outputs.dir("dist")
 }
 
 // Custom task to run Angular tests
