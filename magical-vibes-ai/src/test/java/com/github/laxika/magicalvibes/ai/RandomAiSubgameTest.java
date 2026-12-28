@@ -66,8 +66,7 @@ class RandomAiSubgameTest {
         AutoCloseable subscription = harness.subscribeToGameEvents(aiEvents);
         try {
             harness.getGameService().passPriority(gd, player1);
-            while (gd.gameLog.stream().noneMatch(entry -> entry.plainText().contains("won the subgame")
-                    || entry.plainText().contains("The subgame ended in a draw"))) {
+            while (!subgameEnded(gd)) {
                 assertThat(invariants.check(gd)).isNull();
                 Thread.sleep(20);
             }
@@ -78,6 +77,14 @@ class RandomAiSubgameTest {
             scheduler2.close();
             scheduler1.awaitTermination(5, TimeUnit.SECONDS);
             scheduler2.awaitTermination(5, TimeUnit.SECONDS);
+        }
+    }
+
+    /** The AIs' threads go on logging meanwhile, so the log is held while it is read. */
+    private static boolean subgameEnded(GameData gd) {
+        synchronized (gd.gameLog) {
+            return gd.gameLog.stream().anyMatch(entry -> entry.plainText().contains("won the subgame")
+                    || entry.plainText().contains("The subgame ended in a draw"));
         }
     }
 
