@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventBatch;
 import com.github.laxika.magicalvibes.model.event.GameEventEnvelope;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.event.GameEventSubscriber;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
@@ -22,11 +24,22 @@ import java.util.concurrent.ConcurrentHashMap;
 @Order(-100)
 public class AiDecisionEventSubscriber implements GameEventSubscriber {
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.github.laxika.magicalvibes.service.GameRegistry registry;
+    @Autowired(required = false)
+    private GameRegistry registry;
 
     private final Map<UUID, Map<UUID, AiDecisionScheduler>> schedulersByGame =
             new ConcurrentHashMap<>();
+
+    public AiDecisionEventSubscriber() {
+    }
+
+    /**
+     * For wiring without a Spring context. The registry leads from a subgame to the session its schedulers are
+     * registered under; without it the AIs never hear of a subgame's decisions.
+     */
+    AiDecisionEventSubscriber(GameRegistry registry) {
+        this.registry = registry;
+    }
 
     public void register(UUID gameId, UUID playerId, AiDecisionScheduler scheduler) {
         schedulersByGame

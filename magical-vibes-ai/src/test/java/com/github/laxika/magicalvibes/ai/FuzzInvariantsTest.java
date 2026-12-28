@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Helvault;
 import com.github.laxika.magicalvibes.cards.i.IntangibleVibes;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.s.Shahrazad;
 import com.github.laxika.magicalvibes.cards.w.Werewhat;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -22,6 +24,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.IgnoreLegendRuleEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreLegendRuleWhenExactlyTwoSameNameEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -32,6 +35,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -637,6 +641,94 @@ class FuzzInvariantsTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Libraries lent to a subgame are conserved while it runs and after it ends")
+    void subgameConservesTheCardsOfTheWholeSession() {
+        GameData subgame = startTrackedSubgame();
+        assertThat(checkTwice()).isNull();
+
+        harness.getGameService().keepHand(subgame, player1);
+        harness.getGameService().keepHand(subgame, player2);
+        assertThat(checkTwice()).isNull();
+
+        harness.getGameService().surrender(subgame, player2);
+        assertThat(gd.session.active()).isSameAs(gd);
+        assertThat(checkTwice()).isNull();
+    }
+
+    @Test
+    @DisplayName("A card lost from a subgame's library is reported")
+    void cardLostFromSubgameIsReported() {
+        GameData subgame = startTrackedSubgame();
+        Card lost = subgame.playerDecks.get(player1.getId()).removeFirst();
+
+        assertThat(invariants.check(gd)).isNull();
+        assertThat(invariants.check(gd)).contains("found 0 times").contains(lost.getId().toString());
+    }
+
+    @Test
+    @DisplayName("A card lost from a game suspended by a subgame is reported")
+    void cardLostFromSuspendedGameIsReported() {
+        startTrackedSubgame();
+        Card lost = gd.playerHands.get(player2.getId()).removeFirst();
+
+        assertThat(invariants.check(gd)).isNull();
+        assertThat(invariants.check(gd)).contains("found 0 times").contains(lost.getId().toString());
+    }
+
+    @Test
+    @DisplayName("A card in both a subgame and the game it suspended is reported")
+    void cardInBothSubgameAndSuspendedGameIsReported() {
+        GameData subgame = startTrackedSubgame();
+        Card duplicated = subgame.playerDecks.get(player1.getId()).getFirst();
+        gd.playerDecks.get(player1.getId()).add(duplicated);
+
+        assertThat(invariants.check(gd)).isNull();
+        assertThat(invariants.check(gd)).contains("found 2 times").contains(duplicated.getId().toString());
+    }
+
+    @Test
+    @DisplayName("State-based action checks follow the subgame being played")
+    void unfinishedSubgameLossIsReported() {
+        GameData subgame = startTrackedSubgame();
+        harness.getGameService().keepHand(subgame, player1);
+        harness.getGameService().keepHand(subgame, player2);
+        subgame.playerLifeTotals.put(player2.getId(), 0);
+
+        assertThat(invariants.check(gd)).isNull();
+        assertThat(invariants.check(gd)).contains("loss SBA has not ended the game");
+    }
+
+    /** Resolves Shahrazad with every card of the main game tracked, and returns the subgame it starts. */
+    private GameData startTrackedSubgame() {
+        Card shahrazad = new Shahrazad();
+        List<Card> tracked = new ArrayList<>(List.of(shahrazad));
+        for (Player player : List.of(player1, player2)) {
+            List<Card> library = new ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                library.add(new Plains());
+            }
+            harness.setLibrary(player, library);
+            tracked.addAll(library);
+        }
+        Card held = new Plains();
+        harness.setHand(player2, List.of(held));
+        tracked.add(held);
+        Map<UUID, String> names = new HashMap<>();
+        tracked.forEach(card -> names.put(card.getId(), card.getName()));
+        invariants = new FuzzInvariants(harness.getGameQueryService(), names);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of());
+        harness.castFromHand(player1, shahrazad, "{W}{W}");
+        harness.passBothPriorities();
+
+        GameData subgame = gd.session.active();
+        assertThat(subgame).isNotSameAs(gd);
+        return subgame;
     }
 
     @Test

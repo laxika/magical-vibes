@@ -153,7 +153,7 @@ class RandomAiFuzzTest {
         AiDecisionScheduler aiConn2 = new AiDecisionScheduler("ai-fuzz-2", engine2, AI_DECISION_DELAY_MS);
 
         gd.aiPlayerIds.addAll(List.of(player1.getId(), player2.getId()));
-        AiDecisionEventSubscriber aiEvents = new AiDecisionEventSubscriber();
+        AiDecisionEventSubscriber aiEvents = new AiDecisionEventSubscriber(gameRegistry);
         aiEvents.register(gd.id, player1.getId(), aiConn1);
         aiEvents.register(gd.id, player2.getId(), aiConn2);
         AutoCloseable eventSubscription = harness.subscribeToGameEvents(aiEvents);
@@ -187,9 +187,10 @@ class RandomAiFuzzTest {
                         gameNumber, gd, player1, player2, aiConn1, aiConn2);
             }
 
-            if (gd.turnNumber > MAX_TURNS) {
+            int activeTurn = FuzzInvariants.activeGame(gd).turnNumber;
+            if (activeTurn > MAX_TURNS) {
                 System.out.printf("Game #%d declared a draw at turn %d (exceeded %d-turn cap)%n",
-                        gameNumber, gd.turnNumber, MAX_TURNS);
+                        gameNumber, activeTurn, MAX_TURNS);
                 break;
             }
 
@@ -258,9 +259,12 @@ class RandomAiFuzzTest {
     // Stuck-state detection helpers
     // ------------------------------------------------------------------
 
-    private String computeFingerprint(GameData gd, UUID p1, UUID p2) {
+    /** Fingerprints the game being played, which is a subgame of {@code root} while one runs. */
+    private String computeFingerprint(GameData root, UUID p1, UUID p2) {
+        GameData gd = FuzzInvariants.activeGame(root);
         synchronized (gd) {
-            return gd.turnNumber
+            return gd.id
+                    + ":" + gd.turnNumber
                     + ":" + gd.currentStep
                     + ":" + gd.activePlayerId
                     + ":" + gd.stack.size()
@@ -277,10 +281,12 @@ class RandomAiFuzzTest {
         }
     }
 
-    private void dumpGameState(int gameNumber, GameData gd, Player p1, Player p2,
+    private void dumpGameState(int gameNumber, GameData root, Player p1, Player p2,
                                AiDecisionScheduler conn1, AiDecisionScheduler conn2) {
+        GameData gd = FuzzInvariants.activeGame(root);
         synchronized (gd) {
             System.err.println("=== STUCK GAME STATE — Game #" + gameNumber + " ===");
+            System.err.println("Subgame depth:   " + root.session.depth());
             System.err.println("Turn:            " + gd.turnNumber);
             System.err.println("Step:            " + gd.currentStep);
             System.err.println("Active player:   " + gd.activePlayerId);

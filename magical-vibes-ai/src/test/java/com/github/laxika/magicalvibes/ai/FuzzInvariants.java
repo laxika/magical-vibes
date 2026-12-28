@@ -60,12 +60,41 @@ final class FuzzInvariants {
      * Returns a violation description, or {@code null} if all invariants hold. Structural
      * violations (duplicate/corrupt permanents) fail immediately; everything else uses the
      * two-strike rule.
+     *
+     * <p>A subgame (Shahrazad) plays with the cards of the games suspended beneath it, so card
+     * conservation and the zone checks cover every game of the session. The checks for work the
+     * engine left undone look only at the game being played: a suspended game legitimately holds
+     * a parked spell and runs no state-based actions. The session lock keeps a subgame from
+     * starting or ending, and its cards from moving between games, during the check.</p>
+     *
+     * @param root the game the session started with
      */
-    String check(GameData gd) {
+    String check(GameData root) {
+        root.session.lock.lock();
+        try {
+            return checkFrames(root.session.frames(), root.session.active());
+        } finally {
+            root.session.lock.unlock();
+        }
+    }
+
+    /** The game being played in the session {@code root} started: {@code root} itself, or its innermost subgame. */
+    static GameData activeGame(GameData root) {
+        root.session.lock.lock();
+        try {
+            return root.session.active();
+        } finally {
+            root.session.lock.unlock();
+        }
+    }
+
+    private String checkFrames(List<GameData> frames, GameData gd) {
         synchronized (gd) {
-            String structural = findStructuralViolation(gd);
-            if (structural != null) {
-                return structural;
+            for (GameData frame : frames) {
+                String structural = findStructuralViolation(frame);
+                if (structural != null) {
+                    return structural;
+                }
             }
 
             // Skip all other checks while the engine is holding cards aside for a pending
@@ -76,7 +105,7 @@ final class FuzzInvariants {
                 return null;
             }
 
-            String violation = confirm("conservation", findConservationViolation(gd));
+            String violation = confirm("conservation", findConservationViolation(frames));
             if (violation != null) {
                 return violation;
             }
@@ -84,7 +113,7 @@ final class FuzzInvariants {
             if (violation != null) {
                 return violation;
             }
-            violation = confirm("token-zones", findTokenZoneViolation(gd));
+            violation = confirm("token-zones", findTokenZoneViolation(frames));
             if (violation != null) {
                 return violation;
             }
@@ -190,10 +219,32 @@ final class FuzzInvariants {
      * never touches the initial pool. A card the game log records as removed from the game
      * (Blacker Lotus tears itself into pieces) or as having ceased to exist (a creature card
      * that Intangible Vibes made a token left the battlefield) has left every zone for good,
-     * so it must be found nowhere instead.
+     * so it must be found nowhere instead. The zones of every game of the session count
+     * together, because a subgame takes its libraries from the game that created it.
      */
-    private String findConservationViolation(GameData gd) {
+    private String findConservationViolation(List<GameData> frames) {
         Map<UUID, Integer> counts = new HashMap<>();
+        Set<UUID> goneForGood = new HashSet<>();
+        for (GameData frame : frames) {
+            countZones(frame, counts);
+            goneForGood.addAll(cardsGoneForGood(frame));
+        }
+
+        List<String> problems = new ArrayList<>();
+        for (Map.Entry<UUID, String> expected : initialCardNames.entrySet()) {
+            int count = counts.getOrDefault(expected.getKey(), 0);
+            int expectedCount = goneForGood.contains(expected.getKey()) ? 0 : 1;
+            if (count != expectedCount) {
+                problems.add(expected.getValue() + " (" + expected.getKey() + ") found "
+                        + count + " times across all zones");
+            }
+        }
+        return problems.isEmpty() ? null
+                : "card conservation violated: " + String.join("; ", problems);
+    }
+
+    /** Counts every card in the zones of one game. */
+    private void countZones(GameData gd, Map<UUID, Integer> counts) {
         for (UUID pid : gd.orderedPlayerIds) {
             countCardIds(gd.playerDecks.get(pid), counts);
             countCardIds(gd.playerHands.get(pid), counts);
@@ -221,19 +272,6 @@ final class FuzzInvariants {
                 countCard(entry.getCard(), counts);
             }
         }
-
-        Set<UUID> goneForGood = cardsGoneForGood(gd);
-        List<String> problems = new ArrayList<>();
-        for (Map.Entry<UUID, String> expected : initialCardNames.entrySet()) {
-            int count = counts.getOrDefault(expected.getKey(), 0);
-            int expectedCount = goneForGood.contains(expected.getKey()) ? 0 : 1;
-            if (count != expectedCount) {
-                problems.add(expected.getValue() + " (" + expected.getKey() + ") found "
-                        + count + " times across all zones");
-            }
-        }
-        return problems.isEmpty() ? null
-                : "card conservation violated: " + String.join("; ", problems);
     }
 
     /**
@@ -300,8 +338,16 @@ final class FuzzInvariants {
     }
 
     /** A token must not remain in any zone other than the battlefield after state-based actions (CR 111.7). */
-    private String findTokenZoneViolation(GameData gd) {
+    private String findTokenZoneViolation(List<GameData> frames) {
         List<String> problems = new ArrayList<>();
+        for (GameData frame : frames) {
+            appendTokenProblems(frame, problems);
+        }
+        return problems.isEmpty() ? null
+                : "token outside the battlefield: " + String.join("; ", problems);
+    }
+
+    private void appendTokenProblems(GameData gd, List<String> problems) {
         for (UUID pid : gd.orderedPlayerIds) {
             appendTokenProblems(gd.playerHands.get(pid), "hand", problems);
             appendTokenProblems(gd.playerDecks.get(pid), "library", problems);
@@ -314,8 +360,6 @@ final class FuzzInvariants {
                         + ") is in exile");
             }
         }
-        return problems.isEmpty() ? null
-                : "token outside the battlefield: " + String.join("; ", problems);
     }
 
     private void appendTokenProblems(List<Card> cards, String zoneName, List<String> problems) {

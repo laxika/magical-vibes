@@ -32,8 +32,7 @@ class AiDecisionEventSubscriberTest {
         registry.register(root);
         registry.register(child);
         root.session.push(child);
-        AiDecisionEventSubscriber subscriber = new AiDecisionEventSubscriber();
-        org.springframework.test.util.ReflectionTestUtils.setField(subscriber, "registry", registry);
+        AiDecisionEventSubscriber subscriber = new AiDecisionEventSubscriber(registry);
         AiDecisionScheduler scheduler = mock(AiDecisionScheduler.class);
         subscriber.register(root.id, aiPlayerId, scheduler);
         var coordinator = new com.github.laxika.magicalvibes.service.event.GameMutationCoordinator(
