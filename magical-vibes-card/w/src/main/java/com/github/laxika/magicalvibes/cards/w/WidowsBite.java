@@ -20,7 +20,7 @@ public class WidowsBite extends Card {
         addCastingCost(new TeamworkCost(3));
 
         setAllowSharedTargets(true);
-        addSpellEffect(ChooseOneEffect.allWhen(List.of(
+        addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Target creature gains deathtouch until end of turn",
                         new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.target()),
@@ -29,6 +29,6 @@ public class WidowsBite extends Card {
                         "Target creature gets -2/-2 until end of turn",
                         BoostEffect.target(-2, -2),
                         TargetFilters.creature())
-        ), new TeamworkCostPaid()));
+        ), false, 1, 2, true, false, new TeamworkCostPaid()));
     }
 }

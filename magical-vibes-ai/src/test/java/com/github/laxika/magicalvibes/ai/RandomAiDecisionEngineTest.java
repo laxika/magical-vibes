@@ -185,6 +185,7 @@ import com.github.laxika.magicalvibes.cards.t.TheSkullsporeNexus;
 import com.github.laxika.magicalvibes.cards.u.UrgentNecropsy;
 import com.github.laxika.magicalvibes.cards.v.VanishIntoEternity;
 import com.github.laxika.magicalvibes.cards.v.Victimize;
+import com.github.laxika.magicalvibes.cards.w.WidowsBite;
 import com.github.laxika.magicalvibes.cards.w.WintersChill;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Card;
@@ -2354,6 +2355,37 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).hasSize(1);
         assertThat(gameData.stack.getFirst().getTargetId()).isEqualTo(artifact.getId());
         assertThat(blightCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Random AI casts Widow's Bite for a single mode without tapping creatures for teamwork")
+    void castsWidowsBiteWithoutTeamworkForSingleMode() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(aiPlayer, ManaColor.BLACK, 2);
+        Permanent teammate = harness.addToBattlefieldAndReturn(aiPlayer, new HillGiant());
+        WidowsBite widowsBite = new WidowsBite();
+        harness.setHand(aiPlayer, List.of(widowsBite));
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).hasSize(1);
+        assertThat(gameData.stack.getFirst().getCard().getId()).isEqualTo(widowsBite.getId());
+        assertThat(teammate.isTapped()).isFalse();
     }
 
     @Test

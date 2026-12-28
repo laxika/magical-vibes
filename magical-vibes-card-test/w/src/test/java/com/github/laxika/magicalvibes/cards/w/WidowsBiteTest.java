@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.l.LlanowarWastes;
+import com.github.laxika.magicalvibes.cards.m.MaelstromWanderer;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
@@ -11,8 +12,10 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -171,6 +174,63 @@ class WidowsBiteTest extends BaseCardTest {
         assertThatThrownBy(() -> cast(new int[]{0, 1}, List.of(target.getId(), target.getId()),
                 List.of(target.getId()))).isInstanceOf(IllegalStateException.class);
         assertThat(target.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Choosing one mode declines teamwork without asking for creatures to tap")
+    @CardUsed(MaelstromWanderer.class)
+    void choosingOneModeStepByStepDeclinesTeamwork() {
+        Permanent target = addCreatureReady(player2, new CrawWurm());
+        Permanent teammate = addCreatureReady(player1, new CrawWurm());
+        cascadeIntoWidowsBite();
+
+        harness.handleListChoice(player1, "Target creature gets -2/-2 until end of turn");
+        harness.handlePermanentChosen(player1, target.getId());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(teammate.isTapped()).isFalse();
+        harness.passBothPriorities();
+        assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isEqualTo(-2);
+        assertThat(gqs.hasKeyword(gd, target, Keyword.DEATHTOUCH)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Choosing to pay teamwork at the modes step chooses both modes and taps the teammate")
+    @CardUsed(MaelstromWanderer.class)
+    void payingTeamworkStepByStepChoosesBothModes() {
+        Permanent target = addCreatureReady(player2, new CrawWurm());
+        Permanent teammate = addCreatureReady(player1, new CrawWurm());
+        cascadeIntoWidowsBite();
+
+        harness.handleListChoice(player1, CastAnnouncer.PAY_FOR_ALL_MODES);
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.handlePermanentChosen(player1, target.getId());
+
+        assertThat(teammate.isTapped()).isTrue();
+        harness.passBothPriorities();
+        assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isEqualTo(-2);
+        assertThat(gqs.hasKeyword(gd, target, Keyword.DEATHTOUCH)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Teamwork isn't offered when the caster's creatures can't reach its power")
+    @CardUsed(MaelstromWanderer.class)
+    void teamworkNotOfferedWithoutEnoughPower() {
+        addCreatureReady(player2, new CrawWurm());
+        Permanent teammate = addCreatureReady(player1, new CrawWurm());
+        PermanentGrants.setPowerBoost(gd, teammate, -4);
+        cascadeIntoWidowsBite();
+
+        assertThat(harness.optionLabels(player1)).hasSize(2).doesNotContain(CastAnnouncer.PAY_FOR_ALL_MODES);
+    }
+
+    private void cascadeIntoWidowsBite() {
+        harness.setLibrary(player1, List.of(new WidowsBite()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new MaelstromWanderer(), "{5}{U}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
     }
 
     private void cast(int[] modes, List<java.util.UUID> targetIds, List<java.util.UUID> teamworkIds) {

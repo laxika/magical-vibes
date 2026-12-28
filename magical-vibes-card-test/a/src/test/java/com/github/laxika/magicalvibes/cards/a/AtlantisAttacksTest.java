@@ -303,6 +303,20 @@ class AtlantisAttacksTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cast by cascade, choosing to pay teamwork goes on to ask the targets of both modes")
+    @CardUsed({MaelstromWanderer.class})
+    void cascadePayingTeamworkAsksTargets() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        cascadeIntoAtlantisAttacks();
+
+        harness.handleListChoice(player1, CastAnnouncer.PAY_FOR_ALL_MODES);
+
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+    }
+
+    @Test
     @DisplayName("Cast by cascade, teamwork is offered even if the caster also controls a creature with negative power")
     @CardUsed({MaelstromWanderer.class, Ornithopter.class})
     void negativePowerCreatureDoesNotPreventTeamwork() {

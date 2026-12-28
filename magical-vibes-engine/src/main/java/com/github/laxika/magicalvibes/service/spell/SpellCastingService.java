@@ -1064,13 +1064,26 @@ public class SpellCastingService {
     /**
      * Readies {@code card} for a cast that chose the modes {@code modeEncoding} names, and gives the X value the cast
      * goes on with. {@code kicked} is whether it announced its kicker, which a modal's number of modes may depend on ("If this spell was kicked, choose any number
-     * instead", CR 601.2b).
+     * instead", CR 601.2b). A teamwork cost whose payment chooses every mode counts as paid
+     * ({@link #announcesTeamworkWithModes}).
      */
     public int prepareModalSpellCast(GameData gameData, UUID controllerId, Card card,
                                      List<CardEffect> effects, int modeEncoding, Boolean castFromOwnHand,
                                      boolean kicked) {
+        boolean teamworkAnnounced = effects.stream().filter(ChooseOneEffect::isCastersModal)
+                .map(ChooseOneEffect.class::cast).anyMatch(SpellCastingService::announcesTeamworkWithModes);
         return unwrapChooseOneEffect(gameData, controllerId, card, effects, modeEncoding,
-                kicked, false, false, castFromOwnHand);
+                kicked, false, teamworkAnnounced, castFromOwnHand);
+    }
+
+    /**
+     * Whether choosing every mode of {@code modal} announces that its spell's teamwork cost is paid ("If this spell was
+     * cast using teamwork, choose both instead"): its caster announces modes and costs together (CR 601.2b), before the
+     * costs step names the creatures to tap, so its modes are judged as though that cost were paid. The cast itself
+     * refuses every mode without the payment ({@link #validateOptionalCostModalSelection}).
+     */
+    private static boolean announcesTeamworkWithModes(ChooseOneEffect modal) {
+        return modal.allModesWhenOptionalCostPaid() && modal.choicesMaxCondition() instanceof TeamworkCostPaid;
     }
 
     /**
@@ -1082,7 +1095,8 @@ public class SpellCastingService {
                                                   Boolean castFromOwnHand, boolean kicked) {
         return effects.stream().filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast).findFirst()
                 .flatMap(modal -> checkModalSelection(gameData, controllerId, card, modal, modeEncoding,
-                        additionalModesAllowed(gameData, controllerId, modal, kicked, false, false),
+                        additionalModesAllowed(gameData, controllerId, modal, kicked, false,
+                                announcesTeamworkWithModes(modal)),
                         castFromOwnHand));
     }
 
