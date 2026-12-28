@@ -464,3 +464,75 @@ time and leave out each that can't be chosen with those before it.
 Treasures, where the rule read literally gives ten. The card's rulings (LCI 153) don't mention the case.
 
 **Likely fix:** drop the land check there, after looking for a newer ruling; the land still goes on the bottom, not to the hand.
+
+---
+
+## 721. What some lands could make isn't counted as mana a player could pay with
+
+**Found:** 2026-12-28, R133 (AI payment plans and restricted mana).
+
+`PotentialManaService.manaOutputs` gives nothing for about 25 cards whose effect says neither colors nor an amount to the
+estimator: lands that make what another land could produce (Exotic Orchard and its like, CR 106.7), one mana of a color among
+permanents or exiled cards (Mox Amber), devotion, noted mana and mana added to a chosen player; nor does it count what a
+replacement adds (Mana Reflection, CR 106.6a says what applies to it). So an AI holding only such sources never casts with them,
+and the questions judged by `buildManaWindowPool` (kicker, X, "pay {2}?") aren't asked of a player who could pay (CR 605.3a).
+Mana already in the pool pays, so a human who taps first isn't stopped.
+
+**Likely fix:** `effectOutputs`'s default branch asks the effect's handler (`availableManaColors`) for the colors; let the handler
+say the amount as well, and have each of these handlers answer it.
+
+---
+
+## 722. An AI ordered to play a card by Word of Command plans sources other than lands
+
+**Found:** 2026-12-28, R133.
+
+Only mana from the controlled player's lands may be spent that way (`buildLandManaPool` judges the engine's side), but
+`ManaPaymentPlanner` is given no limit to lands, so an AI's plan may tap a creature or an artifact for it. Reproduction: not
+written; read from the code. **Likely fix:** a `Sources.LANDS` for `ManaPaymentPlanner.Payment`, chosen where the payment of a must-cast is answered.
+
+---
+
+## 723. An AI never plans mana from a multicolored source for Experiment Five
+
+**Found:** 2026-12-28, R133.
+
+`PayMulticoloredSourceManaCost` counts units with `ManaSourceTrait.MULTICOLORED`, which `ManaAbilityManaSupport` puts on real
+mana and `PotentialManaService.traitsOf` doesn't put on planned mana. **Likely fix:** give both one method for a source's traits.
+
+---
+
+## 724. An AI plans one graveyard card for two mana abilities
+
+**Found:** 2026-12-28, R133 (what is left of bug 718).
+
+The search keeps energy, cards in hand and the counters of one permanent that its uses share, but not cards in a graveyard:
+two Rubble Rousers ("{T}, Exile a card from your graveyard: Add {R}") and one card there are both planned (CR 118.3). The second
+is refused and the mana made so far stays in the pool. **Likely fix:** a `Shared.GRAVEYARD_CARDS` in `ManaPaymentPlanner.takenBy`.
+
+---
+
+## 725. An AI pays life for mana that its spell's Phyrexian mana already needs
+
+**Found:** 2026-12-28, AI games of R133 with the random AI (seed games of Moltensteel Dragon; main does it as often, about 1 in 60 games).
+
+How many Phyrexian symbols are paid with life is announced before the mana is paid (CR 601.2b). The AI's plan for that payment
+(`AiManaManager.paymentOf` of a `ManaDue`) isn't told of that life, so with little life left it may also use a mana ability that
+costs life (Treasonous Ogre, a painful land). The engine then refuses the payment ("Cannot pay life for Phyrexian mana", CR 119.4), the
+life for the mana is gone and the spell isn't cast. The cause is read from the code, not from a test.
+
+**Likely fix:** `AiCastPayment.floatManaForCastPayment` gives the payment `OtherCosts` with 2 life for each symbol of the request's
+`phyrexianLifeCount` (and the life its other costs take), as `AiCostPayment` does for an ability, and `phyrexianLifeSymbols` judges each count with it too.
+
+---
+
+## 726. An AI that pays an attack tax with a land that sacrifices itself attacks with nothing
+
+**Found:** 2026-12-28, AI games of R133 (about 1 in 100 games with Baird or Propaganda and Gemstone Mine; main does it too).
+
+The AI picks its attackers as indexes into its battlefield, then makes the mana for the attack tax and declares them. When a mana
+ability takes its source off the battlefield (Gemstone Mine's last counter), the indexes after it are one too high: the engine refuses
+the declaration ("Invalid attacker index: 4") and the AI falls back to the least attack, with the lands tapped for nothing. An index that
+still exists would name another creature. Seen in the log of a Medium game; no test written.
+
+**Likely fix:** `AiDecisionEngine` keeps the attackers (and what each attacks) by permanent id and looks the indexes up after the tax is paid.

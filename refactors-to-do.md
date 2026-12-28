@@ -107,6 +107,17 @@ graveyard. The effects of one card then fold onto `LookAtTopCardsEffect` or `Cho
 
 ---
 
+## 135. Copying a potential pool to try a payment loses its caps
+
+**Found:** 2026-12-28, R133; read from the code, no wrong answer seen.
+
+`payPhyrexianManaAuto(new ManaPool(pool), ...)` in `SpellCastingService` (3 places) and `AbilityActivationService` (1) copies the
+pool to preview how much life Phyrexian symbols take. For a `VirtualManaPool` the copy keeps the units of every option and drops
+the over-counts, so the preview can count one source twice and say less life. `VirtualManaPool`'s copy constructor keeps them.
+**Likely fix:** a `copy()` on `ManaPool` that `VirtualManaPool` overrides.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
