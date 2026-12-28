@@ -668,3 +668,17 @@ same question (`AiChoiceHandler.handleCombatDamageAssignment`). Other prompts ha
 
 **Likely fix:** after a refusal assign the damage in the plainest legal way (lethal damage to each blocker in order, the
 rest to the last), with the same warning.
+
+---
+
+## 741. A granted "that many plus one counters are put on it instead" ability does nothing to counters put on a permanent
+
+**Found:** 2026-12-28, methods only tests call; run in a test.
+
+A replacement ability works the same whether it is printed or granted (CR 614.1). `GameQueryService.replaceCounters` for counters a
+permanent enters with reads the granted abilities of each permanent (`computeStaticBonus(…).grantedEffects()`), but
+`collectCounterReplacements`, which every placement on a permanent on the battlefield reads, takes only `staticEffectsIncludingTemporary`.
+So Grizzly Bears given Hardened Scales' ability until end of turn gets one +1/+1 counter from Battlegrowth instead of two (tried in a test; with Hardened Scales itself it gets two). I know of no
+printed card that grants such an ability, so it may take a copy or text-changing effect to see it.
+
+**Fix.** Read each source's abilities in `collectCounterReplacements` as the entering path does, without counting an ability twice.
