@@ -263,8 +263,7 @@ verifyLayerDependencyPruning does. Measure with layerBench and mctsBench before 
 tell a prompt what it is for. About 240 of the 339 are created at exactly one place. Many are "choose permanents, then do this"
 (`TapSubtypeBoost`, `UntapChosenPermanents`, `ReturnChosenPermanentsToHand`, `ForcedDestroy`, `BounceCreature`...), and 115 continuation
 classes (12,000 lines) hold the "then do this", mostly as switches over the contexts. Library searches, looks and hand choices no longer
-work this way: they only ask, and a following step acts. `PermanentChoiceContext.AttachEquipmentToCreature` has a branch and a method in
-`ChosenPermanentActionContinuation`, but nothing creates it.
+work this way: they only ask, and a following step acts.
 
 **Why it matters.** The "then" part copies verbs that exist as effects, and copies drift: whether a removal asks its replacements, puts
 its triggers together or resumes the resolution is decided again in each.
@@ -277,7 +276,7 @@ verb: tap and untap, return to hand, sacrifice and destroy, counters.
 
 ```
 Do refactors-to-do.md entry 144: prompts for permanents only ask, and steps act. Read AGENTS.md, agent-docs/ARCHITECTURE.md,
-architecture/resolution.md and architecture/effect-building-blocks.md first. Delete the never-created AttachEquipmentToCreature context.
+architecture/resolution.md and architecture/effect-building-blocks.md first.
 Classify every PermanentChoiceContext and MultiPermanentChoiceContext record as cost, target, combat, as-enters or "choose, then act".
 For the last group, map each to ChoosePermanentsEffect plus an existing verb, and show me what is missing. Migrate one verb per batch,
 deleting the contexts and continuation branches as they empty. Don't commit.
@@ -455,14 +454,18 @@ change the scenario to pass. Run the new ones 20 times in a row, then remove the
 
 ---
 
-## 152. Injected services and record components nothing reads
+## 152. The last injected services nothing reads
 **Found:** 2026-12-28, deleting the methods nothing calls.
-About 90 private fields of main classes are written but never read, mostly services a constructor still takes
-(`AbilityActivationService` has six, `CombatService` five, `GraveyardChoiceHandlerService` five), and 67 `@Slf4j` loggers are never used. The
-component `heldCard` of `PendingMayAbility` is passed on by every constructor and `with…` method and read by nobody. About 350 constructors
-outside the card classes have no caller in main or test code (mostly shorter constructors of effect records). `scratch/R150/Fields.java` lists
-the fields and `scratch/R150/out/constructors.tsv` the constructors. Likely fix: delete them; for the services also in the tests that build
-the classes with mocks.
+About 75 unread service fields, 65 unused loggers and 214 constructors without a caller are gone. Left, because other work was going on in these classes:
+
+- `CastAnnouncer`: `manaSpendRules`, `predicateEvaluationService`, `targetLegalityService`
+- `SpellCastingService`: `graveyardService`, `permanentCounterSupport`, `targetTriggers`
+- `GraveyardChoiceHandlerService`: `battlefieldEntryBatchSupport`, `destructionSupport`, `drawServiceProvider`, `permanentCounterSupport`,
+  `resolutionCostPaymentService`
+- `GameSimulator`: `gameRegistry`
+- `GraveyardTargetingSupport.Target`: the constructor `(filter, scope, String, int)`
+
+Check each again first, then delete them, also in the tests that build the classes with mocks.
 
 ---
 
@@ -534,6 +537,32 @@ each resolution, while `ConjureCardsEffectHandler` keeps the same candidates cac
 `ConjureCardsEffect.atRandomWithManaValue`. `OrnateImitationsTest` therefore puts a mocked `CardCatalog` into the shared handler by reflection, twice.
 Likely fix: the handler inserts one `atRandomWithManaValue` conjure per mana value (or takes its picks from the shared cache, as one conjure: CR 603.2c),
 and the test pins them with `ConjureCandidates`. Check that the creatures still enter together.
+
+---
+
+## 158. Record components nothing reads
+**Found:** 2026-12-28, by a bytecode scan (accessor calls of every record in the domain, engine and AI modules, networking records left out)
+
+111 components of 91 records are passed in and never read, also not through an interface the record implements. Records compared or used as map keys as
+a whole are left out. Most are leftovers of choice contexts (the `controllerId`, `sourceCard` and `sourceCardName` of a choice whose answer handler finds them elsewhere);
+a few belong to effects (`ExileCardsFromGraveyardEffect.maxTargetsFromMultikicker`, `RedirectAllCreatureDamageToControllerEffect` three of them,
+`ExchangeTextBoxesEffect.targetPredicate`). The ones looked at hid no rules bug, but not all were looked at: an unread component of an effect can mean that a
+handler ignores part of the card's text.
+
+`CreatureOrWarpedCardChoice` `objectId`; `HardAiDecisionEngine.1BurnCandidate` `card`; `HardAiDecisionEngine.HeldInstantCandidate` `card`; `RaceEvaluator.RaceState` `opponentBoardDamage`; `CardChoiceContext.ExileAsBackFace` `xValue`; `ChoiceContext.AddAnotherCounterTypeChoice` `controllerId`, `sourceCardName`; `ChoiceContext.AdjustChosenCounterActionChoice` `sourceCardName`; `ChoiceContext.CappedCounterAmountChoice` `sourcePermanentId`; `ChoiceContext.CardTypeOnEnterChoice` `controllerId`; `ChoiceContext.ChooseModeChoice` `consumeMode`; `ChoiceContext.CombatDamageAssignmentModeChoice` `controllerId`; `ChoiceContext.MasterOfPredicamentsGuessChoice` `sourceCard`; `ChoiceContext.MoveOneCounterChoice` `controllerId`, `sourceCardName`; `ChoiceContext.RemoveOneCounterChoice` `sourceCardName`; `ChoiceContext.SpellColorChoice` `controllerId`; `ChoiceContext.SpellCreatureTypeChoice` `controllerId`; `ChoiceContext.SpellLandTypeChoice` `controllerId`; `ChoiceContext.SpellManaValueParityChoice` `controllerId`; `ChoiceContext.SpellNonbasicLandTypeChoice` `controllerId`; `ChoiceContext.SpellNumberChoice` `controllerId`; `ChoiceContext.SpellPlaneswalkerTypeChoice` `controllerId`; `ChoiceContext.SubtypeChoice` `landPlay`; `ChoiceContext.UnlockRoomDoorChoice` `sourceCard`; `DeckValidation` `legalityUpdatedAt`; `GameContext` `activeGameId`; `GraveyardTargetOperationState.AsEntersOpponentExileToGraveyardContext` `controllerId`; `MultiPermanentChoiceContext.ActivatedAbilityCostPermanents` `playerId`; `MultiPermanentChoiceContext.DestroyRestChoice` `requiresChoice`; `MultiPermanentChoiceContext.ForcedDestroy` `destroyingPlayerId`; `MultiPermanentChoiceContext.ForcedSacrifice` `sacrificingPlayerId`; `MultiPermanentChoiceContext.InventoryManagementAttachmentSelection` `controllerId`; `MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount` `resolvingEntry`; `MultiPermanentChoiceContext.SacrificePermanentsToEnter` `controllerId`; `MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker` `sourceName`, `targetPlayerId`; `PendingGemstoneCavernsChoice` `sourceCard`; `PendingInteraction.LibraryReorder` `destinationPosition`; `PermanentChoiceContext.ActivatedAbilityCostChoice` `activatingPlayerId`; `PermanentChoiceContext.BalduvianWarlordChoosesAttacker` `sourceCardName`; `PermanentChoiceContext.BounceCreature` `bouncingPlayerId`; `PermanentChoiceContext.ChosenWithTargetsPlayer` `playerIds`; `PermanentChoiceContext.DestroyChosenCreature` `choosingPlayerId`; `PermanentChoiceContext.EsixCreatureChoice` `sourceCard`; `PermanentChoiceContext.KathrilKeywordCounterChoice` `sourceCard`, `sourcePermanentId`; `PermanentChoiceContext.LibraryNinjutsu` `manaCost`; `PermanentChoiceContext.MaySacrificeForCounterOnSource` `sourceCard`; `PermanentChoiceContext.ModeChoosingOpponent` `opponentIds`; `PermanentChoiceContext.PutCounterOnEitherTarget` `sourceCard`, `targetIds`; `PermanentChoiceContext.RecordChosenDamageSource` `effect`; `PermanentChoiceContext.RecordChosenPlayer` `playerIds`; `StepOutcome.Flip` `flipperId`; `SubgameResult` `gameId`; `CantAttackOrBlockUnlessEffect` `requirementDescription`; `CastCreatureFromHandFaceDownEffect` `manaSpent`; `ExchangeTextBoxesEffect` `targetPredicate`; `ExileCardsFromGraveyardEffect` `maxTargetsFromMultikicker`; `MatchingCreaturesCantAttackOrBlockEffect` `description`; `MatchingCreaturesCantBlockMatchingCreaturesUnlessPaysLifeEffect` `description`; `PerpetuallyBoostCardEffect` `card`; `PreventDamageToControllerPerClericEffect` `alchemistId`; `RedirectAllCreatureDamageToControllerEffect` `sourceHasDeathtouch`, `targetIndex`, `targetIsAttacker`; `RepeatableAdditionalManaCost` `maxPaymentsPerCost`, `repeatedGraveyardCardCount`, `repeatedHandCardCount`; `StateTriggerEffect` `description`, `effects`; `ActionEvent.CoinsFlipped` `count`; `ActionEvent.DiceRolled` `diceCount`; `ActionEvent.PileGroupingOrGuessCaused` `controllerId`; `ActionEvent.Planeswalked` `playerId`; `BlockEvent` `newlyBlocked`; `DamageRecord.Source` `entryType`; `SpellEvent.AbilityResolved` `controllerId`; `AttachTrigger` `event`; `ControlChangeTrigger` `object`; `PlanarTrigger` `event`; `ActivationSources.ResolvedSource` `spell`; `AuraAttachmentService.OrphanedAuraRemoval` `card`; `GameQueryService.LandManaColorReplacement` `controllerId`; `GameQueryService.StaticSource` `position`; `PermanentRemovalService.RemovedPermanentInfo` `lastKnownCard`; `EtbEffectContext` `etbMode`; `PotentialManaService.SourceChecks.SourceAbility` `abilityIndex`, `permanentId`, `playerId`; `SacrificedPermanent` `permanentId`; `GraveyardTargetingSupport.Target` `destination`; `DestructionSupport.BatchOutcome` `destroyed`; `AlternativeCostChoice` `usingGrantedAlternateCast`, `usingGrantedFreerunning`, `usingGrantedProwl`; `CastCosts.SpliceCostPermanents` `action`; `CastFaceChoice` `handCardForTiming`; `CastPayability.CostWay` `label`; `CastPayment` `convokeContributions`; `CastTargetSupport.ChosenTargets` `first`, `groups`; `CostReductionChoice` `hasCostReduction`; `CreatureDeath` `attachments`, `card`, `controllerId`, `ownerId`, `permanent`; `TargetTriggers.TargetEffect` `effect`, `simultaneousWithPrevious`.
+
+**Likely fix:** delete them with their constructor arguments, record by record, checking first that nobody relies on them for equality, that the client gets them from nowhere
+else and, for an effect, what the card says.
+
+---
+
+## 159. `CardsDelved` and what feeds it have no user
+**Found:** 2026-12-28, by a scan for constructors without a caller
+
+No card and no service creates the amount `CardsDelved`; Murktide Regent, for which it was made, counts `CardsExiledWithSource`. Only for it `AmountEvaluationService` has a
+branch and `countDelvedCards`, and `StackEntry.delvedCardIds` is set by `SpellCastingService` and copied by `CopySupport`.
+
+**Likely fix:** delete the record, its branch, the stack entry's field with its two writers and the lines on it in `EFFECTS_INDEX.md` and `EFFECTS_QUICK_REFERENCE.md`.
 
 ---
 
