@@ -1154,7 +1154,6 @@ public class CastAnnouncer {
                 }
             } else if (needsTarget(prepared, effects)
                     || modal && EffectResolution.chosenModesDeclareTarget(prepared)) {
-                int announcedX = announcedX(asAnnounced, request);
                 int targetX = targetX(gameData, playerId, prepared, asAnnounced, request);
                 List<UUID> candidates = castTargetSupport.firstSlotCandidates(gameData, prepared, effects,
                         playerId, targetX);
@@ -1171,12 +1170,10 @@ public class CastAnnouncer {
                     // together below.
                     throw new CastStepStop(request.answering(CastStep.TARGETS), null);
                 }
-                // A spell that targets exactly X needs X legal targets, X announced by now (CR 601.2c).
-                boolean hasLegalTargets = paymentsSetTargets(prepared)
-                        ? legalTargetCount(gameData, playerId, prepared, announcedX, request.kicked()) >= targetX
-                        : castTargetSupport.hasLegalTargets(gameData, prepared, effects, playerId, targetX,
-                        request.kicked(), () -> candidates);
-                if (!hasLegalTargets) {
+                // Every target group needs its own least number of legal targets, exactly X for one that takes X, X
+                // announced by now; one object may be a target of several groups (CR 601.2c).
+                if (!castTargetSupport.hasLegalTargets(gameData, prepared, effects, playerId, targetX,
+                        request.kicked(), () -> candidates)) {
                     throw new IllegalStateException("The spell has no legal target");
                 }
                 throw new CastStepStop(request, cast -> castTargetSupport.begin(gameData, playerId,
