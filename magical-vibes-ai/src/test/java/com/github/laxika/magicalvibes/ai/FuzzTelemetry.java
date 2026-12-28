@@ -49,6 +49,10 @@ final class FuzzTelemetry {
         gamesCompleted.increment();
     }
 
+    long completedGames() {
+        return gamesCompleted.sum();
+    }
+
     void recordSpellCast(String cardName) {
         increment(spellCasts, cardName);
     }

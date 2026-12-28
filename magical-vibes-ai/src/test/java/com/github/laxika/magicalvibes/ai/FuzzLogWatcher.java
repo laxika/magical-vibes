@@ -13,6 +13,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Predicate;
 
 /**
  * Logback appender that turns swallowed engine/AI failures into fuzz-test failures.
@@ -64,9 +65,29 @@ final class FuzzLogWatcher extends AppenderBase<ILoggingEvent> {
     private final ConcurrentLinkedQueue<String> failures = new ConcurrentLinkedQueue<>();
     private final Deque<String> recentRejections = new ConcurrentLinkedDeque<>();
 
+    private final Predicate<String> watchedThreads;
+
+    /** Watches the lines of every thread. */
+    FuzzLogWatcher() {
+        this(threadName -> true);
+    }
+
+    /** Watches only the lines logged on the threads whose name matches. */
+    FuzzLogWatcher(Predicate<String> watchedThreads) {
+        this.watchedThreads = watchedThreads;
+    }
+
     /** Creates a watcher and attaches it to the root logger. */
     static FuzzLogWatcher install() {
-        FuzzLogWatcher watcher = new FuzzLogWatcher();
+        return install(new FuzzLogWatcher());
+    }
+
+    /** Creates a watcher that leaves out the lines of the other fuzz games in this JVM, and attaches it to the root logger. */
+    static FuzzLogWatcher install(FuzzGameThreads threads) {
+        return install(new FuzzLogWatcher(threads::concerns));
+    }
+
+    private static FuzzLogWatcher install(FuzzLogWatcher watcher) {
         watcher.setName("fuzz-log-watcher");
         Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
         watcher.setContext(root.getLoggerContext());
@@ -98,7 +119,7 @@ final class FuzzLogWatcher extends AppenderBase<ILoggingEvent> {
 
     @Override
     protected void append(ILoggingEvent event) {
-        if (!event.getLoggerName().startsWith(PROJECT_LOGGER_PREFIX)) {
+        if (!event.getLoggerName().startsWith(PROJECT_LOGGER_PREFIX) || !watchedThreads.test(event.getThreadName())) {
             return;
         }
         String message = event.getFormattedMessage();

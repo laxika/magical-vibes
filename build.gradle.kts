@@ -89,7 +89,7 @@ subprojects {
                 systemProperty("junit.jupiter.execution.timeout.threaddump.enabled", "true")
             }
             maxParallelForks = (Runtime.getRuntime().availableProcessors() * 3 / 4).coerceAtLeast(1)
-            maxHeapSize = "3g"
+            maxHeapSize = System.getProperty("testHeap") ?: "3g"
             jvmArgs("-XX:+UseParallelGC")
             forkEvery = 2000
             systemProperty(
@@ -116,7 +116,7 @@ subprojects {
                 System.getProperty("verifyCardViewCache") ?: "true"
             )
             // Forward select system properties to the forked test JVM
-            listOf("runCardFuzz", "runAiStress", "fuzzGames",
+            listOf("runCardFuzz", "runAiStress", "fuzzGames", "fuzzJobs",
                     "runScenarioFuzz", "scenarioCard", "scenarioIterations", "scenarioSeed",
                     "layerBench", "mctsBench", "disableLayerBoardCache",
                     "disableLayerDependencyPruning").forEach { prop ->

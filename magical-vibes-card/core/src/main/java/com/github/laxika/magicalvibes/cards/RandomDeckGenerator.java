@@ -43,10 +43,14 @@ public final class RandomDeckGenerator {
 
     private final Map<CardColor, CardPrinting> basicLandPrintings = new EnumMap<>(CardColor.class);
     private final CardCatalog catalog;
-    private List<CardPrinting> allNonLandPrintings;
+    private List<PooledPrinting> allNonLandPrintings;
 
     public RandomDeckGenerator(CardCatalog catalog) {
         this.catalog = catalog;
+    }
+
+    /** A printing with the colors of its card, read once: building every card of the pool for each deck is slow. */
+    private record PooledPrinting(CardPrinting printing, Set<CardColor> colors) {
     }
 
     public record GeneratedDeck(Set<CardColor> colors, List<Card> cards) {
@@ -63,7 +67,7 @@ public final class RandomDeckGenerator {
      */
     public GeneratedDeck generate(RandomGenerator rng, String setCode) {
         initializeCardPool();
-        List<CardPrinting> pool = poolForSet(setCode);
+        List<PooledPrinting> pool = poolForSet(setCode);
         if (pool.isEmpty()) {
             throw new IllegalArgumentException("No random-deckable cards in set: " + setCode);
         }
@@ -85,14 +89,14 @@ public final class RandomDeckGenerator {
         return catalog.getImplementedFraction(set) >= MIN_SET_IMPLEMENTED_FRACTION;
     }
 
-    private List<CardPrinting> poolForSet(String setCode) {
+    private List<PooledPrinting> poolForSet(String setCode) {
         if (setCode == null) {
             return allNonLandPrintings;
         }
-        List<CardPrinting> filtered = new ArrayList<>();
-        for (CardPrinting printing : allNonLandPrintings) {
-            if (setCode.equals(printing.setCode())) {
-                filtered.add(printing);
+        List<PooledPrinting> filtered = new ArrayList<>();
+        for (PooledPrinting pooled : allNonLandPrintings) {
+            if (setCode.equals(pooled.printing().setCode())) {
+                filtered.add(pooled);
             }
         }
         return filtered;
@@ -107,18 +111,17 @@ public final class RandomDeckGenerator {
         return EnumSet.copyOf(all.subList(0, colorCount));
     }
 
-    private List<Card> buildDeck(Set<CardColor> deckColors, List<CardPrinting> pool, RandomGenerator rng) {
+    private List<Card> buildDeck(Set<CardColor> deckColors, List<PooledPrinting> pool, RandomGenerator rng) {
         List<CardPrinting> playable = new ArrayList<>();
-        for (CardPrinting printing : pool) {
-            Card sample = printing.createCard();
-            if (deckColors.containsAll(sample.getColors())) {
-                playable.add(printing);
+        for (PooledPrinting pooled : pool) {
+            if (deckColors.containsAll(pooled.colors())) {
+                playable.add(pooled.printing());
             }
         }
         // A small single-set pool may hold no card matching the randomly chosen colors; fall back
         // to the whole set pool so the deck can still be filled.
         if (playable.isEmpty()) {
-            playable = new ArrayList<>(pool);
+            pool.forEach(pooled -> playable.add(pooled.printing()));
         }
 
         // Sample with replacement, preferring up to 4 copies per printing, so same-card
@@ -162,12 +165,12 @@ public final class RandomDeckGenerator {
         basicLandPrintings.put(CardColor.RED, catalog.findByCollectorNumber(CardSet.SET_SOM, "242"));
         basicLandPrintings.put(CardColor.GREEN, catalog.findByCollectorNumber(CardSet.SET_SOM, "246"));
 
-        List<CardPrinting> printings = new ArrayList<>();
+        List<PooledPrinting> printings = new ArrayList<>();
         for (CardSet set : CardSet.values()) {
             for (CardPrinting printing : catalog.getPrintings(set)) {
                 Card sample = printing.createCard();
                 if (!sample.hasType(CardType.LAND) && sample.getManaCost() != null) {
-                    printings.add(printing);
+                    printings.add(new PooledPrinting(printing, Set.copyOf(sample.getColors())));
                 }
             }
         }

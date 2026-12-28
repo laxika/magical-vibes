@@ -47,9 +47,9 @@ Commander uses the regular Commander rules for a two-player game, not Duel Comma
 If you get stuck then ask Gemini. :) Or feel free to create an issue on GitHub.
 
 **How to run fuzz tests from the command line:**
-- Card fuzzing: `.\gradlew :magical-vibes-ai:test --tests "com.github.laxika.magicalvibes.ai.RandomAiFuzzTest" -DrunCardFuzz=true -DfuzzGames=5 -Dorg.gradle.jvmargs="-Xmx6g" --info --rerun  > fuzz.log 2>&1`
+- Card fuzzing: `.\gradlew :magical-vibes-ai:test --tests "com.github.laxika.magicalvibes.ai.RandomAiFuzzTest" -DrunCardFuzz=true -DfuzzGames=5 -Dorg.gradle.jvmargs="-Xmx6g" --info --rerun  > fuzz.log 2>&1`. Add `-DfuzzJobs=16 -DtestHeap=7g` to play 16 games at a time. The log holds the engine log of the game that failed, if one did.
 - Scenario fuzzing (loops every printing until failure): `.\gradlew :magical-vibes-ai:test --tests "com.github.laxika.magicalvibes.ai.SingleCardScenarioFuzzTest" -DrunScenarioFuzz=true -Dorg.gradle.jvmargs="-Xmx6g" --info --rerun  > scenario-fuzz.log 2>&1`
-- Automated card fuzzing and repair: `.\scripts\run-fuzz-and-fix.ps1` runs 500 games, checks `fuzz.log`, and starts a fresh Codex repair instance if the run fails. A successful repair is committed with a descriptive, Codex-attributed message and pushed to `origin/main`, then fuzzing repeats until a run passes.
+- Automated card fuzzing and repair: `.\scripts\run-fuzz-and-fix.ps1` runs 500 games, checks `fuzz.log`, and starts a fresh Codex repair instance if the run fails. A successful repair is committed with a descriptive, Codex-attributed message and pushed to `origin/main`, then fuzzing repeats until a run passes. On Linux, `./scripts/run-fuzz-and-fix.sh` does the same with 5000 games and Claude; it plays one game per CPU core at a time, or as many as `--jobs` says.
 
 **Thanks:**
 

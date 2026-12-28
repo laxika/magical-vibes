@@ -266,12 +266,26 @@ public class GameTestHarness {
 
     /** A game in which everything random, from the shuffle before the opening hands on, follows from {@code seed}. */
     public GameTestHarness(long seed) {
+        this(seed, false);
+    }
+
+    /**
+     * A game that leaves alone the others being played in this JVM, as the server's games do each other. Every other
+     * constructor drops them from the shared services. End it with {@link #removeGame()}.
+     */
+    public static GameTestHarness alongsideOtherGames() {
+        return new GameTestHarness(GameRandom.unpredictable().seed(), true);
+    }
+
+    private GameTestHarness(long seed, boolean alongsideOtherGames) {
         initServices();
 
-        // Reset shared mutable state
-        staticGameRegistry.reset();
-        staticSessionManager.reset();
-        staticTestGameEventSubscriber.reset();
+        if (!alongsideOtherGames) {
+            // Reset shared mutable state
+            staticGameRegistry.reset();
+            staticSessionManager.reset();
+            staticTestGameEventSubscriber.reset();
+        }
 
         // Alias static services to instance fields (preserves existing API)
         gameRegistry = staticGameRegistry;
@@ -310,8 +324,9 @@ public class GameTestHarness {
         // Create per-test state
         player1 = new Player(UUID.randomUUID(), "Alice");
         player2 = new Player(UUID.randomUUID(), "Bob");
-        conn1 = new FakeConnection("conn-1");
-        conn2 = new FakeConnection("conn-2");
+        String connectionSuffix = alongsideOtherGames ? "-" + UUID.randomUUID() : "";
+        conn1 = new FakeConnection("conn-1" + connectionSuffix);
+        conn2 = new FakeConnection("conn-2" + connectionSuffix);
 
         sessionManager.registerPlayer(conn1, player1.getId(), player1.getUsername());
         sessionManager.registerPlayer(conn2, player2.getId(), player2.getUsername());
@@ -340,6 +355,13 @@ public class GameTestHarness {
         this.declaredFreeCasts = new DeclaredFreeCasts(gameData, gameService);
         this.rulesEventRecorder = RulesEventRecorder.attach(gameData);
         this.casts = new TestCasts(gameService, spellCastingService, gameData);
+    }
+
+    /** Takes this game and its players' connections out of the shared services. */
+    public void removeGame() {
+        sessionManager.unregisterSession(conn1.getId());
+        sessionManager.unregisterSession(conn2.getId());
+        gameRegistry.remove(gameData.id);
     }
 
     private ScriptedGameRandom script(long seed) {

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.Appender;
 import com.github.laxika.magicalvibes.cards.RandomDeckGenerator;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -15,6 +18,7 @@ import com.github.laxika.magicalvibes.websocket.WebSocketSessionManager;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,8 +27,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
 /**
@@ -42,6 +51,9 @@ import static org.assertj.core.api.Assertions.fail;
  * <p>Game-state invariants live in {@link FuzzInvariants}; a batch-wide coverage
  * report ({@link FuzzTelemetry}) is printed at the end of the run, even when a game
  * fails.</p>
+ *
+ * <p>{@code -DfuzzJobs} games are played at a time (default 1), all on the one service graph, as on the server. Only
+ * the log of a game that failed reaches the console.</p>
  *
  * <p>Disabled by default; enable manually to run.</p>
  */
@@ -65,42 +77,96 @@ class RandomAiFuzzTest {
     @Test
     void fuzzTestRandomAi() throws Exception {
         int gameCount = Integer.getInteger("fuzzGames", DEFAULT_GAME_COUNT);
+        int jobs = Math.min(Integer.getInteger("fuzzJobs", 1), gameCount);
+
+        // Built before the console goes quiet, so a failure to start is still logged there
+        GameTestHarness.randomDeckGenerator().initializeCardPool();
 
         FuzzTelemetry telemetry = new FuzzTelemetry();
+        AtomicInteger lastStartedGame = new AtomicInteger();
+        AtomicReference<Throwable> firstFailure = new AtomicReference<>();
+        List<Appender<ILoggingEvent>> consoleAppenders = detachRootAppenders();
+        ExecutorService workers = Executors.newFixedThreadPool(jobs);
         try {
-            int passed = 0;
-            for (int game = 1; game <= gameCount; game++) {
-                System.out.printf("=== Game #%d/%d ===%n", game, gameCount);
-                long start = System.currentTimeMillis();
-                runOneGame(game, telemetry);
-                telemetry.recordGameCompleted();
-                long elapsed = System.currentTimeMillis() - start;
-                System.out.printf("=== Game #%d completed in %d ms ===%n%n", game, elapsed);
-                passed++;
+            for (int job = 0; job < jobs; job++) {
+                workers.execute(() -> {
+                    int game;
+                    while (firstFailure.get() == null && (game = lastStartedGame.incrementAndGet()) <= gameCount) {
+                        playAndReport(game, gameCount, telemetry, firstFailure, workers);
+                    }
+                });
             }
-            System.out.printf("All %d fuzz games passed.%n", passed);
+            workers.shutdown();
+            workers.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
+            if (firstFailure.get() != null) {
+                throw new AssertionError(firstFailure.get().getMessage(), firstFailure.get());
+            }
+            assertThat(telemetry.completedGames()).as("completed games").isEqualTo(gameCount);
+            System.out.printf("All %d fuzz games passed.%n", gameCount);
         } finally {
+            workers.shutdownNow();
+            consoleAppenders.forEach(rootLogger()::addAppender);
             telemetry.printReport();
         }
+    }
+
+    /** Plays one game. The first game to fail stops the others and prints its log; what they do after that is no news. */
+    private void playAndReport(int game, int gameCount, FuzzTelemetry telemetry,
+                               AtomicReference<Throwable> firstFailure, ExecutorService workers) {
+        FuzzGameThreads threads = new FuzzGameThreads(game);
+        Thread.currentThread().setName(threads.pollingThread());
+        try (FuzzGameLog gameLog = new FuzzGameLog(threads)) {
+            System.out.printf("=== Game #%d/%d ===%n", game, gameCount);
+            long start = System.currentTimeMillis();
+            try {
+                runOneGame(threads, telemetry);
+            } catch (Throwable failure) {
+                if (firstFailure.compareAndSet(null, failure)) {
+                    workers.shutdownNow();
+                    System.out.printf("=== Log of failed game #%d ===%n", game);
+                    gameLog.printTo(System.out);
+                    System.out.printf("=== Game #%d failed ===%n", game);
+                }
+                return;
+            }
+            telemetry.recordGameCompleted();
+            System.out.printf("=== Game #%d completed in %d ms ===%n%n", game, System.currentTimeMillis() - start);
+        } catch (Throwable failure) {
+            // Not the game's doing, but a worker that dies in silence would leave its games unplayed
+            firstFailure.compareAndSet(null, failure);
+            workers.shutdownNow();
+        }
+    }
+
+    private static List<Appender<ILoggingEvent>> detachRootAppenders() {
+        List<Appender<ILoggingEvent>> appenders = new ArrayList<>();
+        rootLogger().iteratorForAppenders().forEachRemaining(appenders::add);
+        appenders.forEach(rootLogger()::detachAppender);
+        return appenders;
+    }
+
+    private static Logger rootLogger() {
+        return (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
     }
 
     // ------------------------------------------------------------------
     // Game lifecycle
     // ------------------------------------------------------------------
 
-    private void runOneGame(int gameNumber, FuzzTelemetry telemetry) throws Exception {
-        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+    private void runOneGame(FuzzGameThreads threads, FuzzTelemetry telemetry) throws Exception {
+        FuzzLogWatcher watcher = FuzzLogWatcher.install(threads);
         try {
-            runOneGameInternal(gameNumber, new Random(), watcher, telemetry);
+            runOneGameInternal(threads, new Random(), watcher, telemetry);
         } finally {
             watcher.uninstall();
         }
     }
 
-    private void runOneGameInternal(int gameNumber, Random rng, FuzzLogWatcher watcher,
+    private void runOneGameInternal(FuzzGameThreads threads, Random rng, FuzzLogWatcher watcher,
                                     FuzzTelemetry telemetry) throws Exception {
+        int gameNumber = threads.gameNumber();
         // 1. Bootstrap the full service graph via the test harness
-        GameTestHarness harness = new GameTestHarness();
+        GameTestHarness harness = GameTestHarness.alongsideOtherGames();
 
         WebSocketSessionManager sessionManager = harness.getSessionManager();
         GameService gameService = harness.getGameService();
@@ -154,8 +220,8 @@ class RandomAiFuzzTest {
                 harness.getBlockLegalityService(), harness.getCombatAttackService(), harness.getGameActionAvailabilityService(), harness.getCastingCostService(), harness.getCastingPermissionService(),
                 harness.getTargetValidationService(), harness.getTargetLegalityService(), new Random(rng.nextLong()), telemetry);
 
-        AiDecisionScheduler aiConn1 = new AiDecisionScheduler("ai-fuzz-1", engine1, AI_DECISION_DELAY_MS);
-        AiDecisionScheduler aiConn2 = new AiDecisionScheduler("ai-fuzz-2", engine2, AI_DECISION_DELAY_MS);
+        AiDecisionScheduler aiConn1 = new AiDecisionScheduler(threads.schedulerId(1), engine1, AI_DECISION_DELAY_MS);
+        AiDecisionScheduler aiConn2 = new AiDecisionScheduler(threads.schedulerId(2), engine2, AI_DECISION_DELAY_MS);
 
         gd.aiPlayerIds.addAll(List.of(player1.getId(), player2.getId()));
         AiDecisionEventSubscriber aiEvents = new AiDecisionEventSubscriber(gameRegistry);
@@ -163,70 +229,74 @@ class RandomAiFuzzTest {
         aiEvents.register(gd.id, player2.getId(), aiConn2);
         AutoCloseable eventSubscription = harness.subscribeToGameEvents(aiEvents);
 
-        // 5. Replay the authoritative pending mulligan facts now that the AI subscriber is
-        // attached. Each engine randomly keeps or mulligans, exercising the London mulligan
-        // and bottoming paths; the game transitions to RUNNING once both keep.
-        harness.replayPendingMulliganDecisions();
+        try {
+            // 5. Replay the authoritative pending mulligan facts now that the AI subscriber is
+            // attached. Each engine randomly keeps or mulligans, exercising the London mulligan
+            // and bottoming paths; the game transitions to RUNNING once both keep.
+            harness.replayPendingMulliganDecisions();
 
-        // 6. Poll until the game finishes (or gets stuck)
-        String lastFingerprint = "";
-        int sameCount = 0;
-        long startTime = System.currentTimeMillis();
+            // 6. Poll until the game finishes (or gets stuck)
+            String lastFingerprint = "";
+            int sameCount = 0;
+            long startTime = System.currentTimeMillis();
 
-        while (gd.status != GameStatus.FINISHED) {
-            Thread.sleep(POLL_INTERVAL_MS);
+            while (gd.status != GameStatus.FINISHED) {
+                Thread.sleep(POLL_INTERVAL_MS);
 
-            List<String> logFailures = watcher.drainFailures();
-            if (!logFailures.isEmpty()) {
-                failGame("failure captured in logs:\n" + String.join("\n", logFailures),
-                        gameNumber, gd, player1, player2, aiConn1, aiConn2);
-            }
-
-            String invariantViolation = invariants.check(gd);
-            if (invariantViolation != null) {
-                failGame(invariantViolation, gameNumber, gd, player1, player2, aiConn1, aiConn2);
-            }
-
-            int permanentCount = countPermanents(gd);
-            if (permanentCount > MAX_PERMANENTS) {
-                System.out.printf("Game #%d declared a draw with %d permanents (exceeded %d-permanent cap)%n",
-                        gameNumber, permanentCount, MAX_PERMANENTS);
-                break;
-            }
-
-            if (System.currentTimeMillis() - startTime > MAX_GAME_DURATION_MS) {
-                failGame("timed out after " + (MAX_GAME_DURATION_MS / 1000) + "s",
-                        gameNumber, gd, player1, player2, aiConn1, aiConn2);
-            }
-
-            int activeTurn = FuzzInvariants.activeGame(gd).turnNumber;
-            if (activeTurn > MAX_TURNS) {
-                System.out.printf("Game #%d declared a draw at turn %d (exceeded %d-turn cap)%n",
-                        gameNumber, activeTurn, MAX_TURNS);
-                break;
-            }
-
-            String fingerprint = computeFingerprint(gd, player1.getId(), player2.getId());
-            boolean aiHasPendingWork = aiConn1.hasPendingWork() || aiConn2.hasPendingWork();
-            if (fingerprint.equals(lastFingerprint) && !aiHasPendingWork) {
-                sameCount++;
-
-                if (sameCount >= MAX_SAME_STATE_COUNT) {
-                    failGame("stuck — same state observed " + MAX_SAME_STATE_COUNT
-                            + " consecutive times:\n" + fingerprint,
+                List<String> logFailures = watcher.drainFailures();
+                if (!logFailures.isEmpty()) {
+                    failGame("failure captured in logs:\n" + String.join("\n", logFailures),
                             gameNumber, gd, player1, player2, aiConn1, aiConn2);
                 }
-            } else {
-                sameCount = 0;
-                lastFingerprint = fingerprint;
-            }
-        }
 
-        // 7. Stop event delivery before closing the executors, then wait for any decision that
-        // was already running. Otherwise its logs can escape this game's watcher and be reported
-        // as a failure in the next game after that game replaces the shared registry contents.
-        eventSubscription.close();
-        closeAndAwait(aiConn1, aiConn2);
+                String invariantViolation = invariants.check(gd);
+                if (invariantViolation != null) {
+                    failGame(invariantViolation, gameNumber, gd, player1, player2, aiConn1, aiConn2);
+                }
+
+                int permanentCount = countPermanents(gd);
+                if (permanentCount > MAX_PERMANENTS) {
+                    System.out.printf("Game #%d declared a draw with %d permanents (exceeded %d-permanent cap)%n",
+                            gameNumber, permanentCount, MAX_PERMANENTS);
+                    break;
+                }
+
+                if (System.currentTimeMillis() - startTime > MAX_GAME_DURATION_MS) {
+                    failGame("timed out after " + (MAX_GAME_DURATION_MS / 1000) + "s",
+                            gameNumber, gd, player1, player2, aiConn1, aiConn2);
+                }
+
+                int activeTurn = FuzzInvariants.activeGame(gd).turnNumber;
+                if (activeTurn > MAX_TURNS) {
+                    System.out.printf("Game #%d declared a draw at turn %d (exceeded %d-turn cap)%n",
+                            gameNumber, activeTurn, MAX_TURNS);
+                    break;
+                }
+
+                String fingerprint = computeFingerprint(gd, player1.getId(), player2.getId());
+                boolean aiHasPendingWork = aiConn1.hasPendingWork() || aiConn2.hasPendingWork();
+                if (fingerprint.equals(lastFingerprint) && !aiHasPendingWork) {
+                    sameCount++;
+
+                    if (sameCount >= MAX_SAME_STATE_COUNT) {
+                        failGame("stuck — same state observed " + MAX_SAME_STATE_COUNT
+                                + " consecutive times:\n" + fingerprint,
+                                gameNumber, gd, player1, player2, aiConn1, aiConn2);
+                    }
+                } else {
+                    sameCount = 0;
+                    lastFingerprint = fingerprint;
+                }
+            }
+        } finally {
+            // 7. Stop event delivery before closing the executors, then wait for any decision that
+            // was already running. Otherwise its logs can escape this game's watcher.
+            eventSubscription.close();
+            aiConn1.close();
+            aiConn2.close();
+        }
+        awaitTermination(aiConn1, aiConn2);
+        harness.removeGame();
 
         // Catch failures logged between the last poll and game end (e.g. a crash
         // during the final combat that also happened to end the game).
@@ -237,10 +307,7 @@ class RandomAiFuzzTest {
         }
     }
 
-    private void closeAndAwait(AiDecisionScheduler... schedulers) throws InterruptedException {
-        for (AiDecisionScheduler scheduler : schedulers) {
-            scheduler.close();
-        }
+    private void awaitTermination(AiDecisionScheduler... schedulers) throws InterruptedException {
         for (AiDecisionScheduler scheduler : schedulers) {
             if (!scheduler.awaitTermination(AI_SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
                 fail("AI scheduler did not terminate after close: " + scheduler.diagnosticSummary());
