@@ -70,7 +70,8 @@ class AiCostPaymentTest {
         manaManager = new AiManaManager(harness.getGameQueryService(),
                 harness.getGameActionAvailabilityService().potentialManaService(),
                 harness.getGameActionAvailabilityService().manaSpendRules());
-        costPayment = new AiCostPayment(manaManager, harness.getGameQueryService());
+        costPayment = new AiCostPayment(manaManager, harness.getGameQueryService(),
+                harness.getValidTargetService());
     }
 
     private Permanent put(Card card) {

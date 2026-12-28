@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 
 import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
+import com.github.laxika.magicalvibes.model.ActivationSource;
+import com.github.laxika.magicalvibes.model.PendingActivation;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -15,6 +17,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.ai.cost.AiCostPlanner;
 import com.github.laxika.magicalvibes.ai.cost.CastCostChoice;
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
+import com.github.laxika.magicalvibes.ai.interaction.LastResortAnswers;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -162,6 +165,8 @@ public abstract class AiDecisionEngine {
     private PendingInteraction.ColorChoice interruptedPayment;
     /** The casts this AI gave up in the step {@link #givenUpIn} names, not begun again while the board is the same. */
     private final Set<CastKey> givenUpCasts = new HashSet<>();
+    /** The activated abilities it gave up in that step. */
+    private final Set<AbilityKey> givenUpAbilities = new HashSet<>();
     private StepOfTurn givenUpIn;
 
     /** A cast the engine lists from a graveyard, exile, outside the game or the top of a library, and its spell. */
@@ -173,6 +178,10 @@ public abstract class AiDecisionEngine {
         private static CastKey of(CastOption option) {
             return new CastKey(option.cardId(), option.face(), option.route());
         }
+    }
+
+    /** The ability at {@code abilityIndex} of a permanent, whatever its mode and target. */
+    private record AbilityKey(UUID permanentId, int abilityIndex) {
     }
 
     /** A step of a turn, as long as {@code permanents} are what is on the battlefield. */
@@ -241,7 +250,7 @@ public abstract class AiDecisionEngine {
                 targetLegalityService, boardEvaluator);
         this.choiceHandler = new AiChoiceHandler(gameId, aiPlayer.getId(), gameQueryService, gameActions);
         this.castPayment = new AiCastPayment(manaManager, gameQueryService, castingCostService);
-        this.costPayment = new AiCostPayment(manaManager, gameQueryService);
+        this.costPayment = new AiCostPayment(manaManager, gameQueryService, targetSelector.validTargetService());
         this.combatTax = new AiCombatTax(manaManager, gameQueryService, castingCostService, combatAttackService,
                 blockLegalityService);
         SpellEvaluator spellEvaluator = new SpellEvaluator(gameQueryService, boardEvaluator,
@@ -795,16 +804,58 @@ public abstract class AiDecisionEngine {
 
     /**
      * Answers the active interaction prompt: the questions of the cast this AI is making, one after the other
-     * ({@link #answerCastSteps}), or else like any other prompt ({@link #answerPrompt}). A cast given up here leaves
-     * the AI with priority and no event to follow, so it goes on to its next decision.
+     * ({@link #answerCastSteps}), or else like any other prompt ({@link #answerPrompt}). No event follows an answer the
+     * engine refuses: a prompt it leaves open gets another answer ({@link #answerAsLastResort}), and a cast or an
+     * activation given up here leaves the AI with priority, so it goes on to its next decision.
      */
     protected void handleInteractionPrompt(GameData gameData) {
+        PendingInteraction asked = gameData.interaction.activeInteraction();
+        PendingActivation activation = gameData.pendingActivation;
+        gameActions.takeRefusal();
         if (castInProgress == null || !answerCastSteps(gameData)) {
             answerPrompt(gameData);
         }
-        if (!settleCast(gameData)) {
+        String refusal = gameActions.takeRefusal();
+        if (refusal != null && asked != null && gameData.interaction.activeInteraction() == asked
+                && isAuthorizedFor(gameData, asked)) {
+            refusal = answerAsLastResort(gameData, asked, refusal);
+        }
+        boolean castGivenUp = !settleCast(gameData);
+        if (castGivenUp || refusal != null && !gameData.interaction.isAwaitingInput()) {
+            if (!castGivenUp && activation != null
+                    && activation.request().source() instanceof ActivationSource.OnBattlefield source) {
+                giveUpAbility(gameData, source.permanentId(), activation.request().abilityIndex(), refusal);
+            }
             handleCurrentEvent(AiDecisionKind.GAME_STATE);
         }
+    }
+
+    /**
+     * Answers {@code asked}, still open after the engine refused this AI's answer to it with {@code refusal}: a cast
+     * that may be given up is, else it takes the first of {@link LastResortAnswers} that the engine accepts. Only a
+     * strategy that misjudged the prompt gets here, hence the warning.
+     *
+     * @return why the engine refused the last answer tried, {@code null} when it accepted one
+     */
+    private String answerAsLastResort(GameData gameData, PendingInteraction asked, String refusal) {
+        log.warn("AI: Answer refused in game {}, taking another one for {}: {}", gameId,
+                asked.getClass().getSimpleName(), refusal);
+        StoppedCastQuestion question = StoppedCastQuestion.of(gameData);
+        if (question != null && question.cancellable()) {
+            send(gameActions::cancelCast);
+        }
+        String lastRefusal = null;
+        for (InteractionAnswer answer : LastResortAnswers.of(asked)) {
+            if (gameData.interaction.activeInteraction() != asked) {
+                return lastRefusal;
+            }
+            send(() -> gameActions.answerInteraction(answer));
+            lastRefusal = gameActions.takeRefusal();
+        }
+        if (gameData.interaction.activeInteraction() == asked) {
+            log.error("AI: No answer to {} was accepted in game {}", asked, gameId);
+        }
+        return lastRefusal;
     }
 
     /**
@@ -1323,14 +1374,32 @@ public abstract class AiDecisionEngine {
             return true;
         }
         castInProgress = null;
-        StepOfTurn now = stepOfTurn(gameData);
-        if (!now.equals(givenUpIn)) {
-            givenUpCasts.clear();
-            givenUpIn = now;
-        }
+        forgetEarlierSteps(gameData);
         givenUpCasts.add(CastKey.of(option));
         log.info("AI: Gave up a cast from {} in game {}", option.zone(), gameId);
         return false;
+    }
+
+    private void forgetEarlierSteps(GameData gameData) {
+        StepOfTurn now = stepOfTurn(gameData);
+        if (!now.equals(givenUpIn)) {
+            givenUpCasts.clear();
+            givenUpAbilities.clear();
+            givenUpIn = now;
+        }
+    }
+
+    /** Gives up an activation the engine refused with {@code refusal}: the ability isn't activated again in this step. */
+    protected void giveUpAbility(GameData gameData, UUID permanentId, int abilityIndex, String refusal) {
+        log.warn("AI: Activation refused in game {}, given up: {}", gameId, refusal);
+        forgetEarlierSteps(gameData);
+        givenUpAbilities.add(new AbilityKey(permanentId, abilityIndex));
+    }
+
+    /** Whether this AI gave up activating the ability at {@code abilityIndex} of a permanent in the current step. */
+    protected boolean wasGivenUp(GameData gameData, UUID permanentId, int abilityIndex) {
+        return givenUpAbilities.contains(new AbilityKey(permanentId, abilityIndex))
+                && stepOfTurn(gameData).equals(givenUpIn);
     }
 
     /** Whether the card {@code option} names is still in the zone it would be cast or played from. */

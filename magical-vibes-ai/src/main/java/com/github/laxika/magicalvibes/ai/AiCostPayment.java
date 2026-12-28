@@ -11,12 +11,15 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
 import com.github.laxika.magicalvibes.service.ability.ActivationMana;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.MayAbilityHandlerService;
+import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -26,6 +29,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.IntFunction;
+import java.util.stream.IntStream;
 
 /**
  * How an AI pays the mana of what is no spell it casts: its activated abilities, and what a question asks for as a spell
@@ -36,10 +40,43 @@ public final class AiCostPayment {
 
     private final AiManaManager manaManager;
     private final GameQueryService gameQueryService;
+    private final ValidTargetService validTargetService;
 
-    public AiCostPayment(AiManaManager manaManager, GameQueryService gameQueryService) {
+    public AiCostPayment(AiManaManager manaManager, GameQueryService gameQueryService,
+                         ValidTargetService validTargetService) {
         this.manaManager = manaManager;
         this.gameQueryService = gameQueryService;
+        this.validTargetService = validTargetService;
+    }
+
+    /**
+     * The greatest X an AI announces for {@code ability} of {@code source}: as many as there are counters where X of
+     * them are removed for it, else the least it allows, as the AI pays no mana for more. {@code null} for an ability
+     * that announces no X, a mode chosen in its place included.
+     */
+    public static Integer greatestX(Permanent source, ActivatedAbility ability) {
+        if (ability.isModalChoiceAtActivation()) {
+            return null;
+        }
+        RemoveXCountersFromSourceCost counters = variableCounters(ability);
+        if (counters != null) {
+            return source.getCounterCount(counters.counterType());
+        }
+        return hasManaX(ability) ? Integer.valueOf(ability.getMinimumXValue()) : null;
+    }
+
+    private static boolean hasManaX(ActivatedAbility ability) {
+        return ability.getManaCost() != null && ability.getManaCost().contains("{X}");
+    }
+
+    /** The cost of {@code ability} that removes X counters from its source, X announced; {@code null} without one. */
+    private static RemoveXCountersFromSourceCost variableCounters(ActivatedAbility ability) {
+        for (CardEffect effect : ability.getEffects()) {
+            if (effect instanceof RemoveXCountersFromSourceCost counters && !counters.all()) {
+                return counters;
+            }
+        }
+        return null;
     }
 
     /**
@@ -47,17 +84,18 @@ public final class AiCostPayment {
      *
      * @param tappedForMana the creatures tapped rather than pay mana of its cost ({@link TapCreaturesForManaCost}),
      *                      {@code null} for an ability with no such cost
-     * @param minimumX      the least X the ability may be activated with ("X can't be 0"), the one {@code payment} pays for
+     * @param x             the X {@code payment} pays for, which the activation announces; {@code null} for the least the
+     *                      ability allows when that is 0
      */
     public record AbilityPlan(Permanent source, int abilityIndex, UUID targetId, List<UUID> tappedForMana,
-                              int minimumX, ManaPaymentPlanner.Payment payment) {
+                              Integer x, ManaPaymentPlanner.Payment payment) {
 
         /**
          * What the activation announces as its X: {@code mode}, the encoded mode of a "choose one" ability, or without
          * one the X this plan pays for; {@code null} when neither has to be announced.
          */
         public Integer announcedX(Integer mode) {
-            return mode != null || minimumX == 0 ? mode : Integer.valueOf(minimumX);
+            return mode != null ? mode : x;
         }
     }
 
@@ -66,16 +104,55 @@ public final class AiCostPayment {
      * {@code targetId}; {@code null} when they can't activate it, whatever the reason. The source gives no mana when it
      * is tapped for the ability, and neither it nor the target is given up for mana: the mana abilities are activated
      * before the ability is. Phyrexian mana is paid with life only where no mana source pays it, and never with the last.
+     * X counters it removes from {@code source} are as many as they pay for, but no more than {@code targetId} takes.
      */
     public AbilityPlan planAbility(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability,
                                    int abilityIndex, UUID targetId) {
+        for (Integer x : xToAnnounce(gameData, playerId, source, ability, targetId)) {
+            AbilityPlan plan = planAbility(gameData, playerId, source, ability, abilityIndex, targetId, x);
+            if (plan != null) {
+                return plan;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The values of X to try for {@code ability} at {@code targetId}, the preferred one first, {@code null} standing for
+     * none to announce: X is announced before the target is chosen (CR 601.2b, 601.2c), so it must allow the target.
+     */
+    private List<Integer> xToAnnounce(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability,
+                                      UUID targetId) {
+        int least = ability.getMinimumXValue();
+        if (variableCounters(ability) == null || ability.isModalChoiceAtActivation()) {
+            return Collections.singletonList(least == 0 ? null : Integer.valueOf(least));
+        }
+        int most = greatestX(source, ability);
+        if (ability.isExactXTargets()) {
+            int targets = targetId == null ? 0 : 1;
+            return targets < least || targets > most ? List.of() : List.of(targets);
+        }
+        // Another X than the preferred one changes nothing but the mana of a cost with an {X}.
+        int tried = hasManaX(ability) ? Integer.MAX_VALUE : 1;
+        if (targetId == null || !AiUtils.isBoundedByX(ability.getTargetFilter())) {
+            return IntStream.rangeClosed(least, most).map(x -> most + least - x).limit(tried).boxed().toList();
+        }
+        int permanentIndex = gameData.playerBattlefields.get(playerId).indexOf(source);
+        return IntStream.rangeClosed(least, most)
+                .filter(x -> validTargetService.computeValidTargetsForAbility(gameData, source.getCard(), ability,
+                        playerId, permanentIndex, List.of(), x).validPermanentIds().contains(targetId))
+                .limit(tried).boxed().toList();
+    }
+
+    private AbilityPlan planAbility(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability,
+                                    int abilityIndex, UUID targetId, Integer x) {
         if (ability.getEffects().stream().noneMatch(TapCreaturesForManaCost.class::isInstance)) {
-            return planWith(gameData, playerId, source, ability, abilityIndex, targetId, null);
+            return planWith(gameData, playerId, source, ability, abilityIndex, targetId, null, x);
         }
         List<UUID> creatures = creaturesByMana(gameData, playerId, source, ability);
         for (int count = 0; count <= creatures.size(); count++) {
             AbilityPlan plan = planWith(gameData, playerId, source, ability, abilityIndex, targetId,
-                    List.copyOf(creatures.subList(0, count)));
+                    List.copyOf(creatures.subList(0, count)), x);
             if (plan != null) {
                 return plan;
             }
@@ -84,9 +161,9 @@ public final class AiCostPayment {
     }
 
     private AbilityPlan planWith(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability,
-                                 int abilityIndex, UUID targetId, List<UUID> tappedForMana) {
+                                 int abilityIndex, UUID targetId, List<UUID> tappedForMana, Integer x) {
         Optional<ActivationMana> judged = manaManager.activationMana(gameData, playerId, source, abilityIndex, targetId,
-                tappedForMana);
+                tappedForMana, x);
         if (judged.isEmpty()) {
             return null;
         }
@@ -124,8 +201,7 @@ public final class AiCostPayment {
                         .sparing(excluded, kept)
                         .besides(new ManaPaymentPlanner.OtherCosts(source, costs, tapped, 2 * symbols));
                 if (manaManager.canPay(payment)) {
-                    return new AbilityPlan(source, abilityIndex, targetId, tappedForMana, ability.getMinimumXValue(),
-                            payment);
+                    return new AbilityPlan(source, abilityIndex, targetId, tappedForMana, x, payment);
                 }
             }
         }
@@ -145,7 +221,7 @@ public final class AiCostPayment {
         }
         PaymentResult result = manaManager.pay(payment, tap);
         boolean paid = result == PaymentResult.PAID && manaManager.activationMana(gameData, playerId, plan.source(),
-                        plan.abilityIndex(), plan.targetId(), plan.tappedForMana())
+                        plan.abilityIndex(), plan.targetId(), plan.tappedForMana(), plan.x())
                 .filter(mana -> mana.isPaidBy(gameData.playerManaPools.get(playerId), mana.mostLifeSymbols(),
                         mana.mostTaps())).isPresent();
         return result == PaymentResult.PAID && !paid ? PaymentResult.UNPAID : result;

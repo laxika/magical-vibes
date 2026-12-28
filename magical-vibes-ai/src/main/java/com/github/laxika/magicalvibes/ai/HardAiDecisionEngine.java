@@ -1816,6 +1816,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                         gameData, aiPlayer.getId()).stream()
                 .filter(action -> action instanceof SimulationAction.PassPriority
                         || action instanceof SimulationAction.ActivateAbility activateAbility
+                        && !wasGivenUp(gameData, activateAbility.permanentId(), activateAbility.abilityIndex())
                         && isMctsAbilityActionEligible(gameData, activateAbility))
                 .toList();
         boolean hasMctsAbility = abilityRootActions.stream()
@@ -1863,6 +1864,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 // Skip multi-target abilities (rare for activated abilities)
                 if (ability.isMultiTarget()) continue;
 
+                if (wasGivenUp(gameData, permanent.getId(), abilIdx)) continue;
+
                 // Basic activation checks
                 if (!canActivateAbility(gameData, permanent, ability, abilIdx, virtualPool)) continue;
 
@@ -1883,7 +1886,9 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 log.info("AI (Hard): Activating ability {} on {} (value={}) in game {}",
                         candidate.abilityIndex(), candidate.permanent().getCard().getName(),
                         String.format("%.1f", candidate.value()), gameId);
-                return payAndActivate(gameData, plan, candidate.mode());
+                if (payAndActivate(gameData, plan, candidate.mode())) {
+                    return true;
+                }
             }
         }
         return false;
@@ -1893,7 +1898,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                                     Permanent permanent, double value, UUID targetId) {}
 
     /**
-     * Pays for {@code plan} and activates its ability.
+     * Pays for {@code plan} and activates its ability, giving it up when the engine refuses it: no event follows then,
+     * so this decision has to go on.
      *
      * @return whether this decision is over: the ability was activated, or a mana ability asks a question first
      */
@@ -1904,8 +1910,14 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
         // A mana ability can take a permanent off the battlefield (Lotus Petal), shifting the ones after it.
         int permanentIndex = gameData.playerBattlefields.get(aiPlayer.getId()).indexOf(plan.source());
+        gameActions.takeRefusal();
         send(() -> gameActions.handleActivateAbility(new ActivateAbilityRequest(permanentIndex, plan.abilityIndex(),
                 plan.announcedX(mode), plan.targetId(), null, plan.tappedForMana(), null)));
+        String refusal = gameActions.takeRefusal();
+        if (refusal != null && !gameData.interaction.isAwaitingInput()) {
+            giveUpAbility(gameData, plan.source().getId(), plan.abilityIndex(), refusal);
+            return false;
+        }
         return true;
     }
 

@@ -190,7 +190,7 @@ public class GameSimulator {
                 CostValuation.byValue(spellEvaluator));
         this.castCosts = new CastCostChoice(gameQueryService, actionAvailabilityService, castingCostService,
                 costPlanner, false);
-        this.costPayment = new AiCostPayment(manaManager, gameQueryService);
+        this.costPayment = new AiCostPayment(manaManager, gameQueryService, validTargetService);
         this.combatTax = new AiCombatTax(manaManager, gameQueryService, castingCostService, combatAttackService,
                 blockLegalityService);
         this.castStepPolicy = new CastStepPolicy(gameService, gameQueryService,
@@ -782,7 +782,8 @@ public class GameSimulator {
         }
 
         ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForAbility(
-                gd, source.getCard(), ability, playerId, permanentIndex);
+                gd, source.getCard(), ability, playerId, permanentIndex, List.of(),
+                AiCostPayment.greatestX(source, ability));
         if (!validTargets.validGraveyardCardIds().isEmpty()) {
             return;
         }
@@ -896,14 +897,9 @@ public class GameSimulator {
                 action.abilityIndex(), action.targetId());
         if (plan != null && costPayment.pay(plan, CastStepPolicy.tapsIn(gameService, gd, player))
                 == PaymentResult.PAID) {
-            // An ability with exactly X targets announces no X here, so the engine asks for it (ExactXTargets).
-            Integer announced = plan.announcedX(action.mode());
-            if (announced == null && !ability.isExactXTargets()) {
-                announced = 0;
-            }
             gameService.activateAbility(gd, senderFor(gd, player),
                     findPermanentIndex(gd, player.getId(), action.permanentId()), action.abilityIndex(),
-                    announced, action.targetId(), null, plan.tappedForMana(),
+                    plan.announcedX(action.mode()), action.targetId(), null, plan.tappedForMana(),
                     null, null);
         }
     }

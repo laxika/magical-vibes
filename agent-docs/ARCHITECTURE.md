@@ -88,7 +88,11 @@ application → engine, websocket, ai (config @Imports)
   answers the rest, and all of it when the cast is given up along the line. Its costs are answered by `answerCastCost`, its payment by
   `answerCastPayment`, any other step by the interaction strategies. `settleCast` alone decides whether a cast was made,
   is still being asked (also of an opponent) or was given up; one given up isn't begun again in the same step while the
-  battlefield is the same (`wasGivenUp`). MCTS simulation
+  battlefield is the same (`wasGivenUp`), and neither is an activation the engine refused (`giveUpAbility`). An action
+  the engine refuses is followed by no event, so nothing asks the AI again: `handleInteractionPrompt` then gives the cast
+  up or answers with the first of `LastResortAnswers` the engine accepts, with a warning that `FuzzLogWatcher` reports.
+  That is no way to answer a prompt: a strategy whose answer was refused is wrong. The X of an activated ability is
+  settled with its target and payment (`AiCostPayment.planAbility`) and announced with it. MCTS simulation
   is in `ai/simulation`; it casts through the engine's cast session (`SimulationAction.BeginCast` from a hand or the
   command zone, `BeginZoneCast` from a graveyard, exile or a library top; land drops stay the live AI's, but for a land on
   top of its library in the way of the next cast), branching on the

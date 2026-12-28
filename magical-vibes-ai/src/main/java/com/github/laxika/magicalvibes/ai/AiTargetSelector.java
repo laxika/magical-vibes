@@ -2125,7 +2125,8 @@ class AiTargetSelector {
     /** {@link #isValidAbilityPermanentTarget} for any target id, permanent or player. */
     private boolean isValidAbilityTarget(GameData gameData, ActivatedAbility ability,
                                          UUID targetId, UUID aiPlayerId, Permanent source) {
+        Integer x = AiCostPayment.greatestX(source, ability);
         return targetLegalityService.checkActivatedAbilityTargeting(gameData, aiPlayerId, ability,
-                ability.getEffects(), targetId, null, source.getCard(), 0).isEmpty();
+                ability.getEffects(), targetId, null, source.getCard(), x == null ? 0 : x).isEmpty();
     }
 }

@@ -24,8 +24,10 @@ import com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostXPred
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueEqualsXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueLessThanXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
@@ -182,6 +184,12 @@ public final class AiUtils {
         return card.getTargetFilter() instanceof PermanentPredicateTargetFilter filter
                 && requires(filter.predicate(), PermanentManaValueLessThanXPredicate.class::isInstance)
                 ? manaValue + 1 : manaValue;
+    }
+
+    /** Whether {@code filter} takes only permanents X allows: by their mana value, or of power X or less. */
+    static boolean isBoundedByX(TargetFilter filter) {
+        return filter instanceof PermanentPredicateTargetFilter permanents && requires(permanents.predicate(),
+                part -> boundsManaValueByX(part) || part instanceof PermanentPowerAtMostXPredicate);
     }
 
     private static boolean boundsManaValueByX(PermanentPredicate predicate) {

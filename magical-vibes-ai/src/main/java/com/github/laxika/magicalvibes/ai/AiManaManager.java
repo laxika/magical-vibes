@@ -153,8 +153,9 @@ public class AiManaManager {
 
     /** The mana {@code playerId} takes to activate an ability ({@link PotentialManaService#activationMana}). */
     Optional<ActivationMana> activationMana(GameData gameData, UUID playerId, Permanent source, int abilityIndex,
-                                            UUID targetId, List<UUID> targetIds) {
-        return potentialManaService.activationMana(gameData, playerId, source, abilityIndex, targetId, targetIds);
+                                            UUID targetId, List<UUID> targetIds, Integer announcedX) {
+        return potentialManaService.activationMana(gameData, playerId, source, abilityIndex, targetId, targetIds,
+                announcedX);
     }
 
     /** Whether {@code playerId}'s pool and mana sources pay {@code bill}. */

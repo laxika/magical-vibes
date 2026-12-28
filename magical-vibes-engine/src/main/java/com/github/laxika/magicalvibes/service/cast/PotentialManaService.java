@@ -950,13 +950,14 @@ public class PotentialManaService {
 
     /**
      * The mana {@code playerId} takes to activate the ability at {@code abilityIndex} of {@code source} at
-     * {@code targetId}, {@code tappedForMana} the creatures tapped rather than pay some of it ({@code null} for an
-     * ability no creature may pay for); empty when no mana would let them.
+     * {@code targetId} with {@code announcedX} as its X ({@code null} for the least it allows), {@code tappedForMana}
+     * the creatures tapped rather than pay some of it ({@code null} for an ability no creature may pay for); empty when
+     * no mana would let them.
      */
     public Optional<ActivationMana> activationMana(GameData gameData, UUID playerId, Permanent source, int abilityIndex,
-                                                   UUID targetId, List<UUID> tappedForMana) {
+                                                   UUID targetId, List<UUID> tappedForMana, Integer announcedX) {
         return abilityActivationService.activationMana(gameData, playerId, source, abilityIndex,
-                gameData.playerManaPools.get(playerId), targetId, tappedForMana);
+                gameData.playerManaPools.get(playerId), targetId, tappedForMana, announcedX);
     }
 
     /** The generic mana by which the cost of the ability at {@code abilityIndex} of {@code permanent} is changed now. */

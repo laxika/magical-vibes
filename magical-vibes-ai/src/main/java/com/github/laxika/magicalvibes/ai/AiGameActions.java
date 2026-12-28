@@ -61,9 +61,25 @@ public class AiGameActions {
     }
 
     private com.github.laxika.magicalvibes.model.GameContext decisionContext;
+    /** Why the engine refused the last answer or activation it was sent, {@code null} once taken. */
+    private String refusal;
 
     public void beginDecision(com.github.laxika.magicalvibes.model.GameContext context) { decisionContext = context; }
     public void endDecision() { decisionContext = null; }
+
+    /**
+     * Why the engine refused an answer or an activation since this was last asked, {@code null} when it refused none. A
+     * refused action's events are dropped, so nothing asks the AI again: its engine has to go on by itself.
+     */
+    String takeRefusal() {
+        String taken = refusal;
+        refusal = null;
+        return taken;
+    }
+
+    private void refused(RuntimeException reason) {
+        refusal = reason.getMessage() == null ? reason.getClass().getSimpleName() : reason.getMessage();
+    }
 
     private GameData game() {
         GameData gameData = gameRegistry.getActive(gameId);
@@ -225,6 +241,7 @@ public class AiGameActions {
                     request.targetId(), request.targetZone(), request.targetIds(), request.damageAssignments(),
                     request.paymentIntent());
         } catch (IllegalArgumentException | IllegalStateException e) {
+            refused(e);
             log.info("AI: engine rejected activateAbility (permanentIndex={}, abilityIndex={}) in game {}: {}",
                     request.permanentIndex(), request.abilityIndex(), gameId, e.getMessage());
         }
@@ -293,6 +310,7 @@ public class AiGameActions {
         try {
             gameService.handleInteractionAnswer(gameData, aiPlayer, answer);
         } catch (IllegalArgumentException | IllegalStateException e) {
+            refused(e);
             log.info("AI: engine rejected {} in game {}: {}",
                     answer.getClass().getSimpleName(), gameId, e.getMessage());
         }

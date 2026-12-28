@@ -2134,26 +2134,37 @@ public class AbilityActivationService {
     public Optional<ActivationMana> activationMana(GameData gameData, UUID playerId, Permanent permanent,
                                                    int abilityIndex, ManaPool manaPool, UUID targetId,
                                                    List<UUID> targetIds) {
+        return activationMana(gameData, playerId, permanent, abilityIndex, manaPool, targetId, targetIds, null);
+    }
+
+    /**
+     * {@link #activationMana(GameData, UUID, Permanent, int, ManaPool, UUID, List)} for an activation that announces
+     * {@code announcedX} as its X, {@code null} for the least its ability allows.
+     */
+    public Optional<ActivationMana> activationMana(GameData gameData, UUID playerId, Permanent permanent,
+                                                   int abilityIndex, ManaPool manaPool, UUID targetId,
+                                                   List<UUID> targetIds, Integer announcedX) {
         return gameQueryService.withQueryScope(gameData, () -> activationManaInScope(gameData, playerId, permanent,
-                abilityIndex, manaPool, targetId, targetIds));
+                abilityIndex, manaPool, targetId, targetIds, announcedX));
     }
 
     private boolean canActivateAbilityInScope(GameData gameData, UUID playerId, Permanent permanent,
                                               int abilityIndex, ManaPool manaPool, UUID targetId,
                                               List<UUID> targetIds) {
-        return activationManaInScope(gameData, playerId, permanent, abilityIndex, manaPool, targetId, targetIds)
+        return activationManaInScope(gameData, playerId, permanent, abilityIndex, manaPool, targetId, targetIds, null)
                 .filter(mana -> mana.refusal(manaPool).isEmpty()).isPresent();
     }
 
     private Optional<ActivationMana> activationManaInScope(GameData gameData, UUID playerId, Permanent permanent,
                                                            int abilityIndex, ManaPool manaPool, UUID targetId,
-                                                           List<UUID> targetIds) {
+                                                           List<UUID> targetIds, Integer announcedX) {
         List<ActivatedAbility> abilities = getEffectiveActivatedAbilities(gameData, permanent);
         if (abilityIndex < 0 || abilityIndex >= abilities.size()) {
             return Optional.empty();
         }
         ActivatedAbility ability = abilities.get(abilityIndex);
-        int dryRunXValue = ability.isModalModesMustBeUnused() ? firstUnusedMode(permanent, ability)
+        int dryRunXValue = announcedX != null ? announcedX
+                : ability.isModalModesMustBeUnused() ? firstUnusedMode(permanent, ability)
                 : Math.max(0, ability.getMinimumXValue());
         boolean usesCreatureManaPayment = ability.getEffects().stream()
                 .anyMatch(TapCreaturesForManaCost.class::isInstance);
