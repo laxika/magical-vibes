@@ -554,3 +554,16 @@ were sacrificed for {R} and {G} the cast works.
 or one Treasure would look like {W}{U}{B}{R}{G}: `ManaPool.copyUnitsWith`, which `treasureManaPool` uses, has to keep the over-counts of
 a `VirtualManaPool` for the units it takes (the pool knows them only for creature mana, `creatureManaOvercount`), and
 `ManaPaymentPlanner.Sources` needs "Treasures" beside creatures and basic lands, so that an AI plans the payment with them alone.
+
+---
+
+## 728. Land Equilibrium keeps working after it lost its abilities
+
+**Found:** 2026-12-28, R132 (judging entering permanents), by reading the code.
+
+`LandEquilibriumSupport.findPlan` counts the printed `LandEquilibriumEffect` of every opponent's permanent without asking
+whether that permanent still has its printed abilities, so one that lost them (Imprisoned in the Moon on it, or animated under
+Humility) still makes a player sacrifice a land. The other entry replacements ask `hasLostPrintedAbilities` of their source.
+
+**Likely fix:** count a source only if `!gameQueryService.hasLostPrintedAbilities(gameData, source)`, asked after the effect was
+found so that boards without the card pay nothing; test in `LandEquilibriumTest`.
