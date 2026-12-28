@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -57,6 +56,22 @@ public abstract class PowerBasedTapCostHandler<C extends PowerBasedTapCost> impl
         return CostObjects.permanents(support.candidateIds(context,
                 creature -> gameQueryService.isCreature(gameData, creature) && mayTap(context, cost, creature),
                 true));
+    }
+
+    /**
+     * The creatures not chosen yet, without those whose negative power (CR 107.1b) would take the total further down
+     * than the others can bring it back up to the cost's.
+     */
+    @Override
+    public List<UUID> choosableNext(CostContext context, C cost, int xValue, List<UUID> chosenSoFar) {
+        int chosenPower = support.permanents(context.gameData(), chosenSoFar).stream()
+                .mapToInt(creature -> power(context, cost, creature))
+                .sum();
+        int reachable = chosenPower + available(context, cost, chosenSoFar);
+        return unchosen(context, cost, chosenSoFar).stream()
+                .filter(creature -> reachable + Math.min(0, power(context, cost, creature)) >= cost.requiredPower())
+                .map(Permanent::getId)
+                .toList();
     }
 
     @Override
@@ -156,14 +171,19 @@ public abstract class PowerBasedTapCostHandler<C extends PowerBasedTapCost> impl
     }
 
     private List<Permanent> offered(CostContext context, C cost, List<UUID> chosenSoFar) {
-        return support.permanents(context.gameData(), choosableNext(context, cost, 0, chosenSoFar)).stream()
-                .filter(Objects::nonNull)
-                .toList();
+        return support.permanents(context.gameData(), choosableNext(context, cost, 0, chosenSoFar));
     }
 
-    /** The most power the creatures still offered can pay. */
+    /** Every creature that may be tapped for the cost and isn't chosen yet, whatever its power. */
+    private List<Permanent> unchosen(CostContext context, C cost, List<UUID> chosenSoFar) {
+        return support.permanents(context.gameData(), candidates(context, cost, 0).permanentIds().stream()
+                .filter(id -> !chosenSoFar.contains(id))
+                .toList());
+    }
+
+    /** The most power the creatures not chosen yet can pay. */
     private int available(CostContext context, C cost, List<UUID> chosenSoFar) {
-        return offered(context, cost, chosenSoFar).stream()
+        return unchosen(context, cost, chosenSoFar).stream()
                 .mapToInt(creature -> Math.max(0, power(context, cost, creature)))
                 .sum();
     }

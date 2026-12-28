@@ -197,6 +197,7 @@ import com.github.laxika.magicalvibes.model.effect.ReplaceLandManaWithColorEffec
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -1261,6 +1262,43 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard()).isSameAs(vehicle.getCard()));
         assertThat(bears).filteredOn(Permanent::isTapped).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Crews a Vehicle without a creature whose negative power would make the crew cost unpayable")
+    void crewsVehicleWithoutUnpayableNegativePower() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+
+        Permanent vehicle = harness.addToBattlefieldAndReturn(aiPlayer, new TheIndomitable());
+        Permanent weakened = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        PermanentGrants.boostUntilEndOfTurn(gameData, weakened, -4, 0);
+        List<Permanent> bears = List.of(harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears()));
+        harness.setHand(aiPlayer, List.of());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            for (int i = 0; i < 3 && gameData.interaction.activeInteraction() != null; i++) {
+                engine.handleEvent(AiDecisionKind.INTERACTION);
+            }
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard()).isSameAs(vehicle.getCard()));
+        assertThat(bears).allMatch(Permanent::isTapped);
+        assertThat(weakened.isTapped()).isFalse();
     }
 
     @Test

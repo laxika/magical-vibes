@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.testutil.RulesEventRecorder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -308,6 +309,27 @@ class TapCostHandlersTest extends BaseCardTest {
                     .isEqualTo("Not enough creature power to crew (need 6, have 5)");
             assertThatThrownBy(() -> pay(crewThree, activation(vehicle), 0, List.of(bears.getId())))
                     .hasMessageContaining("total power at least 3");
+        }
+
+        @Test
+        @DisplayName("A creature with negative power is offered only while the others can still reach the power needed")
+        void negativePowerIsOfferedOnlyWhileTheCostStaysPayable() {
+            Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new Forest());
+            Permanent weakened = addCreatureReady(player1, new GrizzlyBears());
+            PermanentGrants.boostUntilEndOfTurn(gd, weakened, -4, 0);
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            Permanent giant = addCreatureReady(player1, new HillGiant());
+            CrewCost crewThree = new CrewCost(3);
+            CrewCost crewFour = new CrewCost(4);
+
+            assertThat(choiceHandler(crewThree).choosableNext(activation(vehicle), crewThree, 0, List.of()))
+                    .containsExactly(weakened.getId(), bears.getId(), giant.getId());
+            assertThat(choiceHandler(crewFour).choosableNext(activation(vehicle), crewFour, 0, List.of()))
+                    .containsExactly(bears.getId(), giant.getId());
+            assertThat(choiceHandler(crewThree).choosableNext(activation(vehicle), crewThree, 0,
+                    List.of(bears.getId(), giant.getId()))).containsExactly(weakened.getId());
+            assertThat(choiceHandler(crewThree).forced(activation(vehicle), crewThree, 0,
+                    List.of(weakened.getId()), 5)).isTrue();
         }
 
         @Test

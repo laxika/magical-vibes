@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +28,40 @@ class MoleModuleTest extends BaseCardTest {
 
         assertThat(gqs.isCreature(gd, mole)).isTrue();
         assertThat(crew.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Crewing leaves a creature whose negative power would make the crew cost unpayable untapped")
+    void crewDoesNotOfferUnpayableNegativePower() {
+        Permanent mole = addMoleModuleReady();
+        Permanent weakened = addCreatureReady(player1, new GrizzlyBears());
+        PermanentGrants.boostUntilEndOfTurn(gd, weakened, -4, 0);
+        Permanent crew = addCreatureReady(player1, new GrizzlyBears());
+
+        harness.activateAbility(player1, 0, null, null);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, mole)).isTrue();
+        assertThat(crew.isTapped()).isTrue();
+        assertThat(weakened.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A creature with negative power may crew along with others that make up for it")
+    void negativePowerMayCrewWhenOthersMakeUpForIt() {
+        Permanent mole = addMoleModuleReady();
+        Permanent weakened = addCreatureReady(player1, new GrizzlyBears());
+        PermanentGrants.boostUntilEndOfTurn(gd, weakened, -4, 0);
+        Permanent firstCrew = addCreatureReady(player1, new GrizzlyBears());
+        Permanent secondCrew = addCreatureReady(player1, new GrizzlyBears());
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handlePermanentChosen(player1, weakened.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, mole)).isTrue();
+        assertThat(List.of(weakened, firstCrew, secondCrew)).allMatch(Permanent::isTapped);
     }
 
     @Test
