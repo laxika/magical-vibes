@@ -65,6 +65,31 @@ const CASES: [string, Card, string][] = [
     cardText: 'Flying, lifelink\nRepartee — Whenever you cast an instant or sorcery spell that '
         + 'targets a creature, put a +1/+1 counter on each creature you control.',
   }), 'Though not all her students have wings, she was determined to help them reach new heights.'],
+  ['a leveler, whose rules text needs less than the usual smallest size', card({
+    name: 'Figure of Destiny',
+    type: 'CREATURE',
+    subtypes: ['KITHKIN'],
+    manaCost: '{R/W}',
+    power: 1,
+    toughness: 1,
+    cardText: '{R/W}: This creature becomes a Kithkin Spirit with base power and toughness 2/2.\n'
+        + '{R/W}{R/W}{R/W}: If this creature is a Spirit, it becomes a Kithkin Spirit Warrior with base power and '
+        + 'toughness 4/4.\n'
+        + '{R/W}{R/W}{R/W}{R/W}{R/W}{R/W}: If this creature is a Warrior, it becomes a Kithkin Spirit Warrior Avatar '
+        + 'with base power and toughness 8/8, flying, and first strike.',
+  }), 'A quiet moment.'],
+  ['a wordy planeswalker', card({
+    name: 'Chandra, Pyromaster',
+    type: 'PLANESWALKER',
+    subtypes: ['CHANDRA'],
+    manaCost: '{2}{R}{R}',
+    loyalty: 4,
+    cardText: "+1: Chandra deals 1 damage to target player or planeswalker and 1 damage to up to one target creature "
+        + "that player or that planeswalker's controller controls. That creature can't block this turn.\n"
+        + '0: Exile the top card of your library. You may play it this turn.\n'
+        + '−7: Exile the top ten cards of your library. Choose an instant or sorcery card exiled this way and copy it '
+        + 'three times. You may cast the copies without paying their mana costs.',
+  }), 'A quiet moment.'],
   ['a card with no rules text at all', card({ name: 'Blank', cardText: null }), 'A quiet moment.'],
   ['a wall of text with no flavour room left', card({
     name: 'Verbose Enchantment',
@@ -437,6 +462,52 @@ describe('CardDisplayComponent — rules text fitting in real Chromium', () => {
     expect(fontSizeOf(nameEl)).toBeLessThan(12);
     expect(nameEl.scrollWidth - nameEl.clientWidth,
         'name is still truncated after shrinking').toBeLessThanOrEqual(1);
+  });
+
+  it.each([
+    ['a card', { token: false }],
+    ['a token', { token: true }],
+  ])('shrinks the long type line of %s instead of ellipsising it', async (_what, kind) => {
+    const mounted = await mountCard(card({
+      ...kind,
+      type: 'ARTIFACT',
+      additionalTypes: ['CREATURE'],
+      supertypes: ['LEGENDARY'],
+      subtypes: ['PHYREXIAN', 'HUMAN', 'ARTIFICER'],
+      power: 1,
+      toughness: 1,
+    }));
+
+    const typeEl = mounted.host.querySelector('.card-type') as HTMLElement;
+    expect(typeEl.textContent).toBe('Legendary Artifact Creature — Phyrexian Human Artificer');
+    expect(fontSizeOf(typeEl)).toBeLessThan(10);
+    expect(typeEl.scrollWidth, 'type line is still truncated after shrinking').toBeLessThanOrEqual(typeEl.clientWidth);
+  });
+
+  it.each([
+    ['1', ['LEGENDARY'], ['MUTANT', 'NINJA', 'TURTLE', 'SAMURAI']],
+    ['1.65', [], ['GOBLIN', 'BERSERKER']],
+  ])('leaves no fraction of a pixel of a type line over at zoom %s', async (zoom, supertypes, subtypes) => {
+    // scrollWidth is rounded, so it can't tell a line that just fits from one that just gets its ellipsis
+    document.documentElement.style.setProperty('--card-zoom', zoom);
+    try {
+      const mounted = await mountCard(card({ type: 'CREATURE', supertypes, subtypes }));
+      const typeEl = mounted.host.querySelector('.card-type') as HTMLElement;
+      const whole = typeEl.cloneNode(true) as HTMLElement;
+      whole.style.position = 'absolute';
+      whole.style.width = 'max-content';
+      typeEl.after(whole);
+
+      expect(whole.getBoundingClientRect().width).toBeLessThanOrEqual(typeEl.getBoundingClientRect().width);
+    } finally {
+      document.documentElement.style.removeProperty('--card-zoom');
+    }
+  });
+
+  it('leaves a short type line at its full size', async () => {
+    const mounted = await mountCard(card({ type: 'INSTANT' }));
+
+    expect(fontSizeOf(mounted.host.querySelector('.card-type') as HTMLElement)).toBe(10);
   });
 });
 

@@ -24,7 +24,7 @@
       </div>
     }
     <div class="token-type-line">
-      <span class="card-type">{{ typeLine }}</span>
+      <span class="card-type" #typeText>{{ typeLine }}</span>
     </div>
   </div>
   @if (card.power != null && card.toughness != null || permanent?.animatedCreature) {
@@ -45,7 +45,7 @@
     }
   </div>
   <div class="type-line">
-    <span class="card-type">{{ typeLine }}</span>
+    <span class="card-type" #typeText>{{ typeLine }}</span>
     <!-- The set's symbol, drawn from Keyrune, or its code printed plainly for a set newer than
          the pinned font. Decorative either way: the info line below already names the set, and
          the glyph is a private-use codepoint with nothing in it to read. -->

@@ -43,6 +43,7 @@ export class CardDisplayComponent implements OnInit, OnChanges, OnDestroy, After
 
   @ViewChild('textBox') textBoxRef?: ElementRef<HTMLDivElement>;
   @ViewChild('nameText') nameTextRef?: ElementRef<HTMLElement>;
+  @ViewChild('typeText') typeTextRef?: ElementRef<HTMLElement>;
 
   private static readonly MAX_FONT_SIZE = 11;
   private static readonly MIN_FONT_SIZE = 7;
@@ -54,8 +55,15 @@ export class CardDisplayComponent implements OnInit, OnChanges, OnDestroy, After
    *  three-symbol mana cost has about 91px to live in and needs roughly 6.2px to fit it; a 7px
    *  floor left it truncated, which is worse than small. Matches the planeswalker text floor. */
   private static readonly MIN_NAME_FONT_SIZE = 6;
+  /** Type line range. The longest printed one, "Legendary Creature — Mutant Ninja Turtle Samurai", needs 5.3px, and
+   *  effects can add further types. */
+  private static readonly MAX_TYPE_FONT_SIZE = 10;
+  private static readonly MIN_TYPE_FONT_SIZE = 4;
   /** Planeswalker ability text may shrink further, like the denser print on real walker frames. */
   private static readonly PW_MIN_FONT_SIZE = 6;
+  /** Where rules text ends up that doesn't fit at the sizes above even with the flavour gone. About one card in eight
+   *  needs it, and the wordiest 4.3px. That is small, but the preview enlarges it, and text cut off is read nowhere. */
+  private static readonly WORDY_MIN_FONT_SIZE = 4;
   private static readonly FONT_STEP = 0.5;
   /** Flavour text is set as a fraction of the rules text, not a fixed step behind it. A flat
    *  2px reduction is a tenth off 20px type but a quarter off the 8px this box routinely
@@ -72,6 +80,7 @@ export class CardDisplayComponent implements OnInit, OnChanges, OnDestroy, After
   private lastArtKey: string | null = null;
   private lastTextFingerprint = '';
   private lastNameFingerprint = '';
+  private lastTypeFingerprint = '';
   private destroyed = false;
   private contentObserver: MutationObserver | null = null;
   private pendingRefit = 0;
@@ -145,6 +154,7 @@ export class CardDisplayComponent implements OnInit, OnChanges, OnDestroy, After
       this.pendingRefit = 0;
       if (this.destroyed) return;
       this.fitCardName();
+      this.fitTypeLine();
       this.fitTextToBox();
     });
   }
@@ -194,14 +204,16 @@ export class CardDisplayComponent implements OnInit, OnChanges, OnDestroy, After
     return CardDisplayComponent.fontsReady;
   }
 
-  /** Drops both fingerprints so the next measure actually re-runs, then re-runs it. */
+  /** Drops the fingerprints so the next measure actually re-runs, then re-runs it. */
   private refitAfterFontSwap(): void {
     if (this.destroyed) return;
     this.lastNameFingerprint = '';
+    this.lastTypeFingerprint = '';
     this.lastTextFingerprint = '';
     // Still null when the faces were already cached and resolved before the view existed;
     // the cleared fingerprints leave ngAfterViewChecked to do it with the right metrics.
     this.fitCardName();
+    this.fitTypeLine();
     this.fitTextToBox();
   }
 
@@ -591,6 +603,7 @@ export class CardDisplayComponent implements OnInit, OnChanges, OnDestroy, After
 
   ngAfterViewChecked(): void {
     this.fitCardName();
+    this.fitTypeLine();
     this.fitTextToBox();
   }
 
@@ -620,14 +633,33 @@ export class CardDisplayComponent implements OnInit, OnChanges, OnDestroy, After
     // Same search as the rules text, measuring width instead of height. Bisection matters here
     // too: a name has one line to fit in, so the sizes a fixed step skips over are the whole
     // difference between "Antiquities on the Loose" and "Antiquities on the Lo…".
-    largestFittingSize(
-        CardDisplayComponent.MIN_NAME_FONT_SIZE,
-        CardDisplayComponent.MAX_NAME_FONT_SIZE,
-        CardDisplayComponent.FONT_PRECISION,
-        size => {
-          el.style.fontSize = size + 'px';
-          return el.scrollWidth <= el.clientWidth;
-        });
+    this.fitWidth(el, CardDisplayComponent.MIN_NAME_FONT_SIZE, CardDisplayComponent.MAX_NAME_FONT_SIZE);
+  }
+
+  /** Shrinks a long type line like a long name, so its last subtypes aren't cut off. */
+  private fitTypeLine(): void {
+    const el = this.typeTextRef?.nativeElement;
+    if (!el) return;
+
+    // What it shares its line with, the set's symbol, has a fixed width
+    const fp = el.textContent ?? '';
+    if (fp === this.lastTypeFingerprint) return;
+    this.lastTypeFingerprint = fp;
+
+    this.fitWidth(el, CardDisplayComponent.MIN_TYPE_FONT_SIZE, CardDisplayComponent.MAX_TYPE_FONT_SIZE);
+  }
+
+  /**
+   * Sets a single line of text as large as its width allows. Both widths are rounded to whole pixels, so a line a
+   * fraction too wide, which gets its ellipsis, measures as fitting. It is therefore fitted into a pixel less than it has.
+   */
+  private fitWidth(el: HTMLElement, minSize: number, maxSize: number): void {
+    el.style.marginRight = 1 / (el.currentCSSZoom ?? 1) + 'px';
+    largestFittingSize(minSize, maxSize, CardDisplayComponent.FONT_PRECISION, size => {
+      el.style.fontSize = size + 'px';
+      return el.scrollWidth <= el.clientWidth;
+    });
+    el.style.marginRight = '';
   }
 
   private fitTextToBox(): void {
@@ -677,7 +709,13 @@ export class CardDisplayComponent implements OnInit, OnChanges, OnDestroy, After
        both, the flavour goes and the rules text refits into the room it frees. */
     if (flavorEl && !this.contentFits(el)) {
       this.showFlavor(flavorEl, separatorEl, false);
-      size = this.fitInto(el, minSize, s => { el.style.fontSize = s + 'px'; }) ?? minSize;
+      size = this.fitInto(el, minSize, applySize) ?? minSize;
+    }
+
+    // The rules text itself can't go, so on a card this wordy it gets smaller than is comfortable to read
+    if (!this.contentFits(el)) {
+      size = this.fitInto(el, CardDisplayComponent.WORDY_MIN_FONT_SIZE, applySize)
+          ?? CardDisplayComponent.WORDY_MIN_FONT_SIZE;
     }
 
     this.fitPrepareSpell(el, size);

@@ -45,12 +45,32 @@ export function hasCardType(card: { type: string; additionalTypes?: string[] }, 
   return card.type === type || (card.additionalTypes ?? []).includes(type);
 }
 
+/** The order in which a card with several of these types prints them, e.g. "Artifact Creature" and "Land Creature". */
+const PRINTED_TYPE_ORDER = ['KINDRED', 'ENCHANTMENT', 'ARTIFACT', 'LAND', 'PLANESWALKER', 'CREATURE'];
+
 /**
- * Formats a card's full type line, e.g. "Legendary Creature — Elf Warrior".
+ * All of a card's types as printed. The server sends the additional ones in no particular order. Only a split card is
+ * both an instant and a sorcery, one with each half, which it prints as "Instant // Sorcery".
  */
-export function formatTypeLine(card: { supertypes?: string[]; type: string; subtypes?: string[] }): string {
+function formatTypes(card: { type: string; additionalTypes?: string[] }): string {
+  const types = [...new Set([card.type, ...(card.additionalTypes ?? [])])];
+  if (types.includes('INSTANT') && types.includes('SORCERY')) {
+    return types.map(formatEnumName).join(' // ');
+  }
+  const position = (type: string) => {
+    const index = PRINTED_TYPE_ORDER.indexOf(type);
+    return index < 0 ? PRINTED_TYPE_ORDER.length : index;
+  };
+  return types.sort((a, b) => position(a) - position(b)).map(formatEnumName).join(' ');
+}
+
+/**
+ * Formats a card's full type line, e.g. "Legendary Artifact Creature — Elf Warrior".
+ */
+export function formatTypeLine(
+    card: { supertypes?: string[]; type: string; additionalTypes?: string[]; subtypes?: string[] }): string {
   const supertypes = (card.supertypes ?? []).map(s => formatEnumName(s));
-  const mainType = [...supertypes, formatEnumName(card.type)].join(' ');
+  const mainType = [...supertypes, formatTypes(card)].join(' ');
   const subtypes = (card.subtypes ?? []).map(s => formatEnumName(s));
   if (subtypes.length > 0) {
     return `${mainType} — ${subtypes.join(' ')}`;

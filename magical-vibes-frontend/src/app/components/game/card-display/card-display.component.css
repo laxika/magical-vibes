@@ -983,6 +983,8 @@ img.card-art {
 }
 
 .token-type-line .card-type {
+  /* An inline element has no width to fit the text into */
+  display: block;
   color: #f5e6c8;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
