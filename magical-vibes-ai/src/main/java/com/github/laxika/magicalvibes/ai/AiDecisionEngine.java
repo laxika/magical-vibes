@@ -1554,18 +1554,20 @@ public abstract class AiDecisionEngine {
      *         engine asks for blockers again
      */
     private String payAndDeclareBlockers(GameData gameData, List<BlockerAssignment> assignments) {
+        List<BlockerAssignment> declared = assignments;
         if (gameData != null && !assignments.isEmpty()) {
             UUID defenderId = gameQueryService.getOpponentId(gameData, gameData.activePlayerId);
-            PaymentResult payment = combatTax.payForBlocks(gameData, defenderId, assignments,
+            AiCombatTax.BlockPayment payment = combatTax.payForBlocks(gameData, defenderId, assignments,
                     mayTapFor(gameData, defenderId), manaTapAction());
-            if (payment == PaymentResult.ASKED) {
+            if (payment.result() == PaymentResult.ASKED) {
                 return null;
             }
-            if (payment == PaymentResult.UNPAID) {
+            if (payment.result() == PaymentResult.UNPAID) {
                 return "the blocks' cost can't be paid";
             }
+            declared = payment.assignments();
         }
-        return gameActions.handleDeclareBlockers(new DeclareBlockersRequest(assignments));
+        return gameActions.handleDeclareBlockers(new DeclareBlockersRequest(declared));
     }
 
     private boolean indicesInRange(List<BlockerAssignment> assignments, List<Permanent> defenderBattlefield,
@@ -1661,12 +1663,12 @@ public abstract class AiDecisionEngine {
         }
         boolean mayTap = mayTapFor(gameData, gameData.activePlayerId);
         Map<Integer, UUID> attackers = combatTax.affordableAttackers(gameData, request.attackerIndices(), mayTap);
-        PaymentResult payment = combatTax.payForAttack(gameData, attackers, mayTap, manaTapAction());
-        if (payment == PaymentResult.ASKED) {
+        AiCombatTax.AttackPayment payment = combatTax.payForAttack(gameData, attackers, mayTap, manaTapAction());
+        if (payment.result() == PaymentResult.ASKED) {
             return;
         }
-        String rejection = payment == PaymentResult.UNPAID ? "the attack's cost can't be paid"
-                : attemptAttackerDeclaration(attackers);
+        String rejection = payment.result() == PaymentResult.UNPAID ? "the attack's cost can't be paid"
+                : attemptAttackerDeclaration(payment.attackers());
         if (rejection == null) {
             return;
         }

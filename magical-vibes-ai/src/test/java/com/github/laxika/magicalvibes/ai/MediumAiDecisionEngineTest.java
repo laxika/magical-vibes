@@ -106,6 +106,7 @@ import com.github.laxika.magicalvibes.cards.d.DefilerOfVigor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GideonJura;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
+import com.github.laxika.magicalvibes.cards.g.GhostlyPrison;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.Hipparion;
@@ -1235,6 +1236,41 @@ class MediumAiDecisionEngineTest {
 
         assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), warrior.getId())).isTrue();
         assertThat(support.isTapped()).isTrue();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
+    }
+
+    @Test
+    @CardUsed({LotusPetal.class, GhostlyPrison.class, GrizzlyBears.class})
+    @DisplayName("Medium AI attacks with the creature it chose after sacrificing artifacts for the attack tax")
+    void attacksWithChosenCreatureAfterSacrificingForAttackTax() {
+        harness.addToBattlefield(human, new GhostlyPrison());
+        harness.addToBattlefield(aiPlayer, new LotusPetal());
+        harness.addToBattlefield(aiPlayer, new LotusPetal());
+        Permanent chosen = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        chosen.setSummoningSick(false);
+        harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears()).setSummoningSick(false);
+        Permanent atChosenIndexAfterPaying = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        atChosenIndexAfterPaying.setSummoningSick(false);
+        int chosenIndex = gd.playerBattlefields.get(aiPlayer.getId()).indexOf(chosen);
+
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.sendAttackerDeclaration(new DeclareAttackersRequest(List.of(chosenIndex), null));
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), chosen.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), atChosenIndexAfterPaying.getId())).isFalse();
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
+                .noneMatch(permanent -> permanent.getCard() instanceof LotusPetal);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GuardianOfTheGateless;
 import com.github.laxika.magicalvibes.cards.h.HeatWave;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.cards.s.ScatheZombies;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -16,6 +17,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.networking.message.DeclareBlockersRequest;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -80,6 +82,33 @@ class AiBlockCostTest {
 
         assertThat(blocker.isBlocking()).isFalse();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @ParameterizedTest(name = "{0} AI")
+    @ValueSource(strings = {"easy", "medium", "hard"})
+    @DisplayName("The chosen creature blocks after artifacts before it are sacrificed for the block cost")
+    void blocksWithChosenCreatureAfterSacrificingForTheBlockCost(String difficulty) {
+        Permanent attacker = attacking(new GrizzlyBears());
+        taxBlockersOf(attacker);
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new LotusPetal());
+        }
+        Permanent blocker = blocker(new HillGiant());
+        enterDeclareBlockers();
+        int blockerIndex = gd.playerBattlefields.get(aiPlayer.getId()).indexOf(blocker);
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engineFor(difficulty).sendBlockerDeclaration(
+                    new DeclareBlockersRequest(List.of(assignment(blockerIndex, attacker))));
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(blocker.getBlockingTargetIds()).containsExactly(attacker.getId());
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).containsExactly(blocker);
     }
 
     /**

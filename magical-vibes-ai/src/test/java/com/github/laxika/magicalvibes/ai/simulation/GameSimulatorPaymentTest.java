@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.cards.m.ManaLeak;
 import com.github.laxika.magicalvibes.cards.p.PentadPrism;
 import com.github.laxika.magicalvibes.cards.p.Prismite;
@@ -103,6 +104,24 @@ class GameSimulatorPaymentTest {
         assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), elves.getId())).isFalse();
         assertThat(elves.isTapped()).isTrue();
         assertThat(mana(player)).isZero();
+    }
+
+    @Test
+    @CardUsed({BairdStewardOfArgive.class, GrizzlyBears.class, LotusPetal.class})
+    @DisplayName("The chosen creature attacks after an artifact before it is sacrificed for the attack tax")
+    void attacksWithChosenCreatureAfterSacrificingForTax() {
+        put(player, new LotusPetal());
+        Permanent chosen = put(player, new GrizzlyBears());
+        Permanent other = put(player, new GrizzlyBears());
+        put(opponent, new BairdStewardOfArgive());
+        declareAttackersStep();
+
+        simulator.applyAction(gd, player.getId(), new SimulationAction.DeclareAttackers(List.of(1)));
+
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), chosen.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), other.getId())).isFalse();
+        assertThat(gd.playerBattlefields.get(player.getId()))
+                .noneMatch(permanent -> permanent.getCard() instanceof LotusPetal);
     }
 
     @Test

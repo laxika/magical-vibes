@@ -1150,10 +1150,10 @@ public class GameSimulator {
     private void declareAttackers(GameData gd, Player player, List<Integer> attackerIndices) {
         boolean mayTap = player.getId().equals(gd.activePlayerId);
         Map<Integer, UUID> attackers = combatTax.affordableAttackers(gd, attackerIndices, mayTap);
-        PaymentResult payment = combatTax.payForAttack(gd, attackers, mayTap,
+        AiCombatTax.AttackPayment payment = combatTax.payForAttack(gd, attackers, mayTap,
                 CastStepPolicy.tapsIn(gameService, gd, player));
-        if (payment != PaymentResult.ASKED) {
-            Map<Integer, UUID> paid = payment == PaymentResult.PAID ? attackers
+        if (payment.result() != PaymentResult.ASKED) {
+            Map<Integer, UUID> paid = payment.result() == PaymentResult.PAID ? payment.attackers()
                     : combatTax.legalAttackers(gd, List.of());
             gameService.declareAttackers(gd, senderFor(gd, player), List.copyOf(paid.keySet()), paid);
         }
@@ -1164,10 +1164,11 @@ public class GameSimulator {
         UUID defenderId = getOpponentId(gd, gd.activePlayerId);
         boolean mayTap = player.getId().equals(defenderId);
         List<BlockerAssignment> blocks = combatTax.affordableBlocks(gd, defenderId, assignments, mayTap);
-        PaymentResult payment = combatTax.payForBlocks(gd, defenderId, blocks, mayTap,
+        AiCombatTax.BlockPayment payment = combatTax.payForBlocks(gd, defenderId, blocks, mayTap,
                 CastStepPolicy.tapsIn(gameService, gd, player));
-        if (payment != PaymentResult.ASKED) {
-            gameService.declareBlockers(gd, senderFor(gd, player), payment == PaymentResult.PAID ? blocks : List.of());
+        if (payment.result() != PaymentResult.ASKED) {
+            gameService.declareBlockers(gd, senderFor(gd, player),
+                    payment.result() == PaymentResult.PAID ? payment.assignments() : List.of());
         }
     }
 

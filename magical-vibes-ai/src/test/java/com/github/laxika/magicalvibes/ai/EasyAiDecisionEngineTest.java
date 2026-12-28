@@ -106,6 +106,7 @@ import com.github.laxika.magicalvibes.cards.d.Drought;
 import com.github.laxika.magicalvibes.cards.d.DreamHalls;
 import com.github.laxika.magicalvibes.cards.g.GideonJura;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
+import com.github.laxika.magicalvibes.cards.g.GhostlyPrison;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -3368,6 +3369,41 @@ class EasyAiDecisionEngineTest {
             assertThat(support.isTapped()).isTrue();
             assertThat(combatGd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class))
                     .isNull();
+        }
+
+        @Test
+        @CardUsed({LotusPetal.class, GhostlyPrison.class, GrizzlyBears.class})
+        @DisplayName("Easy AI attacks with the creature it chose after sacrificing artifacts for the attack tax")
+        void attacksWithChosenCreatureAfterSacrificingForAttackTax() {
+            combatHarness.addToBattlefield(opponent, new GhostlyPrison());
+            combatHarness.addToBattlefield(combatAiPlayer, new LotusPetal());
+            combatHarness.addToBattlefield(combatAiPlayer, new LotusPetal());
+            Permanent chosen = combatHarness.addToBattlefieldAndReturn(combatAiPlayer, new GrizzlyBears());
+            chosen.setSummoningSick(false);
+            combatHarness.addToBattlefieldAndReturn(combatAiPlayer, new GrizzlyBears()).setSummoningSick(false);
+            Permanent atChosenIndexAfterPaying = combatHarness.addToBattlefieldAndReturn(combatAiPlayer, new GrizzlyBears());
+            atChosenIndexAfterPaying.setSummoningSick(false);
+            int chosenIndex = combatGd.playerBattlefields.get(combatAiPlayer.getId()).indexOf(chosen);
+
+            combatHarness.forceActivePlayer(combatAiPlayer);
+            combatHarness.forceStep(TurnStep.DECLARE_ATTACKERS);
+            combatHarness.clearPriorityPassed();
+            combatHarness.beginAttackerDeclarationInput();
+
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                combatAi.sendAttackerDeclaration(new DeclareAttackersRequest(List.of(chosenIndex), null));
+
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+
+            assertThat(AttackHistory.creatureAttacked(combatGd.turnHistory(), chosen.getId())).isTrue();
+            assertThat(AttackHistory.creatureAttacked(combatGd.turnHistory(), atChosenIndexAfterPaying.getId())).isFalse();
+            assertThat(combatGd.playerBattlefields.get(combatAiPlayer.getId()))
+                    .noneMatch(permanent -> permanent.getCard() instanceof LotusPetal);
+            assertThat(combatGd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
         }
 
         @Test

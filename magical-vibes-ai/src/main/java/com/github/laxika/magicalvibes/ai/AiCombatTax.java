@@ -96,10 +96,39 @@ public final class AiCombatTax {
                 : legalAttackers(gameData, List.of());
     }
 
-    /** Pays for {@code attackers} to attack. */
-    public PaymentResult payForAttack(GameData gameData, Map<Integer, UUID> attackers, boolean mayTap,
+    /**
+     * An attack after the payment for it was tried.
+     *
+     * @param attackers what each creature attacks, by the battlefield index it has now
+     */
+    public record AttackPayment(PaymentResult result, Map<Integer, UUID> attackers) {
+    }
+
+    /**
+     * Blocks after the payment for them was tried.
+     *
+     * @param assignments the blocks, by the battlefield indices their creatures have now
+     */
+    public record BlockPayment(PaymentResult result, List<BlockerAssignment> assignments) {
+    }
+
+    /**
+     * Pays for {@code attackers} to attack. A mana source that is sacrificed for it (a Treasure) moves the permanents
+     * after it, so the attack to declare is the one returned.
+     */
+    public AttackPayment payForAttack(GameData gameData, Map<Integer, UUID> attackers, boolean mayTap,
                                       AiManaManager.ManaTapAction tap) {
-        return pay(gameData, attackTax(gameData, attackers, mayTap), tap);
+        List<Permanent> before = battlefieldOf(gameData, gameData.activePlayerId);
+        PaymentResult result = pay(gameData, attackTax(gameData, attackers, mayTap), tap);
+        List<Permanent> after = battlefieldOf(gameData, gameData.activePlayerId);
+        Map<Integer, UUID> moved = new LinkedHashMap<>();
+        attackers.forEach((index, targetId) -> {
+            int current = after.indexOf(before.get(index));
+            if (current >= 0) {
+                moved.put(current, targetId);
+            }
+        });
+        return new AttackPayment(result, moved);
     }
 
     /**
@@ -144,10 +173,28 @@ public final class AiCombatTax {
         return assignments.stream().filter(kept::contains).toList();
     }
 
-    /** Pays for {@code assignments} to block. */
-    public PaymentResult payForBlocks(GameData gameData, UUID defenderId, List<BlockerAssignment> assignments,
-                                      boolean mayTap, AiManaManager.ManaTapAction tap) {
-        return pay(gameData, blockTax(gameData, defenderId, assignments, mayTap), tap);
+    /**
+     * Pays for {@code assignments} to block. The blocks to declare are those returned, as for
+     * {@link #payForAttack}.
+     */
+    public BlockPayment payForBlocks(GameData gameData, UUID defenderId, List<BlockerAssignment> assignments,
+                                     boolean mayTap, AiManaManager.ManaTapAction tap) {
+        List<Permanent> blockersBefore = battlefieldOf(gameData, defenderId);
+        List<Permanent> attackersBefore = battlefieldOf(gameData, gameData.activePlayerId);
+        PaymentResult result = pay(gameData, blockTax(gameData, defenderId, assignments, mayTap), tap);
+        List<Permanent> blockersAfter = battlefieldOf(gameData, defenderId);
+        List<Permanent> attackersAfter = battlefieldOf(gameData, gameData.activePlayerId);
+        List<BlockerAssignment> moved = assignments.stream()
+                .map(block -> new BlockerAssignment(
+                        blockersAfter.indexOf(blockersBefore.get(block.blockerIndex())),
+                        attackersAfter.indexOf(attackersBefore.get(block.attackerIndex()))))
+                .filter(block -> block.blockerIndex() >= 0 && block.attackerIndex() >= 0)
+                .toList();
+        return new BlockPayment(result, moved);
+    }
+
+    private static List<Permanent> battlefieldOf(GameData gameData, UUID playerId) {
+        return List.copyOf(gameData.playerBattlefields.getOrDefault(playerId, List.of()));
     }
 
     private PaymentResult pay(GameData gameData, Tax tax, AiManaManager.ManaTapAction tap) {
