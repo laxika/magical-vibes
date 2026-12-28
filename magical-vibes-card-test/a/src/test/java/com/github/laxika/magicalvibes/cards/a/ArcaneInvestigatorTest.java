@@ -32,6 +32,7 @@ class ArcaneInvestigatorTest extends BaseCardTest {
     @Test
     @DisplayName("Search the Room resolves a d20 result")
     void resolvesD20Result() {
+        harness.forceDieRolls(10);
         Card top = new HillGiantHerdgorger();
         Card second = new SilverRaven();
         Card third = new DjinniWindseer();
@@ -43,20 +44,15 @@ class ArcaneInvestigatorTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.LibraryRevealChoice) {
-            harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
-            if (gd.interaction.activeInteraction() instanceof PendingInteraction.LibraryReorder reorder) {
-                gs.handleInteractionAnswer(gd, player1,
-                        new InteractionAnswer.CardOrder(List.of(
-                                reorder.cards().indexOf(top), reorder.cards().indexOf(third))));
-            }
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryRevealChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+        PendingInteraction.LibraryReorder reorder =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(
+                reorder.cards().indexOf(top), reorder.cards().indexOf(third))));
 
-            assertThat(gd.playerHands.get(player1.getId())).contains(second);
-            assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top, third);
-        } else {
-            assertThat(gd.playerHands.get(player1.getId())).contains(top);
-            assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second, third);
-        }
+        assertThat(gd.playerHands.get(player1.getId())).contains(second);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top, third);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

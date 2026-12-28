@@ -23,6 +23,7 @@ class UnderdarkRiftTest extends BaseCardTest {
     @Test
     @DisplayName("Rolls a d10 and puts the target just beneath that many cards")
     void rollsAndPutsTargetIntoLibrary() {
+        harness.forceDieRolls(4);
         Permanent rift = harness.addToBattlefieldAndReturn(player1, new UnderdarkRift());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         var library = new ArrayList<GrizzlyBears>();
@@ -39,7 +40,7 @@ class UnderdarkRiftTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
         assertThat(gd.playerDecks.get(player2.getId())).contains(target.getCard());
-        assertThat(gd.playerDecks.get(player2.getId()).indexOf(target.getCard())).isBetween(1, 10);
+        assertThat(gd.playerDecks.get(player2.getId()).indexOf(target.getCard())).isEqualTo(4);
     }
 
     @Test
@@ -68,6 +69,7 @@ class UnderdarkRiftTest extends BaseCardTest {
 
     @Test
     void putsArtifactIntoEmptyLibraryAndPaysCostsBeforeResolution() {
+        // The d10 stays random: every result puts the target on the bottom of an empty library.
         Permanent rift = harness.addToBattlefieldAndReturn(player1, new UnderdarkRift());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new MindStone());
         harness.setLibrary(player2, List.of());
@@ -90,6 +92,7 @@ class UnderdarkRiftTest extends BaseCardTest {
 
     @Test
     void putsStolenArtifactIntoOwnersLibrary() {
+        // The d10 stays random: every result puts the target on the bottom of an empty library.
         harness.addToBattlefield(player1, new UnderdarkRift());
         MindStone stone = new MindStone();
         stone.setOwnerId(player2.getId());
@@ -155,6 +158,7 @@ class UnderdarkRiftTest extends BaseCardTest {
 
     @Test
     void cannotActivateWhileAnotherAbilityIsOnTheStack() {
+        // The d10 stays random: every result puts the target on the bottom of an empty library.
         harness.addToBattlefield(player1, new UnderdarkRift());
         Permanent secondRift = harness.addToBattlefieldAndReturn(player1, new UnderdarkRift());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new MindStone());

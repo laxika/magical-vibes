@@ -22,6 +22,7 @@ class AberrantMindSorcererTest extends BaseCardTest {
     @Test
     @DisplayName("Targets an instant or sorcery in the controller's graveyard and resolves a roll branch")
     void targetsInstantOrSorceryAndResolvesRollBranch() {
+        harness.forceDieRolls(9);
         ShockingGrasp shock = new ShockingGrasp();
         harness.setGraveyard(player1, List.of(shock));
         harness.setLibrary(player1, List.of(new HillGiantHerdgorger()));
@@ -35,13 +36,8 @@ class AberrantMindSorcererTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
         harness.passBothPriorities();
 
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
-            harness.handleMayAbilityChosen(player1, true);
-            assertThat(gd.playerDecks.get(player1.getId()).getFirst().getId()).isEqualTo(shock.getId());
-        } else {
-            assertThat(gd.playerHands.get(player1.getId()))
-                    .anyMatch(card -> card.getId().equals(shock.getId()));
-        }
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst().getId()).isEqualTo(shock.getId());
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .noneMatch(card -> card.getId().equals(shock.getId()));
     }
@@ -63,6 +59,7 @@ class AberrantMindSorcererTest extends BaseCardTest {
     @Test
     @DisplayName("Includes sorceries but excludes creatures and cards in opposing graveyards")
     void targetsSorceryFromMixedGraveyard() {
+        harness.forceDieRolls(10);
         YouFindACursedIdol sorcery = new YouFindACursedIdol();
         ShockingGrasp instant = new ShockingGrasp();
         HillGiantHerdgorger creature = new HillGiantHerdgorger();
@@ -80,15 +77,8 @@ class AberrantMindSorcererTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(sorcery.getId()));
         harness.passBothPriorities();
 
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
-            harness.handleMayAbilityChosen(player1, false);
-            assertThat(gd.playerGraveyards.get(player1.getId())).contains(sorcery);
-            assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(sorcery);
-            assertThat(gd.playerHands.get(player1.getId())).doesNotContain(sorcery);
-        } else {
-            assertThat(gd.playerHands.get(player1.getId())).contains(sorcery);
-            assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(sorcery);
-        }
+        assertThat(gd.playerHands.get(player1.getId())).contains(sorcery);
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(sorcery);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(instant, creature);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opposingInstant);
     }

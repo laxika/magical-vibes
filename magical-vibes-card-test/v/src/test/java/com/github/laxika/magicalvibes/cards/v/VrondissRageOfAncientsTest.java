@@ -191,6 +191,7 @@ class VrondissRageOfAncientsTest extends BaseCardTest {
     }
     @Test
     void rollingSeveralDiceTriggersSelfDamageOnlyOnce() {
+        // The three d6 stay random: only that they are rolled matters.
         Permanent vrondiss = harness.addToBattlefieldAndReturn(player1, new VrondissRageOfAncients());
         harness.setHand(player1, List.of(new NeverwinterHydra()));
         harness.addMana(player1, ManaColor.GREEN, 2);

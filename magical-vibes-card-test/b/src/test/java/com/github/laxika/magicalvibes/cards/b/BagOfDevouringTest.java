@@ -41,6 +41,7 @@ class BagOfDevouringTest extends BaseCardTest {
     @Test
     @DisplayName("Sacrificing the Bag rolls a d10 and returns up to that many tracked cards")
     void sacrificeBagReturnsChosenTrackedCards() {
+        // The d10 stays random: every result allows returning the one exiled card.
         Permanent bag = harness.addToBattlefieldAndReturn(player1, new BagOfDevouring());
         Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new ParadiseDruid());
         harness.setLibrary(player1, List.of(new ParadiseDruid()));
@@ -67,6 +68,7 @@ class BagOfDevouringTest extends BaseCardTest {
     @Test
     @DisplayName("Sacrificing a noncreature artifact exiles it and the return may choose no cards")
     void sacrificesNoncreatureArtifactAndCanReturnNoCards() {
+        // The d10 stays random: "up to" allows returning none on every result.
         Permanent bag = harness.addToBattlefieldAndReturn(player1, new BagOfDevouring());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new OrazcaRelic());
         harness.setLibrary(player1, List.of(new ParadiseDruid()));
@@ -93,6 +95,7 @@ class BagOfDevouringTest extends BaseCardTest {
     @Test
     @DisplayName("Sacrificing the Bag with no exiled cards asks for no choice")
     void sacrificingBagWithNoExiledCardsNeedsNoChoice() {
+        // The d10 stays random: with nothing exiled no result asks for a choice.
         Permanent bag = harness.addToBattlefieldAndReturn(player1, new BagOfDevouring());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
