@@ -3,6 +3,10 @@ package com.github.laxika.magicalvibes.service;
 import java.util.Set;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.cards.a.AncientZiggurat;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.InfernalDarkness;
 import com.github.laxika.magicalvibes.cards.w.WanderwineHub;
@@ -125,9 +129,22 @@ class PotentialPlayabilityTest extends BaseCardTest {
                 "{T}: Add one mana of any color with a spending restriction."));
 
         harness.addToBattlefield(player1, new InfernalDarkness());
-        harness.addToBattlefield(player1, land);
+        harness.addToBattlefieldAndReturn(player1, land).setChosenSubtype(CardSubtype.BEAR);
         harness.ensurePriority(player1);
 
         assertThat(broadcast().getPotentialManaTotal(gd, player1.getId())).isEqualTo(1);
+        assertThat(harness.getGameActionAvailabilityService().potentialManaService()
+                .buildVirtualManaPool(gd, player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A creature only a land's mana for creature spells pays for is castable by tapping it, an instant isn't")
+    void restrictedManaMakesWhatItPaysForPlayable() {
+        harness.addToBattlefield(player1, new AncientZiggurat());
+        harness.addToBattlefield(player1, new AncientZiggurat());
+        harness.setHand(player1, List.of(new GrizzlyBears(), new Shock()));
+        harness.ensurePriority(player1);
+
+        assertThat(broadcast().getPotentialPlayableCardIndices(gd, player1.getId(), List.of())).containsExactly(0);
     }
 }

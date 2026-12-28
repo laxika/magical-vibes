@@ -1510,7 +1510,7 @@ public class CastAnnouncer {
         for (CostEffect cost : cast.face().getCastingCosts()) {
             if (cost instanceof WaterbendCost waterbend && waterbend.scalesWithX()) {
                 int taps = additionalSpellCostService.costPermanentCandidates(gameData, playerId, waterbend).size();
-                int mana = potentialManaService.buildManaWindowPool(gameData, playerId).getTotalAllMana();
+                int mana = potentialManaService.buildManaWindowPool(gameData, playerId).getMostMana();
                 int generic = 0;
                 while (generic < mana && castCostQuestions.totalPayable(gameData, playerId, cast,
                         "{" + (generic + 1) + "}", 0)) {
@@ -2927,7 +2927,7 @@ public class CastAnnouncer {
      */
     boolean manaAbilitiesCouldAddMana(GameData gameData, UUID playerId) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        return potentialManaService.buildManaWindowPool(gameData, playerId).getTotalAllMana()
+        return potentialManaService.buildManaWindowPool(gameData, playerId).getMostMana()
                 > (pool == null ? 0 : pool.getTotalAllMana());
     }
 
@@ -2935,12 +2935,14 @@ public class CastAnnouncer {
      * Asks the caster of {@code cast}, whose mana can't pay its total cost, to activate mana abilities and pay, or not
      * cast it (CR 601.2g, 601.2h); the question is a mana payment, so mana abilities may be activated while it is
      * open (CR 605.3a). A cast its caster must make if able ({@link CastSource.ResolutionCast#mustCast}) isn't offered
-     * to be left uncast while the mana they could make would pay for {@code card}: its offered options (kicker, X)
-     * were bounded by that mana, so paying is then possible. {@code manaDue} is the mana that total cost takes.
+     * to be left uncast at first while the mana they could make would pay for {@code card}: its offered options (kicker,
+     * X) were bounded by that mana, so paying seems possible. It is once they chose to pay and still had too little
+     * ({@code askedBefore}): that mana is an upper bound, and nobody must activate mana abilities, even to pay a
+     * mandatory cost (CR 118.3c). {@code manaDue} is the mana that total cost takes.
      */
-    void askPayment(GameData gameData, GameData.SpellCastReplay cast, Card card, ManaDue manaDue) {
+    void askPayment(GameData gameData, GameData.SpellCastReplay cast, Card card, ManaDue manaDue, boolean askedBefore) {
         UUID playerId = cast.player().getId();
-        boolean mustPay = cast.castSource() != null && cast.castSource().resolution() != null
+        boolean mustPay = !askedBefore && cast.castSource() != null && cast.castSource().resolution() != null
                 && cast.castSource().resolution().mustCast()
                 && gameActionAvailabilityService.isCardPlayable(gameData, playerId, card,
                 potentialManaService.buildManaWindowPool(gameData, playerId), 0);
@@ -2988,7 +2990,7 @@ public class CastAnnouncer {
         if (kicker.assist()) {
             // Another player may pay its generic mana, as much as their mana could be (CR 702.132a).
             int assisted = assistingPlayers(gameData, playerId).stream()
-                    .mapToInt(id -> potentialManaService.buildManaWindowPool(gameData, id).getTotalAllMana())
+                    .mapToInt(id -> potentialManaService.buildManaWindowPool(gameData, id).getMostMana())
                     .max().orElse(0);
             paidKicker = kicker.assistedWith(Math.min(assisted, assistableMana(gameData, playerId, zone, physicalCard,
                     face, kicker, paysManaCost)));

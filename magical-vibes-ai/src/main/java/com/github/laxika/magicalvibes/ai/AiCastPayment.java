@@ -48,8 +48,9 @@ public final class AiCastPayment {
     /**
      * The key {@code playerId} answers the payment step {@code choice} asks with (CR 601.2g, 601.2h):
      * {@link CastAnnouncer#PAY} once its mana sources are tapped for the cast's total cost and its pool covers it,
-     * else {@link CastAnnouncer#DONT_PAY}. A cast that must be made if able offers no "Don't cast it", so it is paid
-     * whatever was tapped. {@code worthIt} is asked only of a cast that may be declined, before anything is tapped:
+     * else {@link CastAnnouncer#DONT_PAY}. A cast that must be made if able may offer no "Don't cast it": when no plan
+     * pays it, it is answered to be paid with nothing tapped, and is asked again with that offer. {@code worthIt} is
+     * asked only of a cast that may be declined, before anything is tapped:
      * a cast not worth its mana is not paid. {@code null} when a mana ability asks a question of its own, answered
      * before this step is asked again: then {@code tappedBefore}, as the pool may cover the cost by now.
      */
@@ -61,7 +62,7 @@ public final class AiCastPayment {
         }
         boolean mustPay = !choice.keys().contains(CastAnnouncer.DONT_PAY);
         boolean pay = (mustPay || worthIt.getAsBoolean())
-                && floatManaForCastPayment(gameData, playerId, step, mustPay, tap) || mustPay;
+                && floatManaForCastPayment(gameData, playerId, step, tap) || mustPay;
         if (gameData.interaction.activeInteraction() != choice) {
             return null;
         }
@@ -71,24 +72,16 @@ public final class AiCastPayment {
     /**
      * Taps {@code playerId}'s mana sources for the total cost of the cast {@code step} asks to pay (CR 601.2f,
      * 601.2g), as the engine's payment found it ({@link ManaDue}). Returns whether their mana pool then covers that
-     * cost. Nothing is tapped for a cost they can't pay unless the cast must be made. A cost the pool already covers is
-     * one the engine still found short, so every source is tapped when the cast must be made, and else it isn't paid;
-     * nor is one no mana can pay. One of its targets is tapped only when the other sources fall short, and what a cost
+     * cost. Nothing is tapped for a cost they can't pay. A cost the pool already covers is one the engine still found
+     * short, so it isn't paid; nor is one no mana can pay. One of its targets is tapped only when the other sources
+     * fall short, and what a cost
      * gives up only when they still do; what a cost taps never is.
      */
     public boolean floatManaForCastPayment(GameData gameData, UUID playerId, ChoiceContext.CastStepChoice step,
-                                           boolean mustPay, AiManaManager.ManaTapAction tap) {
+                                           AiManaManager.ManaTapAction tap) {
         ManaDue due = step.manaDue();
-        if (due == null) {
+        if (due == null || covers(gameData, playerId, due)) {
             return false;
-        }
-        if (covers(gameData, playerId, due)) {
-            if (!mustPay) {
-                return false;
-            }
-            manaManager.tapSourcesFor(gameData, playerId, due,
-                    manaManager.buildVirtualManaPool(gameData, playerId).getTotal(), tap, Set.of());
-            return true;
         }
         CastRequest request = step.cast().request();
         Set<UUID> given = new HashSet<>(request.convokeCreatureIds() == null ? List.of()
@@ -111,10 +104,7 @@ public final class AiCastPayment {
                 return covers(gameData, playerId, due);
             }
         }
-        if (mustPay) {
-            manaManager.tapSourcesFor(gameData, playerId, due, 0, tap, untappable);
-        }
-        return covers(gameData, playerId, due);
+        return false;
     }
 
     /**

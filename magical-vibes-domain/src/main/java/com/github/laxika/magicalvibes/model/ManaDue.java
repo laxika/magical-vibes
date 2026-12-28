@@ -10,11 +10,12 @@ import java.util.Objects;
  * (CR 601.2g).
  *
  * @param manaCost          the mana symbols to pay, no {X} among them
+ * @param containsX         whether the cost had an {X}, for mana that pays only such costs
  * @param additionalGeneric the generic mana to pay besides them, less when negative
  * @param paidFor           the spell the mana is paid for, by which restricted mana judges the payment
  * @param permissions       how the mana may be spent on it (CR 609.4b)
  */
-public record ManaDue(String manaCost, int additionalGeneric, ManaPaidFor.Spell paidFor,
+public record ManaDue(String manaCost, boolean containsX, int additionalGeneric, ManaPaidFor.Spell paidFor,
                       ManaSpendPermissions permissions) {
 
     public ManaDue {
@@ -39,7 +40,13 @@ public record ManaDue(String manaCost, int additionalGeneric, ManaPaidFor.Spell 
                 left = left.reducedBy(new ManaCost("{" + contribution.getCode() + "}"));
             }
         }
-        return new ManaDue(left.toManaCostString().replace("{X}", ""), generic - left.getUnusedReduction(), paidFor,
+        return new ManaDue(left.toManaCostString().replace("{X}", ""), cost.hasX(), generic - left.getUnusedReduction(), paidFor,
                 permissions);
+    }
+
+    /** {@link #manaCost()}, marked as one that contained {X} when it did. */
+    public ManaCost cost() {
+        ManaCost cost = new ManaCost(manaCost);
+        return containsX ? cost.asAnnouncedXCost() : cost;
     }
 }

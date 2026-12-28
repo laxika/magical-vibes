@@ -2124,9 +2124,10 @@ public class SpellEvaluator {
             return 0;
         }
         Card card = origin.card();
-        int manaLeft = virtualManaPool(gameData, aiPlayerId).getTotalAllMana()
+        ManaPool pool = virtualManaPool(gameData, aiPlayerId);
+        int manaLeft = Math.min(pool.getTotal(), pool.getMostMana()
                 - (card == null || gameData.baseManaCostOf(card) == null ? 0
-                : gameData.manaCostOf(card).getManaValue());
+                : gameData.manaCostOf(card).getManaValue()));
         double cost = 0;
         for (CostEffect ransom : costs) {
             if (ransom instanceof PayManaCost mana) {

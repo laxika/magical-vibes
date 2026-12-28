@@ -107,7 +107,11 @@ public final class AiCostPayment {
                 ManaPaymentPlanner.Claim tapped = taps == 0 ? null
                         : new ManaPaymentPlanner.Claim(taps, mana.tappable(), true, 0);
                 ManaPaymentPlanner.Payment payment = ManaPaymentPlanner.Payment.of(gameData, playerId,
-                                pool -> mana.isPaidBy(pool, lifeSymbols, waterbendTaps), PaymentWorth.ABILITY)
+                                pool -> {
+                                    ActivationMana due = mana.withManaOf(pool);
+                                    return new ManaPaymentPlanner.Judge(
+                                            held -> due.isPaidBy(held, lifeSymbols, waterbendTaps), due::spends);
+                                }, PaymentWorth.ABILITY)
                         .sparing(excluded, kept)
                         .besides(new ManaPaymentPlanner.OtherCosts(source, costs, tapped, 2 * symbols));
                 if (manaManager.canPay(payment)) {
@@ -126,7 +130,7 @@ public final class AiCostPayment {
         ManaPaymentPlanner.Payment payment = plan.payment();
         GameData gameData = payment.gameData();
         UUID playerId = payment.playerId();
-        if (payment.paid().test(gameData.playerManaPools.get(playerId))) {
+        if (payment.isPaid()) {
             return PaymentResult.PAID;
         }
         PaymentResult result = manaManager.pay(payment, tap);
@@ -150,7 +154,7 @@ public final class AiCostPayment {
                     && gameQueryService.isCreature(gameData, permanent)) {
                 creatures.add(permanent);
                 manaWithout.put(permanent.getId(), manaManager.buildVirtualManaPoolWithout(gameData, playerId,
-                        Set.of(permanent.getId())).getTotal());
+                        Set.of(permanent.getId())).getMostMana());
             }
         }
         creatures.sort(Comparator.comparingInt((Permanent creature) -> -manaWithout.get(creature.getId()))

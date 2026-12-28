@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
+import com.github.laxika.magicalvibes.cards.h.HowlingMine;
 import com.github.laxika.magicalvibes.cards.a.AxebaneGuardian;
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.b.BorosGuildgate;
@@ -128,6 +130,39 @@ class AiCastPaymentTest {
 
         assertThat(answer).isEqualTo(CastAnnouncer.DONT_PAY);
         assertThat(mountains()).noneMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @DisplayName("A cast it must make that no plan pays is left uncast with nothing tapped or given up")
+    void leavesACastItMustMakeButCantPayFor() {
+        harness.forceActivePlayer(player);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        Card mine = new HowlingMine();
+        harness.setHand(player, List.of(mine));
+        harness.addToBattlefield(player, new AshnodsAltar());
+        harness.addToBattlefield(player, new GrizzlyBears());
+        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(CastSessionService.class)
+                .castFromHand(gd, player, player.getId(), mine.getId(),
+                        new CastSource.ResolutionCast(true, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)
+                                .castIfAble(), false));
+        gd.status = GameStatus.RUNNING;
+
+        assertThat(answerPayment()).isEqualTo(CastAnnouncer.PAY);
+        assertThat(answerPayment()).isEqualTo(CastAnnouncer.DONT_PAY);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player.getId())).containsExactly(mine);
+        assertThat(gd.playerBattlefields.get(player.getId())).hasSize(2).noneMatch(Permanent::isTapped);
+    }
+
+    /** Answers the payment step as the AI does and returns that answer. */
+    private String answerPayment() {
+        PendingInteraction.ColorChoice payment = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        String answer = castPayment.answerPayment(gd, player.getId(), payment, false, () -> true, tap());
+        harness.getGameService().handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen(answer));
+        return answer;
     }
 
     @Test

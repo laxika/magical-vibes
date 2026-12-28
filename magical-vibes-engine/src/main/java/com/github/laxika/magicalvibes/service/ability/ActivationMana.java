@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -9,6 +12,8 @@ import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Set;
+import java.util.function.Function;
 
 /**
  * The mana an activation that is legal in every other way takes, its total cost locked in (CR 601.2f via 602.2b), to
@@ -25,13 +30,44 @@ public record ActivationMana(List<ManaCost> costs, Payment payment, int mostLife
                              GameText notEnoughLife) {
 
     /** An activation that takes no mana. */
-    static final ActivationMana NONE = new ActivationMana(List.of(new ManaCost("{0}")), (cost, pool, taps) -> true, 0, 0,
-            List.of(), false, null, null);
+    static final ActivationMana NONE = new ActivationMana(List.of(new ManaCost("{0}")), new Payment(pool -> null,
+            ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY), 0, null, 0), 0, 0, List.of(), false, null, null);
 
-    /** Whether {@code pool} pays {@code cost}, besides its Phyrexian mana symbols and {@code taps} of its generic mana. */
-    @FunctionalInterface
-    interface Payment {
-        boolean isMade(ManaCost cost, ManaPool pool, int taps);
+    /**
+     * How the mana is paid.
+     *
+     * @param contexts    the payment made from a pool, which may spend the restricted mana in that pool it meets
+     * @param context     that of the pool this mana is judged against
+     * @param xValue      the X announced
+     * @param xColors     the only colors that may pay for X, {@code null} for any
+     * @param moreGeneric the generic mana added to the cost
+     */
+    record Payment(Function<ManaPool, ManaSpendContext> contexts, ManaSpendContext context, int xValue,
+                   Set<ManaColor> xColors, int moreGeneric) {
+
+        /** Whether {@code pool} pays {@code cost}, besides its Phyrexian mana symbols and {@code taps} of its generic mana. */
+        private boolean isMade(ManaCost cost, ManaPool pool, int taps) {
+            if (context.purpose() == ManaSpendContext.Purpose.SPECIAL_ACTION) {
+                return cost.canPayForSpecialAction(pool, context);
+            }
+            return xColors != null && cost.hasX() ? cost.canPay(pool, context, xValue, xColors, moreGeneric - taps)
+                    : cost.canPay(pool, context, xValue, moreGeneric - taps);
+        }
+    }
+
+    /**
+     * This mana judged against pools that hold mana of the kinds in {@code pool}: only the restricted mana that was in the
+     * pool an activation was judged with may be spent on it.
+     */
+    public ActivationMana withManaOf(ManaPool pool) {
+        return this == NONE ? this : new ActivationMana(costs, new Payment(payment.contexts(),
+                payment.contexts().apply(pool), payment.xValue(), payment.xColors(), payment.moreGeneric()),
+                mostLifeSymbols, mostTaps, tappable, multicoloredMana, notEnoughMana, notEnoughLife);
+    }
+
+    /** Whether mana with {@code restriction} may be spent on this. */
+    public boolean spends(ManaRestriction restriction) {
+        return costs.stream().anyMatch(cost -> cost.spends(payment.context(), restriction));
     }
 
     /** Whether {@code pool} pays this mana, with at most this many Phyrexian mana symbols and taps besides. */

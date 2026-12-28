@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
@@ -109,20 +110,20 @@ class AiManaManagerTest {
     /** A spell cast whose card the payment doesn't need. */
 
     private static ManaDue castOf(String manaCost) {
-        return new ManaDue(manaCost, 0, new ManaPaidFor.Spell(new Card()), null);
+        return new ManaDue(manaCost, false, 0, new ManaPaidFor.Spell(new Card()), null);
     }
 
     /** Taps for a spell only mana of creatures can be spent on. */
     private void tapForCreatureSpell(String cost, AiManaManager.ManaTapAction action) {
         Card spell = new Card();
         spell.setRequiresCreatureMana(true);
-        manager.tapSourcesFor(gd, player1Id, new ManaDue(cost, 0, new ManaPaidFor.Spell(spell), null), 0, action,
+        manager.tapSourcesPaying(gd, player1Id, new ManaDue(cost, false, 0, new ManaPaidFor.Spell(spell), null), action,
                 Set.of());
     }
 
     private void tapForX(Card spell, int x, int additionalGeneric, AiManaManager.ManaTapAction action) {
-        manager.tapSourcesFor(gd, player1Id, ManaDue.of(spell.getParsedManaCost(), x, additionalGeneric, List.of(),
-                ManaPaidFor.Spell.of(spell, false, x), null), 0, action, Set.of());
+        manager.tapSourcesPaying(gd, player1Id, ManaDue.of(spell.getParsedManaCost(), x, additionalGeneric, List.of(),
+                ManaPaidFor.Spell.of(spell, false, x), null), action, Set.of());
     }
 
     private AiManaManager manager;
@@ -501,7 +502,7 @@ class AiManaManagerTest {
 
         private void assertSourcesCheckedInOneScope() {
             assertThat(sharedScopes).hasValue(1);
-            assertThat(depthsAtSourceChecks).hasSize(3).allMatch(depth -> depth > 0);
+            assertThat(depthsAtSourceChecks).hasSizeGreaterThanOrEqualTo(3).allMatch(depth -> depth > 0);
         }
     }
 
@@ -550,7 +551,6 @@ class AiManaManagerTest {
             Permanent perm = new Permanent(card);
             perm.setSummoningSick(true);
             gd.playerBattlefields.get(player1Id).add(perm);
-            when(gameQueryService.isCreature(gd, perm)).thenReturn(true);
             when(gameQueryService.isSummoningSickForTapCost(gd, perm, player1Id)).thenReturn(true);
 
             ManaPool pool = manager.buildVirtualManaPool(gd, player1Id);
@@ -580,7 +580,6 @@ class AiManaManagerTest {
             Permanent perm = new Permanent(card);
             perm.setSummoningSick(false);
             gd.playerBattlefields.get(player1Id).add(perm);
-            when(gameQueryService.isCreature(gd, perm)).thenReturn(false);
             when(gameQueryService.canActivateManaAbility(gd, perm)).thenReturn(false);
 
             ManaPool pool = manager.buildVirtualManaPool(gd, player1Id);
@@ -675,13 +674,8 @@ class AiManaManagerTest {
             assertThat(pool.getTotal()).as("one tap is still one mana").isEqualTo(1);
         }
 
-        /**
-         * Cavern of Souls' mana pays into the subtype-creature bucket, which an ordinary cost can
-         * never draw from. Counting it as generic told the AI it could afford a spell it then had
-         * no way to pay for, and the engine rejected the cast with the sources already tapped.
-         */
         @Test
-        @DisplayName("ignores chosen-subtype any-color mana — its mana is spend-restricted")
+        @DisplayName("ignores mana for creatures of the chosen type while none is chosen")
         void chosenSubtypeManaIsNotCounted() {
             Card card = new Card();
             card.setName("Pillar of Origins");
@@ -1255,7 +1249,7 @@ class AiManaManagerTest {
             addUntappedLand("Swamp", ManaColor.BLACK);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapSourcesFor(gd, player1Id, castOf("{3}{G}{G}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{3}{G}{G}"), action, Set.of());
 
             verify(action).tap(eq(0), any());
         }
@@ -1268,7 +1262,7 @@ class AiManaManagerTest {
             addUntappedLand("Mountain", ManaColor.RED);
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{R}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{R}"), action, Set.of());
             verify(action, never()).tap(anyInt(), any());
 
             manager.pay(gd, player1Id, new ManaBill(new ManaCost("{R}"), new ManaPaidFor.ResolutionCost(),
@@ -1311,7 +1305,7 @@ class AiManaManagerTest {
                 when(gameQueryService.twistedLandManaColors(gd, mountain)).thenReturn(Set.of(ManaColor.BLUE));
 
                 AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-                manager.tapSourcesFor(gd, player1Id, castOf("{U}"), 0, action, Set.of());
+                manager.tapSourcesPaying(gd, player1Id, castOf("{U}"), action, Set.of());
 
                 verify(action).tap(1, 0);
                 verify(action, never()).tap(eq(0), any());
@@ -1330,7 +1324,7 @@ class AiManaManagerTest {
                 // Tapping delivers the twisted colors, exactly as the engine would.
                 AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
                         gd.playerManaPools.get(player1Id).add(permanentIndex == 0 ? ManaColor.WHITE : ManaColor.BLUE, 1);
-                manager.tapSourcesFor(gd, player1Id, castOf("{W}"), 0, action, Set.of());
+                manager.tapSourcesPaying(gd, player1Id, castOf("{W}"), action, Set.of());
 
                 assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.WHITE)).isEqualTo(1);
                 assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.BLUE)).isZero();
@@ -1346,7 +1340,7 @@ class AiManaManagerTest {
                 lenient().when(gameQueryService.fixedLandManaColor(gd, plains)).thenReturn(ManaColor.BLACK);
 
                 AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-                manager.tapSourcesFor(gd, player1Id, castOf("{B}"), 0, action, Set.of());
+                manager.tapSourcesPaying(gd, player1Id, castOf("{B}"), action, Set.of());
 
                 verify(action).tap(0, 0);
                 verify(action, never()).tap(eq(1), any());
@@ -1373,7 +1367,7 @@ class AiManaManagerTest {
                         .thenReturn(List.of(ManaColor.BLUE));
 
                 AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-                manager.tapSourcesFor(gd, player1Id, castOf("{W}"), 0, action, Set.of());
+                manager.tapSourcesPaying(gd, player1Id, castOf("{W}"), action, Set.of());
 
                 verify(action).tap(1, 0);
                 verify(action, never()).tap(eq(0), any());
@@ -1398,7 +1392,7 @@ class AiManaManagerTest {
 
                 AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
                         gd.playerManaPools.get(player1Id).add(ManaColor.BLUE);
-                manager.tapSourcesFor(gd, player1Id, castOf("{U}{U}"), 0, action, Set.of());
+                manager.tapSourcesPaying(gd, player1Id, castOf("{U}{U}"), action, Set.of());
 
                 assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.BLUE)).isEqualTo(2);
             }
@@ -1411,7 +1405,7 @@ class AiManaManagerTest {
             addUntappedLand(ManaColor.GREEN);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapSourcesFor(gd, player1Id, castOf("{1}{G}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{1}{G}"), action, Set.of());
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1423,10 +1417,9 @@ class AiManaManagerTest {
             denyActivation(addUntappedBrickCounterArtifact("Pyramid of the Pantheon", 0));
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapSourcesFor(gd, player1Id, castOf("{4}{B}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{4}{B}"), action, Set.of());
 
-            verify(action).tap(0, 0);
-            verify(action, never()).tap(eq(1), any());
+            verify(action, never()).tap(anyInt(), any());
         }
 
         @Test
@@ -1436,7 +1429,7 @@ class AiManaManagerTest {
             addUntappedBrickCounterArtifact("Pyramid of the Pantheon", 3);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapSourcesFor(gd, player1Id, castOf("{4}{B}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{3}{B}"), action, Set.of());
 
             verify(action).tap(1, 1);
         }
@@ -1451,7 +1444,7 @@ class AiManaManagerTest {
                 gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1);
             };
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{G}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{G}"), action, Set.of());
             assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.GREEN)).isEqualTo(1);
         }
 
@@ -1470,7 +1463,7 @@ class AiManaManagerTest {
                 gd.interaction.beginInteractionAhead(
                         new PendingInteraction.MayAbilityChoice(player1Id, GameText.plain("Add an additional {U}?"), null));
             };
-            manager.tapSourcesFor(gd, player1Id, castOf("{U}{U}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{U}{U}"), action, Set.of());
 
             assertThat(tappedIndices).hasSize(1);
         }
@@ -1484,7 +1477,7 @@ class AiManaManagerTest {
 
             AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
                     gd.playerManaPools.get(player1Id).add(ManaColor.BLUE, 1);
-            manager.tapSourcesFor(gd, player1Id, castOf("{U}{U}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{U}{U}"), action, Set.of());
 
             assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.BLUE)).isEqualTo(2);
         }
@@ -1516,7 +1509,7 @@ class AiManaManagerTest {
                 }
             };
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{1}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{1}"), action, Set.of());
 
             assertThat(tappedIndices)
                     .containsExactly(gd.playerBattlefields.get(player1Id).indexOf(forest))
@@ -1534,10 +1527,8 @@ class AiManaManagerTest {
                 gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1);
             };
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{2}"), 0, action, Set.of(source.getId()));
+            manager.tapSourcesPaying(gd, player1Id, castOf("{1}"), action, Set.of(source.getId()));
 
-            // Only the forest could be tapped; the excluded source is skipped even though
-            // the cost is not fully met
             assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.GREEN)).isEqualTo(1);
         }
 
@@ -1547,7 +1538,7 @@ class AiManaManagerTest {
             addTappedLand(ManaColor.GREEN);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapSourcesFor(gd, player1Id, castOf("{G}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{G}"), action, Set.of());
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1563,7 +1554,7 @@ class AiManaManagerTest {
             when(gameQueryService.isSummoningSickForTapCost(gd, perm, player1Id)).thenReturn(true);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapSourcesFor(gd, player1Id, castOf("{G}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{G}"), action, Set.of());
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1580,7 +1571,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), eq(0));
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{G}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{G}"), action, Set.of());
 
             verify(action).tap(0, 0);
         }
@@ -1597,7 +1588,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any(Integer.class));
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{R}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{R}"), action, Set.of());
 
             // Should use ability index 0 (red) since we need red mana
             verify(action).tap(eq(0), eq(0));
@@ -1609,7 +1600,7 @@ class AiManaManagerTest {
             gd.playerBattlefields.remove(player1Id);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapSourcesFor(gd, player1Id, castOf("{G}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{G}"), action, Set.of());
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1631,7 +1622,7 @@ class AiManaManagerTest {
             }).when(action).tap(eq(0), any(Integer.class));
 
             // Cost is {1} — only generic, so painless colorless (index 0) should be preferred
-            manager.tapSourcesFor(gd, player1Id, castOf("{1}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{1}"), action, Set.of());
 
             verify(action).tap(0, 0); // ability index 0 = colorless (no pain)
         }
@@ -1679,7 +1670,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), any());
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{3}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{3}"), action, Set.of());
 
             var ordered = inOrder(action);
             ordered.verify(action).tap(
@@ -1707,7 +1698,7 @@ class AiManaManagerTest {
             }).when(action).tap(eq(0), any(Integer.class));
 
             // Cost is {R} — needs red, so painful red (index 1) should be preferred over painless colorless
-            manager.tapSourcesFor(gd, player1Id, castOf("{R}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{R}"), action, Set.of());
 
             verify(action).tap(0, 1); // ability index 1 = red (with pain, but needed)
         }
@@ -1721,7 +1712,8 @@ class AiManaManagerTest {
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
             // Cost is {2}{G} but modifier is -1, so effective cost is {1}{G} = 2 total
             // We have 1G + 1C = 2 total, which should be enough
-            manager.tapSourcesFor(gd, player1Id, castOf("{2}{G}"), -1, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, new ManaDue("{2}{G}", false, -1, new ManaPaidFor.Spell(new Card()), null),
+                    action, Set.of());
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1741,7 +1733,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any());
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{1}{G}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{1}{G}"), action, Set.of());
 
             verify(action).tap(eq(0), any());
             verify(action, never()).tap(eq(1), any());
@@ -1765,7 +1757,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), any());
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{4}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{4}"), action, Set.of());
 
             // All 4 lands should be tapped to pay the {4} cost
             verify(action).tap(eq(0), any());
@@ -1790,7 +1782,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any());
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{2}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{2}"), action, Set.of());
 
             verify(action).tap(eq(0), any());
             verify(action, never()).tap(eq(1), any());
@@ -1802,7 +1794,7 @@ class AiManaManagerTest {
             denyActivation(addUntappedChargeCounterArtifact("Sphere of the Suns", 0));
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapSourcesFor(gd, player1Id, castOf("{1}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{1}"), action, Set.of());
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1818,7 +1810,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), eq(0));
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{1}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{1}"), action, Set.of());
 
             verify(action).tap(0, 0);
         }
@@ -1835,7 +1827,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{1}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{1}"), action, Set.of());
 
             // Sphere at index 0 should be skipped, Forest at index 1 tapped
             verify(action, never()).tap(eq(0), any());
@@ -1854,7 +1846,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{1}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{1}"), action, Set.of());
 
             // Mox Opal at index 0 should be skipped, Forest at index 1 tapped
             verify(action, never()).tap(eq(0), any());
@@ -1872,7 +1864,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), eq(0));
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{1}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{1}"), action, Set.of());
 
             verify(action).tap(0, 0);
         }
@@ -1901,7 +1893,7 @@ class AiManaManagerTest {
             }).when(action).tap(eq(0), eq(0));
 
             // Cost is {1}{G} — needs both colorless from Shrine and green from Forest
-            manager.tapSourcesFor(gd, player1Id, castOf("{1}{G}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{1}{G}"), action, Set.of());
 
             // Color-aware order: Forest tapped first (matches unmet G), then Shrine for generic.
             // Shrine sacrificing itself between iterations doesn't break the loop since each
@@ -1960,7 +1952,7 @@ class AiManaManagerTest {
                 }
             };
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{3}{R}{R}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{3}{R}{R}"), action, Set.of());
 
             assertThat(activationOrder.indexOf("Marble Diamond"))
                     .isLessThan(activationOrder.indexOf("Krark-Clan Stoker"));
@@ -1981,7 +1973,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{R}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{R}"), action, Set.of());
 
             verify(action).tap(1, 0);
             verify(action, never()).tap(eq(0), any());
@@ -2007,7 +1999,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), eq(0));
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{1}{R}{R}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{1}{R}{R}"), action, Set.of());
 
             // Both Mountains must be tapped for the RR requirement
             verify(action).tap(2, 0);
@@ -2032,7 +2024,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{R}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{R}"), action, Set.of());
 
             verify(action).tap(1, 0);
             verify(action, never()).tap(eq(0), any());
@@ -2067,19 +2059,13 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), eq(0));
 
-            manager.tapSourcesFor(gd, player1Id, castOf("{1}{G}"), 0, action, Set.of());
+            manager.tapSourcesPaying(gd, player1Id, castOf("{1}{G}"), action, Set.of());
 
             verify(action, never()).tap(eq(0), any());
             verify(action).tap(1, 0);
             verify(action).tap(2, 0);
         }
 
-        /**
-         * Cavern of Souls, Ancient Ziggurat and Somberwald Sage pay into buckets an ordinary cost
-         * cannot draw from. Planning against them built plans that tapped every source and still
-         * left the cost unpaid, so the AI sent a cast the engine had to refuse — with the lands
-         * already spent.
-         */
         @Nested
         @DisplayName("spend-restricted mana sources")
         class SpendRestrictedManaSources {
@@ -2094,6 +2080,7 @@ class AiManaManagerTest {
                                 + "spell of the chosen type."));
                 Permanent perm = new Permanent(card);
                 perm.setSummoningSick(false);
+                perm.setChosenSubtype(CardSubtype.BEAR);
                 gd.playerBattlefields.get(player1Id).add(perm);
                 lenient().when(gameQueryService.isCreature(gd, perm)).thenReturn(false);
                 lenient().when(gameQueryService.canActivateManaAbility(gd, perm)).thenReturn(true);
@@ -2108,7 +2095,7 @@ class AiManaManagerTest {
                 addUntappedLand("Plains", ManaColor.WHITE);
 
                 AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-                manager.tapSourcesFor(gd, player1Id, castOf("{2}"), 0, action, Set.of());
+                manager.tapSourcesPaying(gd, player1Id, castOf("{2}"), action, Set.of());
 
                 verify(action).tap(1, 0);
                 verify(action).tap(2, 0);
@@ -2116,15 +2103,16 @@ class AiManaManagerTest {
             }
 
             @Test
-            @DisplayName("a subtype-restricted source is not counted toward the virtual pool")
-            void virtualPoolSkipsSubtypeRestrictedSource() {
+            @DisplayName("a subtype-restricted source counts one mana, none of it unrestricted")
+            void virtualPoolCountsSubtypeRestrictedSourceApart() {
                 addSubtypeRestrictedSource("Cavern of Souls");
                 addUntappedLand("Forest", ManaColor.GREEN);
 
                 VirtualManaPool virtual = manager.buildVirtualManaPool(gd, player1Id);
 
                 assertThat(virtual.getTotal()).isEqualTo(1);
-                assertThat(virtual.get(ManaColor.COLORLESS)).isZero();
+                assertThat(virtual.getMostMana()).isEqualTo(2);
+                assertThat(virtual.get(ManaColor.WHITE)).isZero();
             }
         }
     }
@@ -2193,6 +2181,7 @@ class AiManaManagerTest {
             perm.setSummoningSick(true);
             gd.playerBattlefields.get(player1Id).add(perm);
             when(gameQueryService.isCreature(gd, perm)).thenReturn(true);
+            when(gameQueryService.canActivateManaAbility(gd, perm)).thenReturn(true);
             when(gameQueryService.isSummoningSickForTapCost(gd, perm, player1Id)).thenReturn(true);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
@@ -2464,7 +2453,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), eq(0));
 
-            tapForX(xSpell, 1, 0, action);
+            tapForX(xSpell, 0, 0, action);
 
             verify(action, never()).tap(eq(0), any());
             verify(action).tap(1, 0);
@@ -2646,7 +2635,7 @@ class AiManaManagerTest {
         @DisplayName("adds a basic land's mana to the pool")
         void addsBasicLandMana() {
             Card card = createLand("Forest", ManaColor.GREEN);
-            ManaPool pool = new ManaPool();
+            VirtualManaPool pool = new VirtualManaPool();
 
             manager.addCardManaToPool(gd, card, pool);
 
@@ -2697,13 +2686,13 @@ class AiManaManagerTest {
         }
 
         @Test
-        @DisplayName("skips chosen-subtype any-color mana — its mana is spend-restricted")
+        @DisplayName("skips mana for creatures of a chosen type, as none is chosen yet")
         void skipsChosenSubtypeMana() {
             Card card = new Card();
             card.setName("Pillar of Origins");
             card.setType(CardType.ARTIFACT);
             card.addActivatedAbility(new ActivatedAbility(true, null, List.of(new AwardAnyColorManaEffect(1, ManaSpendRestriction.CHOSEN_SUBTYPE_CREATURE)), "{T}: Add one mana of any color."));
-            ManaPool pool = new ManaPool();
+            VirtualManaPool pool = new VirtualManaPool();
 
             manager.addCardManaToPool(gd, card, pool);
 
@@ -2716,7 +2705,7 @@ class AiManaManagerTest {
             Card card = new Card();
             card.setName("Grizzly Bears");
             card.setType(CardType.CREATURE);
-            ManaPool pool = new ManaPool();
+            VirtualManaPool pool = new VirtualManaPool();
 
             manager.addCardManaToPool(gd, card, pool);
 

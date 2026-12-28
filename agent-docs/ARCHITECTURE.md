@@ -102,7 +102,9 @@ application → engine, websocket, ai (config @Imports)
   whether a cost can be paid and with which mana abilities (`AiManaManager.canPay` and `pay` of a `ManaBill`,
   `tapSourcesPaying` for a cast), so those can't disagree: an AI never judges a pool and then taps. `pay` tells
   `ASKED` when a mana ability asked something of its own; leave the cost to be paid once that is answered. A virtual pool
-  that is an upper bound (`ManaPool.isUpperBound`) only suggests a payment, the plan decides. Besides tapping sources the
+  that is an upper bound (`ManaPool.isUpperBound`) only suggests a payment, the plan decides. Pool and plan both count the
+  mana `PotentialManaService` says an ability makes (`manaOutputs`), with its restriction and riders, so build a payment's
+  `ManaSpendContext` from the pool that is judged: it accepts only the restrictions that pool holds. Besides tapping sources the
   plan uses abilities that cost mana, a counter, life or their source, by price: an AI taps before it spends, and
   `PaymentWorth` alone says what each kind of payment may take. The AI judges a mana payment as the engine does: `AiManaManager` takes what
   it pays for (`ManaPaidFor`) and strategies build contexts with `AiGameActions.manaSpendContext`. Which

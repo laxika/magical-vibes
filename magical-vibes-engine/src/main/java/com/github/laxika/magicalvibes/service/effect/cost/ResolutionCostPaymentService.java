@@ -100,7 +100,6 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaEffect;
-import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsEffect;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -1877,9 +1876,14 @@ public class ResolutionCostPaymentService {
      * for mana included (they may activate any mana ability while asked, CR 605.3a).
      */
     public boolean canPayMana(GameData gameData, UUID payerId, ManaCost cost) {
-        return cost.canPayResolutionCost(gameData.playerManaPools.get(payerId), resolutionCost(gameData, payerId))
-                || potentialManaService != null && cost.canPayResolutionCost(
-                potentialManaService.buildManaWindowPool(gameData, payerId), resolutionCost(gameData, payerId));
+        if (cost.canPayResolutionCost(gameData.playerManaPools.get(payerId), resolutionCost(gameData, payerId))) {
+            return true;
+        }
+        if (potentialManaService == null) {
+            return false;
+        }
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, payerId);
+        return cost.canPayResolutionCost(potential, resolutionCost(gameData, payerId, potential));
     }
 
     /**
@@ -1947,13 +1951,11 @@ public class ResolutionCostPaymentService {
     public int mostXPayable(GameData gameData, UUID payerId, PayXManaCost cost) {
         ManaCost mana = new ManaCost(cost.manaCost());
         ManaPool pool = gameData.playerManaPools.get(payerId);
-        ManaSpendContext context = resolutionCost(gameData, payerId);
-        int most = pool == null ? 0 : mana.calculateMaxXForResolutionCost(pool, context);
+        int most = pool == null ? 0 : mana.calculateMaxXForResolutionCost(pool, resolutionCost(gameData, payerId));
         if (potentialManaService != null) {
-            ManaPool potential = potentialManaService.buildManaWindowPoolForSpecialAction(gameData, payerId);
-            new ManaRestriction.XCosts().applyTo(potential, ManaColor.COLORLESS,
-                    potentialManaService.potentialXCostOnlyMana(gameData, payerId));
-            most = Math.max(most, mana.calculateMaxXForResolutionCost(potential, context));
+            ManaPool potential = potentialManaService.buildManaWindowPool(gameData, payerId);
+            most = Math.max(most, mana.calculateMaxXForResolutionCost(potential,
+                    resolutionCost(gameData, payerId, potential)));
         }
         return Math.min(most, maximumX(cost));
     }
@@ -2005,7 +2007,12 @@ public class ResolutionCostPaymentService {
      * of their pool that such a payment meets (CR 106.6).
      */
     private ManaSpendContext resolutionCost(GameData gameData, UUID payerId) {
-        return ManaSpendRules.contextFor(manaSpendRules, gameData, payerId, new ManaPaidFor.ResolutionCost());
+        return resolutionCost(gameData, payerId, gameData.playerManaPools.get(payerId));
+    }
+
+    /** {@link #resolutionCost(GameData, UUID)} from {@code pool}, mana they have or could have. */
+    private ManaSpendContext resolutionCost(GameData gameData, UUID payerId, ManaPool pool) {
+        return ManaSpendRules.contextFor(manaSpendRules, gameData, payerId, pool, new ManaPaidFor.ResolutionCost());
     }
 
     /** {@link #phyrexianPayment}'s answer for mana that can't be paid. */

@@ -321,9 +321,33 @@ public class ManaPool {
         return 0;
     }
 
+    /**
+     * Inflation of the mana with {@code restriction} from sources that make only one of several outputs of it at a
+     * time. Always 0 for a plain pool; overridden by {@link VirtualManaPool}.
+     */
+    public int getRestrictedOvercount(ManaRestriction restriction) {
+        return 0;
+    }
+
+    /**
+     * How much of the mana with {@code restriction} there is only without as much of the unrestricted mana, as one
+     * source makes either. Always 0 for a plain pool; overridden by {@link VirtualManaPool}.
+     */
+    public int getSharedOvercount(ManaRestriction restriction) {
+        return 0;
+    }
+
     /** Every unit of mana in this pool, restricted mana included. */
     public int getTotalAllMana() {
         return units.totalAll();
+    }
+
+    /**
+     * The most mana, restricted mana included, there is to spend at once: {@link #getTotalAllMana()}, which
+     * {@link VirtualManaPool} corrects.
+     */
+    public int getMostMana() {
+        return getTotalAllMana();
     }
 
     /** Units of mana in this pool matching {@code filter}. */

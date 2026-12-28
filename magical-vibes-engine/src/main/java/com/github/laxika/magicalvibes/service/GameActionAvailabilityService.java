@@ -333,15 +333,9 @@ public class GameActionAvailabilityService {
         return potential;
     }
 
-    /** Total mana the player could have available after tapping every untapped mana source. */
+    /** The most mana, restricted mana included, the player could have after tapping every untapped mana source. */
     public int getPotentialManaTotal(GameData gameData, UUID playerId) {
-        int potential = potentialManaService.buildVirtualManaPool(gameData, playerId).getTotal();
-        ManaPool current = gameData.playerManaPools.get(playerId);
-        return potential + (current == null ? 0 : current.getRestrictedManaTotal(restriction ->
-                restriction instanceof ManaRestriction.Spells
-                        || restriction instanceof ManaRestriction.Abilities
-                        || restriction instanceof ManaRestriction.SpellsProhibited
-                        || restriction instanceof ManaRestriction.LandAbilities));
+        return potentialManaService.buildVirtualManaPool(gameData, playerId).getMostMana();
     }
 
     /**
@@ -415,7 +409,7 @@ public class GameActionAvailabilityService {
                 }
                 if (ability.isSpecialAction()) {
                     if (specialActionPool == null) {
-                        specialActionPool = potentialManaService.buildVirtualManaPoolForSpecialAction(gameData, playerId);
+                        specialActionPool = potentialManaService.buildVirtualManaPool(gameData, playerId);
                         specialActionContext = manaSpendRules.contextFor(gameData, playerId, specialActionPool,
                                 new ManaPaidFor.SpecialAction());
                     }
@@ -585,7 +579,7 @@ public class GameActionAvailabilityService {
         ManaPool pool = gameData.playerManaPools.get(playerId);
         ManaSpendContext poolContext = pool == null ? null
                 : manaSpendRules.contextFor(gameData, playerId, pool, paidFor);
-        ManaPool potential = potentialManaService.buildVirtualManaPoolForSpecialAction(gameData, playerId);
+        ManaPool potential = potentialManaService.buildVirtualManaPool(gameData, playerId);
         ManaSpendContext potentialContext = manaSpendRules.contextFor(gameData, playerId, potential, paidFor);
         return owed.stream()
                 .filter(payment -> {

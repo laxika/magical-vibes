@@ -1,6 +1,13 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.IntBinaryOperator;
+import java.util.function.Predicate;
 
 /**
  * A mana pool used by the AI for planning purposes. Extends {@link ManaPool} with
@@ -20,12 +27,15 @@ import java.util.EnumMap;
  *         producing the same color; for typical duals and pain lands this is 0.</li>
  * </ul>
  * The overrides of {@link #get(ManaColor)} and {@link #getTotal()} subtract these
- * corrections so that {@link ManaCost#canPay} sees the actual realizable mana.
+ * corrections so that {@link ManaCost#canPay} sees the actual realizable mana. Mana with a spending restriction has
+ * corrections of its own ({@link #getRestrictedOvercount}, {@link #getSharedOvercount}), one pair for each restriction.
  */
 public class VirtualManaPool extends ManaPool {
 
     private int flexibleOvercount;
     private final EnumMap<ManaColor, Integer> perColorOvercount;
+    private final Map<ManaRestriction, Integer> restrictedOvercount = new HashMap<>();
+    private final Map<ManaRestriction, Integer> sharedOvercount = new HashMap<>();
     private int creatureManaOvercount;
     private boolean upperBound;
 
@@ -40,6 +50,112 @@ public class VirtualManaPool extends ManaPool {
     public VirtualManaPool(VirtualManaPool source) {
         this();
         StateCopier.fill(VirtualManaPool.class, source, this);
+    }
+
+    /**
+     * Adds the mana of a source that can make any one of {@code outputs}: every one of them, with the over-count that
+     * leaves only what one of them gives.
+     */
+    public void addOneOf(List<Map<ManaUnit, Integer>> outputs) {
+        if (outputs.size() == 1) {
+            outputs.getFirst().forEach(this::add);
+        } else {
+            addOneOf(outputs, null, null);
+        }
+    }
+
+    /**
+     * As {@link #addOneOf(List)}, for outputs made of this pool's own mana: the one at an index takes as much of it as
+     * {@code taken} has there. {@code instead}, part of what is taken, is the mana the source gives without any of them.
+     * The totals rise only by what is gained and never fall, as none of the outputs need be made.
+     */
+    public void addOneOf(List<Map<ManaUnit, Integer>> outputs, List<Integer> taken, ManaPool instead) {
+        Totals sum = new Totals();
+        Totals most = new Totals();
+        Map<ManaRestriction, Integer> mostGained = new HashMap<>();
+        int plainGained = 0;
+        for (int i = 0; i < outputs.size(); i++) {
+            int takes = taken == null ? 0 : taken.get(i);
+            Totals made = new Totals();
+            outputs.get(i).forEach((unit, amount) -> {
+                add(unit, amount);
+                made.add(unit, amount);
+            });
+            sum.combine(made, Integer::sum);
+            most.combine(made, Math::max);
+            plainGained = Math.max(plainGained, made.plain - takes);
+            made.restricted.forEach((restriction, amount) ->
+                    mostGained.merge(restriction, amount + made.plain - takes, Math::max));
+        }
+        addFlexibleOvercount(sum.plain - plainGained);
+        sum.byColor.forEach((color, amount) -> {
+            int own = instead == null ? 0 : instead.get(color);
+            addPerColorOvercount(color, own + amount - Math.max(own, most.byColor.get(color)));
+        });
+        addCreatureManaOvercount(sum.creature - most.creature);
+        for (Map.Entry<ManaRestriction, Integer> made : sum.restricted.entrySet()) {
+            ManaRestriction restriction = made.getKey();
+            int alone = most.restricted.get(restriction);
+            restrictedOvercount.merge(restriction, made.getValue() - alone, Integer::sum);
+            sharedOvercount.merge(restriction,
+                    plainGained + alone - Math.max(plainGained, mostGained.get(restriction)), Integer::sum);
+            markUpperBound();
+        }
+    }
+
+    /** How much mana one or more outputs of a source make, by what the pool's corrections tell apart. */
+    private static final class Totals {
+
+        private int plain;
+        private int creature;
+        private final EnumMap<ManaColor, Integer> byColor = new EnumMap<>(ManaColor.class);
+        private final Map<ManaRestriction, Integer> restricted = new HashMap<>();
+
+        private void add(ManaUnit unit, int amount) {
+            if (unit.isUnrestricted()) {
+                plain += amount;
+                byColor.merge(unit.color(), amount, Integer::sum);
+            } else {
+                restricted.merge(unit.restriction(), amount, Integer::sum);
+            }
+            if (unit.has(ManaSourceTrait.CREATURE)) {
+                creature += amount;
+            }
+        }
+
+        private void combine(Totals other, IntBinaryOperator how) {
+            plain = how.applyAsInt(plain, other.plain);
+            creature = how.applyAsInt(creature, other.creature);
+            other.byColor.forEach((color, amount) -> byColor.merge(color, amount, how::applyAsInt));
+            other.restricted.forEach((restriction, amount) -> restricted.merge(restriction, amount, how::applyAsInt));
+        }
+    }
+
+    @Override
+    public int getMostMana() {
+        return getTotal() + getMostBesidesPlain(restriction -> true);
+    }
+
+    /** The most mana whose restriction {@code spendable} accepts that there is besides all the unrestricted mana. */
+    public int getMostBesidesPlain(Predicate<ManaRestriction> spendable) {
+        int most = 0;
+        for (ManaRestriction restriction : getUnitRestrictions()) {
+            if (spendable.test(restriction)) {
+                most += Math.max(0, getRestrictedManaTotal(restriction::equals) - getRestrictedOvercount(restriction)
+                        - getSharedOvercount(restriction));
+            }
+        }
+        return most;
+    }
+
+    @Override
+    public int getRestrictedOvercount(ManaRestriction restriction) {
+        return restrictedOvercount.getOrDefault(restriction, 0);
+    }
+
+    @Override
+    public int getSharedOvercount(ManaRestriction restriction) {
+        return sharedOvercount.getOrDefault(restriction, 0);
     }
 
     public void addFlexibleOvercount(int amount) {

@@ -21,7 +21,7 @@ public record CardCostReduction(ManaDue manaDue, int genericPerCard, Set<UUID> n
 
     /** The mana the cast takes once {@code cards} cards are named. */
     public ManaDue dueWith(int cards) {
-        return new ManaDue(manaDue.manaCost(), manaDue.additionalGeneric() - cards * genericPerCard,
+        return new ManaDue(manaDue.manaCost(), manaDue.containsX(), manaDue.additionalGeneric() - cards * genericPerCard,
                 manaDue.paidFor(), manaDue.permissions());
     }
 }

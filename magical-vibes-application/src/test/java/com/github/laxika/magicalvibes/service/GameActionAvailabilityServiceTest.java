@@ -1170,7 +1170,6 @@ class GameActionAvailabilityServiceTest {
             Card card = new Card();
             card.setName(color + " land");
             card.setType(CardType.LAND);
-            card.addActivatedAbility(ManaAbilities.tapFor(color));
             Permanent land = new Permanent(card);
             lenient().when(gameQueryService.intrinsicBasicLandManaColors(same(gd), same(land)))
                     .thenReturn(Set.of(color));

@@ -130,16 +130,8 @@ public final class AnyColorManaChoiceSupport {
         if (unmultipliedAmount <= 0 || !typeChosenIfRead(effect, sourceChoices)) {
             return false;
         }
-        List<ManaColor> colors = switch (effect.restriction()) {
-            case IMPRINTED_CARD_COLORS, EXILED_CARD_COLORS, SOURCE_PERMANENT_COLORS, GRAVEYARD_CARD_COLORS ->
-                    objectColors(gameQueryService, gameData, playerId, effect.restriction(), sourceCard,
-                            sourcePermanentId, sourceColors);
-            case CREATURE_COLORS_ABILITIES -> sourcePermanentColors(sourceColors);
-            case CHOSEN_COLORS -> chosenColors(sourceChoices);
-            case COMMANDER_COLOR_IDENTITY, COMMANDER_COLOR_IDENTITY_WITH_ENTRY_COUNTERS ->
-                    ManaProductionSupport.commanderColorIdentity(gameData, playerId);
-            default -> effect.allowedColors();
-        };
+        List<ManaColor> colors = colorsToChoose(gameQueryService, gameData, playerId, effect, sourceChoices, sourceCard,
+                sourcePermanentId, sourceColors);
         if (colors.isEmpty()) {
             return false;
         }
@@ -169,6 +161,46 @@ public final class AnyColorManaChoiceSupport {
             beginOrQueueChoice(interactionHandlerRegistry, gameData, prompt);
         }
         return true;
+    }
+
+    private static List<ManaColor> colorsToChoose(GameQueryService gameQueryService, GameData gameData, UUID playerId,
+                                                  AwardAnyColorManaEffect effect, ScopedChoices sourceChoices,
+                                                  Card sourceCard, UUID sourcePermanentId,
+                                                  Set<CardColor> sourceColors) {
+        return switch (effect.restriction()) {
+            case IMPRINTED_CARD_COLORS, EXILED_CARD_COLORS, SOURCE_PERMANENT_COLORS, GRAVEYARD_CARD_COLORS ->
+                    objectColors(gameQueryService, gameData, playerId, effect.restriction(), sourceCard,
+                            sourcePermanentId, sourceColors);
+            case CREATURE_COLORS_ABILITIES -> sourcePermanentColors(sourceColors);
+            case CHOSEN_COLORS -> chosenColors(sourceChoices);
+            case COMMANDER_COLOR_IDENTITY, COMMANDER_COLOR_IDENTITY_WITH_ENTRY_COUNTERS ->
+                    ManaProductionSupport.commanderColorIdentity(gameData, playerId);
+            default -> effect.allowedColors();
+        };
+    }
+
+    /**
+     * The colors {@code playerId} could choose from for the mana {@code effect} of {@code source}'s ability adds now,
+     * {@code sourceChoices} what the source chose for the ability: none when it would add no mana. Without a game
+     * ({@code gameData} and {@code source} {@code null}), those that don't depend on one.
+     */
+    public static List<ManaColor> colorsToChoose(GameQueryService gameQueryService, GameData gameData, UUID playerId,
+                                                 AwardAnyColorManaEffect effect, ScopedChoices sourceChoices,
+                                                 Permanent source) {
+        if (!typeChosenIfRead(effect, sourceChoices)) {
+            return List.of();
+        }
+        boolean readsSourceColors = effect.restriction() == ManaSpendRestriction.SOURCE_PERMANENT_COLORS
+                || effect.restriction() == ManaSpendRestriction.CREATURE_COLORS_ABILITIES;
+        boolean readsGame = readsSourceColors || effect.restriction().readsObjectColors()
+                || effect.restriction() == ManaSpendRestriction.COMMANDER_COLOR_IDENTITY
+                || effect.restriction() == ManaSpendRestriction.COMMANDER_COLOR_IDENTITY_WITH_ENTRY_COUNTERS;
+        if (readsGame && (gameData == null || source == null)) {
+            return List.of();
+        }
+        return colorsToChoose(gameQueryService, gameData, playerId, effect, sourceChoices,
+                source == null ? null : source.getCard(), source == null ? null : source.getId(),
+                readsSourceColors ? gameQueryService.getEffectiveColors(gameData, source) : null);
     }
 
     private static boolean isNonTreasureArtifactSource(Card sourceCard) {

@@ -692,7 +692,7 @@ public abstract class AiDecisionEngine {
         if (aiPlayer.getId().equals(gameData.activePlayerId)
                 && gameData.currentStep != null
                 && gameData.currentStep.ordinal() <= TurnStep.POSTCOMBAT_MAIN.ordinal()) {
-            int available = virtualPool.getTotal();
+            int available = virtualPool.getMostMana();
             for (Card card : hand) {
                 if (card.hasType(CardType.LAND) || gameData.baseManaCostOf(card) == null) continue;
                 int manaValue = gameData.manaValueOf(card);
@@ -762,8 +762,9 @@ public abstract class AiDecisionEngine {
      * Answers the payment step of this AI's cast ({@link CastStep#PAYMENT}), which
      * asks it to activate mana abilities before paying the cast's total cost (CR 601.2g): when the cast is worth its
      * mana, as one it chose to begin is ({@link #castPaymentWorthIt} judges any other), it taps mana sources for that
-     * cost and pays if they cover it; else it doesn't cast it. A cast it must make if able offers no "Don't cast it",
-     * so it pays. A mana ability that asks a question of its own leaves the step to be answered after that one.
+     * cost and pays if they cover it; else it doesn't cast it. A cast it must make if able may offer no
+     * "Don't cast it" the first time, so it answers to pay. A mana ability that asks a question of its own leaves the
+     * step to be answered after that one.
      * Returns false, answering nothing, for any other list choice.
      */
     protected boolean answerCastPayment(GameData gameData, PendingInteraction.ColorChoice choice) {
@@ -2962,7 +2963,7 @@ public abstract class AiDecisionEngine {
         if (modes.isEmpty()) {
             return null;
         }
-        int maxX = Math.min(virtualPool.getTotal(), coe.allowRepeatedModes() ? coe.choicesMax() : modes.size());
+        int maxX = Math.min(virtualPool.getMostMana(), coe.allowRepeatedModes() ? coe.choicesMax() : modes.size());
         for (int x = maxX; x >= Math.max(1, coe.choicesRequired()); x--) {
             OptionalInt encoding = coe.encodingOf(
                     IntStream.range(0, x).mapToObj(i -> modes.get(i % modes.size())).toList());

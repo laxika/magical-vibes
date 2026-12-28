@@ -131,7 +131,7 @@ public class EnchantedControllerMayPayToPreventDamageEffectHandler implements No
 
     /** The pool and what the player's untapped sources could add (CR 605.3a), as this resolution payment spends it. */
     private int maxPayable(GameData gameData, UUID playerId) {
-        return payableFromPool(potentialManaService.buildManaWindowPoolForSpecialAction(gameData, playerId));
+        return payableFromPool(potentialManaService.buildManaWindowPool(gameData, playerId));
     }
 
     /**

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentS
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaCost;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PlayersAsked;
@@ -13,7 +12,6 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect.Resource;
-import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
@@ -131,12 +129,7 @@ public class EachPlayerPaysAnyManaEffectHandler implements NormalEffectHandlerBe
         if (!resource.isMana()) {
             return payableNow(gameData, playerId, resource);
         }
-        ManaPool potential = potentialManaService.buildManaWindowPoolForSpecialAction(gameData, playerId);
-        if (resource == Resource.X_MANA) {
-            new ManaRestriction.XCosts().applyTo(potential, ManaColor.COLORLESS,
-                    potentialManaService.potentialXCostOnlyMana(gameData, playerId));
-        }
-        return payableFrom(potential, resource);
+        return payableFrom(potentialManaService.buildManaWindowPool(gameData, playerId), resource);
     }
 
     /** What the player can pay in full right now (CR 118.3): the pool, their energy, their life (CR 119.4). */

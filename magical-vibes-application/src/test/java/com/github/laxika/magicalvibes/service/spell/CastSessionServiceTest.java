@@ -1449,6 +1449,25 @@ class CastSessionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("A cast its caster must make if able may be left uncast once they paid with too little mana")
+        void mustCastMayBeLeftUncastOnceTooLittleWasPaid() {
+            Card shock = new Shock();
+            harness.setHand(player1, List.of(shock));
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            harness.inMutationScope(() -> session().castFromHand(gd, player1, player1.getId(), shock.getId(),
+                    FOR_MANA_COST.castIfAble(), false));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.PAY);
+            assertThat(harness.optionLabels(player1))
+                    .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
+        }
+
+        @Test
         @DisplayName("A cast its caster must make if able may be left uncast when their mana can't pay for it")
         void mustCastUnpayableMayBeLeftUncast() {
             Card shock = new Shock();

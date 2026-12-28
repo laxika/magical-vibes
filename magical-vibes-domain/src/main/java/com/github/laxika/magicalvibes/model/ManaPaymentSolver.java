@@ -16,7 +16,9 @@ import java.util.function.Predicate;
  *   source -> restricted supplies ------------------------------------> symbols -> sink
  * </pre>
  * The plain hub and color nodes carry the pool's caps ({@link ManaPool#getTotal()} and
- * {@link ManaPool#get(ManaColor)}), which an AI planning pool lowers below the raw unit counts. Feasibility is a
+ * {@link ManaPool#get(ManaColor)}), which an AI planning pool lowers below the raw unit counts. When such a pool holds
+ * restricted mana, the supplies of each restriction hang from a node with a cap as well, and those nodes and the plain
+ * hub from one with a cap on all of it ({@link Caps}). Feasibility is a
  * maximum flow; a payment uses a minimum-cost flow, so the cheapest assignment by the supplies' ranks and the
  * edges' preferences is spent.
  */
@@ -57,11 +59,23 @@ final class ManaPaymentSolver {
      * @param legendary whether a legendary source produced it
      * @param scope     which symbols it can pay
      * @param rank      the spend preference: lower ranks are spent first
+     * @param group     for restricted mana, the index of its cap in {@link Caps#groups()}, -1 for none
      * @param units     for plain mana, the pool units this supply stands for
      * @param spend     for restricted mana, spends the given amount of it from the pool
      */
     record Supply(ManaColor color, int amount, boolean plain, boolean snow, boolean legendary, Scope scope,
-                  int rank, Predicate<ManaUnit> units, IntConsumer spend) {
+                  int rank, int group, Predicate<ManaUnit> units, IntConsumer spend) {
+    }
+
+    /**
+     * The most mana that may be spent of a pool whose unit counts say more than it has.
+     *
+     * @param plain  of the unrestricted mana in all
+     * @param colors of the unrestricted mana of each color, by color ordinal
+     * @param groups of the restricted mana, for each {@link Supply#group()}
+     * @param all    of all mana together; only read when there are groups
+     */
+    record Caps(int plain, int[] colors, int[] groups, int all) {
     }
 
     /**
@@ -118,31 +132,24 @@ final class ManaPaymentSolver {
         }
     }
 
-    /**
-     * Whether {@code demand} can be paid.
-     *
-     * @param hubCap    the most plain mana that may be spent in all
-     * @param colorCaps the most plain mana of each color that may be spent, by color ordinal
-     */
-    static boolean feasible(List<Supply> supplies, int hubCap, int[] colorCaps, Demand demand,
-                            ManaSpendPermissions permissions) {
+    /** Whether {@code demand} can be paid. */
+    static boolean feasible(List<Supply> supplies, Caps caps, Demand demand, ManaSpendPermissions permissions) {
         int needed = demand.total();
         if (needed == 0) {
             return true;
         }
         if (demand.hybrids().isEmpty() && demand.x() == 0 && demand.snow() == 0 && demand.legendary() == 0
                 && permissions.isNone() && allPlainAnyScope(supplies)) {
-            return feasiblePlainOnly(supplies, hubCap, colorCaps, demand);
+            return feasiblePlainOnly(supplies, caps.plain(), caps.colors(), demand);
         }
-        Network network = build(supplies, hubCap, colorCaps, demand, permissions, false);
+        Network network = build(supplies, caps, demand, permissions, false);
         return network.maxFlow(needed) == needed;
     }
 
     /** The cheapest assignment paying {@code demand}, or {@code null} when it can't be paid. */
-    static Plan solve(List<Supply> supplies, int hubCap, int[] colorCaps, Demand demand,
-                      ManaSpendPermissions permissions) {
+    static Plan solve(List<Supply> supplies, Caps caps, Demand demand, ManaSpendPermissions permissions) {
         int needed = demand.total();
-        Network network = build(supplies, hubCap, colorCaps, demand, permissions, true);
+        Network network = build(supplies, caps, demand, permissions, true);
         if (needed > 0 && network.minCostFlow(needed) != needed) {
             return null;
         }
@@ -190,8 +197,8 @@ final class ManaPaymentSolver {
         return Math.min(spareForGeneric, hubCap - pipTotal) >= demand.generic();
     }
 
-    private static Network build(List<Supply> supplies, int hubCap, int[] colorCaps, Demand demand,
-                                 ManaSpendPermissions permissions, boolean withCosts) {
+    private static Network build(List<Supply> supplies, Caps caps, Demand demand, ManaSpendPermissions permissions,
+                                 boolean withCosts) {
         int hybridCount = demand.hybrids().size();
         int symbolSlots = HYBRID_FIRST + hybridCount;
         int source = 0;
@@ -201,11 +208,20 @@ final class ManaPaymentSolver {
         int supplyBase = colorBase + COLOR_COUNT;
         int symbolBase = supplyBase + supplies.size();
         int xNode = symbolBase + symbolSlots;
-        Network network = new Network(xNode + 1, supplies.size(), symbolSlots);
+        int groupBase = xNode + 1;
+        int groups = caps.groups().length;
+        int all = groups == 0 ? source : groupBase + groups;
+        Network network = new Network(groupBase + (groups == 0 ? 0 : groups + 1), supplies.size(), symbolSlots);
 
-        network.addEdge(source, hub, hubCap, 0);
+        if (groups > 0) {
+            network.addEdge(source, all, caps.all(), 0);
+            for (int g = 0; g < groups; g++) {
+                network.addEdge(all, groupBase + g, caps.groups()[g], 0);
+            }
+        }
+        network.addEdge(all, hub, caps.plain(), 0);
         for (int c = 0; c < COLOR_COUNT; c++) {
-            network.addEdge(hub, colorBase + c, colorCaps[c], 0);
+            network.addEdge(hub, colorBase + c, caps.colors()[c], 0);
         }
         for (int c = 0; c < COLOR_COUNT; c++) {
             if (demand.pips()[c] > 0) {
@@ -239,7 +255,8 @@ final class ManaPaymentSolver {
             if (supply.plain()) {
                 network.addEdge(colorBase + supply.color().ordinal(), node, supply.amount(), supplyCost);
             } else {
-                network.addEdge(source, node, supply.amount(), supplyCost);
+                network.addEdge(supply.group() < 0 ? source : groupBase + supply.group(), node, supply.amount(),
+                        supplyCost);
             }
             for (int c = 0; c < COLOR_COUNT; c++) {
                 ManaColor target = ManaColor.values()[c];

@@ -559,7 +559,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         if (!heldInstants.isEmpty()) {
             Card card = hand.get(best.handIndex);
             int spellCost = handCastMana(gameData, card);
-            int totalMana = virtualPool.getTotal();
+            int totalMana = virtualPool.getMostMana();
 
             // Value of skipping the spell: greedily fit the most valuable instants
             double holdOnlyValue = 0;
@@ -1055,7 +1055,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             cumulativeCost += instant.effectiveCost();
             cumulativeInstantValue += instant.heldValue();
 
-            if (cumulativeCost > virtualPool.getTotal()) break;
+            if (cumulativeCost > virtualPool.getMostMana()) break;
 
             double sorceryValueWithReserve = estimateTotalCastableValue(
                     gameData, hand, virtualPool, cumulativeCost);
@@ -1179,7 +1179,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         // Greedy: cast the most valuable spells first
         candidates.sort(Comparator.comparingDouble(SpellCandidate::value).reversed());
 
-        int availableMana = virtualPool.getTotal() - reservedMana;
+        int availableMana = virtualPool.getMostMana() - reservedMana;
         double totalValue = 0;
         int manaSpent = 0;
 
@@ -1383,7 +1383,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         // plus the greedy value of remaining castable spells within leftover mana.
         // E.g. with 4 mana: 3-drop(10) + 1-drop(5) = 15 beats 4-drop(12) alone.
         candidates.sort(Comparator.comparingDouble(CastCandidate::value).reversed());
-        int totalMana = virtualPool.getTotal() - Math.max(0, reservedMana);
+        int totalMana = virtualPool.getMostMana() - Math.max(0, reservedMana);
 
         CastCandidate best = null;
         double bestSequenceValue = 0;
@@ -2810,7 +2810,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         int totalDamage = 0;
         int manaSpent = 0;
-        int totalMana = virtualPool.getTotal();
+        int totalMana = virtualPool.getMostMana();
 
         for (BurnCandidate candidate : candidates) {
             if (manaSpent + candidate.effectiveCost() <= totalMana) {
@@ -2855,7 +2855,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         List<Integer> boosts = new ArrayList<>();
         int manaSpent = 0;
-        int totalMana = virtualPool.getTotal();
+        int totalMana = virtualPool.getMostMana();
         for (PumpCandidate candidate : candidates) {
             if (manaSpent + candidate.effectiveCost() <= totalMana) {
                 boosts.add(candidate.boost());

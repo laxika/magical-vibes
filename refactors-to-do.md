@@ -80,19 +80,6 @@ abilities applied as though it were there). Likely fix: a view of the battlefiel
 
 ---
 
-## 133. An AI's payment plan counts no mana that only some spells may be paid with
-
-**Found:** 2026-12-28, R131.
-
-`ManaPaymentPlanner.usesOf` gives no use for a source whose mana has a spending restriction (Cavern of Souls, Ancient
-Ziggurat), as a use is a color and an amount only. So an AI doesn't count that mana when it decides on a spell, ability or
-question, and `AiManaManager.tapSourcesFor` still has a second way to pay (`tapEverything`, `pickBestTapIndex`,
-`scoreTapCandidate`, `chooseBestManaAbilityIndex`) for a cast already begun that no plan pays. Let a `ManaUse` carry the
-restriction its mana is made with and add it to the pool that way; `ManaCost.canPay` with the payment's `ManaSpendContext` then
-judges it as the engine does, and the second way goes.
-
----
-
 ## 134. Looks whose cards are picked in a list are one flag record
 
 **Status:** open · **Found:** 2026-12-28, while the free casts from a library became steps (entry 82).

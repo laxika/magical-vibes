@@ -133,6 +133,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
@@ -2406,13 +2407,11 @@ public class AbilityActivationService {
         int mostTaps = abilityCost == null ? 0 : activationCosts.mostWaterbendTaps(waterbendContext, costs, xValue);
         ManaSpendContext spendContext = manaPool == null ? ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY)
                 : activationContext(gameData, playerId, manaPool, permanent, ability);
-        Set<ManaColor> xColors = ability.getXColorRestrictions();
         boolean lifeAllowed = gameQueryService.canPayLifeForCosts(gameData, isManaAbility(ability, abilityEffects));
         boolean waterbends = abilityEffects.stream().anyMatch(WaterbendCost.class::isInstance);
         return JudgedActivation.taking(activationMana(gameData, playerId, manaCosts,
-                (cost, pool, taps) -> xColors != null && cost.hasX()
-                        ? cost.canPay(pool, spendContext, xValue, xColors, moreGeneric - taps)
-                        : cost.canPay(pool, spendContext, xValue, moreGeneric - taps),
+                new ActivationMana.Payment(pool -> activationContext(gameData, playerId, pool, permanent, ability),
+                        spendContext, xValue, ability.getXColorRestrictions(), moreGeneric),
                 lifeAllowed, mostTaps, mostTaps == 0 ? List.of()
                         : activationCosts.waterbendCandidates(waterbendContext, costs, xValue), multicoloredMana,
                 waterbends ? ActivationCosts.CANNOT_WATERBEND : "Not enough mana to activate ability",
@@ -2443,12 +2442,13 @@ public class AbilityActivationService {
 
     private ActivationMana specialActionMana(GameData gameData, UUID playerId, ActivatedAbility ability,
                                              ManaPool manaPool) {
-        ManaSpendContext context = manaSpendRules.contextFor(gameData, playerId,
-                manaPool != null ? manaPool : new ManaPool(), new ManaPaidFor.SpecialAction());
+        Function<ManaPool, ManaSpendContext> contexts = pool -> manaSpendRules.contextFor(gameData, playerId, pool,
+                new ManaPaidFor.SpecialAction());
         String notEnough = "Not enough mana to pay for this special action";
         return activationMana(gameData, playerId,
                 List.of(new ManaCost(ability.getManaCost() == null ? "{0}" : ability.getManaCost())),
-                (cost, pool, taps) -> cost.canPayForSpecialAction(pool, context), true, 0, List.of(), false, notEnough, notEnough);
+                new ActivationMana.Payment(contexts, contexts.apply(manaPool != null ? manaPool : new ManaPool()), 0, null, 0),
+                true, 0, List.of(), false, notEnough, notEnough);
     }
 
     private ActivationMana activationMana(GameData gameData, UUID playerId, List<ManaCost> costs,

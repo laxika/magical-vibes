@@ -1202,15 +1202,15 @@ public class ManaCost {
     private record Outcome(ManaPayment payment, EnumMap<ManaColor, Integer> spentOnX) {
     }
 
-    /** The mana a payment may use, with the caps on the pool's unrestricted mana. */
-    private record Supplies(List<ManaPaymentSolver.Supply> list, int hubCap, int[] colorCaps,
+    /** The mana a payment may use, with the pool's caps on it. */
+    private record Supplies(List<ManaPaymentSolver.Supply> list, ManaPaymentSolver.Caps caps,
                             ManaSpendPermissions permissions) {
     }
 
     private boolean feasible(ManaPool pool, Request request) {
         Supplies supplies = supplies(pool, request);
         for (ManaPaymentSolver.Demand demand : demands(request)) {
-            if (ManaPaymentSolver.feasible(supplies.list(), supplies.hubCap(), supplies.colorCaps(), demand,
+            if (ManaPaymentSolver.feasible(supplies.list(), supplies.caps(), demand,
                     supplies.permissions())) {
                 return true;
             }
@@ -1232,12 +1232,12 @@ public class ManaCost {
     private Outcome execute(ManaPool pool, Request request, Set<ManaColor> preferredGenericColors) {
         Supplies supplies = supplies(pool, request);
         for (ManaPaymentSolver.Demand demand : demands(request)) {
-            if (!ManaPaymentSolver.feasible(supplies.list(), supplies.hubCap(), supplies.colorCaps(), demand,
+            if (!ManaPaymentSolver.feasible(supplies.list(), supplies.caps(), demand,
                     supplies.permissions())) {
                 continue;
             }
-            ManaPaymentSolver.Plan plan = ManaPaymentSolver.solve(supplies.list(), supplies.hubCap(),
-                    supplies.colorCaps(), demand, supplies.permissions());
+            ManaPaymentSolver.Plan plan = ManaPaymentSolver.solve(supplies.list(), supplies.caps(), demand,
+                    supplies.permissions());
             if (plan == null) {
                 continue;
             }
@@ -1257,8 +1257,8 @@ public class ManaCost {
                            Set<ManaColor> preferredGenericColors) {
         List<ManaPaymentSolver.Supply> list = supplies.list();
         int[] left = new int[list.size()];
-        int hubLeft = supplies.hubCap();
-        int[] colorLeft = supplies.colorCaps().clone();
+        int hubLeft = supplies.caps().plain();
+        int[] colorLeft = supplies.caps().colors().clone();
         int[] hybridOwed = new int[demand.hybrids().size()];
         int genericOwed = 0;
         for (int s = 0; s < list.size(); s++) {
@@ -1356,7 +1356,7 @@ public class ManaCost {
                 ManaPaymentSolver.Supply supply = supplies.get(s);
                 if (supply.plain() && left[s] > 0) {
                     remaining.add(new ManaPaymentSolver.Supply(supply.color(), left[s], true, supply.snow(),
-                            supply.legendary(), supply.scope(), supply.rank(), supply.units(), null));
+                            supply.legendary(), supply.scope(), supply.rank(), -1, supply.units(), null));
                 }
             }
             return remaining;
@@ -1442,8 +1442,8 @@ public class ManaCost {
         }
         ManaPaymentSolver.Demand rest = new ManaPaymentSolver.Demand(new int[ManaColor.values().length], hybrids,
                 genericOwed, 0, Set.of(), false, 0, 0);
-        return ManaPaymentSolver.feasible(remaining.asSupplies(), remaining.hubLeft, remaining.colorLeft, rest,
-                permissions);
+        return ManaPaymentSolver.feasible(remaining.asSupplies(), new ManaPaymentSolver.Caps(remaining.hubLeft,
+                remaining.colorLeft, new int[0], 0), rest, permissions);
     }
 
     /**
@@ -1619,7 +1619,7 @@ public class ManaCost {
                         int rank = tier * RIDER_TIER_RANK + PLAIN_RANK + (isSnow && snowCost > 0 ? 1 : 0)
                                 + (isLegendary && legendarySourceCost > 0 ? 1 : 0);
                         list.add(new ManaPaymentSolver.Supply(color, amount, true, isSnow, isLegendary,
-                                ManaPaymentSolver.Scope.ANY, rank, plainUnits(color, tier, firing, splitSnow, isSnow,
+                                ManaPaymentSolver.Scope.ANY, rank, -1, plainUnits(color, tier, firing, splitSnow, isSnow,
                                 splitLegendary, isLegendary, sourceFilter), null));
                     }
                 }
@@ -1636,8 +1636,36 @@ public class ManaCost {
             case BASIC_LAND -> rawTotal;
             default -> Math.min(rawTotal, pool.getTotal());
         });
-        restrictedKinds.forEach((unit, amount) -> addRestrictedUnit(pool, unit, amount, firing, list));
-        return new Supplies(list, hubCap, colorCaps, context.permissions());
+        // The pool doesn't tell how much of its corrections is mana of a kind of source.
+        List<ManaRestriction> capped = sourceFilter != null ? List.of()
+                : cappedRestrictions(pool, restrictedKinds.keySet());
+        restrictedKinds.forEach((unit, amount) ->
+                addRestrictedUnit(pool, unit, amount, firing, capped.indexOf(unit.restriction()), list));
+        return new Supplies(list, caps(pool, hubCap, colorCaps, capped, restrictedKinds), context.permissions());
+    }
+
+    /**
+     * The restrictions of {@code units} when {@code pool} counts any of that mana more than once, none for the mana a
+     * player has.
+     */
+    private static List<ManaRestriction> cappedRestrictions(ManaPool pool, Set<ManaUnit> units) {
+        List<ManaRestriction> restrictions = units.stream().map(ManaUnit::restriction).distinct().toList();
+        return restrictions.stream().anyMatch(restriction -> pool.getRestrictedOvercount(restriction) > 0
+                || pool.getSharedOvercount(restriction) > 0) ? restrictions : List.of();
+    }
+
+    private static ManaPaymentSolver.Caps caps(ManaPool pool, int plain, int[] colors, List<ManaRestriction> capped,
+                                               Map<ManaUnit, Integer> restrictedKinds) {
+        int[] groups = new int[capped.size()];
+        int all = plain;
+        for (int i = 0; i < groups.length; i++) {
+            ManaRestriction restriction = capped.get(i);
+            int held = restrictedKinds.entrySet().stream().filter(kind -> kind.getKey().restriction().equals(restriction))
+                    .mapToInt(Map.Entry::getValue).sum();
+            groups[i] = Math.max(0, held - pool.getRestrictedOvercount(restriction));
+            all += Math.max(0, groups[i] - pool.getSharedOvercount(restriction));
+        }
+        return new ManaPaymentSolver.Caps(plain, colors, groups, all);
     }
 
     /**
@@ -1646,6 +1674,11 @@ public class ManaCost {
      */
     private ManaSpendContext.CostShape costShape() {
         return new ManaSpendContext.CostShape(hasX() || paysAnnouncedX, cumulativeUpkeepPayment);
+    }
+
+    /** Whether mana with {@code restriction} may be spent on this cost, for the payment {@code context} describes. */
+    public boolean spends(ManaSpendContext context, ManaRestriction restriction) {
+        return accepts(context.withCost(costShape()), restriction);
     }
 
     /**
@@ -1733,14 +1766,14 @@ public class ManaCost {
      * Adds one kind of restricted mana unit the payment accepts, whatever its expiry; the units that expire soonest are
      * spent first.
      */
-    private static void addRestrictedUnit(ManaPool pool, ManaUnit unit, int amount, Set<ManaRider> firing,
+    private static void addRestrictedUnit(ManaPool pool, ManaUnit unit, int amount, Set<ManaRider> firing, int group,
                                           List<ManaPaymentSolver.Supply> list) {
         int rank = ManaUnitStore.riderTier(unit, firing) * RIDER_TIER_RANK + restrictionRank(unit.restriction());
         ManaPaymentSolver.Scope scope = unit.restriction() instanceof ManaRestriction.UnitRestriction restricted
                 && restricted.coloredSymbolsOnly()
                 ? ManaPaymentSolver.Scope.COLORED_SYMBOLS : ManaPaymentSolver.Scope.ANY;
         list.add(new ManaPaymentSolver.Supply(unit.color(), amount, false, unit.has(ManaSourceTrait.SNOW),
-                unit.has(ManaSourceTrait.LEGENDARY), scope, rank, null, n -> pool.spend(unit, n)));
+                unit.has(ManaSourceTrait.LEGENDARY), scope, rank, group, null, n -> pool.spend(unit, n)));
     }
 
     private static Predicate<ManaUnit> plainUnits(ManaColor color, int riderTier, Set<ManaRider> firing,

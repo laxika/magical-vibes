@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
-import com.github.laxika.magicalvibes.model.ManaProduction;
 import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
@@ -49,7 +48,6 @@ import com.github.laxika.magicalvibes.model.effect.AddNotedManaForLastExiledCard
 import com.github.laxika.magicalvibes.model.effect.AttachedPermanentSelfTargetingEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardChosenColorManaEffect;
-import com.github.laxika.magicalvibes.model.effect.ManaCopyRiderEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardHasteGrantingManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsAmongControlledEffect;
@@ -132,7 +130,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HashSet;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -601,7 +598,7 @@ public class ActivatedAbilityExecutionService {
             int resolvedXValue = effectiveXValue;
             PendingInteraction promptBefore = gameData.interaction.activeInteraction();
             StackEntry parkedBefore = gameData.pendingEffectResolutionEntry;
-            pool.producing(copyRiderProduction(snapshotEffects),
+            pool.producing(ManaAbilityManaSupport.copyRiders(snapshotEffects),
                     () -> resolveManaAbility(gameData, playerId, player, source, resolvedEffects, resolvedXValue,
                             ability.isRequiresTap(), ability.getGainLink()));
             boolean manaTypeChoicePending = AbilityActivationService.isAwaitingOwnManaColorChoice(
@@ -747,59 +744,6 @@ public class ActivatedAbilityExecutionService {
         if (!gameData.interaction.isAwaitingInput() && !gameData.pendingMayAbilities.isEmpty()) {
             playerInputService.processNextMayAbility(gameData);
         }
-    }
-
-    /**
-     * The spending restriction every mana-producing effect of the ability puts on its mana, or
-     * {@code null} when its mana is unrestricted or its effects disagree.
-     */
-    private static ManaRestriction sharedManaRestriction(List<CardEffect> effects, ScopedChoices choices) {
-        ManaRestriction shared = null;
-        for (CardEffect effect : effects) {
-            if (!(effect instanceof ManaProducingEffect)) {
-                continue;
-            }
-            ManaRestriction restriction = switch (effect) {
-                case AwardRestrictedManaEffect restricted -> restricted.restriction();
-                case AwardRestrictedManaOfColorsEffect restricted -> restricted.restriction();
-                case AwardAnyColorManaEffect anyColor -> AnyColorManaChoiceSupport.restriction(anyColor, choices);
-                default -> null;
-            };
-            if (restriction == null || shared != null && !shared.equals(restriction)) {
-                return null;
-            }
-            shared = restriction;
-        }
-        return shared;
-    }
-
-    /** Every rider the ability puts on its mana, which a replacement of that mana keeps on all of it (CR 106.6a). */
-    private static Set<ManaRider> manaRiders(List<CardEffect> effects) {
-        Set<ManaRider> riders = new HashSet<>();
-        for (CardEffect effect : effects) {
-            switch (effect) {
-                case ManaCopyRiderEffect copyRider -> riders.add(new ManaRider.Copy(copyRider.rider()));
-                case AwardHasteGrantingManaEffect rider -> riders.add(rider.manaRider());
-                case AwardAnyColorManaEffect anyColor -> riders.addAll(AnyColorManaChoiceSupport.riders(anyColor));
-                default -> { }
-            }
-        }
-        return riders;
-    }
-
-    /**
-     * Sunken Palace, Pyromancer's Goggles: every unit of mana the ability produces carries its "when this mana is
-     * spent ... copy that spell" riders as it is added, including mana a replacement effect added or changed
-     * (CR 106.6a); mana already in the pool keeps what it had.
-     */
-    private static ManaProduction copyRiderProduction(List<CardEffect> effects) {
-        Set<ManaRider> riders = new HashSet<>();
-        for (CardEffect effect : effects) {
-            if (effect instanceof ManaCopyRiderEffect copyRider) {
-                riders.add(new ManaRider.Copy(copyRider.rider()));
-            }
-        }
-        return ManaProduction.withRiders(riders);
     }
 
     private List<CardEffect> snapshotEffects(GameData gameData, List<CardEffect> abilityEffects,
@@ -963,8 +907,8 @@ public class ActivatedAbilityExecutionService {
             ScopedChoices choices = permanent.choicesFor(gainLink);
             ChoiceContext.ManaColorChoice production = ChoiceContext.ManaColorChoice.builder()
                     .playerId(playerId).provenance(sourceProvenance)
-                    .restriction(sharedManaRestriction(snapshotEffects, choices))
-                    .riders(manaRiders(snapshotEffects)).build();
+                    .restriction(ManaAbilityManaSupport.sharedRestriction(snapshotEffects, choices))
+                    .riders(ManaAbilityManaSupport.riders(snapshotEffects)).build();
             LandManaReplacementService.Resolution resolution = landManaReplacementService.produce(gameData, playerId,
                     permanent, baseManaColors(snapshotEffects),
                     calculateTotalManaProduction(gameData, playerId, permanent, snapshotEffects, xValue, gainLink),

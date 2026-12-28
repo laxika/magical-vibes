@@ -130,7 +130,7 @@ public class PlanechaseService {
     public boolean canOfferRoll(GameData game, UUID playerId) {
         if (!canRollAtThisTime(game, playerId)) return false;
         return canRoll(game, playerId, game.playerManaPools.get(playerId))
-                || canRoll(game, playerId, potentialMana.buildVirtualManaPoolForSpecialAction(game, playerId));
+                || canRoll(game, playerId, potentialMana.buildVirtualManaPool(game, playerId));
     }
 
     public boolean canRollAtThisTime(GameData game, UUID playerId) {

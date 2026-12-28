@@ -9,18 +9,34 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProduction;
+import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
+import com.github.laxika.magicalvibes.model.effect.AwardChosenColorManaEffect;
+import com.github.laxika.magicalvibes.model.effect.AwardHasteGrantingManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
+import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaEffect;
+import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaOfColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ManaCopyRiderEffect;
+import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.AnyColorManaChoiceSupport;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.effect.ManaSourceColorSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -126,5 +142,59 @@ public class ManaAbilityManaSupport {
                             + " from ")
                     .card(permanent.getCard()).text(".").build());
         }
+    }
+
+    /**
+     * The spending restriction every mana-producing effect of the ability puts on its mana, or
+     * {@code null} when its mana is unrestricted or its effects disagree.
+     */
+    public static ManaRestriction sharedRestriction(List<CardEffect> effects, ScopedChoices choices) {
+        ManaRestriction shared = null;
+        for (CardEffect effect : effects) {
+            if (!(effect instanceof ManaProducingEffect)) {
+                continue;
+            }
+            ManaRestriction restriction = switch (effect) {
+                case AwardRestrictedManaEffect restricted -> restricted.restriction();
+                case AwardRestrictedManaOfColorsEffect restricted -> restricted.restriction();
+                case AwardAnyColorManaEffect anyColor -> AnyColorManaChoiceSupport.restriction(anyColor, choices);
+                case AwardChosenColorManaEffect chosen -> chosen.restriction();
+                default -> null;
+            };
+            if (restriction == null || shared != null && !shared.equals(restriction)) {
+                return null;
+            }
+            shared = restriction;
+        }
+        return shared;
+    }
+
+    /** Every rider the ability puts on its mana, which a replacement of that mana keeps on all of it (CR 106.6a). */
+    public static Set<ManaRider> riders(List<CardEffect> effects) {
+        Set<ManaRider> riders = new HashSet<>();
+        for (CardEffect effect : effects) {
+            switch (effect) {
+                case ManaCopyRiderEffect copyRider -> riders.add(new ManaRider.Copy(copyRider.rider()));
+                case AwardHasteGrantingManaEffect rider -> riders.add(rider.manaRider());
+                case AwardAnyColorManaEffect anyColor -> riders.addAll(AnyColorManaChoiceSupport.riders(anyColor));
+                default -> { }
+            }
+        }
+        return riders;
+    }
+
+    /**
+     * Sunken Palace, Pyromancer's Goggles: every unit of mana the ability produces carries its "when this mana is
+     * spent ... copy that spell" riders as it is added, including mana a replacement effect added or changed
+     * (CR 106.6a); mana already in the pool keeps what it had.
+     */
+    public static ManaProduction copyRiders(List<CardEffect> effects) {
+        Set<ManaRider> riders = new HashSet<>();
+        for (CardEffect effect : effects) {
+            if (effect instanceof ManaCopyRiderEffect copyRider) {
+                riders.add(new ManaRider.Copy(copyRider.rider()));
+            }
+        }
+        return ManaProduction.withRiders(riders);
     }
 }

@@ -2499,7 +2499,8 @@ public class SpellCastingService {
         CastCostDetermination previousCosts = gameData.castCostDetermination;
         List<ChoiceContext.PlannedCounters> previousCostCounters = gameData.costCounters;
         gameData.costCounters = request.costCounters();
-        if (previousCosts == null || !previousCosts.isLockedFor(attemptedId)) {
+        boolean costsLocked = previousCosts != null && previousCosts.isLockedFor(attemptedId);
+        if (!costsLocked) {
             gameData.castCostDetermination = new CastCostDetermination(attemptedId);
         }
         try {
@@ -2550,7 +2551,7 @@ public class SpellCastingService {
             // total cost locked in (CR 601.2f).
             restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
             castAnnouncer.askPayment(gameData, announcedCast(gameData, player, request, attempted)
-                    .withLockedCosts(gameData.castCostDetermination.lock()), attempted, e.manaDue());
+                    .withLockedCosts(gameData.castCostDetermination.lock()), attempted, e.manaDue(), costsLocked);
             mutationCoordinator.invalidateAllPlayerViews(gameData);
             return false;
         } catch (IllegalArgumentException | IllegalStateException e) {

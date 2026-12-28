@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.c.CollectiveEffort;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.cards.m.MoxSapphire;
+import com.github.laxika.magicalvibes.cards.r.RemoteIsle;
 import com.github.laxika.magicalvibes.cards.d.DisruptionProtocol;
 import com.github.laxika.magicalvibes.cards.a.AncientTomb;
 import com.github.laxika.magicalvibes.cards.f.FearOfExposure;
@@ -53,6 +54,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -500,6 +502,24 @@ class AiManaAbilityPaymentTest {
                 .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(giant.getId()));
         assertThat(copy.playerBattlefields.get(player.getId())).extracting(permanent -> permanent.getCard().getName())
                 .containsExactly("Phyrexian Tower", "Grizzly Bears", "Mountain", "Mountain");
+    }
+
+    @Test
+    @CardUsed({MoxSapphire.class, RemoteIsle.class})
+    @DisplayName("Mana comes from a source a tap cost can't take when another that makes the same mana is one it can")
+    void tapsForManaTheSourceACostCannotTap() {
+        Permanent mox = put(new MoxSapphire());
+        Permanent isle = put(new RemoteIsle());
+
+        assertThat(canPayTapping("{U}", 1, mox)).isTrue();
+        assertThat(canPayTapping("{U}", 1, isle)).isTrue();
+        assertThat(canPayTapping("{U}", 2, mox, isle)).isFalse();
+        assertThat(canPayTapping("{U}{U}", 1, mox)).isFalse();
+    }
+
+    private boolean canPayTapping(String cost, int count, Permanent... candidates) {
+        return manaManager.canPayTapping(gd, player.getId(), due(cost), Set.of(), count,
+                Stream.of(candidates).map(Permanent::getId).toList());
     }
 
     /** Lets the AI take its priority and answer what its cast asks. */

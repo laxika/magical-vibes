@@ -1175,7 +1175,7 @@ public class GameSimulator {
         ManaBill bill = costPayment.billOf(gd, choice);
         return bill == null || !bill.cost().hasX() ? bill
                 : bill.withX(Math.max(1, manaManager.mostPayable(gd, choice.playerId(),
-                manaManager.buildVirtualManaPool(gd, choice.playerId()).getTotal(), bill::withX)));
+                manaManager.buildVirtualManaPool(gd, choice.playerId()).getMostMana(), bill::withX)));
     }
 
     private ManaBill ransomBill(GameData gd, UUID playerId, ChoiceContext.RansomChoice.Alternative way) {

@@ -435,19 +435,6 @@ give the activation up, as it gives up a cast. Dominate and Blue Sun's Twilight 
 
 ---
 
-## 718. An AI plans one energy counter for two mana abilities
-
-**Found:** 2026-12-27, AI games of R131 (the same game does it on main before R131, for a spell).
-
-Two Aether Hubs ("{T}, Pay {E}: Add one mana of any color") and one energy counter: `ManaPaymentPlanner` prices the energy but
-never adds it up, so a plan may use both abilities. The engine refuses the second ("You need at least one energy counter"),
-the mana made so far stays in the pool and the spell isn't cast. A cost can't be paid without the resources for it (CR 118.3).
-
-**Likely fix:** `Search.take` keeps the energy (and other resources its uses share: cards in hand, counters of one permanent
-taken by two abilities) spent so far, as it does life, and refuses a use there is none left for.
-
----
-
 ## 719. An AI that casts Guff Rewrites History for free answers its targets illegally, and stops
 
 **Found:** 2026-12-28, AI games of R82s6 (game 29 of 80, the same on main without R82s6).
