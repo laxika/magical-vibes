@@ -319,6 +319,7 @@ public class AiGameActions {
             }
             gameService.handleCombatDamageAssigned(gameData, aiPlayer, request.attackerIndex(), assignments);
         } catch (IllegalArgumentException | IllegalStateException e) {
+            refused(e);
             log.info("AI: engine rejected combatDamageAssigned in game {}: {}", gameId, e.getMessage());
         }
     }

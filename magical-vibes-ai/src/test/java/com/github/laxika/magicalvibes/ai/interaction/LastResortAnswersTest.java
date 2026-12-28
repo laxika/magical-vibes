@@ -1,13 +1,16 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.CombatDamageTarget;
 import com.github.laxika.magicalvibes.model.InteractionOptions;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -62,5 +65,19 @@ class LastResortAnswersTest {
     @DisplayName("A prompt whose answers aren't enumerated has none to fall back on")
     void nothingForUnenumeratedOptions() {
         assertThat(answersTo(InteractionOptions.UNENUMERATED)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Combat damage goes all to one recipient, each in turn")
+    void combatDamageToOneRecipient() {
+        UUID blocker = UUID.randomUUID();
+        UUID player = UUID.randomUUID();
+        var asked = new PendingInteraction.CombatDamageAssignment(UUID.randomUUID(), 3, UUID.randomUUID(),
+                GameText.plain("Attacker"), 5, List.of(new CombatDamageTarget(blocker, GameText.plain("Blocker"), 2, 0, false),
+                new CombatDamageTarget(player, GameText.plain("Player"), 0, 0, true)), true, false, false);
+
+        assertThat(LastResortAnswers.of(asked)).containsExactly(
+                new InteractionAnswer.CombatDamageAssigned(3, Map.of(blocker, 5)),
+                new InteractionAnswer.CombatDamageAssigned(3, Map.of(player, 5)));
     }
 }

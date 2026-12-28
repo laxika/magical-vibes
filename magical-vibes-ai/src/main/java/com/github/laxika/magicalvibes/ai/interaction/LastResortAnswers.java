@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.IntFunction;
 import java.util.stream.IntStream;
@@ -34,6 +35,10 @@ public final class LastResortAnswers {
                     Stream.of(new InteractionAnswer.CardOrder(inOrder(reorder.cards().size())));
             case PendingInteraction.LookedAtCardsDistribution looked ->
                     Stream.of(new InteractionAnswer.CardDistribution(inOrder(looked.cards().size())));
+            // All of it to one of them.
+            case PendingInteraction.CombatDamageAssignment damage -> damage.validTargets().stream()
+                    .map(target -> new InteractionAnswer.CombatDamageAssigned(damage.attackerIndex(),
+                            Map.of(target.id(), damage.totalDamage())));
             default -> of(asked.legalOptions());
         };
         return answers.limit(MOST).toList();

@@ -340,8 +340,7 @@ public abstract class AiDecisionEngine {
                     handleBlockers(gameData);
                 }
             }
-            case INTERACTION -> handleInteractionPrompt(gameData);
-            case COMBAT_DAMAGE_ASSIGNMENT -> choiceHandler.handleCombatDamageAssignment(gameData);
+            case INTERACTION, COMBAT_DAMAGE_ASSIGNMENT -> handleInteractionPrompt(gameData);
         }
     }
 

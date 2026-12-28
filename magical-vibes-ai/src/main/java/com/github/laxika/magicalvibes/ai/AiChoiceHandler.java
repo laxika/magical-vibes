@@ -172,10 +172,6 @@ class AiChoiceHandler {
     // ===== Combat Damage Assignment =====
 
     /** Baseline combat damage assignment via {@code CombatDamageAssignmentAiStrategy}. */
-    void handleCombatDamageAssignment(GameData gameData) {
-        handleActiveInteraction(gameData);
-    }
-
     // ===== Internal =====
 
     @FunctionalInterface

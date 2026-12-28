@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.a.AjaniGoldmane;
 import com.github.laxika.magicalvibes.cards.b.BlueSunsTwilight;
+import com.github.laxika.magicalvibes.cards.b.ButcherOrgg;
 import com.github.laxika.magicalvibes.cards.c.ChamberSentry;
 import com.github.laxika.magicalvibes.cards.d.Dominate;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -15,9 +17,11 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.GameService;
+import com.github.laxika.magicalvibes.testutil.BlockFixtures;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -32,6 +36,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 
 /** An AI answers what the engine asks it so that the engine accepts it, and a game goes on even if one was refused. */
@@ -245,6 +250,78 @@ class AiRefusalTest extends HardAiDecisionEngineTestSupport {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shock);
+        assertThat(watcher.drainFailures()).singleElement().asString().contains("Answer refused");
+    }
+
+    /** player1's combat damage step, with {@code attacker} attacking and {@code blocker} blocking it. */
+    private void combatDamage(Permanent attacker, Permanent blocker) {
+        attacker.setAttacking(true);
+        if (blocker != null) {
+            blocker.setBlocking(true);
+            BlockFixtures.blockAttackerAt(gd, blocker, 0);
+        }
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CombatDamageAssignment.class)).isNotNull();
+    }
+
+    private Permanent ready(Player player, Card card) {
+        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
+        permanent.setSummoningSick(false);
+        return permanent;
+    }
+
+    @ParameterizedTest
+    @EnumSource(Difficulty.class)
+    @DisplayName("A blocker that may divide its damage among its own side deals all of it to the attacker")
+    void blockerSparesItsOwnSide(Difficulty difficulty) {
+        harness.forceActivePlayer(player2);
+        Permanent attacker = ready(player2, new HillGiant());
+        Permanent orgg = ready(player1, new ButcherOrgg());
+        Permanent bears = ready(player1, new GrizzlyBears());
+        combatDamage(attacker, orgg);
+
+        createAi(difficulty).handleEvent(AiDecisionKind.COMBAT_DAMAGE_ASSIGNMENT);
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(attacker);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(orgg, bears);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+        assertNothingWasRefused();
+    }
+
+    @ParameterizedTest
+    @EnumSource(Difficulty.class)
+    @DisplayName("An attacker of a planeswalker that divides its damage among creatures gives the rest to their controller")
+    void attackerOfAPlaneswalkerDividesAmongThePlayerAndCreatures(Difficulty difficulty) {
+        Permanent orgg = ready(player1, new ButcherOrgg());
+        Permanent bears = ready(player2, new GrizzlyBears());
+        Permanent planeswalker = ready(player2, new AjaniGoldmane());
+        planeswalker.setCounterCount(CounterType.LOYALTY, 4);
+        orgg.setAttackTarget(planeswalker.getId());
+        combatDamage(orgg, null);
+
+        createAi(difficulty).handleEvent(AiDecisionKind.COMBAT_DAMAGE_ASSIGNMENT);
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bears).contains(planeswalker);
+        assertThat(gd.getLife(player2.getId())).isEqualTo(16);
+        assertNothingWasRefused();
+    }
+
+    @ParameterizedTest
+    @EnumSource(Difficulty.class)
+    @DisplayName("When its combat damage assignment is refused, the AI assigns the damage another way")
+    void assignsCombatDamageAgainAfterARefusal(Difficulty difficulty) {
+        Permanent orgg = ready(player1, new ButcherOrgg());
+        Permanent giant = ready(player2, new HillGiant());
+        combatDamage(orgg, giant);
+        GameService refusing = Mockito.spy(harness.getGameService());
+        Mockito.doThrow(new IllegalStateException("not that way")).when(refusing)
+                .handleCombatDamageAssigned(any(), any(), anyInt(), any());
+
+        createAi(difficulty, refusing).handleEvent(AiDecisionKind.COMBAT_DAMAGE_ASSIGNMENT);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CombatDamageAssignment.class)).isNull();
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(giant);
         assertThat(watcher.drainFailures()).singleElement().asString().contains("Answer refused");
     }
 }

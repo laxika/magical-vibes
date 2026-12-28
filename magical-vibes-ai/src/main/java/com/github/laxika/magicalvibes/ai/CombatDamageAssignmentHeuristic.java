@@ -30,10 +30,42 @@ public final class CombatDamageAssignmentHeuristic {
         if (interaction.singleRecipient()) {
             return assignSingleRecipient(interaction, gameData, gameQueryService);
         }
+        interaction = withoutAlternatives(interaction, gameData, gameQueryService);
         if (interaction.asThoughUnblockedAlternative()) {
             return assignAsThoughUnblockedAlternative(interaction, gameData, gameQueryService);
         }
         return assignDivided(interaction, gameData, gameQueryService);
+    }
+
+    /**
+     * {@code interaction} without the recipients of the assignment this AI doesn't choose. A creature that may divide its
+     * damage "among defending player and/or any number of creatures they control" (Butcher Orgg) does that or assigns it as
+     * any other creature would, never both. Blocking, its own side is the defending one, so it damages the attackers;
+     * attacking a planeswalker, it divides among the player and the creatures and spares the planeswalker.
+     */
+    private static PendingInteraction.CombatDamageAssignment withoutAlternatives(
+            PendingInteraction.CombatDamageAssignment interaction, GameData gameData, GameQueryService gameQueryService) {
+        List<CombatDamageTarget> targets = interaction.validTargets().stream()
+                .filter(target -> !isOwn(target, interaction.playerId(), gameData, gameQueryService)).toList();
+        if (targets.isEmpty()) {
+            // A player assigns the damage to their own creatures when a band blocks or is blocked (CR 702.22j, 702.22k).
+            targets = interaction.validTargets();
+        }
+        if (targets.stream().filter(CombatDamageTarget::isPlayer).count() > 1) {
+            targets = targets.stream().filter(target -> !target.isPlayer()
+                    || gameQueryService.findPermanentById(gameData, target.id()) == null).toList();
+        }
+        return targets.size() == interaction.validTargets().size() ? interaction
+                : new PendingInteraction.CombatDamageAssignment(interaction.playerId(), interaction.attackerIndex(),
+                interaction.attackerPermanentId(), interaction.attacker(), interaction.totalDamage(), targets,
+                interaction.isTrample(), interaction.isDeathtouch(), interaction.singleRecipient(),
+                interaction.asThoughUnblockedAlternative());
+    }
+
+    private static boolean isOwn(CombatDamageTarget target, UUID playerId, GameData gameData,
+                                 GameQueryService gameQueryService) {
+        return target.id().equals(playerId) || gameData != null && gameQueryService != null
+                && playerId.equals(gameQueryService.findPermanentController(gameData, target.id()));
     }
 
     private static Map<UUID, Integer> assignDivided(PendingInteraction.CombatDamageAssignment interaction,
