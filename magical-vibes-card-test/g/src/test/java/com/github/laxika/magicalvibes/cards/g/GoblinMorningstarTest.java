@@ -1,39 +1,16 @@
 package com.github.laxika.magicalvibes.cards.g;
 
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
-
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({GoblinMorningstar.class})
 class GoblinMorningstarTest extends BaseCardTest {
-
-    private RollD20EffectHandler rollD20EffectHandler;
-    private D20RollService originalD20RollService;
-
-    @BeforeEach
-    void captureD20RollService() {
-        rollD20EffectHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
-                rollD20EffectHandler, "d20RollService");
-    }
-
-    @AfterEach
-    void restoreD20RollService() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
-    }
 
     @Test
     void lowRollCreatesAnUnattachedGoblin() {
@@ -120,7 +97,7 @@ class GoblinMorningstarTest extends BaseCardTest {
     }
 
     private Permanent castMorningstar(int roll) {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(roll));
+        harness.forceDieRolls(roll);
         GoblinMorningstar morningstar = new GoblinMorningstar();
         harness.castFromHand(player1, morningstar, "{1}{R}");
         resolveAllTriggers();
@@ -132,19 +109,5 @@ class GoblinMorningstarTest extends BaseCardTest {
 
     private Permanent findGoblin() {
         return findPermanent(player1, "Goblin");
-    }
-
-    private static final class FixedD20RollService extends D20RollService {
-
-        private final int result;
-
-        private FixedD20RollService(int result) {
-            this.result = result;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return result;
-        }
     }
 }

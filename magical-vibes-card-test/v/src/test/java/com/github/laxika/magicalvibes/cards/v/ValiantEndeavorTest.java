@@ -6,38 +6,17 @@ import com.github.laxika.magicalvibes.cards.p.PixieGuide;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollTwoDiceChooseOneEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ValiantEndeavor.class, PixieGuide.class, AirElemental.class, GrizzlyBears.class})
 class ValiantEndeavorTest extends BaseCardTest {
-
-    private RollTwoDiceChooseOneEffectHandler effectHandler;
-    private DiceRollService originalDiceRollService;
-
-    @BeforeEach
-    void captureDiceRollService() {
-        effectHandler = GameTestEngineContext.get().getBean(RollTwoDiceChooseOneEffectHandler.class);
-        originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(effectHandler, "diceRollService");
-    }
-
-    @AfterEach
-    void restoreDiceRollService() {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", originalDiceRollService);
-    }
 
     @Test
     @DisplayName("Choosing first roll destroys creatures at least that power and creates the other number of knights")
@@ -127,9 +106,7 @@ class ValiantEndeavorTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Knight")).isEqualTo(1);
     }
     private void castWithRolls(int... rolls) {
-        FixedDiceRollService dice = new FixedDiceRollService(rolls);
-        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", dice);
+        harness.forceDieRolls(rolls);
         harness.addToBattlefield(player2, new AirElemental());
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.castFromHand(player1, new ValiantEndeavor(), "{4}{W}{W}");
@@ -147,20 +124,5 @@ class ValiantEndeavorTest extends BaseCardTest {
         harness.handleListChoice(player1, "6");
 
         assertThat(countPermanents(player1, "Knight")).isEqualTo(4);
-    }
-
-    private static final class FixedDiceRollService extends DiceRollService {
-
-        private final int[] results;
-        private int index;
-
-        private FixedDiceRollService(int... results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData, int sides) {
-            return results[Math.min(index++, results.length - 1)];
-        }
     }
 }

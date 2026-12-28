@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.b;
 
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.ContactOtherPlane;
 import com.github.laxika.magicalvibes.cards.c.ContentiousPlan;
@@ -12,18 +11,10 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -34,31 +25,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         EbonyFly.class})
 class BarbarianClassTest extends BaseCardTest {
 
-    private RollD20EffectHandler rollD20EffectHandler;
-    private D20RollService originalD20RollService;
-    private RollDiceEffectHandler rollDiceEffectHandler;
-    private DiceRollService originalDiceRollService;
-
-    @BeforeEach
-    void captureRollServices() {
-        rollD20EffectHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
-                rollD20EffectHandler, "d20RollService");
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", wired(new FixedD20RollService(9)));
-        rollDiceEffectHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
-        originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(
-                rollDiceEffectHandler, "diceRollService");
-    }
-
-    @AfterEach
-    void restoreRollServices() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
-        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", originalDiceRollService);
-    }
-
     @Test
     @DisplayName("The level 2 ability doesn't trigger while the Class is level 1")
     void levelTwoAbilityDoesNotTriggerBeforeTheClassReachesLevelTwo() {
+        harness.forceDieRolls(9, 9);
         harness.addToBattlefield(player1, new BarbarianClass());
         harness.addToBattlefield(player1, new HillGiantHerdgorger());
         prepareRoll(List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger()));
@@ -72,6 +42,7 @@ class BarbarianClassTest extends BaseCardTest {
     @Test
     @DisplayName("At level 2, rolling a die gives target creature you control +2/+0 and menace")
     void levelTwoAbilityBoostsTargetCreatureAndGrantsMenaceUntilEndOfTurn() {
+        harness.forceDieRolls(9, 9);
         Permanent barbarianClass = harness.addToBattlefieldAndReturn(player1, new BarbarianClass());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new HillGiantHerdgorger());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new HillGiantHerdgorger());
@@ -129,13 +100,12 @@ class BarbarianClassTest extends BaseCardTest {
     void advantageKeepsTheHigherRollAndStacksAcrossClasses() {
         harness.addToBattlefield(player1, new BarbarianClass());
         harness.addToBattlefield(player1, new BarbarianClass());
-        SequenceD20RollService rolls = new SequenceD20RollService(2, 9, 5);
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", wired(rolls));
+        harness.forceDieRolls(2, 9, 5);
         prepareRoll(List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger()));
 
         harness.castAndResolveInstant(player1, 0);
 
-        assertThat(rolls.calls).isEqualTo(3);
+        assertThat(harness.diceRolled()).hasSize(3);
         assertThat(gd.gameLog).anyMatch(log -> log.plainText().contains("Contact Other Plane: 9."));
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
@@ -144,19 +114,19 @@ class BarbarianClassTest extends BaseCardTest {
     @DisplayName("An opponent's Class doesn't add a die to your roll")
     void opponentsClassDoesNotAddDiceToYourRoll() {
         harness.addToBattlefield(player2, new BarbarianClass());
-        SequenceD20RollService rolls = new SequenceD20RollService(2);
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", wired(rolls));
+        harness.forceDieRolls(2);
         prepareRoll(List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger()));
 
         harness.castAndResolveInstant(player1, 0);
 
-        assertThat(rolls.calls).isEqualTo(1);
+        assertThat(harness.diceRolled()).hasSize(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test
     @DisplayName("A level 3 Class keeps its level 2 ability, which triggers once per roll despite the ignored die")
     void levelThreeRetainsTheLevelTwoTriggerAndIgnoredDiceDoNotCreateExtraTriggers() {
+        harness.forceDieRolls(9, 9);
         Permanent barbarianClass = harness.addToBattlefieldAndReturn(player1, new BarbarianClass());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new HillGiantHerdgorger());
         levelUpToThree(barbarianClass);
@@ -191,6 +161,7 @@ class BarbarianClassTest extends BaseCardTest {
     @Test
     @DisplayName("The level 2 ability resolves after the Class leaves, and its boost ends at end of turn")
     void pendingLevelTwoTriggerSurvivesClassRemovalAndExpiresAtEndOfTurn() {
+        harness.forceDieRolls(9, 9);
         Permanent barbarianClass = harness.addToBattlefieldAndReturn(player1, new BarbarianClass());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new HillGiantHerdgorger());
         levelUpToTwo(barbarianClass);
@@ -228,15 +199,17 @@ class BarbarianClassTest extends BaseCardTest {
     void faceDownClassDoesNotAddADieToD6Rolls() {
         faceDown(player1, new BarbarianClass());
 
-        Permanent fly = animateEbonyFlyWithRolls(2, 5);
+        Permanent fly = animateEbonyFlyWithRolls(2);
 
         assertThat(gqs.getEffectivePower(gd, fly)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, fly)).isEqualTo(2);
+        assertThat(harness.diceRolled()).hasSize(1);
     }
 
     @Test
     @DisplayName("The level 2 ability doesn't trigger when an opponent rolls a die")
     void levelTwoAbilityDoesNotTriggerForAnOpponentsRoll() {
+        harness.forceDieRolls(9);
         Permanent barbarianClass = harness.addToBattlefieldAndReturn(player2, new BarbarianClass());
         barbarianClass.setClassLevel(2);
         harness.addToBattlefield(player2, new HillGiantHerdgorger());
@@ -261,10 +234,7 @@ class BarbarianClassTest extends BaseCardTest {
     }
 
     private Permanent animateEbonyFlyWithRolls(int... results) {
-        SequenceDiceRollService rolls = new SequenceDiceRollService(results);
-        ReflectionTestUtils.setField(rolls, "gameQueryService",
-                ReflectionTestUtils.getField(originalDiceRollService, "gameQueryService"));
-        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", rolls);
+        harness.forceDieRolls(results);
         Permanent fly = addCreatureReady(player1, new EbonyFly());
         prepareForSorcery();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
@@ -304,56 +274,5 @@ class BarbarianClassTest extends BaseCardTest {
 
     private int battlefieldIndex(Permanent permanent) {
         return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
-    /** Gives a stub roll service the engine's collaborators, which count the extra dice of each advantage effect. */
-    private D20RollService wired(D20RollService stub) {
-        ReflectionTestUtils.setField(stub, "gameQueryService",
-                ReflectionTestUtils.getField(originalD20RollService, "gameQueryService"));
-        ReflectionTestUtils.setField(stub, "coinFlipService",
-                ReflectionTestUtils.getField(originalD20RollService, "coinFlipService"));
-        return stub;
-    }
-
-    private static final class SequenceD20RollService extends D20RollService {
-        private final int[] results;
-        private int calls;
-
-        private SequenceD20RollService(int... results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return results[calls++];
-        }
-    }
-
-    private static final class SequenceDiceRollService extends DiceRollService {
-        private final int[] results;
-        private int calls;
-
-        private SequenceDiceRollService(int... results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData, int sides) {
-            return results[calls++];
-        }
-    }
-
-    private static final class FixedD20RollService extends D20RollService {
-
-        private final int result;
-
-        private FixedD20RollService(int result) {
-            this.result = result;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return result;
-        }
     }
 }

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
@@ -20,6 +21,7 @@ final class ScriptedGameRandom extends GameRandom {
     private final Deque<Boolean> flips = new ArrayDeque<>();
     private final Deque<Integer> rolls = new ArrayDeque<>();
     private final Deque<Object> picks = new ArrayDeque<>();
+    private final List<Integer> diceRolled = new ArrayList<>();
 
     ScriptedGameRandom(long seed) {
         super(seed);
@@ -44,6 +46,7 @@ final class ScriptedGameRandom extends GameRandom {
 
     @Override
     public int rollDie(int sides) {
+        diceRolled.add(sides);
         if (rolls.isEmpty()) {
             return super.rollDie(sides);
         }
@@ -77,6 +80,11 @@ final class ScriptedGameRandom extends GameRandom {
             case Player player -> player.getId();
             default -> null;
         };
+    }
+
+    /** The number of sides of each die rolled so far, forced or not. */
+    List<Integer> diceRolled() {
+        return List.copyOf(diceRolled);
     }
 
     /** The results that were decided but never asked for, or an empty string. */

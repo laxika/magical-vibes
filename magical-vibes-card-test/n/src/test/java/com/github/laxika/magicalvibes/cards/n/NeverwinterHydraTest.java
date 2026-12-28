@@ -6,20 +6,13 @@ import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.p.PixieGuide;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
-import com.github.laxika.magicalvibes.service.effect.entryfx.RollDiceAndEnterWithCountersEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Map;
@@ -29,23 +22,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({PixieGuide.class, NeverwinterHydra.class, Shock.class, GrumgullyTheGenerous.class, HardenedScales.class})
 class NeverwinterHydraTest extends BaseCardTest {
 
-    private RollDiceAndEnterWithCountersEffectHandler handler;
-    private DiceRollService originalDiceRollService;
-
-    @BeforeEach
-    void captureDiceRollService() {
-        handler = GameTestEngineContext.get().getBean(RollDiceAndEnterWithCountersEffectHandler.class);
-        originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(handler, "diceRollService");
-    }
-
-    @AfterEach
-    void restoreDiceRollService() {
-        ReflectionTestUtils.setField(handler, "diceRollService", originalDiceRollService);
-    }
-
     @Test
     void entersWithCountersEqualToTheTotalOfTheRolls() {
-        ReflectionTestUtils.setField(handler, "diceRollService", new FixedDiceRollService(1, 4, 6));
+        harness.forceDieRolls(1, 4, 6);
         NeverwinterHydra hydra = new NeverwinterHydra();
         harness.setHand(player1, List.of(hydra));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -63,7 +42,7 @@ class NeverwinterHydraTest extends BaseCardTest {
 
     @Test
     void wardCountersAnOpponentSpellWhenTheyDoNotPay() {
-        ReflectionTestUtils.setField(handler, "diceRollService", new FixedDiceRollService(1));
+        harness.forceDieRolls(1);
         NeverwinterHydra hydra = new NeverwinterHydra();
         harness.setHand(player1, List.of(hydra));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -86,7 +65,6 @@ class NeverwinterHydraTest extends BaseCardTest {
 
     @Test
     void zeroXRollsNoDiceAndDiesWithoutCounters() {
-        ReflectionTestUtils.setField(handler, "diceRollService", new FixedDiceRollService());
         harness.setHand(player1, List.of(new NeverwinterHydra()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -96,11 +74,12 @@ class NeverwinterHydraTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Neverwinter Hydra");
         harness.assertInGraveyard(player1, "Neverwinter Hydra");
         assertThat(gameLogContains("rolls 0 d6")).isFalse();
+        assertThat(harness.diceRolled()).isEmpty();
     }
 
     @Test
     void wardDoesNotTriggerForItsControllersSpell() {
-        ReflectionTestUtils.setField(handler, "diceRollService", new FixedDiceRollService(1));
+        harness.forceDieRolls(1);
         harness.setHand(player1, List.of(new NeverwinterHydra()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -162,7 +141,7 @@ class NeverwinterHydraTest extends BaseCardTest {
     }
 
     private void castHydraAndTargetWithShockWithWardMana() {
-        ReflectionTestUtils.setField(handler, "diceRollService", new FixedDiceRollService(1));
+        harness.forceDieRolls(1);
         harness.setHand(player1, List.of(new NeverwinterHydra()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -176,27 +155,12 @@ class NeverwinterHydraTest extends BaseCardTest {
         harness.castInstant(player2, 0, permanent.getId());
         harness.passBothPriorities();
     }
-    private static final class FixedDiceRollService extends DiceRollService {
-
-        private final int[] results;
-        private int index;
-
-        private FixedDiceRollService(int... results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData, int sides) {
-            return results[index++];
-        }
-    }
-
     @Test
     @DisplayName("The rolled counters and another source's are one event for Hardened Scales")
     void rolledCountersAndAnotherSourcesAreOneEvent() {
         harness.addToBattlefield(player1, new GrumgullyTheGenerous());
         harness.addToBattlefield(player1, new HardenedScales());
-        ReflectionTestUtils.setField(handler, "diceRollService", new FixedDiceRollService(4));
+        harness.forceDieRolls(4);
         harness.setHand(player1, List.of(new NeverwinterHydra()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
@@ -212,9 +176,7 @@ class NeverwinterHydraTest extends BaseCardTest {
     @DisplayName("Pixie Guide adds one die to the entering roll and the lowest result is ignored")
     void pixieGuideAddsADieAndTheLowestIsIgnored() {
         harness.addToBattlefield(player1, new PixieGuide());
-        FixedDiceRollService dice = new FixedDiceRollService(1, 4, 6);
-        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
-        ReflectionTestUtils.setField(handler, "diceRollService", dice);
+        harness.forceDieRolls(1, 4, 6);
         harness.setHand(player1, List.of(new NeverwinterHydra()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 6);

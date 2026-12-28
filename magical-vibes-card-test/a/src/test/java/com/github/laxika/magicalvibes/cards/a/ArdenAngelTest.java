@@ -4,20 +4,13 @@ import com.github.laxika.magicalvibes.cards.b.BrazenDwarf;
 import com.github.laxika.magicalvibes.cards.d.DuskmantleHouseOfShadow;
 import com.github.laxika.magicalvibes.cards.p.PixieGuide;
 import com.github.laxika.magicalvibes.cards.r.Reclaim;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -26,25 +19,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({ArdenAngel.class, BrazenDwarf.class, DuskmantleHouseOfShadow.class, PixieGuide.class, Reclaim.class})
 class ArdenAngelTest extends BaseCardTest {
 
-    private RollDiceEffectHandler rollDiceEffectHandler;
-    private DiceRollService originalDiceRollService;
-
-    @BeforeEach
-    void captureDiceRollService() {
-        rollDiceEffectHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
-        originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(
-                rollDiceEffectHandler, "diceRollService");
-    }
-
-    @AfterEach
-    void restoreDiceRollService() {
-        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", originalDiceRollService);
-    }
-
     @Test
     @DisplayName("Returns from the graveyard to the battlefield on a roll of 1")
     void returnsFromGraveyardOnOne() {
-        setRoll(1);
+        harness.forceDieRolls(1);
         ArdenAngel angel = new ArdenAngel();
         harness.setGraveyard(player1, List.of(angel));
 
@@ -60,7 +38,6 @@ class ArdenAngelTest extends BaseCardTest {
     @Test
     @DisplayName("No die is rolled if Arden Angel left the graveyard before the ability resolves")
     void doesNotRollAfterLeavingGraveyardBeforeResolution() {
-        FixedDiceRollService roller = setRoll(1);
         ArdenAngel angel = new ArdenAngel();
         harness.setGraveyard(player1, List.of(angel));
 
@@ -70,14 +47,13 @@ class ArdenAngelTest extends BaseCardTest {
         harness.setExile(player1, List.of(angel));
         harness.passBothPriorities();
 
-        assertThat(roller.rollCount).isZero();
+        assertThat(harness.diceRolled()).isEmpty();
         harness.assertNotOnBattlefield(player1, "Arden Angel");
     }
 
     @Test
     @DisplayName("No die is rolled if Arden Angel left the graveyard and came back before the ability resolves")
     void doesNotRollIfItLeftGraveyardAndCameBack() {
-        FixedDiceRollService roller = setRoll(1);
         ArdenAngel angel = new ArdenAngel();
         harness.setGraveyard(player1, List.of(angel));
         harness.setLibrary(player1, List.of());
@@ -99,7 +75,7 @@ class ArdenAngelTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
-        assertThat(roller.rollCount).isZero();
+        assertThat(harness.diceRolled()).isEmpty();
         harness.assertInGraveyard(player1, "Arden Angel");
         harness.assertNotOnBattlefield(player1, "Arden Angel");
     }
@@ -107,13 +83,12 @@ class ArdenAngelTest extends BaseCardTest {
     @Test
     @DisplayName("Doesn't trigger during an opponent's upkeep")
     void doesNotTriggerDuringOpponentsUpkeep() {
-        FixedDiceRollService roller = setRoll(1);
         harness.setGraveyard(player1, List.of(new ArdenAngel()));
 
         advanceToUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(roller.rollCount).isZero();
+        assertThat(harness.diceRolled()).isEmpty();
         harness.assertInGraveyard(player1, "Arden Angel");
         harness.assertNotOnBattlefield(player1, "Arden Angel");
     }
@@ -121,19 +96,18 @@ class ArdenAngelTest extends BaseCardTest {
     @Test
     @DisplayName("Doesn't trigger while Arden Angel is on the battlefield")
     void doesNotTriggerFromBattlefield() {
-        FixedDiceRollService roller = setRoll(1);
         harness.addToBattlefield(player1, new ArdenAngel());
 
         advanceToUpkeep(player1);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(roller.rollCount).isZero();
+        assertThat(harness.diceRolled()).isEmpty();
     }
 
     @Test
     @DisplayName("Each Arden Angel in the graveyard triggers and rolls separately")
     void eachGraveyardCopyReturnsIndependently() {
-        FixedDiceRollService roller = setRoll(1);
+        harness.forceDieRolls(1, 1);
         ArdenAngel first = new ArdenAngel();
         ArdenAngel second = new ArdenAngel();
         harness.setGraveyard(player1, List.of(first, second));
@@ -143,7 +117,7 @@ class ArdenAngelTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(roller.rollCount).isEqualTo(2);
+        assertThat(harness.diceRolled()).hasSize(2);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(permanent -> permanent.getCard().getId())
                 .contains(first.getId(), second.getId());
@@ -153,7 +127,7 @@ class ArdenAngelTest extends BaseCardTest {
     @Test
     @DisplayName("Stays in the graveyard on a roll of 2")
     void staysInGraveyardOnOtherResults() {
-        setRoll(2);
+        harness.forceDieRolls(2);
         ArdenAngel angel = new ArdenAngel();
         harness.setGraveyard(player1, List.of(angel));
 
@@ -170,13 +144,13 @@ class ArdenAngelTest extends BaseCardTest {
     @ValueSource(ints = {3, 4})
     @DisplayName("Stays in the graveyard on a roll of 3 or 4")
     void higherDieResultsDoNotReturnAngel(int result) {
-        FixedDiceRollService roller = setRoll(result);
+        harness.forceDieRolls(result);
         harness.setGraveyard(player1, List.of(new ArdenAngel()));
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(roller.rollCount).isEqualTo(1);
+        assertThat(harness.diceRolled()).hasSize(1);
         harness.assertInGraveyard(player1, "Arden Angel");
         harness.assertNotOnBattlefield(player1, "Arden Angel");
     }
@@ -184,14 +158,14 @@ class ArdenAngelTest extends BaseCardTest {
     @Test
     @DisplayName("A 1 that Pixie Guide's extra die makes the ignored lowest roll doesn't return Arden Angel")
     void ignoredOneDoesNotReturnAngel() {
-        FixedDiceRollService roller = setRoll(1, 3);
+        harness.forceDieRolls(1, 3);
         harness.addToBattlefield(player1, new PixieGuide());
         harness.setGraveyard(player1, List.of(new ArdenAngel()));
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(roller.rollCount).isEqualTo(2);
+        assertThat(harness.diceRolled()).hasSize(2);
         harness.assertInGraveyard(player1, "Arden Angel");
         harness.assertNotOnBattlefield(player1, "Arden Angel");
     }
@@ -199,7 +173,7 @@ class ArdenAngelTest extends BaseCardTest {
     @Test
     @DisplayName("Rolling for Arden Angel triggers an ability that watches for its controller rolling dice")
     void rollTriggersDiceWatcher() {
-        setRoll(1);
+        harness.forceDieRolls(1);
         harness.addToBattlefield(player1, new BrazenDwarf());
         harness.setGraveyard(player1, List.of(new ArdenAngel()));
         int opponentLifeBefore = gd.playerLifeTotals.get(player2.getId());
@@ -217,25 +191,4 @@ class ArdenAngelTest extends BaseCardTest {
     }
 
     /** Makes the d4 roll the given results in order, repeating the last one. */
-    private FixedDiceRollService setRoll(int... results) {
-        FixedDiceRollService roller = new FixedDiceRollService(results);
-        ReflectionTestUtils.setField(roller, "gameQueryService", gqs);
-        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", roller);
-        return roller;
-    }
-
-    private static final class FixedDiceRollService extends DiceRollService {
-
-        private final int[] results;
-        private int rollCount;
-
-        private FixedDiceRollService(int... results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData, int sides) {
-            return results[Math.min(rollCount++, results.length - 1)];
-        }
-    }
 }

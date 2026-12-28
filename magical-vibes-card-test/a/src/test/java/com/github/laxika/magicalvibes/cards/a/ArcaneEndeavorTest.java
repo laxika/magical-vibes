@@ -6,19 +6,12 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.r.RealityShift;
 import com.github.laxika.magicalvibes.cards.p.PixieGuide;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollTwoDiceChooseOneEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -27,20 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({ArcaneEndeavor.class, PixieGuide.class, Divination.class, Forest.class, GrizzlyBears.class, Opt.class, RealityShift.class})
 class ArcaneEndeavorTest extends BaseCardTest {
 
-    private RollTwoDiceChooseOneEffectHandler effectHandler;
-    private DiceRollService originalDiceRollService;
-
-    @BeforeEach
-    void captureDiceRollService() {
-        effectHandler = GameTestEngineContext.get().getBean(RollTwoDiceChooseOneEffectHandler.class);
-        originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(effectHandler, "diceRollService");
-    }
-
-    @AfterEach
-    void restoreDiceRollService() {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", originalDiceRollService);
-    }
-
     @Test
     @DisplayName("Chosen result draws that many and other result caps instant or sorcery cast")
     void chosenResultDrawsThatManyAndOtherResultCapsInstantOrSorceryCast() {
@@ -48,7 +27,7 @@ class ArcaneEndeavorTest extends BaseCardTest {
         Opt eligibleSpell = new Opt();
         Divination tooExpensiveSpell = new Divination();
         GrizzlyBears creature = new GrizzlyBears();
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(2, 1));
+        harness.forceDieRolls(2, 1);
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         harness.setHand(player1, List.of(endeavor, eligibleSpell, tooExpensiveSpell, creature));
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -73,7 +52,7 @@ class ArcaneEndeavorTest extends BaseCardTest {
     @DisplayName("Choosing the other result draws the other number")
     void choosingTheOtherResultDrawsTheOtherNumber() {
         ArcaneEndeavor endeavor = new ArcaneEndeavor();
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(3, 6));
+        harness.forceDieRolls(3, 6);
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
         harness.castFromHand(player1, endeavor, "{5}{U}{U}");
         harness.passBothPriorities();
@@ -88,7 +67,7 @@ class ArcaneEndeavorTest extends BaseCardTest {
     void spellAboveTheOtherResultIsNotOffered() {
         Divination tooExpensiveSpell = new Divination();
         GrizzlyBears creature = new GrizzlyBears();
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(2, 4));
+        harness.forceDieRolls(2, 4);
         harness.setLibrary(player1, List.of(tooExpensiveSpell, creature, new Forest(), new Forest(), new Forest()));
 
         harness.castFromHand(player1, new ArcaneEndeavor(), "{5}{U}{U}");
@@ -104,7 +83,7 @@ class ArcaneEndeavorTest extends BaseCardTest {
     @DisplayName("Equal rolls draw and allow casting without a number choice")
     void equalRollsDrawAndAllowCastingWithoutANumberChoice() {
         Divination drawnSpell = new Divination();
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(3, 3));
+        harness.forceDieRolls(3, 3);
         harness.setLibrary(player1, List.of(drawnSpell, new Forest(), new Forest(), new Forest(), new Forest()));
 
         harness.castFromHand(player1, new ArcaneEndeavor(), "{5}{U}{U}");
@@ -126,7 +105,7 @@ class ArcaneEndeavorTest extends BaseCardTest {
     @DisplayName("May decline casting after drawing")
     void mayDeclineCastingAfterDrawing() {
         Opt drawnSpell = new Opt();
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(1, 1));
+        harness.forceDieRolls(1, 1);
         harness.setLibrary(player1, List.of(drawnSpell, new Forest()));
 
         harness.castFromHand(player1, new ArcaneEndeavor(), "{5}{U}{U}");
@@ -144,7 +123,7 @@ class ArcaneEndeavorTest extends BaseCardTest {
     void acceptingOneSpellDoesNotAllowCastingASecondSpell() {
         Divination firstSpell = new Divination();
         Opt secondSpell = new Opt();
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(2, 3));
+        harness.forceDieRolls(2, 3);
         harness.setLibrary(player1, List.of(firstSpell, secondSpell, new Forest(), new Forest()));
 
         harness.castFromHand(player1, new ArcaneEndeavor(), "{5}{U}{U}");
@@ -166,7 +145,7 @@ class ArcaneEndeavorTest extends BaseCardTest {
     @CardUsed({ArcaneEndeavor.class, RealityShift.class, Forest.class})
     void spellWithNoLegalTargetsRemainsInHand() {
         RealityShift uncastableSpell = new RealityShift();
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(1, 2));
+        harness.forceDieRolls(1, 2);
         harness.setLibrary(player1, List.of(uncastableSpell, new Forest()));
 
         harness.castFromHand(player1, new ArcaneEndeavor(), "{5}{U}{U}");
@@ -185,9 +164,7 @@ class ArcaneEndeavorTest extends BaseCardTest {
     @DisplayName("Pixie Guide adds one die to the two-die roll and the lowest of the three is ignored")
     void pixieGuideAddsOneDieToTheWholeRoll() {
         harness.addToBattlefield(player1, new PixieGuide());
-        FixedDiceRollService dice = new FixedDiceRollService(3, 1, 6);
-        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", dice);
+        harness.forceDieRolls(3, 1, 6);
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
         harness.castFromHand(player1, new ArcaneEndeavor(), "{5}{U}{U}");
         harness.passBothPriorities();
@@ -197,20 +174,5 @@ class ArcaneEndeavorTest extends BaseCardTest {
         harness.handleListChoice(player1, "6");
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(6);
-    }
-
-    private static final class FixedDiceRollService extends DiceRollService {
-
-        private final int[] results;
-        private int index;
-
-        private FixedDiceRollService(int... results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData, int sides) {
-            return results[Math.min(index++, results.length - 1)];
-        }
     }
 }

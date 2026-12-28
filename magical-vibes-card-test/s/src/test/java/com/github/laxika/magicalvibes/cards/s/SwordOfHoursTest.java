@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.p.PixieGuide;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MagneticTheft;
@@ -12,15 +11,9 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -30,25 +23,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({PixieGuide.class, SwordOfHours.class, GrizzlyBears.class, MagneticTheft.class})
 class SwordOfHoursTest extends BaseCardTest {
 
-    private RollDiceEffectHandler rollHandler;
-    private DiceRollService originalDiceRollService;
-
-    @BeforeEach
-    void captureDiceRollService() {
-        rollHandler = GameTestEngineContext.get()
-                .getBean(RollDiceEffectHandler.class);
-        originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(
-                rollHandler, "diceRollService");
-    }
-
-    @AfterEach
-    void restoreDiceRollService() {
-        ReflectionTestUtils.setField(rollHandler, "diceRollService", originalDiceRollService);
-    }
-
     @Test
     void equippedCreatureGetsCounterWhenAttacking() {
-        ReflectionTestUtils.setField(rollHandler, "diceRollService", new FixedDiceRollService(1));
+        harness.forceDieRolls(1);
         Permanent creature = addCreatureReady(player1);
         Permanent sword = addSwordReady(player1);
         sword.setAttachedTo(creature.getId());
@@ -155,7 +132,6 @@ class SwordOfHoursTest extends BaseCardTest {
 
     @Test
     void attackCounterStaysWithTheAttackerWhenSwordMovesInResponse() {
-        ReflectionTestUtils.setField(rollHandler, "diceRollService", new FixedDiceRollService(1));
         Permanent attacker = addCreatureReady(player1);
         Permanent sword = addSwordReady(player1);
         Permanent otherCreature = addCreatureReady(player1);
@@ -171,6 +147,7 @@ class SwordOfHoursTest extends BaseCardTest {
         assertThat(sword.getAttachedTo()).isEqualTo(otherCreature.getId());
         assertThat(attacker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(otherCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(harness.diceRolled()).isEmpty();
     }
 
     @Test
@@ -230,8 +207,8 @@ class SwordOfHoursTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
-    private Permanent prepareCombat(int roll) {
-        ReflectionTestUtils.setField(rollHandler, "diceRollService", new FixedDiceRollService(roll));
+    private Permanent prepareCombat(int... rolls) {
+        harness.forceDieRolls(rolls);
 
         Permanent creature = addCreatureReady(player1);
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
@@ -251,47 +228,15 @@ class SwordOfHoursTest extends BaseCardTest {
         return sword;
     }
 
-    private static final class FixedDiceRollService extends DiceRollService {
-
-        private final int result;
-
-        private FixedDiceRollService(int result) {
-            this.result = result;
-        }
-
-        @Override
-        public int roll(GameData gameData, int sides) {
-            return result;
-        }
-    }
-
     @Test
     @DisplayName("Pixie Guide adds one die to the d12 roll and the lower result is ignored")
     void pixieGuideAddsADieAndTheLowerIsIgnored() {
         harness.addToBattlefield(player1, new PixieGuide());
-        Permanent creature = prepareCombat(1);
-        SequencedDiceRollService dice = new SequencedDiceRollService(2, 5);
-        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
-        ReflectionTestUtils.setField(rollHandler, "diceRollService", dice);
+        Permanent creature = prepareCombat(2, 5);
 
         resolveCombat();
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
-    }
-
-    private static final class SequencedDiceRollService extends DiceRollService {
-
-        private final int[] results;
-        private int index;
-
-        private SequencedDiceRollService(int... results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData, int sides) {
-            return results[index++];
-        }
     }
 }

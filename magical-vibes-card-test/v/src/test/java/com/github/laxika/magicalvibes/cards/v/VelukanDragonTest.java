@@ -1,22 +1,15 @@
 package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -25,25 +18,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({VelukanDragon.class, GrizzlyBears.class})
 class VelukanDragonTest extends BaseCardTest {
 
-    private RollDiceEffectHandler rollDiceEffectHandler;
-    private DiceRollService originalDiceRollService;
-
-    @BeforeEach
-    void captureDiceRollService() {
-        rollDiceEffectHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
-        originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(
-                rollDiceEffectHandler, "diceRollService");
-    }
-
-    @AfterEach
-    void restoreDiceRollService() {
-        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", originalDiceRollService);
-    }
-
     @Test
     @DisplayName("Attacking rolls a d6 and grants power equal to the result minus one")
     void attackRollBoostsByResultMinusOne() {
-        setRoll(6);
+        harness.forceDieRolls(6);
         Permanent dragon = addCreatureReady(player1, new VelukanDragon());
 
         declareAttackers(List.of(0));
@@ -55,7 +33,7 @@ class VelukanDragonTest extends BaseCardTest {
     @Test
     @DisplayName("Blocking also rolls a d6 and grants the same temporary boost")
     void blockRollBoostsByResultMinusOne() {
-        setRoll(4);
+        harness.forceDieRolls(4);
         Permanent dragon = addCreatureReady(player1, new VelukanDragon());
         addCreatureReady(player2, new GrizzlyBears());
 
@@ -70,7 +48,7 @@ class VelukanDragonTest extends BaseCardTest {
     @Test
     @DisplayName("A roll of one grants no power")
     void minimumRollGrantsNoPower() {
-        setRoll(1);
+        harness.forceDieRolls(1);
         Permanent dragon = addCreatureReady(player1, new VelukanDragon());
 
         declareAttackers(List.of(0));
@@ -81,7 +59,7 @@ class VelukanDragonTest extends BaseCardTest {
 
     @Test
     void boostWearsOffAtCleanup() {
-        setRoll(6);
+        harness.forceDieRolls(6);
         Permanent dragon = addCreatureReady(player1, new VelukanDragon());
 
         declareAttackers(List.of(0));
@@ -98,7 +76,7 @@ class VelukanDragonTest extends BaseCardTest {
     @ParameterizedTest
     @ValueSource(ints = {1, 2, 3, 4, 5, 6})
     void eachRollBoostsCombatDamageWithoutChangingToughness(int result) {
-        setRoll(result);
+        harness.forceDieRolls(result);
         Permanent dragon = addCreatureReady(player1, new VelukanDragon());
 
         declareAttackers(List.of(0));
@@ -108,23 +86,5 @@ class VelukanDragonTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, dragon)).isEqualTo(4 + result);
         assertThat(gqs.getEffectiveToughness(gd, dragon)).isEqualTo(5);
         harness.assertLife(player2, 16 - result);
-    }
-
-    private void setRoll(int result) {
-        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", new FixedDiceRollService(result));
-    }
-
-    private static final class FixedDiceRollService extends DiceRollService {
-
-        private final int result;
-
-        private FixedDiceRollService(int result) {
-            this.result = result;
-        }
-
-        @Override
-        public int roll(GameData gameData, int sides) {
-            return result;
-        }
     }
 }

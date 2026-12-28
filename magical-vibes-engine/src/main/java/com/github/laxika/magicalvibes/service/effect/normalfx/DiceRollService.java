@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.RollWithAdvantageEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -13,14 +13,10 @@ import java.util.UUID;
 
 /** Produces random results for ordinary dice. */
 @Component
+@RequiredArgsConstructor
 public class DiceRollService {
 
-    @Autowired
-    private GameQueryService gameQueryService;
-
-    public int roll(GameData gameData, int sides) {
-        return gameData.random.rollDie(sides);
-    }
+    private final GameQueryService gameQueryService;
 
     /**
      * Makes one roll of {@code count} dice with {@code sides} sides each. Each advantage replacement effect
@@ -32,7 +28,7 @@ public class DiceRollService {
         int extraDice = countAdvantageEffects(gameData, rollingPlayerId);
         List<Integer> results = new ArrayList<>();
         for (int i = 0; i < count + extraDice; i++) {
-            results.add(roll(gameData, sides));
+            results.add(gameData.random.rollDie(sides));
         }
         for (int i = 0; i < extraDice; i++) {
             results.remove(results.indexOf(Collections.min(results)));
@@ -41,7 +37,7 @@ public class DiceRollService {
     }
 
     private int countAdvantageEffects(GameData gameData, UUID rollingPlayerId) {
-        if (gameData == null || rollingPlayerId == null || gameQueryService == null) {
+        if (rollingPlayerId == null) {
             return 0;
         }
         return gameQueryService.countPlayerControlledStaticEffects(

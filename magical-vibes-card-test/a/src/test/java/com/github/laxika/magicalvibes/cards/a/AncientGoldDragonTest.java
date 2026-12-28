@@ -3,21 +3,14 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -25,21 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed(AncientGoldDragon.class)
 class AncientGoldDragonTest extends BaseCardTest {
-
-    private RollD20EffectHandler rollD20EffectHandler;
-    private D20RollService originalD20RollService;
-
-    @BeforeEach
-    void captureD20RollService() {
-        rollD20EffectHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
-                rollD20EffectHandler, "d20RollService");
-    }
-
-    @AfterEach
-    void restoreD20RollService() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
-    }
 
     @Test
     @DisplayName("A combat-damage roll creates a number of Faerie Dragons equal to the result")
@@ -95,7 +73,6 @@ class AncientGoldDragonTest extends BaseCardTest {
     @Test
     @DisplayName("Combat damage to a blocker does not roll a die or create tokens")
     void blockedDragonDoesNotCreateTokens() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(12));
         addCreatureReady(player1, new AncientGoldDragon());
         addCreatureReady(player2, new AncientGoldDragon());
         declareAttackersAndPrepareBlockers(List.of(0));
@@ -108,12 +85,13 @@ class AncientGoldDragonTest extends BaseCardTest {
         assertThat(gameLogContains("rolls a d20")).isFalse();
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
+        assertThat(harness.diceRolled()).isEmpty();
     }
 
     @Test
     @DisplayName("The combat-damage trigger still rolls and creates tokens after its source leaves the battlefield")
     void triggerResolvesWithoutSource() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(10));
+        harness.forceDieRolls(10);
         var dragon = addCreatureReady(player1, new AncientGoldDragon());
 
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
@@ -136,7 +114,7 @@ class AncientGoldDragonTest extends BaseCardTest {
     @Test
     @DisplayName("Two Dragons dealing combat damage together each make their own roll")
     void eachDragonRollsSeparately() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(3, 15));
+        harness.forceDieRolls(3, 15);
         addCreatureReady(player1, new AncientGoldDragon());
         addCreatureReady(player1, new AncientGoldDragon());
 
@@ -153,24 +131,9 @@ class AncientGoldDragonTest extends BaseCardTest {
     }
 
     private void attackWithRoll(Player controller, int result) {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(result));
+        harness.forceDieRolls(result);
         addCreatureReady(controller, new AncientGoldDragon());
         declareAttackers(controller, List.of(0));
         resolveAllTriggers();
-    }
-
-    private static final class FixedD20RollService extends D20RollService {
-
-        private final int[] results;
-        private int next;
-
-        private FixedD20RollService(int... results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return results[next++];
-        }
     }
 }

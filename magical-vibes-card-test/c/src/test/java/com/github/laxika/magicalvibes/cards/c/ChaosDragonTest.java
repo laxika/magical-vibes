@@ -3,24 +3,16 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20ForEachPlayerAndRestrictSourceAttacksEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.FakeConnection;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,24 +21,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({ChaosDragon.class, GrizzlyBears.class, ChandraNalaar.class, InvasionOfZendikar.class})
 class ChaosDragonTest extends BaseCardTest {
 
-    private RollD20ForEachPlayerAndRestrictSourceAttacksEffectHandler effectHandler;
-    private D20RollService originalD20RollService;
-
-    @BeforeEach
-    void captureD20RollService() {
-        effectHandler = GameTestEngineContext.get()
-                .getBean(RollD20ForEachPlayerAndRestrictSourceAttacksEffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(effectHandler, "d20RollService");
-    }
-
-    @AfterEach
-    void restoreD20RollService() {
-        ReflectionTestUtils.setField(effectHandler, "d20RollService", originalD20RollService);
-    }
-
     @Test
     void highestOpponentRollPreventsChaosDragonFromAttackingThatPlayerOrTheirPlaneswalker() {
-        setD20Rolls(Map.of(player1.getId(), 5, player2.getId(), 20));
+        harness.forceDieRolls(5, 20);
         Permanent dragon = addCreatureReady(player1, new ChaosDragon());
         Permanent planeswalker = addPlaneswalker(player2);
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
@@ -63,7 +40,7 @@ class ChaosDragonTest extends BaseCardTest {
 
     @Test
     void sourceHighestRollLeavesOpponentAsAnAttackTargetAndChaosDragonMustAttack() {
-        setD20Rolls(Map.of(player1.getId(), 20, player2.getId(), 5));
+        harness.forceDieRolls(20, 5);
         Permanent dragon = addCreatureReady(player1, new ChaosDragon());
 
         advanceToBeginningOfCombat();
@@ -76,7 +53,7 @@ class ChaosDragonTest extends BaseCardTest {
 
     @Test
     void attackRestrictionExpiresAtEndOfCombat() {
-        setD20Rolls(Map.of(player1.getId(), 1, player2.getId(), 20));
+        harness.forceDieRolls(1, 20);
         Permanent dragon = addCreatureReady(player1, new ChaosDragon());
         addCreatureReady(player1, new GrizzlyBears());
 
@@ -87,10 +64,6 @@ class ChaosDragonTest extends BaseCardTest {
         declareAttackers(List.of(1));
 
         assertThat(als.canAttackDefender(gd, dragon, player2.getId())).isTrue();
-    }
-
-    private void setD20Rolls(Map<UUID, Integer> results) {
-        ReflectionTestUtils.setField(effectHandler, "d20RollService", new FixedD20RollService(results));
     }
 
     private void advanceToBeginningOfCombat() {
@@ -108,7 +81,7 @@ class ChaosDragonTest extends BaseCardTest {
 
     @Test
     void tiedHighestRollStillPreventsAttackingTheOpponent() {
-        setD20Rolls(Map.of(player1.getId(), 20, player2.getId(), 20));
+        harness.forceDieRolls(20, 20);
         Permanent dragon = addCreatureReady(player1, new ChaosDragon());
         Permanent planeswalker = addPlaneswalker(player2);
 
@@ -125,7 +98,6 @@ class ChaosDragonTest extends BaseCardTest {
 
     @Test
     void doesNotRollDiceDuringOpponentsCombat() {
-        setD20Rolls(Map.of());
         addCreatureReady(player1, new ChaosDragon());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -135,11 +107,12 @@ class ChaosDragonTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gameLogContains("rolls a d20 for Chaos Dragon")).isFalse();
+        assertThat(harness.diceRolled()).isEmpty();
     }
 
     @Test
     void mustAttackWhenThereIsALegalDefender() {
-        setD20Rolls(Map.of(player1.getId(), 20, player2.getId(), 5));
+        harness.forceDieRolls(20, 5);
         addCreatureReady(player1, new ChaosDragon());
 
         advanceToBeginningOfCombat();
@@ -165,7 +138,7 @@ class ChaosDragonTest extends BaseCardTest {
         gd.playerLifeTotals.put(thirdPlayerId, 20);
         harness.getSessionManager().registerPlayer(
                 new FakeConnection("third-player"), thirdPlayerId, "Third player");
-        setD20Rolls(Map.of(player1.getId(), 5, player2.getId(), 20, thirdPlayerId, 10));
+        harness.forceDieRolls(5, 20, 10);
         Permanent dragon = addCreatureReady(player1, new ChaosDragon());
         Permanent battle = harness.addToBattlefieldAndReturn(player2, new InvasionOfZendikar());
         battle.setProtectorPlayerId(thirdPlayerId);
@@ -176,19 +149,5 @@ class ChaosDragonTest extends BaseCardTest {
 
         assertThat(als.getValidAttackTargetIds(gd, player1.getId())).contains(battle.getId());
         assertThat(als.canAttackDefender(gd, dragon, battle.getId())).isTrue();
-    }
-
-    private static final class FixedD20RollService extends D20RollService {
-
-        private final Map<UUID, Integer> results;
-
-        private FixedD20RollService(Map<UUID, Integer> results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData, UUID rollingPlayerId) {
-            return results.get(rollingPlayerId);
-        }
     }
 }

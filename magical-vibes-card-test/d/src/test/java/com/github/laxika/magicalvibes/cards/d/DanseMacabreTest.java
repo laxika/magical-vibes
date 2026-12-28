@@ -5,20 +5,13 @@ import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -27,28 +20,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({DanseMacabre.class, GrizzlyBears.class, HillGiant.class, GrafdiggersCage.class})
 class DanseMacabreTest extends BaseCardTest {
 
-    private RollD20EffectHandler rollD20EffectHandler;
-    private D20RollService originalD20RollService;
-
-    @BeforeEach
-    void captureD20RollService() {
-        rollD20EffectHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
-                rollD20EffectHandler, "d20RollService");
-    }
-
-    @AfterEach
-    void restoreD20RollService() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
-    }
-
     @Test
     @DisplayName("A total of 14 or less returns one chosen creature card put into a graveyard this way")
     void lowResultReturnsOneChosenSacrifice() {
         Permanent casterChoice = addCreatureReady(player1, new GrizzlyBears());
         Permanent casterAlternative = addCreatureReady(player1, new HillGiant());
         Permanent opposingChoice = addCreatureReady(player2, new GrizzlyBears());
-        setRoll(12);
+        harness.forceDieRolls(12);
 
         castDanseMacabre();
 
@@ -86,7 +64,7 @@ class DanseMacabreTest extends BaseCardTest {
         Card opposingCreature = new HillGiant();
         addCreatureReady(player1, casterCreature);
         addCreatureReady(player2, opposingCreature);
-        setRoll(13);
+        harness.forceDieRolls(13);
 
         castDanseMacabre();
 
@@ -110,7 +88,7 @@ class DanseMacabreTest extends BaseCardTest {
     void casterWithoutCreatureDoesNotAddOpponentsToughness() {
         Card opposingCreature = new HillGiant();
         addCreatureReady(player2, opposingCreature);
-        setRoll(14);
+        harness.forceDieRolls(14);
 
         castDanseMacabre();
 
@@ -128,7 +106,7 @@ class DanseMacabreTest extends BaseCardTest {
         Card opposingCreature = new HillGiant();
         addCreatureReady(player1, casterCreature);
         addCreatureReady(player2, opposingCreature);
-        setRoll(20);
+        harness.forceDieRolls(20);
 
         castDanseMacabre();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -149,7 +127,7 @@ class DanseMacabreTest extends BaseCardTest {
         addCreatureReady(player1, casterCreature);
         addCreatureReady(player2, opposingCreature);
         harness.setGraveyard(player1, List.of(olderCreature));
-        setRoll(13);
+        harness.forceDieRolls(13);
 
         castDanseMacabre();
 
@@ -173,7 +151,7 @@ class DanseMacabreTest extends BaseCardTest {
         casterCreature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         Card opposingCreature = new HillGiant();
         addCreatureReady(player2, opposingCreature);
-        setRoll(12);
+        harness.forceDieRolls(12);
 
         castDanseMacabre();
 
@@ -191,7 +169,7 @@ class DanseMacabreTest extends BaseCardTest {
     @Test
     @DisplayName("With no creature sacrificed the d20 is still rolled and nothing is asked")
     void noCreaturesStillRollsAndCompletesWithoutReturnChoice() {
-        setRoll(20);
+        harness.forceDieRolls(20);
 
         castDanseMacabre();
 
@@ -207,7 +185,7 @@ class DanseMacabreTest extends BaseCardTest {
         Card opposingCreature = new HillGiant();
         addCreatureReady(player2, opposingCreature);
         harness.addToBattlefield(player1, new GrafdiggersCage());
-        setRoll(14);
+        harness.forceDieRolls(14);
 
         castDanseMacabre();
 
@@ -225,7 +203,7 @@ class DanseMacabreTest extends BaseCardTest {
         addCreatureReady(player1, new HillGiant());
         Permanent opposingChoice = addCreatureReady(player2, new GrizzlyBears());
         addCreatureReady(player2, new HillGiant());
-        setRoll(12);
+        harness.forceDieRolls(12);
 
         castDanseMacabre();
         harness.handleMultiplePermanentsChosen(player1, List.of(casterChoice.getId()));
@@ -250,23 +228,5 @@ class DanseMacabreTest extends BaseCardTest {
     private void castDanseMacabre() {
         harness.castFromHand(player1, new DanseMacabre(), "{3}{B}{B}");
         harness.passBothPriorities();
-    }
-
-    private void setRoll(int result) {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(result));
-    }
-
-    private static final class FixedD20RollService extends D20RollService {
-
-        private final int result;
-
-        private FixedD20RollService(int result) {
-            this.result = result;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return result;
-        }
     }
 }

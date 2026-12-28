@@ -2,21 +2,14 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.t.TruePolymorph;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -25,24 +18,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({DelinaWildMage.class, DireWolfProwler.class, TruePolymorph.class})
 class DelinaWildMageTest extends BaseCardTest {
 
-    private RollD20EffectHandler rollD20EffectHandler;
-    private D20RollService originalD20RollService;
-
-    @BeforeEach
-    void captureD20RollService() {
-        rollD20EffectHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
-                rollD20EffectHandler, "d20RollService");
-    }
-
-    @AfterEach
-    void restoreD20RollService() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
-    }
-
     @Test
     void lowRollCreatesTappedAttackingNonlegendaryCopyAndExilesAtEndOfCombat() {
-        setRolls(14);
+        harness.forceDieRolls(14);
         addCreatureReady(player1, new DelinaWildMage());
         Permanent wolf = addCreatureReady(player1, new DireWolfProwler());
         harness.addToBattlefield(player2, new DireWolfProwler());
@@ -67,7 +45,7 @@ class DelinaWildMageTest extends BaseCardTest {
 
     @Test
     void highRollOffersAnotherRollAfterCreatingTheFirstCopy() {
-        setRolls(15, 14);
+        harness.forceDieRolls(15, 14);
         addCreatureReady(player1, new DelinaWildMage());
         Permanent wolf = addCreatureReady(player1, new DireWolfProwler());
         harness.addToBattlefield(player2, new DireWolfProwler());
@@ -86,7 +64,7 @@ class DelinaWildMageTest extends BaseCardTest {
 
     @Test
     void copyOfLegendaryCreatureIsNotLegendary() {
-        setRolls(1);
+        harness.forceDieRolls(1);
         Permanent delina = addCreatureReady(player1, new DelinaWildMage());
         harness.addToBattlefield(player2, new DireWolfProwler());
 
@@ -103,7 +81,7 @@ class DelinaWildMageTest extends BaseCardTest {
 
     @Test
     void highRollCanBeDeclinedAfterOneToken() {
-        setRolls(20);
+        harness.forceDieRolls(20);
         addCreatureReady(player1, new DelinaWildMage());
         Permanent wolf = addCreatureReady(player1, new DireWolfProwler());
         harness.addToBattlefield(player2, new DireWolfProwler());
@@ -151,7 +129,7 @@ class DelinaWildMageTest extends BaseCardTest {
     }
 
     private Permanent createWolfToken() {
-        setRolls(1);
+        harness.forceDieRolls(1);
         addCreatureReady(player1, new DelinaWildMage());
         Permanent wolf = addCreatureReady(player1, new DireWolfProwler());
         harness.addToBattlefield(player2, new DireWolfProwler());
@@ -178,25 +156,5 @@ class DelinaWildMageTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.POSTCOMBAT_MAIN,
                 () -> gs.declareBlockers(gd, player2, List.of()));
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
-    }
-
-    private void setRolls(int... results) {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService",
-                new SequentialD20RollService(results));
-    }
-
-    private static final class SequentialD20RollService extends D20RollService {
-
-        private final int[] results;
-        private int index;
-
-        private SequentialD20RollService(int[] results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return results[Math.min(index++, results.length - 1)];
-        }
     }
 }

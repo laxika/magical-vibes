@@ -4,33 +4,25 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.PokeyTheScallywaggEffect;
 import com.github.laxika.magicalvibes.model.effect.RollWithAdvantageEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 /** Produces a random twenty-sided die result. */
 @Component
+@RequiredArgsConstructor
 public class D20RollService {
 
-    @Autowired
-    private GameQueryService gameQueryService;
+    private final GameQueryService gameQueryService;
+    private final CoinFlipService coinFlipService;
 
-    @Autowired
-    private CoinFlipService coinFlipService;
-
-    public int roll(GameData gameData) {
-        return gameData.random.rollDie(20);
-    }
-
-    /** Rolls a d20 while applying each advantage replacement effect controlled by the player. */
-    public int roll(GameData gameData, UUID rollingPlayerId) {
-        return rollResult(gameData, rollingPlayerId).result();
-    }
-
-    /** Rolls a d20, retaining whether Pokey replaced it with a coin flip for trigger handling. */
+    /**
+     * Rolls a d20 with each advantage replacement effect the player controls, retaining whether Pokey replaced it with a
+     * coin flip for trigger handling.
+     */
     public D20RollResult rollResult(GameData gameData, UUID rollingPlayerId) {
         return rollResult(gameData, rollingPlayerId, 1);
     }
@@ -46,19 +38,17 @@ public class D20RollService {
                     .anyMatch(CoinFlipService.CoinFlipResult::heads);
             return new D20RollResult(anyHeads ? 20 : 1, false);
         }
-        if (gameData != null && coinFlipService != null) {
-            coinFlipService.closeChoiceWindow(gameData);
-        }
+        coinFlipService.closeChoiceWindow(gameData);
 
         int diceCount = baseDiceCount;
-        if (gameData != null && rollingPlayerId != null && gameQueryService != null) {
+        if (rollingPlayerId != null) {
             diceCount += gameQueryService.countPlayerControlledStaticEffects(
                     gameData, rollingPlayerId, RollWithAdvantageEffect.class);
         }
 
         int result = 0;
         for (int i = 0; i < diceCount; i++) {
-            result = Math.max(result, roll(gameData));
+            result = Math.max(result, gameData.random.rollDie(20));
         }
         return new D20RollResult(result, true);
     }
@@ -74,21 +64,19 @@ public class D20RollService {
         List<UUID> pokeyPlayers = playerIds.stream()
                 .filter(playerId -> pokeyReplacesRoll(gameData, playerId))
                 .toList();
-        List<CoinFlipService.CoinFlipResult> flips = coinFlipService == null || gameData == null
-                ? List.of() : coinFlipService.flipEachWithoutPokey(gameData, pokeyPlayers);
+        List<CoinFlipService.CoinFlipResult> flips = coinFlipService.flipEachWithoutPokey(gameData, pokeyPlayers);
         List<D20RollResult> results = new ArrayList<>(playerIds.size());
         for (UUID playerId : playerIds) {
             int flipIndex = pokeyPlayers.indexOf(playerId);
             results.add(flipIndex >= 0
                     ? new D20RollResult(flips.get(flipIndex).heads() ? 20 : 1, false)
-                    : new D20RollResult(roll(gameData, playerId), true));
+                    : rollResult(gameData, playerId));
         }
         return results;
     }
 
     private boolean pokeyReplacesRoll(GameData gameData, UUID rollingPlayerId) {
-        return gameData != null && rollingPlayerId != null
-                && gameQueryService != null && coinFlipService != null
+        return rollingPlayerId != null
                 && gameQueryService.countPlayerControlledStaticEffects(
                         gameData, rollingPlayerId, PokeyTheScallywaggEffect.class) > 0;
     }

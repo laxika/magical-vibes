@@ -9,22 +9,15 @@ import com.github.laxika.magicalvibes.cards.i.Inspiration;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import java.util.List;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,25 +25,10 @@ import static org.assertj.core.api.Assertions.assertThat;
         Cancel.class, HillGiant.class, Inspiration.class, Fireball.class})
 class MathiseSurgeChannelerTest extends BaseCardTest {
 
-    private RollD20EffectHandler rollD20EffectHandler;
-    private D20RollService originalD20RollService;
-
-    @BeforeEach
-    void captureD20RollService() {
-        rollD20EffectHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
-                rollD20EffectHandler, "d20RollService");
-    }
-
-    @AfterEach
-    void restoreD20RollService() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
-    }
-
     @Test
     @DisplayName("A result from 1 through 9 makes each player draw a card")
     void lowResultMakesEachPlayerDraw() {
-        setRoll(9);
+        harness.forceDieRolls(9);
         castDivination(List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()),
                 List.of(new GrizzlyBears()));
 
@@ -61,7 +39,7 @@ class MathiseSurgeChannelerTest extends BaseCardTest {
     @Test
     @DisplayName("A result from 10 through 19 makes the controller draw a card")
     void middleResultMakesControllerDraw() {
-        setRoll(19);
+        harness.forceDieRolls(19);
         castDivination(List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()),
                 List.of(new GrizzlyBears()));
 
@@ -72,7 +50,7 @@ class MathiseSurgeChannelerTest extends BaseCardTest {
     @Test
     @DisplayName("A result of 20 copies the triggering spell")
     void maximumResultCopiesTriggeringSpell() {
-        setRoll(20);
+        harness.forceDieRolls(20);
         castDivination(List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()),
                 List.of());
 
@@ -96,7 +74,7 @@ class MathiseSurgeChannelerTest extends BaseCardTest {
     @Test
     @DisplayName("Includes an announced X value in the mana value threshold")
     void includesAnnouncedXValueInManaValueThreshold() {
-        setRoll(9);
+        harness.forceDieRolls(9);
         Card xSpell = new Card();
         xSpell.setName("X Spell");
         xSpell.setType(CardType.SORCERY);
@@ -133,7 +111,7 @@ class MathiseSurgeChannelerTest extends BaseCardTest {
     @Test
     @DisplayName("A natural twenty copies the spell even after it has been countered")
     void copiesCounteredSpell() {
-        setRoll(20);
+        harness.forceDieRolls(20);
         Divination spell = new Divination();
         harness.addToBattlefield(player1, new MathiseSurgeChanneler());
         harness.setHand(player1, List.of(spell));
@@ -157,7 +135,7 @@ class MathiseSurgeChannelerTest extends BaseCardTest {
     @Test
     @DisplayName("A qualifying instant can be copied with a different target")
     void copiesInstantWithNewTarget() {
-        setRoll(20);
+        harness.forceDieRolls(20);
         prepareInspiration();
 
         harness.castInstant(player1, 0, player1.getId());
@@ -173,7 +151,7 @@ class MathiseSurgeChannelerTest extends BaseCardTest {
     @Test
     @DisplayName("The copy keeps the original target when new targets are declined")
     void copiesInstantWithoutChangingTarget() {
-        setRoll(20);
+        harness.forceDieRolls(20);
         prepareInspiration();
 
         harness.castInstant(player1, 0, player1.getId());
@@ -188,7 +166,6 @@ class MathiseSurgeChannelerTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent's qualifying instant does not trigger Mathise")
     void opponentSpellDoesNotTrigger() {
-        setRoll(9);
         harness.addToBattlefield(player1, new MathiseSurgeChanneler());
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of(new Inspiration()));
@@ -202,12 +179,12 @@ class MathiseSurgeChannelerTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+        assertThat(harness.diceRolled()).isEmpty();
     }
 
     @Test
     @DisplayName("Creature spells do not trigger Mathise even with mana value above three")
     void largeCreatureDoesNotTrigger() {
-        setRoll(9);
         harness.addToBattlefield(player1, new MathiseSurgeChanneler());
         harness.setHand(player1, List.of(new HillGiant()));
         harness.setHand(player2, List.of());
@@ -222,6 +199,7 @@ class MathiseSurgeChannelerTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Hill Giant");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(harness.diceRolled()).isEmpty();
     }
 
     private void prepareInspiration() {
@@ -239,7 +217,9 @@ class MathiseSurgeChannelerTest extends BaseCardTest {
     @ValueSource(ints = {1, 2})
     @DisplayName("Fireball triggers only when its announced X brings mana value to at least three")
     void realXSpellRespectsManaValueThreshold(int x) {
-        setRoll(9);
+        if (x == 2) {
+            harness.forceDieRolls(9);
+        }
         harness.addToBattlefield(player1, new MathiseSurgeChanneler());
         harness.setHand(player1, List.of(new Fireball()));
         harness.setHand(player2, List.of());
@@ -254,23 +234,6 @@ class MathiseSurgeChannelerTest extends BaseCardTest {
         harness.assertLife(player2, 20 - x);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(x == 2 ? 1 : 0);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(x == 2 ? 1 : 0);
-    }
-
-    private void setRoll(int result) {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(result));
-    }
-
-    private static final class FixedD20RollService extends D20RollService {
-
-        private final int result;
-
-        private FixedD20RollService(int result) {
-            this.result = result;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return result;
-        }
+        assertThat(harness.diceRolled()).hasSize(x == 2 ? 1 : 0);
     }
 }

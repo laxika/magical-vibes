@@ -3,22 +3,15 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.c.ContactOtherPlane;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -27,24 +20,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({FaridehDevilsChosen.class, ContactOtherPlane.class, GrizzlyBears.class})
 class FaridehDevilsChosenTest extends BaseCardTest {
 
-    private RollD20EffectHandler rollD20EffectHandler;
-    private D20RollService originalD20RollService;
-
-    @BeforeEach
-    void captureD20RollService() {
-        rollD20EffectHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
-                rollD20EffectHandler, "d20RollService");
-    }
-
-    @AfterEach
-    void restoreD20RollService() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
-    }
-
     @Test
     void rollingNineGrantsKeywordsButDoesNotDraw() {
-        setRoll(9);
+        harness.forceDieRolls(9);
         Card libraryCard = new GrizzlyBears();
         Permanent farideh = prepare(libraryCard);
 
@@ -58,7 +36,7 @@ class FaridehDevilsChosenTest extends BaseCardTest {
 
     @Test
     void rollingTenOrHigherAlsoDrawsACard() {
-        setRoll(10);
+        harness.forceDieRolls(10);
         Card libraryCard = new GrizzlyBears();
         Permanent farideh = prepare(libraryCard);
 
@@ -72,7 +50,7 @@ class FaridehDevilsChosenTest extends BaseCardTest {
 
     @Test
     void grantedKeywordsWearOffAtEndOfTurn() {
-        setRoll(9);
+        harness.forceDieRolls(9);
         Permanent farideh = prepare(new GrizzlyBears());
 
         castRollSpell();
@@ -90,7 +68,7 @@ class FaridehDevilsChosenTest extends BaseCardTest {
 
     @Test
     void opponentsRollDoesNotTriggerFarideh() {
-        setRoll(10);
+        harness.forceDieRolls(10);
         Card libraryCard = new GrizzlyBears();
         prepare(libraryCard);
         Permanent opposingFarideh = harness.addToBattlefieldAndReturn(player2, new FaridehDevilsChosen());
@@ -108,7 +86,7 @@ class FaridehDevilsChosenTest extends BaseCardTest {
 
     @Test
     void stillDrawsWhenFaridehLeavesBeforeTriggerResolves() {
-        setRoll(10);
+        harness.forceDieRolls(10);
         Card libraryCard = new GrizzlyBears();
         Permanent farideh = prepare(libraryCard);
         harness.castAndResolveInstant(player1, 0);
@@ -140,23 +118,5 @@ class FaridehDevilsChosenTest extends BaseCardTest {
                     new InteractionAnswer.ScryOrder(List.of(0, 1), List.of()));
         }
         harness.passBothPriorities();
-    }
-
-    private void setRoll(int result) {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(result));
-    }
-
-    private static final class FixedD20RollService extends D20RollService {
-
-        private final int result;
-
-        private FixedD20RollService(int result) {
-            this.result = result;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return result;
-        }
     }
 }

@@ -466,32 +466,6 @@ the classes with mocks.
 
 ---
 
-## 153. Sixty card tests replace the dice services with fakes of their own
-
-**Status:** open · **Found:** 2026-12-28, during entry 19 (the seeded random source)
-
-**Problem.** About 60 card tests put a hand-written subclass of `D20RollService` or `DiceRollService` (`FixedD20RollService`,
-`FixedDiceRollService`, `Sequenced…`, 67 classes) into a handler of the shared Spring context by reflection, and restore the original in
-an `@AfterEach`. `GameTestHarness.forceDieRolls` now decides a roll without any of it.
-
-**Why it matters.** A fake has no `GameQueryService`, so a roll with advantage or Pokey isn't tested unless the test wires it, and a test
-that forgets to restore the original changes the tests after it. The fakes are about 20 lines in each class.
-
-**Proposed direction.** Replace each fake with `harness.forceDieRolls(...)`, one result per die rolled: a fixed fake repeats its result, so
-count the rolls. Delete the fakes, the captured originals and the `@AfterEach`. `DiceRollService.roll` and `D20RollService.roll(GameData)`
-can then be private.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 153: replace the D20RollService and DiceRollService fakes in card tests with GameTestHarness.forceDieRolls. Read
-AGENTS.md and the random results recipe in agent-docs/TEST_RECIPES.md. A fixed fake answers every roll, a forced result only one, so give one
-per die. Convert in batches by letter, run each converted class with scripts/run-card-test.sh, then make the roll methods the fakes overrode
-private. Don't commit.
-```
-
----
-
 ## 154. Fifty-one files still stop an effect in the middle and run it again from the start
 
 **Status:** open · **Found:** 2026-12-28, the open step of the finished leave-the-battlefield redesign

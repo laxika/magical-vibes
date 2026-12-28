@@ -4,20 +4,13 @@ import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.UUID;
@@ -27,24 +20,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({WizardsSpellbook.class, Divination.class, GrizzlyBears.class})
 class WizardsSpellbookTest extends BaseCardTest {
 
-    private RollD20EffectHandler rollD20EffectHandler;
-    private D20RollService originalD20RollService;
-
-    @BeforeEach
-    void captureD20RollService() {
-        rollD20EffectHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
-                rollD20EffectHandler, "d20RollService");
-    }
-
-    @AfterEach
-    void restoreD20RollService() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
-    }
-
     @Test
     void copiesTargetedCardForNormalCostOnLowRoll() {
-        setRoll(1);
+        harness.forceDieRolls(1);
         WizardsSpellbook spellbook = new WizardsSpellbook();
         Divination divination = new Divination();
         harness.addToBattlefield(player1, spellbook);
@@ -68,7 +46,7 @@ class WizardsSpellbookTest extends BaseCardTest {
 
     @Test
     void copiesTargetedCardForOneGenericOnMiddleRoll() {
-        setRoll(10);
+        harness.forceDieRolls(10);
         WizardsSpellbook spellbook = new WizardsSpellbook();
         Divination divination = new Divination();
         harness.addToBattlefield(player1, spellbook);
@@ -94,7 +72,7 @@ class WizardsSpellbookTest extends BaseCardTest {
     @CardUsed({WearTear.class, FountainOfYouth.class, AngelicChorus.class})
     @DisplayName("A split card's copy is cast as the chosen half for {1} rather than that half's mana cost")
     void splitCardCopyIsCastAsTheChosenHalfForOneGeneric() {
-        setRoll(10);
+        harness.forceDieRolls(10);
         WearTear wearTear = new WearTear();
         harness.addToBattlefield(player1, new WizardsSpellbook());
         harness.addToBattlefield(player2, new FountainOfYouth());
@@ -127,7 +105,7 @@ class WizardsSpellbookTest extends BaseCardTest {
     @Test
     @DisplayName("A 20 copies every card exiled with it and casts the chosen copies for free, one after another")
     void twentyCopiesAllCardsExiledWithSpellbook() {
-        setRolls(1, 20);
+        harness.forceDieRolls(1, 20);
         WizardsSpellbook spellbook = new WizardsSpellbook();
         Divination first = new Divination();
         Divination second = new Divination();
@@ -160,7 +138,7 @@ class WizardsSpellbookTest extends BaseCardTest {
 
     @Test
     void copiesCardFromOpponentsGraveyardUnderActivatorsControl() {
-        setRoll(19);
+        harness.forceDieRolls(19);
         Divination divination = new Divination();
         harness.addToBattlefield(player1, new WizardsSpellbook());
         harness.setGraveyard(player2, List.of(divination));
@@ -183,7 +161,7 @@ class WizardsSpellbookTest extends BaseCardTest {
 
     @Test
     void decliningCopyLeavesOnlyOriginalInExile() {
-        setRoll(9);
+        harness.forceDieRolls(9);
         Divination divination = new Divination();
         harness.addToBattlefield(player1, new WizardsSpellbook());
         harness.setGraveyard(player1, List.of(divination));
@@ -199,7 +177,6 @@ class WizardsSpellbookTest extends BaseCardTest {
 
     @Test
     void illegalGraveyardTargetPreventsCopies() {
-        setRoll(20);
         Divination divination = new Divination();
         harness.addToBattlefield(player1, new WizardsSpellbook());
         harness.setGraveyard(player1, List.of(divination));
@@ -211,29 +188,6 @@ class WizardsSpellbookTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.exiledCards).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    private void setRoll(int result) {
-        setRolls(result);
-    }
-
-    private void setRolls(int... results) {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService",
-                new SequentialD20RollService(results));
-    }
-
-    private static final class SequentialD20RollService extends D20RollService {
-
-        private final int[] results;
-        private int index;
-
-        private SequentialD20RollService(int[] results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return results[Math.min(index++, results.length - 1)];
-        }
+        assertThat(harness.diceRolled()).isEmpty();
     }
 }

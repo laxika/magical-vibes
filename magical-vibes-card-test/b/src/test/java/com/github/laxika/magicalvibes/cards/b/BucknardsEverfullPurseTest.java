@@ -1,21 +1,14 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.c.ChaosWarp;
-import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -25,25 +18,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({BucknardsEverfullPurse.class, ChaosWarp.class})
 class BucknardsEverfullPurseTest extends BaseCardTest {
 
-    private RollDiceEffectHandler rollDiceEffectHandler;
-    private DiceRollService originalDiceRollService;
-
-    @BeforeEach
-    void captureDiceRollService() {
-        rollDiceEffectHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
-        originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(
-                rollDiceEffectHandler, "diceRollService");
-    }
-
-    @AfterEach
-    void restoreDiceRollService() {
-        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", originalDiceRollService);
-    }
-
     @Test
     @DisplayName("Creates Treasures equal to the d4 result, then passes the Purse to the right")
     void createsRolledTreasuresThenPassesToTheRight() {
-        setRoll(3);
+        harness.forceDieRolls(3);
         Permanent purse = harness.addToBattlefieldAndReturn(player1, new BucknardsEverfullPurse());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -58,7 +36,7 @@ class BucknardsEverfullPurseTest extends BaseCardTest {
     @ParameterizedTest
     @ValueSource(ints = {1, 2, 4})
     void createsTreasuresForOtherDieResults(int result) {
-        setRoll(result);
+        harness.forceDieRolls(result);
         Permanent purse = harness.addToBattlefieldAndReturn(player1, new BucknardsEverfullPurse());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -101,7 +79,7 @@ class BucknardsEverfullPurseTest extends BaseCardTest {
 
     @Test
     void newControllerCreatesTreasuresAndPassesPurseBack() {
-        setRoll(2);
+        harness.forceDieRolls(2, 2);
         Permanent purse = harness.addToBattlefieldAndReturn(player1, new BucknardsEverfullPurse());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
@@ -121,7 +99,7 @@ class BucknardsEverfullPurseTest extends BaseCardTest {
 
     @Test
     void abilityStillCreatesTreasuresButDoesNotPassReturnedPurse() {
-        setRoll(4);
+        harness.forceDieRolls(4);
         Permanent originalPurse = harness.addToBattlefieldAndReturn(player1, new BucknardsEverfullPurse());
         harness.setLibrary(player1, List.of());
         harness.setHand(player2, List.of(new ChaosWarp()));
@@ -141,23 +119,5 @@ class BucknardsEverfullPurseTest extends BaseCardTest {
         assertThat(findPermanents(player2, "Treasure")).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(returnedPurse);
         harness.assertNotOnBattlefield(player2, "Bucknard's Everfull Purse");
-    }
-
-    private void setRoll(int result) {
-        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", new FixedDiceRollService(result));
-    }
-
-    private static final class FixedDiceRollService extends DiceRollService {
-
-        private final int result;
-
-        private FixedDiceRollService(int result) {
-            this.result = result;
-        }
-
-        @Override
-        public int roll(GameData gameData, int sides) {
-            return result;
-        }
     }
 }

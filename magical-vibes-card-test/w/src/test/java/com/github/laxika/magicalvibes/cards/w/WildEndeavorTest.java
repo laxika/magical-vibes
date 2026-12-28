@@ -5,19 +5,12 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.p.PixieGuide;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollTwoDiceChooseOneEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -26,24 +19,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({WildEndeavor.class, PixieGuide.class, Forest.class, CommandTower.class})
 class WildEndeavorTest extends BaseCardTest {
 
-    private RollTwoDiceChooseOneEffectHandler effectHandler;
-    private DiceRollService originalDiceRollService;
-
-    @BeforeEach
-    void captureDiceRollService() {
-        effectHandler = GameTestEngineContext.get().getBean(RollTwoDiceChooseOneEffectHandler.class);
-        originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(effectHandler, "diceRollService");
-    }
-
-    @AfterEach
-    void restoreDiceRollService() {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", originalDiceRollService);
-    }
-
     @Test
     @DisplayName("Chosen roll creates beasts and the other roll searches tapped basic lands")
     void chosenRollCreatesBeastsAndTheOtherRollSearchesTappedBasicLands() {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(3, 1));
+        harness.forceDieRolls(3, 1);
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         castWildEndeavor();
 
@@ -64,7 +43,7 @@ class WildEndeavorTest extends BaseCardTest {
     @Test
     @DisplayName("Choosing the other roll uses the first roll for land count")
     void choosingTheOtherRollUsesTheFirstRollForLandCount() {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(1, 3));
+        harness.forceDieRolls(1, 3);
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         castWildEndeavor();
 
@@ -83,7 +62,7 @@ class WildEndeavorTest extends BaseCardTest {
     @Test
     @DisplayName("Equal rolls resolve without a choice")
     void equalRollsResolveWithoutAChoice() {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(2, 2));
+        harness.forceDieRolls(2, 2);
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         castWildEndeavor();
 
@@ -97,7 +76,7 @@ class WildEndeavorTest extends BaseCardTest {
     @Test
     @DisplayName("Choosing second roll creates four beasts and finds one land")
     void choosingSecondRollCreatesFourBeastsAndFindsOneLand() {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(1, 4));
+        harness.forceDieRolls(1, 4);
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         castWildEndeavor();
 
@@ -123,7 +102,7 @@ class WildEndeavorTest extends BaseCardTest {
     @Test
     @DisplayName("Empty library still creates beasts and completes resolution")
     void emptyLibraryStillCreatesBeastsAndCompletesResolution() {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(4, 4));
+        harness.forceDieRolls(4, 4);
         harness.setLibrary(player1, List.of());
         castWildEndeavor();
 
@@ -135,7 +114,7 @@ class WildEndeavorTest extends BaseCardTest {
     @Test
     @DisplayName("Fewer basic lands than rolled finds available lands and leaves nonlands")
     void fewerBasicLandsThanRolledFindsAvailableLandsAndLeavesNonlands() {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(1, 4));
+        harness.forceDieRolls(1, 4);
         WildEndeavor nonland = new WildEndeavor();
         harness.setLibrary(player1, List.of(nonland, new Forest(), new Forest()));
         castWildEndeavor();
@@ -156,7 +135,7 @@ class WildEndeavorTest extends BaseCardTest {
     @Test
     @DisplayName("Restricted search can stop after finding one basic land")
     void restrictedSearchCanStopAfterFindingOneBasicLand() {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(1, 3));
+        harness.forceDieRolls(1, 3);
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         castWildEndeavor();
 
@@ -175,7 +154,7 @@ class WildEndeavorTest extends BaseCardTest {
     @Test
     @DisplayName("Nonbasic land cannot be found even though it is a land")
     void nonbasicLandCannotBeFoundEvenThoughItIsALand() {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(2, 2));
+        harness.forceDieRolls(2, 2);
         CommandTower nonbasic = new CommandTower();
         harness.setLibrary(player1, List.of(nonbasic));
         castWildEndeavor();
@@ -199,9 +178,7 @@ class WildEndeavorTest extends BaseCardTest {
     @DisplayName("Pixie Guide makes one roll of three d4 ignoring the lowest, not an extra die per d4")
     void pixieGuideAddsOneDieToTheWholeRoll() {
         harness.addToBattlefield(player1, new PixieGuide());
-        FixedDiceRollService dice = new FixedDiceRollService(1, 2, 3, 4);
-        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", dice);
+        harness.forceDieRolls(1, 2, 3);
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         castWildEndeavor();
 
@@ -210,20 +187,6 @@ class WildEndeavorTest extends BaseCardTest {
         harness.handleListChoice(player1, "3");
 
         assertThat(countPermanents(player1, "Beast")).isEqualTo(3);
-    }
-
-    private static final class FixedDiceRollService extends DiceRollService {
-
-        private final int[] results;
-        private int index;
-
-        private FixedDiceRollService(int... results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData, int sides) {
-            return results[Math.min(index++, results.length - 1)];
-        }
+        assertThat(harness.diceRolled()).hasSize(3);
     }
 }

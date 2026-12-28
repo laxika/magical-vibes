@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.p.PixieGuide;
 import com.github.laxika.magicalvibes.cards.p.PokeyTheScallywagg;
 import com.github.laxika.magicalvibes.cards.t.TavernScoundrel;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 
 import com.github.laxika.magicalvibes.cards.e.EtaliPrimalStorm;
@@ -13,17 +12,11 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -34,23 +27,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         BrazenDwarf.class, PixieGuide.class, PokeyTheScallywagg.class, TavernScoundrel.class})
 class BerserkersFrenzyTest extends BaseCardTest {
 
-    private RollD20EffectHandler rollHandler;
-    private D20RollService originalD20RollService;
-
-    @BeforeEach
-    void captureD20RollService() {
-        rollHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(rollHandler, "d20RollService");
-    }
-
-    @AfterEach
-    void restoreD20RollService() {
-        ReflectionTestUtils.setField(rollHandler, "d20RollService", originalD20RollService);
-    }
-
     @Test
     void lowerResultLetsControllerChooseCreaturesThatMustBlock() {
-        ReflectionTestUtils.setField(rollHandler, "d20RollService", new FixedD20RollService(4, 14));
+        harness.forceDieRolls(4, 14);
         Permanent attacker = addAttacker();
         Permanent blocker = addCreatureReady(player2, new BurnishedHart());
         castDuringDeclareAttackers();
@@ -75,7 +54,7 @@ class BerserkersFrenzyTest extends BaseCardTest {
 
     @Test
     void higherResultLetsControllerChooseTheBlockAssignments() {
-        ReflectionTestUtils.setField(rollHandler, "d20RollService", new FixedD20RollService(14, 15));
+        harness.forceDieRolls(14, 15);
         Permanent attacker = addAttacker();
         Permanent blocker = addCreatureReady(player2, new BurnishedHart());
         castDuringDeclareAttackers();
@@ -97,7 +76,7 @@ class BerserkersFrenzyTest extends BaseCardTest {
 
     @Test
     void canBeCastBeforeCombatButNotOnceBlockersAreBeingDeclared() {
-        ReflectionTestUtils.setField(rollHandler, "d20RollService", new FixedD20RollService(1, 2));
+        harness.forceDieRolls(1, 2);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -116,7 +95,7 @@ class BerserkersFrenzyTest extends BaseCardTest {
 
     @Test
     void lowResultAllowsChoosingNoCreatures() {
-        ReflectionTestUtils.setField(rollHandler, "d20RollService", new FixedD20RollService(14, 1));
+        harness.forceDieRolls(14, 1);
         addAttacker();
         Permanent blocker = addCreatureReady(player2, new BurnishedHart());
         castDuringDeclareAttackers();
@@ -131,7 +110,7 @@ class BerserkersFrenzyTest extends BaseCardTest {
 
     @Test
     void selectedTappedCreatureIsNotRequiredToBlock() {
-        ReflectionTestUtils.setField(rollHandler, "d20RollService", new FixedD20RollService(1, 1));
+        harness.forceDieRolls(1, 1);
         addAttacker();
         Permanent blocker = addCreatureReady(player2, new BurnishedHart());
         blocker.tap();
@@ -145,7 +124,7 @@ class BerserkersFrenzyTest extends BaseCardTest {
 
     @Test
     void highResultAllowsChoosingNoBlockersEvenWhenCreaturesCanBlock() {
-        ReflectionTestUtils.setField(rollHandler, "d20RollService", new FixedD20RollService(20, 20));
+        harness.forceDieRolls(20, 20);
         addAttacker();
         Permanent blocker = addCreatureReady(player2, new BurnishedHart());
         castDuringDeclareAttackers();
@@ -161,7 +140,7 @@ class BerserkersFrenzyTest extends BaseCardTest {
     @Test
     @CardUsed({BerserkersFrenzy.class, BurnishedHart.class, EtaliPrimalStorm.class, Hipparion.class})
     void choosingOpponentBlockersDoesNotAuthorizePayingTheirBlockCosts() {
-        ReflectionTestUtils.setField(rollHandler, "d20RollService", new FixedD20RollService(20, 1));
+        harness.forceDieRolls(20, 1);
         Permanent attacker = addCreatureReady(player1, new EtaliPrimalStorm());
         attacker.setAttacking(true);
         attacker.tap();
@@ -193,7 +172,7 @@ class BerserkersFrenzyTest extends BaseCardTest {
 
     @Test
     void highResultKeepsControlOfBlockingInAnAdditionalCombat() {
-        ReflectionTestUtils.setField(rollHandler, "d20RollService", new FixedD20RollService(20, 1));
+        harness.forceDieRolls(20, 1);
         addAttacker();
         Permanent secondAttacker = addCreatureReady(player1, new BurnishedHart());
         addCreatureReady(player2, new BurnishedHart());
@@ -219,7 +198,7 @@ class BerserkersFrenzyTest extends BaseCardTest {
     @Test
     @DisplayName("The two d20 count as one rolled die for abilities that trigger on rolling dice")
     void ignoredRollDoesNotTriggerDiceAbilities() {
-        ReflectionTestUtils.setField(rollHandler, "d20RollService", new FixedD20RollService(3, 18));
+        harness.forceDieRolls(3, 18);
         harness.addToBattlefield(player1, new BrazenDwarf());
         castBeforeCombat();
         resolveAllTriggers();
@@ -231,9 +210,7 @@ class BerserkersFrenzyTest extends BaseCardTest {
     @Test
     @DisplayName("Pixie Guide adds a third d20 and only the highest of the three is kept")
     void pixieGuideAddsAThirdDie() {
-        FixedD20RollService dice = new FixedD20RollService(3, 5, 18);
-        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
-        ReflectionTestUtils.setField(rollHandler, "d20RollService", dice);
+        harness.forceDieRolls(3, 5, 18);
         harness.addToBattlefield(player1, new PixieGuide());
         addAttacker();
         castDuringDeclareAttackers();
@@ -310,20 +287,5 @@ class BerserkersFrenzyTest extends BaseCardTest {
     private void advanceToBlockerDeclaration() {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-    }
-
-    private static final class FixedD20RollService extends D20RollService {
-
-        private final int[] results;
-        private int index;
-
-        private FixedD20RollService(int... results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return results[Math.min(index++, results.length - 1)];
-        }
     }
 }

@@ -3,19 +3,12 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -24,21 +17,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({SongOfInspiration.class, AirElemental.class, GrizzlyBears.class, Shock.class})
 class SongOfInspirationTest extends BaseCardTest {
-
-    private RollD20EffectHandler rollD20EffectHandler;
-    private D20RollService originalD20RollService;
-
-    @BeforeEach
-    void captureD20RollService() {
-        rollD20EffectHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
-                rollD20EffectHandler, "d20RollService");
-    }
-
-    @AfterEach
-    void restoreD20RollService() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
-    }
 
     @Test
     void returnsUpToTwoPermanentCardsAndExcludesNonpermanents() {
@@ -50,7 +28,7 @@ class SongOfInspirationTest extends BaseCardTest {
         harness.setHand(player1, List.of(spell));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        setRoll(1);
+        harness.forceDieRolls(1);
 
         harness.castInstant(player1, 0, List.of(creature.getId(), permanent.getId()));
         assertThat(gd.stack.getLast().getTargetCardIds()).contains(creature.getId(), permanent.getId());
@@ -71,7 +49,7 @@ class SongOfInspirationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.setLife(player1, 10);
-        setRoll(8);
+        harness.forceDieRolls(8);
 
         harness.castInstant(player1, 0, List.of(first.getId(), second.getId()));
         assertThat(gd.stack.getLast().getTargetCardIds()).contains(first.getId(), second.getId());
@@ -91,7 +69,7 @@ class SongOfInspirationTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SongOfInspiration()));
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setLife(player1, 10);
-        setRoll(roll);
+        harness.forceDieRolls(roll);
 
         harness.castInstant(player1, 0, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
@@ -104,7 +82,7 @@ class SongOfInspirationTest extends BaseCardTest {
     void canResolveWithNoTargets() {
         Card spell = new SongOfInspiration();
         harness.setLife(player1, 10);
-        setRoll(20);
+        harness.forceDieRolls(20);
 
         harness.castFromHand(player1, spell, "{3}{G}{G}");
         harness.passBothPriorities();
@@ -123,7 +101,7 @@ class SongOfInspirationTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SongOfInspiration()));
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setLife(player1, 10);
-        setRoll(roll);
+        harness.forceDieRolls(roll);
 
         harness.castInstant(player1, 0, List.of(remaining.getId(), departed.getId()));
         harness.setGraveyard(player1, List.of(remaining));
@@ -151,7 +129,6 @@ class SongOfInspirationTest extends BaseCardTest {
         harness.setHand(player1, List.of(spell));
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setLife(player1, 10);
-        setRoll(20);
 
         harness.castInstant(player1, 0, List.of(target.getId()));
         harness.setGraveyard(player1, List.of());
@@ -161,6 +138,7 @@ class SongOfInspirationTest extends BaseCardTest {
         harness.assertLife(player1, 10);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell);
+        assertThat(harness.diceRolled()).isEmpty();
     }
 
     @Test
@@ -170,7 +148,7 @@ class SongOfInspirationTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SongOfInspiration()));
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setLife(player1, 10);
-        setRoll(13);
+        harness.forceDieRolls(13);
 
         harness.castInstant(player1, 0, List.of(target.getId()));
         harness.passBothPriorities();
@@ -199,23 +177,5 @@ class SongOfInspirationTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, List.of(opposing.getId())))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void setRoll(int result) {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(result));
-    }
-
-    private static final class FixedD20RollService extends D20RollService {
-
-        private final int result;
-
-        private FixedD20RollService(int result) {
-            this.result = result;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return result;
-        }
     }
 }

@@ -2,20 +2,13 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.h.HillGiantHerdgorger;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -24,25 +17,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({EarthCultElemental.class, HillGiantHerdgorger.class, Mountain.class})
 class EarthCultElementalTest extends BaseCardTest {
 
-    private RollD20EffectHandler rollD20EffectHandler;
-    private D20RollService originalD20RollService;
-
-    @BeforeEach
-    void captureD20RollService() {
-        rollD20EffectHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
-                rollD20EffectHandler, "d20RollService");
-    }
-
-    @AfterEach
-    void restoreD20RollService() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
-    }
-
     @Test
     @DisplayName("A result from 1 through 9 makes each player sacrifice a permanent")
     void lowRollMakesEachPlayerSacrifice() {
-        setRoll(9);
+        harness.forceDieRolls(9);
         harness.addToBattlefield(player2, new Mountain());
 
         castEarthCultElemental();
@@ -56,7 +34,7 @@ class EarthCultElementalTest extends BaseCardTest {
     @Test
     @DisplayName("A result from 10 through 19 makes each opponent sacrifice a permanent")
     void middleRollMakesOpponentsSacrifice() {
-        setRoll(10);
+        harness.forceDieRolls(10);
         harness.addToBattlefield(player1, new HillGiantHerdgorger());
         harness.addToBattlefield(player2, new Mountain());
 
@@ -71,7 +49,7 @@ class EarthCultElementalTest extends BaseCardTest {
     @Test
     @DisplayName("A result of 20 makes each opponent sacrifice two permanents")
     void criticalRollMakesOpponentsSacrificeTwo() {
-        setRoll(20);
+        harness.forceDieRolls(20);
         harness.addToBattlefield(player1, new HillGiantHerdgorger());
         harness.addToBattlefield(player2, new Mountain());
         harness.addToBattlefield(player2, new HillGiantHerdgorger());
@@ -87,7 +65,7 @@ class EarthCultElementalTest extends BaseCardTest {
     @Test
     @DisplayName("A player chooses among multiple permanents for the sacrifice")
     void multiplePermanentsPromptForChoice() {
-        setRoll(10);
+        harness.forceDieRolls(10);
         Permanent mountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
         harness.addToBattlefield(player2, new HillGiantHerdgorger());
 
@@ -107,7 +85,7 @@ class EarthCultElementalTest extends BaseCardTest {
     @Test
     @DisplayName("A result of 1 also makes the controller sacrifice the Elemental")
     void minimumRollMakesEachPlayerSacrifice() {
-        setRoll(1);
+        harness.forceDieRolls(1);
         harness.addToBattlefield(player2, new Mountain());
 
         castEarthCultElemental();
@@ -121,7 +99,7 @@ class EarthCultElementalTest extends BaseCardTest {
     @Test
     @DisplayName("A result of 19 sacrifices only one opposing permanent")
     void highestMiddleRollSacrificesOnlyOnePermanent() {
-        setRoll(19);
+        harness.forceDieRolls(19);
         Permanent mountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
         harness.addToBattlefield(player2, new HillGiantHerdgorger());
 
@@ -137,7 +115,7 @@ class EarthCultElementalTest extends BaseCardTest {
     @Test
     @DisplayName("On a low roll players choose before any permanent is sacrificed")
     void lowRollCollectsBothPlayersChoicesBeforeSacrificing() {
-        setRoll(9);
+        harness.forceDieRolls(9);
         Permanent ownMountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
         Permanent opposingMountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
         harness.addToBattlefield(player2, new HillGiantHerdgorger());
@@ -165,7 +143,7 @@ class EarthCultElementalTest extends BaseCardTest {
     @Test
     @DisplayName("On a result of 20 the opponent chooses two out of three permanents")
     void criticalRollLetsOpponentChooseTwoPermanents() {
-        setRoll(20);
+        harness.forceDieRolls(20);
         Permanent firstMountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
         Permanent secondMountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
         harness.addToBattlefield(player2, new HillGiantHerdgorger());
@@ -188,7 +166,7 @@ class EarthCultElementalTest extends BaseCardTest {
     @Test
     @DisplayName("On a result of 20 an opponent with one permanent sacrifices it")
     void criticalRollSacrificesAsManyAsPossible() {
-        setRoll(20);
+        harness.forceDieRolls(20);
         harness.addToBattlefield(player2, new Mountain());
 
         castEarthCultElemental();
@@ -203,7 +181,7 @@ class EarthCultElementalTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent with no permanents does not prevent the ability from resolving")
     void criticalRollWithEmptyOpposingBattlefieldResolves() {
-        setRoll(20);
+        harness.forceDieRolls(20);
 
         castEarthCultElemental();
 
@@ -213,29 +191,11 @@ class EarthCultElementalTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
-    private void setRoll(int result) {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(result));
-    }
-
     private void castEarthCultElemental() {
         harness.setHand(player1, List.of(new EarthCultElemental()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-    }
-
-    private static final class FixedD20RollService extends D20RollService {
-
-        private final int result;
-
-        private FixedD20RollService(int result) {
-            this.result = result;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return result;
-        }
     }
 }

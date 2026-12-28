@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.g.GlimpseTheUnthinkablePlaytest;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -12,15 +11,9 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -31,33 +24,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({CometStellarPup.class, GrizzlyBears.class, GlimpseTheUnthinkablePlaytest.class})
 class CometStellarPupTest extends BaseCardTest {
 
-    private RollDiceEffectHandler rollHandler;
-    private DiceRollService originalDice;
-
-    @BeforeEach
-    void captureDice() {
-        rollHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
-        originalDice = (DiceRollService) ReflectionTestUtils.getField(rollHandler, "diceRollService");
-    }
-
-    @AfterEach
-    void restoreDice() {
-        ReflectionTestUtils.setField(rollHandler, "diceRollService", originalDice);
-    }
-
-    private void setRoll(int result) {
-        ReflectionTestUtils.setField(rollHandler, "diceRollService", new DiceRollService() {
-            @Override
-            public int roll(GameData gameData, int sides) {
-                return result;
-            }
-        });
-    }
-
     @ParameterizedTest
     @ValueSource(ints = {1, 2})
     void squirrelRollAddsLoyaltyAndGrantsHasteOnlyForThisTurn(int roll) {
-        setRoll(roll);
+        harness.forceDieRolls(roll);
         Permanent comet = addComet(5);
         activateAndResolve();
 
@@ -77,7 +47,7 @@ class CometStellarPupTest extends BaseCardTest {
 
     @Test
     void rollThreeOnlyOffersOwnCardsWithManaValueAtMostTwo() {
-        setRoll(3);
+        harness.forceDieRolls(3);
         Permanent comet = addComet(5);
         Card eligible = new GrizzlyBears();
         Card tooExpensive = new CometStellarPup();
@@ -95,7 +65,7 @@ class CometStellarPupTest extends BaseCardTest {
 
     @Test
     void rollThreeWithNoEligibleCardStillRemovesLoyalty() {
-        setRoll(3);
+        harness.forceDieRolls(3);
         Permanent comet = addComet(5);
         Card tooExpensive = new CometStellarPup();
         harness.setGraveyard(player1, List.of(tooExpensive));
@@ -111,7 +81,7 @@ class CometStellarPupTest extends BaseCardTest {
     @ParameterizedTest
     @ValueSource(ints = {4, 5})
     void damageRollCanChooseAnOpponentsHexproofCreature(int roll) {
-        setRoll(roll);
+        harness.forceDieRolls(roll);
         addComet(5);
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         PermanentGrants.keyword(gd, creature, Keyword.HEXPROOF);
@@ -126,7 +96,7 @@ class CometStellarPupTest extends BaseCardTest {
     @ParameterizedTest
     @ValueSource(ints = {4, 5})
     void damageAndLoyaltyLossFinishDuringTheOriginalResolution(int roll) {
-        setRoll(roll);
+        harness.forceDieRolls(roll);
         Permanent comet = addComet(1);
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
 
@@ -142,7 +112,7 @@ class CometStellarPupTest extends BaseCardTest {
     @ParameterizedTest
     @ValueSource(ints = {4, 5})
     void damageRollCanChooseAPlayerAndUsesLoyaltyBeforeRemovingCounters(int roll) {
-        setRoll(roll);
+        harness.forceDieRolls(roll);
         Permanent comet = addComet(5);
         harness.setLife(player2, 20);
 
@@ -160,13 +130,13 @@ class CometStellarPupTest extends BaseCardTest {
     @Test
     void rollSixAddsOneLoyaltyAndRepeatedSixesAccumulateExtraActivations() {
         Permanent comet = addComet(5);
-        setRoll(6);
+        harness.forceDieRolls(6, 6);
         activateAndResolve();
         assertThat(comet.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
         activateAndResolve();
         assertThat(comet.getCounterCount(CounterType.LOYALTY)).isEqualTo(7);
 
-        setRoll(1);
+        harness.forceDieRolls(1, 1, 1);
         activateAndResolve();
         activateAndResolve();
         activateAndResolve();
@@ -185,7 +155,7 @@ class CometStellarPupTest extends BaseCardTest {
     @Test
     @DisplayName("A low roll removes one loyalty and returns a qualifying graveyard card")
     void lowRollReturnsLowManaValueCard() {
-        setRoll(3);
+        harness.forceDieRolls(3);
         Permanent comet = addComet(1000);
         Card returned = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(returned));
@@ -200,7 +170,7 @@ class CometStellarPupTest extends BaseCardTest {
     @Test
     @DisplayName("A high roll grants two additional loyalty activations")
     void highRollGrantsTwoExtraActivations() {
-        setRoll(6);
+        harness.forceDieRolls(6);
         Permanent comet = addComet(1000);
         int extraBefore = gd.extraLoyaltyActivationsThisTurn(comet.getId());
 
@@ -229,7 +199,7 @@ class CometStellarPupTest extends BaseCardTest {
     @Test
     @DisplayName("The damage roll doesn't offer a creature that can't be chosen")
     void damageRollSkipsUnchoosableCreature() {
-        setRoll(4);
+        harness.forceDieRolls(4);
         addComet(5);
         Permanent glimpse = addCreatureReady(player2, new GlimpseTheUnthinkablePlaytest());
 

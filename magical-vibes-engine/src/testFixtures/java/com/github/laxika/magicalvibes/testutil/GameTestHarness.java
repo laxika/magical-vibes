@@ -384,6 +384,11 @@ public class GameTestHarness {
         }
     }
 
+    /** The number of sides of each die rolled in the game being played so far, ignored dice included. */
+    public List<Integer> diceRolled() {
+        return random().diceRolled();
+    }
+
     /** Decides the next rolls of the planar die, in order with those of {@link #forceDieRolls}. */
     public void forcePlanarDie(PlanarDieResult... results) {
         for (PlanarDieResult result : results) {

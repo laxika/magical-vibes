@@ -3,18 +3,13 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.l.LumberingFalls;
 import com.github.laxika.magicalvibes.cards.o.OrazcaRelic;
 import com.github.laxika.magicalvibes.cards.p.ParadiseDruid;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -168,41 +163,39 @@ class BagOfDevouringTest extends BaseCardTest {
     @Test
     @DisplayName("No more cards than the d10 result can be returned, and the rest stay in exile")
     void returnIsLimitedByTheRoll() {
-        withRoll(1, () -> {
-            Permanent bag = harness.addToBattlefieldAndReturn(player1, new BagOfDevouring());
-            Card first = sacrificeToBag(bag, new ParadiseDruid());
-            Card second = sacrificeToBag(bag, new OrazcaRelic());
+        harness.forceDieRolls(1);
+        Permanent bag = harness.addToBattlefieldAndReturn(player1, new BagOfDevouring());
+        Card first = sacrificeToBag(bag, new ParadiseDruid());
+        Card second = sacrificeToBag(bag, new OrazcaRelic());
 
-            activateReturn();
+        activateReturn();
 
-            assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
-                    List.of(first.getId(), second.getId())))
-                    .isInstanceOf(IllegalStateException.class);
-            harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
+                List.of(first.getId(), second.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
 
-            assertThat(gd.playerHands.get(player1.getId())).contains(second).doesNotContain(first);
-            assertThat(gd.findExiledCard(first.getId())).isNotNull();
-        });
+        assertThat(gd.playerHands.get(player1.getId())).contains(second).doesNotContain(first);
+        assertThat(gd.findExiledCard(first.getId())).isNotNull();
     }
 
     @Test
     @DisplayName("Cards are returned to their owners' hands, not the hand of the player who sacrificed them")
     void returnsCardsToTheirOwnersHands() {
-        withRoll(2, () -> {
-            Permanent bag = harness.addToBattlefieldAndReturn(player1, new BagOfDevouring());
-            Card own = sacrificeToBag(bag, new OrazcaRelic());
-            Permanent borrowed = harness.addToBattlefieldAndReturn(player1, new ParadiseDruid());
-            setOwnerAndController(borrowed, player2, player1);
-            activateDraw(bag);
-            Card opponents = borrowed.getCard();
-            assertThat(gd.findExiledCard(opponents.getId()).sourcePermanentId()).isEqualTo(bag.getId());
+        harness.forceDieRolls(2);
+        Permanent bag = harness.addToBattlefieldAndReturn(player1, new BagOfDevouring());
+        Card own = sacrificeToBag(bag, new OrazcaRelic());
+        Permanent borrowed = harness.addToBattlefieldAndReturn(player1, new ParadiseDruid());
+        setOwnerAndController(borrowed, player2, player1);
+        activateDraw(bag);
+        Card opponents = borrowed.getCard();
+        assertThat(gd.findExiledCard(opponents.getId()).sourcePermanentId()).isEqualTo(bag.getId());
 
-            activateReturn();
-            harness.handleMultipleCardsChosen(player1, List.of(own.getId(), opponents.getId()));
+        activateReturn();
+        harness.handleMultipleCardsChosen(player1, List.of(own.getId(), opponents.getId()));
 
-            assertThat(gd.playerHands.get(player1.getId())).contains(own).doesNotContain(opponents);
-            assertThat(gd.playerHands.get(player2.getId())).contains(opponents).doesNotContain(own);
-        });
+        assertThat(gd.playerHands.get(player1.getId())).contains(own).doesNotContain(opponents);
+        assertThat(gd.playerHands.get(player2.getId())).contains(opponents).doesNotContain(own);
     }
 
     private Card sacrificeToBag(Permanent bag, Card card) {
@@ -225,21 +218,5 @@ class BagOfDevouringTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-    }
-
-    private void withRoll(int result, Runnable test) {
-        RollDiceEffectHandler handler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
-        Object original = ReflectionTestUtils.getField(handler, "diceRollService");
-        ReflectionTestUtils.setField(handler, "diceRollService", new DiceRollService() {
-            @Override
-            public int roll(GameData gameData, int sides) {
-                return result;
-            }
-        });
-        try {
-            test.run();
-        } finally {
-            ReflectionTestUtils.setField(handler, "diceRollService", original);
-        }
     }
 }

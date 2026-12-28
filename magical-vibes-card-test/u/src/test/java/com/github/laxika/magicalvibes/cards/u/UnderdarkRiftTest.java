@@ -1,10 +1,5 @@
 package com.github.laxika.magicalvibes.cards.u;
 
-import org.springframework.test.util.ReflectionTestUtils;
-import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
 import com.github.laxika.magicalvibes.cards.p.PixieGuide;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
@@ -198,43 +193,20 @@ class UnderdarkRiftTest extends BaseCardTest {
     @Test
     @DisplayName("Pixie Guide adds one die to the d10 roll and the lower result is ignored")
     void pixieGuideAddsADieAndTheLowerIsIgnored() {
-        RollDiceEffectHandler rollHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
-        Object original = ReflectionTestUtils.getField(rollHandler, "diceRollService");
-        try {
-            SequencedDiceRollService dice = new SequencedDiceRollService(1, 10);
-            ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
-            ReflectionTestUtils.setField(rollHandler, "diceRollService", dice);
-            harness.addToBattlefield(player1, new PixieGuide());
-            harness.addToBattlefield(player1, new UnderdarkRift());
-            Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-            var library = new ArrayList<GrizzlyBears>();
-            for (int i = 0; i < 11; i++) {
-                library.add(new GrizzlyBears());
-            }
-            harness.setLibrary(player2, library);
-            harness.addMana(player1, ManaColor.COLORLESS, 5);
-
-            harness.activateAbility(player1, 1, null, target.getId());
-            harness.passBothPriorities();
-
-            assertThat(gd.playerDecks.get(player2.getId()).indexOf(target.getCard())).isEqualTo(10);
-        } finally {
-            ReflectionTestUtils.setField(rollHandler, "diceRollService", original);
+        harness.forceDieRolls(1, 10);
+        harness.addToBattlefield(player1, new PixieGuide());
+        harness.addToBattlefield(player1, new UnderdarkRift());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        var library = new ArrayList<GrizzlyBears>();
+        for (int i = 0; i < 11; i++) {
+            library.add(new GrizzlyBears());
         }
-    }
+        harness.setLibrary(player2, library);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-    private static final class SequencedDiceRollService extends DiceRollService {
+        harness.activateAbility(player1, 1, null, target.getId());
+        harness.passBothPriorities();
 
-        private final int[] results;
-        private int index;
-
-        private SequencedDiceRollService(int... results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData, int sides) {
-            return results[index++];
-        }
+        assertThat(gd.playerDecks.get(player2.getId()).indexOf(target.getCard())).isEqualTo(10);
     }
 }

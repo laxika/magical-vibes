@@ -4,19 +4,12 @@ import com.github.laxika.magicalvibes.cards.p.PowerWordKill;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -25,25 +18,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({SwarmingGoblins.class, PowerWordKill.class})
 class SwarmingGoblinsTest extends BaseCardTest {
 
-    private RollD20EffectHandler rollD20EffectHandler;
-    private D20RollService originalD20RollService;
-
-    @BeforeEach
-    void captureD20RollService() {
-        rollD20EffectHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
-                rollD20EffectHandler, "d20RollService");
-    }
-
-    @AfterEach
-    void restoreD20RollService() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
-    }
-
     @Test
     @DisplayName("A result from 1 through 9 creates one Goblin")
     void lowResultCreatesOneGoblin() {
-        setRoll(9);
+        harness.forceDieRolls(9);
 
         castSwarmingGoblins();
 
@@ -53,7 +31,7 @@ class SwarmingGoblinsTest extends BaseCardTest {
     @Test
     @DisplayName("A result from 10 through 19 creates two Goblins")
     void middleResultCreatesTwoGoblins() {
-        setRoll(19);
+        harness.forceDieRolls(19);
 
         castSwarmingGoblins();
 
@@ -63,7 +41,7 @@ class SwarmingGoblinsTest extends BaseCardTest {
     @Test
     @DisplayName("A result of 20 creates three Goblins")
     void maximumResultCreatesThreeGoblins() {
-        setRoll(20);
+        harness.forceDieRolls(20);
 
         castSwarmingGoblins();
 
@@ -79,7 +57,7 @@ class SwarmingGoblinsTest extends BaseCardTest {
     @Test
     @DisplayName("A result of 1 creates one Goblin")
     void minimumResultCreatesOneGoblin() {
-        setRoll(1);
+        harness.forceDieRolls(1);
 
         castSwarmingGoblins();
 
@@ -89,7 +67,7 @@ class SwarmingGoblinsTest extends BaseCardTest {
     @Test
     @DisplayName("A result of 10 creates two Goblins")
     void firstMiddleResultCreatesTwoGoblins() {
-        setRoll(10);
+        harness.forceDieRolls(10);
 
         castSwarmingGoblins();
 
@@ -100,7 +78,7 @@ class SwarmingGoblinsTest extends BaseCardTest {
     @CardUsed({SwarmingGoblins.class, PowerWordKill.class})
     @DisplayName("The enter trigger creates tokens even after Swarming Goblins is destroyed")
     void triggerResolvesAfterSourceLeaves() {
-        setRoll(20);
+        harness.forceDieRolls(20);
         harness.castFromHand(player1, new SwarmingGoblins(), "{4}{R}");
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Goblin")).isEmpty();
@@ -132,23 +110,5 @@ class SwarmingGoblinsTest extends BaseCardTest {
             assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(1);
             assertThat(gqs.getEffectiveToughness(gd, goblin)).isEqualTo(1);
         });
-    }
-
-    private void setRoll(int result) {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(result));
-    }
-
-    private static final class FixedD20RollService extends D20RollService {
-
-        private final int result;
-
-        private FixedD20RollService(int result) {
-            this.result = result;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return result;
-        }
     }
 }

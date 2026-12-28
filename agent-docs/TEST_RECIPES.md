@@ -432,6 +432,7 @@ Decide the next results instead of asserting every possible outcome, retrying or
 ```java
 harness.forceCoinFlips(true, false);                   // heads, then tails; one per coin (Krark's Thumb flips two)
 harness.forceDieRolls(20);                             // any die, one per die (advantage rolls two)
+assertThat(harness.diceRolled()).containsExactly(20);  // the sides of each die rolled so far; isEmpty() for no roll
 harness.forcePlanarDie(PlanarDieResult.CHAOS);
 harness.forcePicks(creature, player2);                 // picks at random: the object, or its id
 harness.seed(42);                                      // everything not forced, such as shuffles, follows from the seed
@@ -439,7 +440,8 @@ new GameTestHarness(42);                               // the same from the open
 ```
 
 Each kind has a queue of its own; once it is empty, results are random again. `BaseCardTest` fails a test that leaves a forced
-result unused, and a forced result that can't happen (a pick that is no candidate) fails where it is drawn.
+result unused, but one roll more than was forced is silently random: count every die, advantage included. A forced
+result that can't happen (a pick that is no candidate) fails where it is drawn.
 
 ## Recipe: interaction-required effects
 

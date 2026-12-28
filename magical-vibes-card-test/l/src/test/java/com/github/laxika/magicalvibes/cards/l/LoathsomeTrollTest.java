@@ -2,20 +2,13 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.d.DragonsFire;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -23,21 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({LoathsomeTroll.class, DragonsFire.class})
 class LoathsomeTrollTest extends BaseCardTest {
-
-    private RollD20EffectHandler rollD20EffectHandler;
-    private D20RollService originalD20RollService;
-
-    @BeforeEach
-    void captureD20RollService() {
-        rollD20EffectHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
-                rollD20EffectHandler, "d20RollService");
-    }
-
-    @AfterEach
-    void restoreD20RollService() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
-    }
 
     @Test
     void lowRollPutsLoathsomeTrollOnTopOfLibrary() {
@@ -91,7 +69,7 @@ class LoathsomeTrollTest extends BaseCardTest {
     @ParameterizedTest
     @ValueSource(ints = {1, 10, 20})
     void returnsOnlyTheActivatedCopy(int result) {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(result));
+        harness.forceDieRolls(result);
         harness.setHand(player1, List.of());
         LoathsomeTroll other = new LoathsomeTroll();
         LoathsomeTroll source = new LoathsomeTroll();
@@ -131,7 +109,7 @@ class LoathsomeTrollTest extends BaseCardTest {
     @ParameterizedTest
     @ValueSource(ints = {1, 10, 20})
     void olderActivationCannotReturnTrollAfterItLeavesAndReentersGraveyard(int result) {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(20));
+        harness.forceDieRolls(20);
         harness.setHand(player1, List.of());
         LoathsomeTroll troll = new LoathsomeTroll();
         harness.setGraveyard(player1, List.of(troll));
@@ -148,7 +126,7 @@ class LoathsomeTrollTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Loathsome Troll"));
         harness.assertInGraveyard(player1, "Loathsome Troll");
         harness.assertNotOnBattlefield(player1, "Loathsome Troll");
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(result));
+        harness.forceDieRolls(result);
 
         harness.passBothPriorities();
 
@@ -158,7 +136,7 @@ class LoathsomeTrollTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Loathsome Troll");
     }
     private LoathsomeTroll activateTrollWithRoll(int result) {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(result));
+        harness.forceDieRolls(result);
 
         harness.setHand(player1, List.of());
         LoathsomeTroll troll = new LoathsomeTroll();
@@ -168,19 +146,5 @@ class LoathsomeTrollTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
         return troll;
-    }
-
-    private static final class FixedD20RollService extends D20RollService {
-
-        private final int result;
-
-        private FixedD20RollService(int result) {
-            this.result = result;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return result;
-        }
     }
 }

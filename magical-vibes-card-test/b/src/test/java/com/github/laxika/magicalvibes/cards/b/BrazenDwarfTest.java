@@ -1,17 +1,10 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.c.ContactOtherPlane;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -20,24 +13,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({BrazenDwarf.class, ContactOtherPlane.class})
 class BrazenDwarfTest extends BaseCardTest {
 
-    private RollD20EffectHandler rollD20EffectHandler;
-    private D20RollService originalD20RollService;
-
-    @BeforeEach
-    void captureD20RollService() {
-        rollD20EffectHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
-                rollD20EffectHandler, "d20RollService");
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(9));
-    }
-
-    @AfterEach
-    void restoreD20RollService() {
-        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
-    }
-
     @Test
     void dealsDamageToEachOpponentWhenControllerRollsADie() {
+        harness.forceDieRolls(9);
         harness.addToBattlefield(player1, new BrazenDwarf());
         harness.setLibrary(player1, List.of(new BrazenDwarf(), new BrazenDwarf()));
         harness.setHand(player1, List.of(new ContactOtherPlane()));
@@ -56,6 +34,7 @@ class BrazenDwarfTest extends BaseCardTest {
 
     @Test
     void doesNotTriggerWhenOpponentRollsADie() {
+        harness.forceDieRolls(9);
         harness.addToBattlefield(player1, new BrazenDwarf());
         harness.setLibrary(player2, List.of(new BrazenDwarf(), new BrazenDwarf()));
         harness.setHand(player2, List.of(new ContactOtherPlane()));
@@ -74,6 +53,7 @@ class BrazenDwarfTest extends BaseCardTest {
 
     @Test
     void triggersAgainForASeparateRollInTheSameTurn() {
+        harness.forceDieRolls(9, 9);
         harness.addToBattlefield(player1, new BrazenDwarf());
         harness.setLibrary(player1, List.of(new BrazenDwarf(), new BrazenDwarf(),
                 new BrazenDwarf(), new BrazenDwarf()));
@@ -95,6 +75,7 @@ class BrazenDwarfTest extends BaseCardTest {
 
     @Test
     void damageWaitsForTriggerResolutionAndSurvivesSourceLeavingBattlefield() {
+        harness.forceDieRolls(9);
         harness.addToBattlefield(player1, new BrazenDwarf());
         harness.setLibrary(player1, List.of(new BrazenDwarf(), new BrazenDwarf()));
         harness.setHand(player1, List.of(new ContactOtherPlane()));
@@ -114,19 +95,5 @@ class BrazenDwarfTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player1, controllerLifeBefore);
         harness.assertLife(player2, opponentLifeBefore - 1);
-    }
-
-    private static final class FixedD20RollService extends D20RollService {
-
-        private final int result;
-
-        private FixedD20RollService(int result) {
-            this.result = result;
-        }
-
-        @Override
-        public int roll(GameData gameData) {
-            return result;
-        }
     }
 }

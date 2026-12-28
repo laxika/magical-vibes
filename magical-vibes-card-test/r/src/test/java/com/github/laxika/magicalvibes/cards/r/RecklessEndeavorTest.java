@@ -2,37 +2,16 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.b.BarbarianClass;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollTwoDiceChooseOneEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({RecklessEndeavor.class, AirElemental.class, BarbarianClass.class})
 class RecklessEndeavorTest extends BaseCardTest {
-
-    private RollTwoDiceChooseOneEffectHandler effectHandler;
-    private DiceRollService originalDiceRollService;
-
-    @BeforeEach
-    void captureDiceRollService() {
-        effectHandler = GameTestEngineContext.get().getBean(RollTwoDiceChooseOneEffectHandler.class);
-        originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(effectHandler, "diceRollService");
-    }
-
-    @AfterEach
-    void restoreDiceRollService() {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", originalDiceRollService);
-    }
 
     @Test
     @DisplayName("Choosing first roll deals that much and creates the other number of treasures")
@@ -60,7 +39,7 @@ class RecklessEndeavorTest extends BaseCardTest {
     }
 
     private void castWithRolls(int first, int second) {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(first, second));
+        harness.forceDieRolls(first, second);
         harness.addToBattlefield(player2, new AirElemental());
         harness.castFromHand(player1, new RecklessEndeavor(), "{5}{R}{R}");
         harness.passBothPriorities();
@@ -96,7 +75,7 @@ class RecklessEndeavorTest extends BaseCardTest {
     @Test
     @DisplayName("Creates treasures even when there are no creatures")
     void createsTreasuresEvenWhenThereAreNoCreatures() {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(1, 12));
+        harness.forceDieRolls(1, 12);
         harness.castFromHand(player1, new RecklessEndeavor(), "{5}{R}{R}");
         harness.passBothPriorities();
 
@@ -110,9 +89,7 @@ class RecklessEndeavorTest extends BaseCardTest {
     @DisplayName("Barbarian class adds one die to the whole roll and ignores only the lowest")
     void barbarianClassAddsOneDieToTheWholeRollAndIgnoresOnlyTheLowest() {
         harness.addToBattlefield(player1, new BarbarianClass());
-        FixedDiceRollService dice = new FixedDiceRollService(12, 8, 1, 1);
-        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", dice);
+        harness.forceDieRolls(12, 8, 1);
         harness.castFromHand(player1, new RecklessEndeavor(), "{5}{R}{R}");
         harness.passBothPriorities();
 
@@ -123,20 +100,6 @@ class RecklessEndeavorTest extends BaseCardTest {
 
         assertThat(countPermanents(player1, "Treasure")).isEqualTo(8);
         harness.assertOnBattlefield(player1, "Barbarian Class");
-    }
-
-    private static final class FixedDiceRollService extends DiceRollService {
-
-        private final int[] results;
-        private int index;
-
-        private FixedDiceRollService(int... results) {
-            this.results = results;
-        }
-
-        @Override
-        public int roll(GameData gameData, int sides) {
-            return results[Math.min(index++, results.length - 1)];
-        }
+        assertThat(harness.diceRolled()).hasSize(3);
     }
 }
