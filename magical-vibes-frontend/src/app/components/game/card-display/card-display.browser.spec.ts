@@ -91,11 +91,13 @@ describe('CardDisplayComponent — rules text fitting in real Chromium', () => {
     /* And the symbol font has to have actually arrived. A symbol is sized by CSS rather than by
        its glyph, so a Mana that never loaded leaves every element the right size with
        nothing drawn in it — the size assertions elsewhere in this file would all still pass and
-       every card would render its costs blank. One loaded face is enough: symbols.css overrides
-       the face of the stylesheet it imports, and document.fonts.check would also wait for that
-       other one, which nothing is drawn with and which may still be downloading here. */
-    expect([...document.fonts].some(face => face.family.includes('Mana') && face.status === 'loaded'),
-        'the Mana font never loaded — symbols would render as empty discs').toBe(true);
+       every card would render its costs blank. The face the imported stylesheet declares, plain
+       'Mana', draws nothing, so nobody should have to download it. */
+    const statusOf = (family: string) => [...document.fonts]
+        .filter(face => face.family.replace(/["']/g, '') === family).map(face => face.status);
+    expect(statusOf('Mana Symbols'),
+        'the Mana font never loaded — symbols would render as empty discs').toEqual(['loaded']);
+    expect(statusOf('Mana'), 'the unused Mana font was downloaded as well').toEqual(['unloaded']);
 
     /* Same question of the set symbols, asked by measuring instead. document.fonts.check is no
        use for Keyrune: symbols.css declares a face that overrides the one inside the stylesheet

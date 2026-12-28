@@ -162,7 +162,7 @@ export class CardDisplayComponent implements OnInit, OnChanges, OnDestroy, After
     ['700 12px Cinzel', 'M'],
     ['400 11px "Crimson Text"', 'M'],
     ['italic 400 11px "Crimson Text"', 'M'],
-    ['14px Mana', '\uE600'],
+    ['14px "Mana Symbols"', '\uE600'],
   ];
   private static fontsReady: Promise<unknown> | null = null;
 

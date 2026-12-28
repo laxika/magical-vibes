@@ -19,11 +19,13 @@
 @import url('https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.css');
 @import url('https://cdn.jsdelivr.net/npm/keyrune@3.19.0/css/keyrune.css');
 
-/* Both imports declare an @font-face of their own, and these override them — same family, so
-   the later declaration wins, which is why they live here rather than in fonts.css with the
-   text faces (the styles array puts that file first).
+/* Both imports declare an @font-face of their own, which these take the place of. Keyrune's has the
+   same family, so the later declaration wins, which is why they live here rather than in fonts.css
+   with the text faces (the styles array puts that file first). Mana's has a name of its own, which
+   the rule below gives to the symbols: document.fonts.load(), which the card waits on, loads every
+   face of a family, so under the shared name it fetched the upstream file as well.
 
-   Two reasons to override rather than take what upstream declares. Mana 1.18.0 ships a woff2
+   Two reasons to declare them again rather than take what upstream declares. Mana 1.18.0 ships a woff2
    but does not reference it: its src list is eot, woff, ttf, svg, so upstream's own stylesheet
    loads the woff and pays about a third again in bytes for a format every browser that matters
    stopped needing years ago. And neither sets font-display, which leaves it at the browser's
@@ -32,7 +34,7 @@
    three seconds instead. There is nothing legible to lose: invisible for a moment beats visibly
    wrong, and a card's cost is not text anyone can read in the wrong face. */
 @font-face {
-  font-family: 'Mana';
+  font-family: 'Mana Symbols';
   font-style: normal;
   font-weight: normal;
   font-display: block;
@@ -45,6 +47,11 @@
   font-weight: normal;
   font-display: block;
   src: url('https://cdn.jsdelivr.net/npm/keyrune@3.19.0/fonts/keyrune.woff2') format('woff2');
+}
+
+/* As specific as the upstream rule that names the font, and after it. */
+.ms {
+  font-family: 'Mana Symbols';
 }
 
 /* ── Local integration ───────────────────────────────────────────────────────────────────
