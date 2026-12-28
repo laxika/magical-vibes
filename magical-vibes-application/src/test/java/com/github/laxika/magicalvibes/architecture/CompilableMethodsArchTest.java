@@ -57,7 +57,7 @@ class CompilableMethodsArchTest {
 
     /** The modules not read: what holds only cards, whose constructors are all the code they have, or no game code. */
     private static final Set<String> NOT_READ = Set.of("magical-vibes-card", "magical-vibes-card:shared",
-            "magical-vibes-card-test", "magical-vibes-frontend", "magical-vibes-review-server");
+            "magical-vibes-card-test", "magical-vibes-e2e", "magical-vibes-frontend", "magical-vibes-review-server");
 
     private static final Pattern INCLUDED_MODULE = Pattern.compile("(?m)^include\\(\"([^\"]+)\"\\)");
 
