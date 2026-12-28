@@ -22,8 +22,6 @@ public enum LibrarySearchDestination {
     EXILE,
     /** The cards are exiled "with" the source permanent of the effect ({@code SeekLibraryEffect}, {@code SearchLibraryEffect}). */
     EXILE_WITH_SOURCE,
-    /** Exile any number of matching cards and grant permission to cast each until end of turn. */
-    EXILE_PLAYABLE_ANY_NUMBER,
     /**
      * Exile the chosen looked-at card face down, its exiler free to go on looking at it (CR 406.3); the rest go where
      * the look puts them ({@code LookAtTopCardsEffect}).

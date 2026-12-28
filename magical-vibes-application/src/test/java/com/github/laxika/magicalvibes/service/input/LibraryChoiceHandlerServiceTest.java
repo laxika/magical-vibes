@@ -281,14 +281,15 @@ class LibraryChoiceHandlerServiceTest {
                                 .toList().equals(List.of(cards))));
     }
 
-    /** Sets up a search that exiles any number of cards one after another, one of the few that move what they find. */
-    private void beginExilingSearch(UUID playerId, List<Card> searchCards) {
+    /** Sets up a search that puts the card it finds onto the battlefield attached to a permanent: it moves that card itself. */
+    private void beginAttachingSearch(UUID playerId, List<Card> searchCards) {
         gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
                 LibrarySearchParams.builder(playerId, searchCards)
                         .canFailToFind(true)
-                        .destination(LibrarySearchDestination.EXILE_PLAYABLE_ANY_NUMBER)
+                        .destination(LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PERMANENT)
+                        .attachToPermanentId(UUID.randomUUID())
                         .build(),
-                "Search your library for any number of cards and exile them.", true));
+                "Search your library for a card and put it onto the battlefield attached to that creature.", true));
     }
 
     @Nested
@@ -308,7 +309,7 @@ class LibraryChoiceHandlerServiceTest {
             stubCardViewFactory();
             Card plains = createBasicLand("Plains");
             gd.playerDecks.get(player1Id).add(plains);
-            beginExilingSearch(player1Id, List.of(plains));
+            beginAttachingSearch(player1Id, List.of(plains));
 
             StackEntry paused = pausedEntryWithTrailingEffect();
             gd.pendingEffectResolutionEntry = paused;
@@ -316,7 +317,9 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(exileService).exileCard(gd, player1Id, plains);
+            verify(battlefieldEntryService).putPermanentOntoBattlefield(
+                    eq(gd), eq(player1Id), any(Permanent.class), any(), any(List.class), isNull());
+            assertThat(gd.playerDecks.get(player1Id)).doesNotContain(plains);
             verify(inputCompletionService).finish(gd);
         }
 
@@ -326,7 +329,7 @@ class LibraryChoiceHandlerServiceTest {
             stubCardViewFactory();
             Card plains = createBasicLand("Plains");
             gd.playerDecks.get(player1Id).add(plains);
-            beginExilingSearch(player1Id, List.of(plains));
+            beginAttachingSearch(player1Id, List.of(plains));
 
             StackEntry paused = pausedEntryWithTrailingEffect();
             gd.pendingEffectResolutionEntry = paused;

@@ -3209,8 +3209,8 @@ public class GameData {
     }
 
     /**
-     * Opens the exile batch of an instruction that exiles several cards one after another (any number of cards
-     * exiled from a graveyard and a library, the spell and the graveyard cards of Dragon's Approach), unless it is open already:
+     * Opens the exile batch of an instruction that exiles several cards one after another (the spell
+     * and the graveyard cards of Dragon's Approach), unless it is open already:
      * the cards are exiled in one event, so "one or more cards are put into exile" triggers once for them (CR 603.2c).
      * It stays open across the picks' prompts until {@link #closeExileBatch}.
      */

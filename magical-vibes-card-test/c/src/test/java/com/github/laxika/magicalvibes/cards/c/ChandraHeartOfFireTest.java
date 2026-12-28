@@ -2,12 +2,14 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.l.LaeliaTheBladeReforged;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.o.OnakkeOgre;
 import com.github.laxika.magicalvibes.cards.v.VolcanicSalvo;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.Stranglehold;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -325,6 +327,66 @@ class ChandraHeartOfFireTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return permanent;
+    }
+
+    @Test
+    @CardUsed({ChandraHeartOfFire.class, LaeliaTheBladeReforged.class, Shock.class, Forest.class})
+    @DisplayName("−9 exiles the cards of both zones in one event, once the last of them is found")
+    void minusNineExilesTheCardsOfBothZonesTogether() {
+        addReadyChandra(player1, 9);
+        Permanent laelia = harness.addToBattlefieldAndReturn(player1, new LaeliaTheBladeReforged());
+        Card buried = new Shock();
+        Card first = new Shock();
+        Card second = new Shock();
+        harness.setGraveyard(player1, List.of(buried));
+        harness.setLibrary(player1, List.of(first, second, new Forest()));
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(buried.getId()));
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(buried);
+
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(buried, first, second);
+        assertThat(laelia.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        harness.castFromExile(player1, buried.getId(), player2.getId());
+        harness.passBothPriorities();
+        harness.castFromExile(player1, second.getId(), player2.getId());
+        harness.passBothPriorities();
+        harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @CardUsed({ChandraHeartOfFire.class, Stranglehold.class, PsychogenicProbe.class, Shock.class})
+    @DisplayName("−9 under an opponent's Stranglehold still finds graveyard cards, shuffles and adds mana")
+    void minusNineSearchesOnlyTheGraveyardUnderStranglehold() {
+        harness.addToBattlefield(player2, new Stranglehold());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        addReadyChandra(player1, 9);
+        Card buried = new Shock();
+        Card inLibrary = new Shock();
+        harness.setGraveyard(player1, List.of(buried));
+        harness.setLibrary(player1, List.of(inLibrary));
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(buried.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(buried);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(inLibrary);
+        assertThat(LibraryHistoryFixtures.searchers(gd)).isEmpty();
+        // Psychogenic Probe's 2 for the shuffle.
+        harness.assertLife(player1, 18);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(6);
+        harness.castFromExile(player1, buried.getId(), player2.getId());
+        harness.passBothPriorities();
+        harness.assertLife(player2, 18);
     }
 
     @Test

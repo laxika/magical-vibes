@@ -52,18 +52,17 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 82. Searches of several zones still move what they find through library search parameters
+## 82. Searches of "your library and/or graveyard" still move what they find through library search parameters
 
-**Status:** open, the first group waits for the owner's decision about its prompts · **Found:** 2026-12-16, engine-wide refactor
-survey (choices). Searches, hand choices, looks picked in the search window and free casts from a library are steps by now
+**Status:** open, waits for the owner's decision about its prompts · **Found:** 2026-12-16, engine-wide refactor
+survey (choices). Other searches, hand choices, looks picked in the search window and free casts from a library are steps by now
 (`SearchLibraryEffect`, `ChooseCardEffect`, `LookAtTopCardsEffect.followingSteps`, `SearchWindowCastSupport`).
 
-**Problem.** Two groups of searches still move what they find by their `LibrarySearchParams` (`finishMovingSearch`):
-- Searches of "your library and/or graveyard" (`AndOrSearchZonesChoice`, `BATTLEFIELD_ATTACHED_TO_PERMANENT`).
-- The search that exiles any number of cards one by one (`EXILE_PLAYABLE_ANY_NUMBER`).
+**Problem.** Searches of "your library and/or graveyard" (`AndOrSearchZonesChoice`, `BATTLEFIELD_ATTACHED_TO_PERMANENT`) still move
+what they find by their `LibrarySearchParams` (`finishMovingSearch`).
 
 **Proposed direction.** Search with `LibrarySearchParams.choosing`, then a following step that moves the cards found, as the other
-searches do; `finishMovingSearch` and the destinations go with the last user.
+searches do; `finishMovingSearch` and the destination go with it.
 
 ---
 

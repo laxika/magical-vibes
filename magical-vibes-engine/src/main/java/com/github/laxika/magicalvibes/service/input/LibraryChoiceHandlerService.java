@@ -46,7 +46,6 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryServic
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileMatchingCardsFromGraveyardAndLibrarySupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -209,22 +208,18 @@ public class LibraryChoiceHandlerService {
     }
 
     /**
-     * The answer to a search that moves the card it finds itself: matching cards exiled one after another to be cast this
-     * turn ({@link LibrarySearchDestination#EXILE_PLAYABLE_ANY_NUMBER}), or a card of the library or the graveyard put
-     * onto the battlefield attached to a permanent
-     * ({@link LibrarySearchDestination#BATTLEFIELD_ATTACHED_TO_PERMANENT}). The library is then shuffled.
+     * The answer to a search that moves the card it finds itself: a card of the library or the graveyard put onto the
+     * battlefield attached to a permanent ({@link LibrarySearchDestination#BATTLEFIELD_ATTACHED_TO_PERMANENT}). The
+     * library is then shuffled.
      */
     private void finishMovingSearch(GameData gameData, Player player, PendingInteraction.LibrarySearch search,
                                     int cardIndex) {
         LibrarySearchParams params = search.params();
         UUID playerId = params.playerId();
         UUID ownerId = params.libraryOwnerId();
-        List<Card> deck = gameData.playerDecks.get(ownerId);
-        boolean exiling = params.destination() == LibrarySearchDestination.EXILE_PLAYABLE_ANY_NUMBER;
         if (cardIndex == -1) {
-            gameData.closeExileBatch();
-            endMovingSearch(gameData, params, GameLog.text(player.getUsername() + (exiling
-                    ? " stops searching. Library is shuffled." : " chooses not to take a card. Library is shuffled.")));
+            endMovingSearch(gameData, params, GameLog.text(
+                    player.getUsername() + " chooses not to take a card. Library is shuffled."));
             return;
         }
 
@@ -233,33 +228,13 @@ public class LibraryChoiceHandlerService {
                 "Chosen card not found in library");
         List<Card> sourceZone = LibrarySearchSupport.cardsIn(gameData, zone, ownerId);
         if (params.decisionPlayerId() != null && !params.decisionPlayerId().equals(playerId)) {
-            handleOppositionAgentChoice(gameData, player, search, chosenCard, sourceZone, deck, ownerId);
+            handleOppositionAgentChoice(gameData, player, search, chosenCard, sourceZone, ownerId);
             return;
         }
         if (gameData.pendingEffectResolutionEntry != null) {
             gameData.pendingEffectResolutionEntry.addToStep(StepKind.SEARCH,
                     StepOutcome.ofObjects(List.of(chosenCard.getId()), List.of(playerId)));
         }
-        if (exiling) {
-            sourceZone.remove(chosenCard);
-            gameData.openExileBatch();
-            exileService.exileCard(gameData, ownerId, chosenCard);
-            ExileMatchingCardsFromGraveyardAndLibrarySupport.grantCastPermission(gameData, playerId, chosenCard);
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " exiles ", chosenCard, "."));
-            // A later pick is of the same search, so it keeps to the cards the search could find as it began.
-            List<Card> remainingMatches = params.cards().stream().filter(deck::contains).toList();
-            if (!remainingMatches.isEmpty()) {
-                librarySelectionService.begin(gameData, new PendingInteraction.LibrarySearch(
-                        params.toBuilder().cards(new ArrayList<>(remainingMatches))
-                                .remainingCount(remainingMatches.size()).build(),
-                        search.messagePrompt(), true));
-                return;
-            }
-            endMovingSearch(gameData, params, null);
-            return;
-        }
-
         if (params.destination() != LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PERMANENT) {
             throw new IllegalStateException("No search moves the card it finds to " + params.destination());
         }
@@ -287,15 +262,13 @@ public class LibraryChoiceHandlerService {
                 player.getUsername() + " puts a card onto the battlefield. Library is shuffled."));
     }
 
-    /** Shuffles the searched library, logs {@code result} unless it is {@code null} and goes on with the resolution. */
+    /** Shuffles the searched library, logs {@code result} and goes on with the resolution. */
     private void endMovingSearch(GameData gameData, LibrarySearchParams params, GameLogEntry result) {
         UUID ownerId = params.libraryOwnerId();
         if (params.shuffleAfterSelection()) {
             LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
         }
-        if (result != null) {
-            gameLogService.append(gameData, result);
-        }
+        gameLogService.append(gameData, result);
         if (params.shuffleAfterSelection() && !ownerId.equals(params.playerId())) {
             gameLogService.append(gameData, GameLog.text(
                     gameData.playerIdToName.get(ownerId) + "'s library is shuffled."));
@@ -305,25 +278,10 @@ public class LibraryChoiceHandlerService {
 
     private void handleOppositionAgentChoice(GameData gameData, Player player,
                                              PendingInteraction.LibrarySearch activeSearch,
-                                             Card chosenCard, List<Card> sourceZone, List<Card> deck,
-                                             UUID deckOwnerId) {
+                                             Card chosenCard, List<Card> sourceZone, UUID deckOwnerId) {
         LibrarySearchParams librarySearch = activeSearch.params();
         librarySelectionService.exileUnderOppositionAgent(
                 gameData, player, activeSearch, chosenCard, sourceZone, deckOwnerId);
-
-        if (librarySearch.remainingCount() > 1) {
-            List<Card> found = new ArrayList<>(librarySearch.found());
-            found.add(chosenCard);
-            List<Card> remainingMatches = librarySearchSupport.stillFindable(gameData, librarySearch.limits(),
-                    librarySearch.cards().stream().filter(deck::contains).toList(), found, deckOwnerId);
-            if (!remainingMatches.isEmpty()) {
-                librarySelectionService.begin(gameData, new PendingInteraction.LibrarySearch(
-                        librarySearch.toBuilder().cards(remainingMatches).found(found)
-                                .remainingCount(librarySearch.remainingCount() - 1).build(),
-                        activeSearch.messagePrompt(), activeSearch.messageCanFailToFind()));
-                return;
-            }
-        }
 
         if (librarySearch.shuffleAfterSelection()) {
             LibraryShuffleHelper.shuffleLibrary(gameData, deckOwnerId);
@@ -537,9 +495,8 @@ public class LibraryChoiceHandlerService {
                 .askedOf(controllerId));
     }
 
-    /** Ends a search: its batch of exiled cards is closed, then the resolution it was part of goes on. */
+    /** Ends a search: the resolution it was part of goes on. */
     private void finishSearchAndResume(GameData gameData) {
-        gameData.closeExileBatch();
         inputCompletionService.finish(gameData);
     }
 
