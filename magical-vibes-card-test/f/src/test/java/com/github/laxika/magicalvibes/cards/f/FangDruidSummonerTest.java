@@ -41,12 +41,12 @@ class FangDruidSummonerTest extends BaseCardTest {
         resolveMay(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(libraryCreature.getId(), graveyardCreature.getId());
+        assertThat(choice.params().cards()).containsExactly(libraryCreature, graveyardCreature);
 
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardCreature.getId()));
+        harness.handleCardFound(player1, graveyardCreature);
 
         harness.assertInHand(player1, "Grizzly Bears");
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(graveyardCreature);
@@ -64,12 +64,12 @@ class FangDruidSummonerTest extends BaseCardTest {
         resolveMay(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(vanillaCreature.getId());
+        assertThat(choice.params().cards()).containsExactly(vanillaCreature);
 
-        harness.handleMultipleCardsChosen(player1, List.of(vanillaCreature.getId()));
+        harness.handleCardFound(player1, vanillaCreature);
 
         harness.assertInHand(player1, "Grizzly Bears");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creatureWithAbility);
@@ -117,7 +117,7 @@ class FangDruidSummonerTest extends BaseCardTest {
 
         resolveMay(true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -139,11 +139,11 @@ class FangDruidSummonerTest extends BaseCardTest {
         resolveMay(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(ownCreature.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(ownCreature.getId()));
+        assertThat(choice.params().cards()).containsExactly(ownCreature);
+        harness.handleCardFound(player1, ownCreature);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(ownCreature);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(abilityCreature);
@@ -163,11 +163,11 @@ class FangDruidSummonerTest extends BaseCardTest {
         resolveMay(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(creature.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        assertThat(choice.params().cards()).containsExactly(creature);
+        harness.handleCardFound(player1, creature);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryLand);

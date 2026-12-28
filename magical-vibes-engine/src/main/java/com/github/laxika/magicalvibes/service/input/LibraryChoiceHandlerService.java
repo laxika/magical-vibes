@@ -354,7 +354,7 @@ public class LibraryChoiceHandlerService {
                 .findFirst()
                 .orElse(null);
         if (inLibrary == null || librarySearchSupport.stillFindable(gameData, params.limits(), List.of(inLibrary),
-                params.found(), deckOwnerId).isEmpty()) {
+                params.found(), deckOwnerId, params.searchesOwnLibrary()).isEmpty()) {
             return search;
         }
         List<Card> cards = new ArrayList<>(params.cards());

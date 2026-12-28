@@ -99,10 +99,10 @@ class KarnTheGreatCreatorTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(
-                sideboardArtifact.getId(), exiledArtifact.getId());
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).containsExactlyInAnyOrder(
+                sideboardArtifact, exiledArtifact);
 
         harness.handleMultipleCardsChosen(player1, List.of(exiledArtifact.getId()));
 
@@ -196,9 +196,9 @@ class KarnTheGreatCreatorTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(eligible.getId());
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).containsExactly(eligible);
 
         harness.handleMultipleCardsChosen(player1, List.of());
 

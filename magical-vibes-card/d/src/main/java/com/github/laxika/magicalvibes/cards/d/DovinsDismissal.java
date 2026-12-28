@@ -2,9 +2,10 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetOnTopOfLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -25,8 +26,8 @@ public class DovinsDismissal extends Card {
                 "Target must be a tapped creature"), 0, 1)
                 .addSpellEffect(new PutTargetOnTopOfLibraryEffect());
         addSpellEffect(new MayEffect(
-                new SearchLibraryAndOrGraveyardForCardToHandEffect(
-                        new CardNamedPredicate("Dovin, Architect of Law")),
+                new SearchLibraryEffect(
+                        new CardNamedPredicate("Dovin, Architect of Law")).andOrIn(Zone.GRAVEYARD),
                 "Search your library and/or graveyard for a card named Dovin, Architect of Law?"));
     }
 }

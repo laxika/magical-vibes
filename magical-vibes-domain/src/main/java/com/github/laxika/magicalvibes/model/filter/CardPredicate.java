@@ -43,7 +43,6 @@ public sealed interface CardPredicate permits
         CardHasNameChosenThisResolutionPredicate,
         CardSharesNameWithCardExiledWithSourcePredicate,
         CardHasSourceChosenCardTypePredicate,
-        CardHasAllCardNamesPredicate,
         CardHasExactlyTwoColorsPredicate,
         CardIdSetPredicate,
         CardHasExactlyNColorsPredicate,

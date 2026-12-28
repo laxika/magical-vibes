@@ -60,11 +60,11 @@ class OkosHospitalityTest extends BaseCardTest {
         castAndAcceptSearch();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(libraryOko.getId(), graveyardOko.getId());
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(libraryOko, graveyardOko);
 
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardOko.getId()));
+        harness.handleCardFound(player1, graveyardOko);
 
         harness.assertInHand(player1, "Oko, the Trickster");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(libraryOko, unrelatedCard);

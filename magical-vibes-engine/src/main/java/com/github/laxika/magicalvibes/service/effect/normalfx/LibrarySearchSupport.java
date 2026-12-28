@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -44,7 +45,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -238,44 +238,52 @@ public class LibrarySearchSupport {
      * Those of {@code cards}, cards of {@code libraryOwnerId}'s library, a search with {@code limits} that has already
      * found {@code found} can still find: the one reading of the limits, for the first card a search offers, for each
      * later one, and for what an Opposition Agent's player may choose for the searcher. A card already found is not
-     * found again.
+     * found again. A card with every card name can be found in place of any card by who searches
+     * their own library ({@code ownSearch}, MB2 504 ruling). Cards of
+     * the owner's other zones are judged alike, those outside the game with no game context, as no effect of the game
+     * applies to them (CR 400.11).
      */
     public List<Card> stillFindable(GameData gameData, SearchLimits limits, List<Card> cards, List<Card> found,
-                                    UUID libraryOwnerId) {
+                                    UUID libraryOwnerId, boolean ownSearch) {
         int manaValueLeft = limits.totalManaValue() == null ? Integer.MAX_VALUE
                 : limits.totalManaValue() - found.stream().mapToInt(gameData::manaValueOf).sum();
         Set<UUID> foundIds = found.stream().map(Card::getId).collect(java.util.stream.Collectors.toSet());
+        List<Card> outsideTheGame = OutsideGameCards.view(gameData, libraryOwnerId);
         return cards.stream()
                 .filter(card -> !foundIds.contains(card.getId()))
-                .filter(card -> limits.filter() == null || predicateEvaluationService.matchesCardPredicate(
-                        card, limits.filter(), null, gameData, libraryOwnerId))
-                .filter(card -> card.hasAllCardNames() || withinManaValue(gameData, limits, card, manaValueLeft)
+                .filter(card -> ownSearch && card.hasAllCardNames() && zoneOf(gameData, card, libraryOwnerId) == Zone.LIBRARY
+                        || (limits.filter() == null || predicateEvaluationService.matchesCardPredicate(card,
+                                limits.filter(), null, contains(outsideTheGame, card) ? null : gameData, libraryOwnerId))
+                        && withinManaValue(gameData, limits, card, manaValueLeft)
                         && (!limits.entering() || canEnter(gameData, card, libraryOwnerId)))
                 .filter(card -> found.stream().allMatch(other -> together(gameData, limits, card, other, libraryOwnerId)))
                 .toList();
     }
 
-    /** Whether nothing keeps {@code card} from entering the battlefield from the zone it is in ({@code ownerId}'s). */
+    /**
+     * Whether nothing keeps {@code card} from entering the battlefield from the zone it is in ({@code ownerId}'s): an
+     * instant or sorcery card would stay where it is (CR 400.4a).
+     */
     private boolean canEnter(GameData gameData, Card card, UUID ownerId) {
-        return !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card,
+        return !gameQueryService.cantEnterFaceUp(card) && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card,
                 Objects.requireNonNullElse(zoneOf(gameData, card, ownerId), Zone.LIBRARY));
     }
 
-    /** The zone of {@code ownerId} a search can look through that {@code card} is in, or {@code null}. */
+    /** The place of {@code ownerId}'s cards a search can look through that {@code card} is in, or {@code null}. */
     public static Zone zoneOf(GameData gameData, Card card, UUID ownerId) {
-        return Stream.of(Zone.LIBRARY, Zone.GRAVEYARD, Zone.HAND)
+        return Stream.of(Zone.LIBRARY, Zone.GRAVEYARD, Zone.HAND, Zone.OUTSIDE_GAME)
                 .filter(zone -> contains(cardsIn(gameData, zone, ownerId), card)).findFirst().orElse(null);
     }
 
-    /** The cards of {@code ownerId}'s library, graveyard or hand, the zones a search can look through. */
+    /** {@code ownerId}'s cards in their library, graveyard, hand or outside the game, where a search can look. */
     public static List<Card> cardsIn(GameData gameData, Zone zone, UUID ownerId) {
-        Map<UUID, List<Card>> zones = switch (zone) {
-            case LIBRARY -> gameData.playerDecks;
-            case GRAVEYARD -> gameData.playerGraveyards;
-            case HAND -> gameData.playerHands;
+        return switch (zone) {
+            case LIBRARY -> gameData.playerDecks.getOrDefault(ownerId, List.of());
+            case GRAVEYARD -> gameData.playerGraveyards.getOrDefault(ownerId, List.of());
+            case HAND -> gameData.playerHands.getOrDefault(ownerId, List.of());
+            case OUTSIDE_GAME -> OutsideGameCards.view(gameData, ownerId);
             default -> throw new IllegalArgumentException("Nothing searches there: " + zone);
         };
-        return zones.getOrDefault(ownerId, List.of());
     }
 
     private static boolean contains(List<Card> zone, Card card) {
@@ -286,7 +294,8 @@ public class LibrarySearchSupport {
      * The search at the next of its {@link LibrarySearchParams#laterParts()} that can find a card, among the cards it
      * could find as it began less those already found, or over ({@link LibrarySearchParams#cards()} empty) when none
      * can. A matching card in the graveyard, a public zone, has to be found when nothing is taken from the library
-     * instead (CR 701.23b), so a part with no other choice finds it without asking.
+     * instead (CR 701.23b), unless the part {@linkplain SearchPart#mayLeavePublicCards() may leave it}, so a part with no
+     * other choice finds it without asking. So has one outside the game, which is no hidden zone (CR 400.11).
      */
     public LibrarySearchParams atNextPart(GameData gameData, LibrarySearchParams params) {
         UUID ownerId = params.libraryOwnerId();
@@ -298,9 +307,11 @@ public class LibrarySearchSupport {
                 continue;
             }
             List<Card> offered = stillFindable(gameData, part.limits(), part.cards().stream()
-                    .filter(card -> zoneOf(gameData, card, ownerId) != null).toList(), found, ownerId);
+                    .filter(card -> zoneOf(gameData, card, ownerId) != null).toList(), found, ownerId, params.searchesOwnLibrary());
             partBeforeFull = false;
-            boolean mustFind = offered.stream().anyMatch(card -> zoneOf(gameData, card, ownerId) == Zone.GRAVEYARD);
+            boolean mustFind = !part.mayLeavePublicCards() && offered.stream()
+                    .map(card -> zoneOf(gameData, card, ownerId))
+                    .anyMatch(zone -> zone == Zone.GRAVEYARD || zone == Zone.OUTSIDE_GAME);
             if (mustFind && offered.size() == 1 && !agentDecides(gameData, params)) {
                 found.add(offered.getFirst());
                 continue;
@@ -324,8 +335,8 @@ public class LibrarySearchSupport {
 
     /**
      * What a search that only selects did, once it is over: the found cards that are still where it found them are the
-     * entry's {@link StepKind#SEARCH} step, with who searched. It names none of them: a search that reveals what it finds
-     * has the reveal as a step behind it (CR 701.23e).
+     * entry's {@link StepKind#SEARCH} step, with who searched a library: nobody in a search of other zones only. It names
+     * none of the cards: a search that reveals what it finds has the reveal as a step behind it (CR 701.23e).
      */
     public void recordFound(GameData gameData, StackEntry entry, LibrarySearchParams params) {
         UUID ownerId = params.libraryOwnerId();
@@ -338,8 +349,9 @@ public class LibrarySearchSupport {
                 places.add(new MovedCard(card.getId(), card.getId(), zone, ownerId));
             }
         }
-        StepOutcome outcome = found.isEmpty() ? StepOutcome.ofAmount(0, List.of(params.playerId()))
-                : StepOutcome.ofObjects(found.stream().map(Card::getId).toList(), List.of(params.playerId()), places);
+        List<UUID> searchers = params.withoutLibrary() ? List.of() : List.of(params.playerId());
+        StepOutcome outcome = found.isEmpty() ? StepOutcome.ofAmount(0, searchers)
+                : StepOutcome.ofObjects(found.stream().map(Card::getId).toList(), searchers, places);
         entry.recordStep(StepKind.SEARCH, outcome);
     }
 
@@ -548,7 +560,7 @@ public class LibrarySearchSupport {
 
     /** Applies the controller of the most recently entered opposing Opposition Agent, if any. */
     public LibrarySearchParams applyOppositionAgentControl(GameData gameData, LibrarySearchParams params) {
-        if (params.decisionPlayerId() != null
+        if (params.decisionPlayerId() != null || params.withoutLibrary()
                 || params.sourceCards() != null
                 || (params.targetPlayerId() != null && !params.targetPlayerId().equals(params.playerId()))) {
             return params;
@@ -693,7 +705,7 @@ public class LibrarySearchSupport {
     private PendingInteraction.LibrarySearch withCastableCards(GameData gameData, PendingInteraction.LibrarySearch search,
                                                                Set<UUID> searchableCardIds) {
         LibrarySearchParams params = search.params();
-        if (!params.libraryOwnerId().equals(params.playerId()) || params.sourceCards() != null
+        if (!params.libraryOwnerId().equals(params.playerId()) || params.sourceCards() != null || params.withoutLibrary()
                 || agentDecides(gameData, params)) {
             return search;
         }

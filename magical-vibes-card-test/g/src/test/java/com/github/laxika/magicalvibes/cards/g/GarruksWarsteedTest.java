@@ -36,12 +36,12 @@ class GarruksWarsteedTest extends BaseCardTest {
         resolveMay(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(garruk.getId());
+        assertThat(choice.params().cards()).containsExactly(garruk);
 
-        harness.handleMultipleCardsChosen(player1, List.of(garruk.getId()));
+        harness.handleCardFound(player1, garruk);
 
         harness.assertInHand(player1, "Garruk, Savage Herald");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
@@ -57,7 +57,7 @@ class GarruksWarsteedTest extends BaseCardTest {
         resolveMay(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(garruk.getId()));
+        harness.handleCardFound(player1, garruk);
 
         harness.assertInHand(player1, "Garruk, Savage Herald");
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(garruk);

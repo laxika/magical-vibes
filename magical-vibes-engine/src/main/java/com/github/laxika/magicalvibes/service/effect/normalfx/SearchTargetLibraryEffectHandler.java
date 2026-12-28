@@ -92,9 +92,10 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
         List<SearchPart> parts = wanted.stream().map(each -> {
             SearchLimits limits = SearchLimits.matching(each)
                     .entering(e.destination() == LibrarySearchDestination.BATTLEFIELD_UNDER_SEARCHER);
-            List<Card> cards = librarySearchSupport.stillFindable(gameData, limits, searched, List.of(), targetPlayerId);
+            List<Card> cards = librarySearchSupport.stillFindable(gameData, limits, searched, List.of(), targetPlayerId,
+                    ownLibrary);
             return new SearchPart(limits, cards, Math.min(cards.size(), count),
-                    prompt(e.destination(), each, targetName, ownLibrary), e.canFailToFind(), false);
+                    prompt(e.destination(), each, targetName, ownLibrary), e.canFailToFind(), false, false);
         }).toList();
         LibrarySearchParams params = librarySearchSupport.atNextPart(gameData,
                 LibrarySearchParams.builder(searcherId, List.of())

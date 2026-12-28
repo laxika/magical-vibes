@@ -34,12 +34,12 @@ class RhythmicWaterVortexTest extends BaseCardTest {
                 .hasSize(2);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(muYanling.getId());
+        assertThat(choice.params().cards()).containsExactly(muYanling);
 
-        harness.handleMultipleCardsChosen(player1, List.of(muYanling.getId()));
+        harness.handleCardFound(player1, muYanling);
 
         harness.assertInHand(player1, "Mu Yanling");
         assertThat(gd.playerDecks.get(player1.getId())).noneMatch(card -> "Mu Yanling".equals(card.getName()));
@@ -53,12 +53,12 @@ class RhythmicWaterVortexTest extends BaseCardTest {
         cast(List.of());
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(muYanling.getId());
+        assertThat(choice.params().cards()).containsExactly(muYanling);
 
-        harness.handleMultipleCardsChosen(player1, List.of(muYanling.getId()));
+        harness.handleCardFound(player1, muYanling);
 
         harness.assertInHand(player1, "Mu Yanling");
         harness.assertNotInGraveyard(player1, "Mu Yanling");
@@ -91,14 +91,12 @@ class RhythmicWaterVortexTest extends BaseCardTest {
         cast(List.of());
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(libraryCopy.getId(), graveyardCopy.getId());
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(
-                player1, List.of(libraryCopy.getId(), graveyardCopy.getId())))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardCopy.getId()));
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactlyInAnyOrder(libraryCopy, graveyardCopy);
+        harness.handleCardFound(player1, graveyardCopy);
 
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(graveyardCopy);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCopy);
         harness.assertNotInGraveyard(player1, "Mu Yanling");
@@ -113,7 +111,7 @@ class RhythmicWaterVortexTest extends BaseCardTest {
 
         cast(List.of());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         harness.assertNotInHand(player1, "Mu Yanling");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(muYanling);
@@ -142,7 +140,7 @@ class RhythmicWaterVortexTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class))
                 .isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(muYanling);
         harness.assertNotInHand(player1, "Mu Yanling");
@@ -164,7 +162,7 @@ class RhythmicWaterVortexTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(muYanling.getId()));
+        harness.handleCardFound(player1, muYanling);
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(second.getCard());
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");

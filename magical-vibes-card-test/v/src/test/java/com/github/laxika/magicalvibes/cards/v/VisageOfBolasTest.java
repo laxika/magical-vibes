@@ -43,7 +43,7 @@ class VisageOfBolasTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(bolas.getId()));
+        harness.handleCardFound(player1, bolas);
 
         harness.assertInHand(player1, "Nicol Bolas, the Deceiver");
         harness.assertNotInGraveyard(player1, "Nicol Bolas, the Deceiver");
@@ -61,10 +61,10 @@ class VisageOfBolasTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMayAbilityChosen(player1, true);
-        var choice = gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.libraryCardIds()).containsExactly(bolas.getId());
-        assertThat(choice.pool()).singleElement()
+        var choice = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.decidingPlayerId()).isEqualTo(player1.getId());
+        assertThat(choice.params().cards()).containsExactly(bolas);
+        assertThat(choice.params().cards()).singleElement()
                 .satisfies(card -> assertThat(card.getName()).isEqualTo("Nicol Bolas, the Deceiver"));
     }
 
@@ -117,7 +117,7 @@ class VisageOfBolasTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.decidingPlayerId()).isEqualTo(player1.getId());
         assertThat(choice.options()).containsExactlyInAnyOrder("BLUE", "BLACK", "RED");
     }
 
@@ -174,7 +174,7 @@ class VisageOfBolasTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(bolas.getId()));
+        harness.handleCardFound(player1, bolas);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bolas);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -192,7 +192,7 @@ class VisageOfBolasTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bolas);

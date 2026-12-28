@@ -2,8 +2,9 @@ package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SetAllOwnCreaturesBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 
@@ -13,8 +14,8 @@ public class OkosHospitality extends Card {
     public OkosHospitality() {
         addSpellEffect(new SetAllOwnCreaturesBasePowerToughnessEffect(3, 3));
         addSpellEffect(new MayEffect(
-                new SearchLibraryAndOrGraveyardForCardToHandEffect(
-                        new CardNamedPredicate("Oko, the Trickster")),
+                new SearchLibraryEffect(
+                        new CardNamedPredicate("Oko, the Trickster")).andOrIn(Zone.GRAVEYARD),
                 "Search your library and/or graveyard for a card named Oko, the Trickster?"));
     }
 }

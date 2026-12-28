@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.a.AangAirNomad;
 import com.github.laxika.magicalvibes.cards.a.AardvarkSloth;
+import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
+import com.github.laxika.magicalvibes.cards.p.PanglacialWurm;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
@@ -10,6 +13,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -36,11 +40,11 @@ class TaleOfMomoTest extends BaseCardTest {
         castWithFullCost();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(libraryAlly.getId(), graveyardAlly.getId());
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(libraryAlly, graveyardAlly);
 
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardAlly.getId()));
+        harness.handleCardFound(player1, graveyardAlly);
 
         harness.assertInHand(player1, "Aang, Air Nomad");
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(graveyardAlly);
@@ -57,7 +61,7 @@ class TaleOfMomoTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class))
                 .isNotNull();
     }
 
@@ -72,7 +76,7 @@ class TaleOfMomoTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class))
                 .isNotNull();
         harness.assertInGraveyard(player1, "Aardvark Sloth");
     }
@@ -88,7 +92,7 @@ class TaleOfMomoTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class))
                 .isNotNull();
         harness.assertNotOnBattlefield(player1, "Aardvark Sloth");
         harness.assertNotInGraveyard(player1, "Aardvark Sloth");
@@ -132,7 +136,7 @@ class TaleOfMomoTest extends BaseCardTest {
         castWithFullCost();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(ally.getId()));
+        harness.handleCardFound(player1, ally);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(ally);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
@@ -154,7 +158,6 @@ class TaleOfMomoTest extends BaseCardTest {
         castWithFullCost();
 
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultipleCardsChosen(player1, List.of(ally.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(ally);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
@@ -174,7 +177,7 @@ class TaleOfMomoTest extends BaseCardTest {
         castWithFullCost();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ally);
@@ -193,7 +196,7 @@ class TaleOfMomoTest extends BaseCardTest {
         castWithFullCost();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player2, List.of(ally.getId()));
+        harness.handleCardFound(player2, ally);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(ally);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(ally);
@@ -205,14 +208,15 @@ class TaleOfMomoTest extends BaseCardTest {
     @CardUsed({OppositionAgent.class})
     void oppositionAgentDoesNotControlAGraveyardOnlySearch() {
         Card ally = new AangAirNomad();
+        Card otherAlly = new AangAirNomad();
         harness.addToBattlefield(player2, new OppositionAgent());
         harness.setLibrary(player1, List.of(new Plains()));
-        harness.setGraveyard(player1, List.of(ally));
+        harness.setGraveyard(player1, List.of(ally, otherAlly));
         castWithFullCost();
 
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(player1.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(ally.getId()));
+        harness.handleCardFound(player1, ally);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(ally);
     }
@@ -230,20 +234,90 @@ class TaleOfMomoTest extends BaseCardTest {
         // The searcher chooses the zones before the search; the Agent's controller then controls the search.
         assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction interaction = gd.interaction.activeInteraction();
-        assertThat(interaction).isNotNull();
-        assertThat(interaction.decidingPlayerId()).isEqualTo(player2.getId());
-
-        if (interaction instanceof PendingInteraction.LibrarySearch) {
-            harness.handleCardChosen(player2, 0);
-        } else {
-            harness.handleMultipleCardsChosen(player2, List.of(ally.getId()));
-        }
+        assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(player2.getId());
+        harness.handleCardFound(player2, ally);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(ally);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(ally);
         assertThat(gd.exilePlayPermissionHolder(ally.getId())).isEqualTo(player2.getId());
         assertThat(gd.exilePlayAnyManaTypeCardIds()).contains(ally.getId());
+    }
+
+    @Test
+    @DisplayName("Searching the library without an Ally anywhere shows nothing to pick, but shuffles")
+    @CardUsed({PsychogenicProbe.class})
+    void findingNothingStillShuffles() {
+        Card land = new Plains();
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLibrary(player1, List.of(land));
+        castWithFullCost();
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
+        harness.passBothPriorities();
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Under an unpaid Leonin Arbiter only the graveyard is searched, unasked, and nothing is shuffled")
+    @CardUsed({LeoninArbiter.class, PsychogenicProbe.class})
+    void unpaidArbiterLeavesTheGraveyard() {
+        Card ally = new AangAirNomad();
+        Card libraryAlly = new AangAirNomad();
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLibrary(player1, List.of(libraryAlly));
+        harness.setGraveyard(player1, List.of(ally));
+        castWithFullCost();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(ally);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryAlly);
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Aven Mindcensor limits the search to the top four cards of the library, not of the graveyard")
+    @CardUsed({AvenMindcensor.class})
+    void mindcensorLimitsOnlyTheLibrary() {
+        Card topAlly = new AangAirNomad();
+        List<Card> graveyard = List.of(new AangAirNomad(), new AangAirNomad(), new AangAirNomad(), new AangAirNomad(),
+                new AangAirNomad());
+        harness.addToBattlefield(player2, new AvenMindcensor());
+        harness.setLibrary(player1, List.of(new Plains(), new Plains(), new Plains(), topAlly, new AangAirNomad()));
+        harness.setGraveyard(player1, graveyard);
+        castWithFullCost();
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .contains(topAlly).containsAll(graveyard).hasSize(6);
+    }
+
+    @Test
+    @DisplayName("Panglacial Wurm can be cast while the library is searched too, and isn't seen without the library")
+    @CardUsed({PanglacialWurm.class})
+    void panglacialWurmIsCastableOnlyWithTheLibrary() {
+        Card wurm = new PanglacialWurm();
+        List<Card> allies = List.of(new AangAirNomad(), new AangAirNomad());
+        harness.setLibrary(player1, List.of(wurm));
+        harness.setGraveyard(player1, allies);
+        castWithFullCost();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .contains(wurm);
+        harness.handleCardFound(player1, allies.getFirst());
+
+        List<Card> otherAllies = List.of(new AangAirNomad(), new AangAirNomad());
+        harness.setGraveyard(player1, otherAllies);
+        castWithFullCost();
+        harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactlyElementsOf(otherAllies);
     }
 
     @Test
@@ -262,10 +336,10 @@ class TaleOfMomoTest extends BaseCardTest {
         castWithFullCost();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(ally.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(ally.getId()));
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(ally);
+        harness.handleCardFound(player1, ally);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(ally);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opposingLibraryAlly);
@@ -282,14 +356,12 @@ class TaleOfMomoTest extends BaseCardTest {
         castWithFullCost();
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(
-                player1, List.of(libraryAlly.getId(), graveyardAlly.getId())))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryAlly);
-        assertThat(gd.playerGraveyards.get(player1.getId())).contains(graveyardAlly);
-        harness.handleMultipleCardsChosen(player1, List.of(libraryAlly.getId()));
+        harness.handleCardFound(player1, libraryAlly);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(libraryAlly);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(graveyardAlly);
     }
 
     @Test

@@ -74,8 +74,8 @@ class GrandMasterOfFlowersTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        harness.handleMultipleCardsChosen(player1, List.of(monk.getId()));
+                .isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardFound(player1, monk);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(monk);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(monk);
@@ -186,7 +186,7 @@ class GrandMasterOfFlowersTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(monk.getId()));
+        harness.handleCardFound(player1, monk);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(monk);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(monk);
@@ -220,11 +220,9 @@ class GrandMasterOfFlowersTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
-                List.of(libraryMonk.getId(), graveyardMonk.getId())))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleMultipleCardsChosen(player1, List.of(libraryMonk.getId()));
+        harness.handleCardFound(player1, libraryMonk);
 
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(libraryMonk).doesNotContain(graveyardMonk);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(graveyardMonk);
     }
@@ -242,7 +240,6 @@ class GrandMasterOfFlowersTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultipleCardsChosen(player1, List.of(monk.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(monk);

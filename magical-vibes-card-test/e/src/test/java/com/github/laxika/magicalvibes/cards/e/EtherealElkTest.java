@@ -33,7 +33,7 @@ class EtherealElkTest extends BaseCardTest {
 
         resolveMay(true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(searchChoice().pool().getFirst().getId()));
+        harness.handleCardChosen(player1, 0);
 
         harness.assertInHand(player1, "Vivien, Nature's Avenger");
         harness.assertNotInGraveyard(player1, "Vivien, Nature's Avenger");
@@ -49,10 +49,10 @@ class EtherealElkTest extends BaseCardTest {
         resolveMay(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(searchChoice().pool()).hasSize(1);
-        assertThat(searchChoice().pool().getFirst().getName()).isEqualTo("Vivien, Nature's Avenger");
-        assertThat(searchChoice().libraryCardIds()).containsExactly(vivien.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        assertThat(searchChoice().params().cards()).hasSize(1);
+        assertThat(searchChoice().params().cards().getFirst().getName()).isEqualTo("Vivien, Nature's Avenger");
+        assertThat(searchChoice().params().cards()).containsExactly(vivien);
     }
 
     @Test
@@ -76,7 +76,7 @@ class EtherealElkTest extends BaseCardTest {
 
         resolveMay(true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(vivien.getId()));
+        harness.handleCardFound(player1, vivien);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(vivien);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -91,7 +91,7 @@ class EtherealElkTest extends BaseCardTest {
 
         resolveMay(true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(vivien);
@@ -128,8 +128,8 @@ class EtherealElkTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
-    private PendingInteraction.SearchLibraryAndOrGraveyardChoice searchChoice() {
-        return gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+    private PendingInteraction.LibrarySearch searchChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
     }
 
     private void setupAndCast() {

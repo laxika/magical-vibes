@@ -1926,12 +1926,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * "[Player] may search their library": whether {@code playerId} searches at all, asked before anything is looked at
-     * (CR 701.23a). A player who searches may still find nothing (CR 701.23b) and then has searched; one who doesn't
-     * hasn't, so doesn't shuffle (the Boldwyr Heavyweights ruling). On yes, {@code search}, asked about with
-     * {@code searchPrompt}, is the parked resolution's next step; on no, the resolution goes on without it.
+     * "[Player] may search their library", "search your library and/or graveyard": whether {@code playerId} searches the
+     * library, asked before anything is looked at (CR 701.23a). A player who searches may still find nothing (CR
+     * 701.23b) and then has searched; one who doesn't hasn't, so doesn't shuffle (the Boldwyr Heavyweights and Dark
+     * Supplicant rulings). On yes, {@code search.chosen()} is the parked resolution's next step; on no,
+     * {@code search.declined()}, the search of the other zones, if there are any.
      */
-    record MaySearchLibraryChoice(UUID playerId, SearchLibraryEffect search, String searchPrompt)
+    record MaySearchLibraryChoice(UUID playerId, SearchLibraryEffect search, String question)
             implements PendingInteraction {
 
         @Override

@@ -188,7 +188,7 @@ class LibrarySelectionServiceTest {
     @DisplayName("Once a part of the search has its cards the next part is offered, without the cards already found")
     void nextPartIsOfferedAfterAFullPart() {
         service.answer(gd, searcher, search(new SearchPart(SearchLimits.NONE, List.of(first, other), 1,
-                "Search your library for another card", true, true)), 0);
+                "Search your library for another card", true, false, true)), 0);
 
         LibrarySearchParams next = offered();
         assertThat(next.cards()).containsExactly(other);
@@ -207,7 +207,7 @@ class LibrarySelectionServiceTest {
     @DisplayName("Declining the first part of a split search ends it: the cards for the second place come after it")
     void decliningTheFirstPlaceEndsASplitSearch() {
         service.answer(gd, searcher, search(new SearchPart(SearchLimits.NONE, List.of(first, other), 1,
-                "Search your library for another card", true, true)), -1);
+                "Search your library for another card", true, false, true)), -1);
 
         verifyNoInteractions(interactionHandlerRegistry);
         assertThat(searching.getResolutionResults().outcome(StepKind.SEARCH).happened()).isFalse();
@@ -218,7 +218,7 @@ class LibrarySelectionServiceTest {
     @DisplayName("Declining one card of a list still offers the next one of the list")
     void decliningAListedCardOffersTheNext() {
         service.answer(gd, searcher, search(new SearchPart(SearchLimits.NONE, List.of(other), 1,
-                "Search your library for another card", true, false)), -1);
+                "Search your library for another card", true, false, false)), -1);
 
         assertThat(offered().cards()).containsExactly(other);
         verify(inputCompletionService, never()).finish(any());

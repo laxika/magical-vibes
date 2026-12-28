@@ -35,7 +35,7 @@ class DomrisNodorogTest extends BaseCardTest {
 
         resolveSearch(true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(domri.getId()));
+        harness.handleCardFound(player1, domri);
 
         harness.assertInHand(player1, "Domri, City Smasher");
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(domri);
@@ -52,12 +52,12 @@ class DomrisNodorogTest extends BaseCardTest {
         resolveSearch(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(domri.getId());
+        assertThat(choice.params().cards()).containsExactly(domri);
 
-        harness.handleMultipleCardsChosen(player1, List.of(domri.getId()));
+        harness.handleCardFound(player1, domri);
 
         harness.assertInHand(player1, "Domri, City Smasher");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(otherCard);

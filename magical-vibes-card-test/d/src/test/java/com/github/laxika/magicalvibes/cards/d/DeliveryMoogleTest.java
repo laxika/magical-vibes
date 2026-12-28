@@ -32,13 +32,12 @@ class DeliveryMoogleTest extends BaseCardTest {
         resolveEnterTheBattlefieldTrigger();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(
-                libraryArtifact.getId(), graveyardArtifact.getId());
+        assertThat(choice.params().cards()).containsExactlyInAnyOrder(libraryArtifact, graveyardArtifact);
 
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardArtifact.getId()));
+        harness.handleCardFound(player1, graveyardArtifact);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(graveyardArtifact);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(graveyardArtifact);
@@ -76,11 +75,11 @@ class DeliveryMoogleTest extends BaseCardTest {
         resolveEnterTheBattlefieldTrigger();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(artifact.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
+        assertThat(choice.params().cards()).containsExactly(artifact);
+        harness.handleCardFound(player1, artifact);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(artifact);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
@@ -97,7 +96,7 @@ class DeliveryMoogleTest extends BaseCardTest {
 
         resolveEnterTheBattlefieldTrigger();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(artifact);
@@ -115,7 +114,7 @@ class DeliveryMoogleTest extends BaseCardTest {
 
         resolveEnterTheBattlefieldTrigger();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
+        harness.handleCardFound(player1, artifact);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(artifact);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();

@@ -43,7 +43,7 @@ class GideonsBattleCryTest extends BaseCardTest {
         castBattleCry();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(gideon.getId()));
+        harness.handleCardFound(player1, gideon);
 
         harness.assertInHand(player1, "Gideon, the Oathsworn");
         harness.assertNotInGraveyard(player1, "Gideon, the Oathsworn");
@@ -59,10 +59,10 @@ class GideonsBattleCryTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.pool()).containsExactly(gideon);
-        harness.handleMultipleCardsChosen(player1, List.of(gideon.getId()));
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(gideon);
+        harness.handleCardFound(player1, gideon);
 
         harness.assertInHand(player1, "Gideon, the Oathsworn");
     }

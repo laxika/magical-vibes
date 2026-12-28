@@ -2,9 +2,10 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -20,7 +21,7 @@ public class ChandrasFlameWave extends Card {
         ));
         addSimultaneousSpellEffects(DealDamageEffect.toTargetPlayerOrPlaneswalker(2),
                 DealDamageEffect.toCreaturesOfTargetedPlayer(new Fixed(2)));
-        addSpellEffect(new SearchLibraryAndOrGraveyardForCardToHandEffect(
-                new CardNamedPredicate("Chandra, Flame's Fury")));
+        addSpellEffect(new SearchLibraryEffect(
+                new CardNamedPredicate("Chandra, Flame's Fury")).andOrIn(Zone.GRAVEYARD));
     }
 }

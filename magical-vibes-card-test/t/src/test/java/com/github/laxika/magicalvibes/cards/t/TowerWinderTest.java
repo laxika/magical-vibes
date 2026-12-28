@@ -27,12 +27,12 @@ class TowerWinderTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(commandTower.getId());
+        assertThat(choice.params().cards()).containsExactly(commandTower);
 
-        harness.handleMultipleCardsChosen(player1, List.of(commandTower.getId()));
+        harness.handleCardFound(player1, commandTower);
 
         harness.assertInHand(player1, "Command Tower");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(otherCard);
@@ -48,12 +48,12 @@ class TowerWinderTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(commandTower.getId());
+        assertThat(choice.params().cards()).containsExactly(commandTower);
 
-        harness.handleMultipleCardsChosen(player1, List.of(commandTower.getId()));
+        harness.handleCardFound(player1, commandTower);
 
         harness.assertInHand(player1, "Command Tower");
         harness.assertNotInGraveyard(player1, "Command Tower");
@@ -84,12 +84,12 @@ class TowerWinderTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(libraryTower.getId(), graveyardTower.getId());
+        assertThat(choice.params().cards()).containsExactlyInAnyOrder(libraryTower, graveyardTower);
 
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardTower.getId()));
+        harness.handleCardFound(player1, graveyardTower);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(graveyardTower);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryTower);
@@ -105,7 +105,7 @@ class TowerWinderTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(commandTower);

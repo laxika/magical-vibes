@@ -2,9 +2,10 @@ package com.github.laxika.magicalvibes.cards.j;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -16,7 +17,7 @@ public class JacesRuse extends Card {
                 .addSpellEffect(ReturnToHandEffect.target());
 
         addSpellEffect(new MayEffect(
-                new SearchLibraryAndOrGraveyardForCardToHandEffect(new CardNamedPredicate("Jace, Arcane Strategist")),
+                new SearchLibraryEffect(new CardNamedPredicate("Jace, Arcane Strategist")).andOrIn(Zone.GRAVEYARD),
                 "Search your library and/or graveyard for a card named Jace, Arcane Strategist?"
         ));
     }

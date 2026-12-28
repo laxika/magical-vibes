@@ -21,11 +21,10 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.CardSupertype;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CantSearchLibrariesEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
-import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardHasAllCardNamesPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.networking.SessionManager;
@@ -131,11 +130,6 @@ class SearchLibraryEffectHandlerTest {
                 subjectResolutionService, registry);
     }
 
-    /** What a search for {@code filter} looks for: a card with every card name is found by any filter too. */
-    private static CardPredicate orAnyName(CardPredicate filter) {
-        return new CardAnyOfPredicate(List.of(filter, new CardHasAllCardNamesPredicate()));
-    }
-
     private static Card createCard(String name) {
         Card card = new Card();
         card.setName(name);
@@ -179,10 +173,10 @@ class SearchLibraryEffectHandlerTest {
         gd.playerDecks.get(player1Id).addAll(List.of(plains, forest, swamp, bears));
 
         CardPredicate filter = new CardNamedPredicate("Test Filter");
-        when(predicateEvaluationService.matchesCardPredicate(eq(plains), eq(orAnyName(filter)), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
-        when(predicateEvaluationService.matchesCardPredicate(eq(forest), eq(orAnyName(filter)), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
-        when(predicateEvaluationService.matchesCardPredicate(eq(swamp), eq(orAnyName(filter)), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
-        when(predicateEvaluationService.matchesCardPredicate(eq(bears), eq(orAnyName(filter)), isNull(), eq(gd), eq(player1Id))).thenReturn(false);
+        when(predicateEvaluationService.matchesCardPredicate(eq(plains), eq(filter), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
+        when(predicateEvaluationService.matchesCardPredicate(eq(forest), eq(filter), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
+        when(predicateEvaluationService.matchesCardPredicate(eq(swamp), eq(filter), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
+        when(predicateEvaluationService.matchesCardPredicate(eq(bears), eq(filter), isNull(), eq(gd), eq(player1Id))).thenReturn(false);
         stubCardViewFactory();
 
         SearchLibraryEffect effect = new SearchLibraryEffect(filter);
@@ -250,7 +244,7 @@ class SearchLibraryEffectHandlerTest {
         gd.playerDecks.get(player1Id).addAll(List.of(bears1, bears2, bears3));
 
         CardPredicate filter = new CardNamedPredicate("Test Filter");
-        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(orAnyName(filter)), isNull(), eq(gd), eq(player1Id))).thenReturn(false);
+        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(filter), isNull(), eq(gd), eq(player1Id))).thenReturn(false);
 
         SearchLibraryEffect effect = new SearchLibraryEffect(filter);
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Sylvan Scrying"),
@@ -288,7 +282,7 @@ class SearchLibraryEffectHandlerTest {
         gd.playerDecks.get(player1Id).add(plains);
 
         CardPredicate filter = new CardNamedPredicate("Test Filter");
-        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(orAnyName(filter)), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
+        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(filter), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
         stubCardViewFactory();
 
         SearchLibraryEffect effect = new SearchLibraryEffect(filter, LibrarySearchDestination.BATTLEFIELD_TAPPED);
@@ -439,7 +433,7 @@ class SearchLibraryEffectHandlerTest {
         gd.playerDecks.get(player1Id).add(plains);
 
         CardPredicate filter = new CardNamedPredicate("Test Filter");
-        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(orAnyName(filter)), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
+        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(filter), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
         stubCardViewFactory();
 
         SearchLibraryEffect effect = new SearchLibraryEffect(filter);
@@ -530,7 +524,7 @@ class SearchLibraryEffectHandlerTest {
             revealedAtBinding.addAll(entry.getResolutionResults().outcome(StepKind.REVEAL).objectIds());
             return invocation.getArgument(3);
         });
-        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(orAnyName(filter)), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
+        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(filter), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
         stubCardViewFactory();
 
         searchLibraryHandler.resolve(gd, entry, effect);
@@ -607,6 +601,66 @@ class SearchLibraryEffectHandlerTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(entry.getEffectsToResolve()).containsExactly(effect);
+    }
+
+    @Test
+    @DisplayName("An and/or search asks whether the library is one of its zones, naming what is searched without it")
+    void andOrSearchAsksForTheLibrary() {
+        SearchLibraryEffect effect = new SearchLibraryEffect(new CardNamedPredicate("Test Filter"))
+                .andOrIn(Zone.GRAVEYARD);
+        StackEntry entry = searchingEntry(effect);
+
+        searchLibraryHandler.resolve(gd, entry, effect);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOfSatisfying(
+                PendingInteraction.MaySearchLibraryChoice.class, asked -> {
+                    assertThat(asked.playerId()).isEqualTo(player1Id);
+                    assertThat(asked.search()).isEqualTo(effect);
+                    assertThat(asked.question()).startsWith("Do you search your library too? "
+                            + "Search your library and graveyard for a card named Test Filter")
+                            .endsWith(" If you don't, you search only your graveyard.");
+                });
+        assertThat(entry.getResolutionResults().outcome(StepKind.SEARCH).playerIds()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An and/or search whose library can't be searched goes on with the other zones, unasked")
+    void unsearchableLibraryIsLeftOut() {
+        addArbiterToBattlefield(player2Id);
+        SearchLibraryEffect effect = new SearchLibraryEffect(new CardNamedPredicate("Test Filter"))
+                .andOrIn(Zone.GRAVEYARD);
+        StackEntry entry = searchingEntry(effect);
+
+        searchLibraryHandler.resolve(gd, entry, effect);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(entry.getEffectsToResolve()).containsExactly(effect, effect.declined());
+    }
+
+    @Test
+    @DisplayName("Without the library only the graveyard's cards are offered, one has to be found and nobody searched a library")
+    void withoutTheLibraryOnlyTheGraveyardIsSearched() {
+        Card first = createCard("Test Filter", CardType.CREATURE);
+        Card second = createCard("Test Filter", CardType.CREATURE);
+        gd.playerDecks.get(player1Id).add(createCard("Test Filter", CardType.CREATURE));
+        gd.playerGraveyards.get(player1Id).addAll(List.of(first, second));
+        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), isNull(), eq(gd), eq(player1Id)))
+                .thenReturn(true);
+        stubCardViewFactory();
+        SearchLibraryEffect effect = new SearchLibraryEffect(new CardNamedPredicate("Test Filter"))
+                .andOrIn(Zone.GRAVEYARD).declined();
+        StackEntry entry = searchingEntry(effect);
+
+        searchLibraryHandler.resolve(gd, entry, effect);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOfSatisfying(PendingInteraction.LibrarySearch.class,
+                shown -> {
+                    assertThat(shown.params().cards()).containsExactly(first, second);
+                    assertThat(shown.params().canFailToFind()).isFalse();
+                    assertThat(shown.params().withoutLibrary()).isTrue();
+                });
+        assertThat(entry.getResolutionResults().outcome(StepKind.SEARCH).playerIds()).isEmpty();
+        assertThat(entry.getEffectsToResolve()).contains(ShuffleLibraryEffect.ifSearchedThisWay());
     }
 
     @Test

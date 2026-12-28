@@ -35,8 +35,7 @@ class ChandrasFiremawTest extends BaseCardTest {
         resolveMay(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1,
-                List.of(gd.playerGraveyards.get(player1.getId()).getFirst().getId()));
+        harness.handleCardFound(player1, gd.playerGraveyards.get(player1.getId()).getFirst());
 
         harness.assertInHand(player1, "Chandra, Flame's Catalyst");
         harness.assertNotInGraveyard(player1, "Chandra, Flame's Catalyst");
@@ -53,8 +52,8 @@ class ChandrasFiremawTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        harness.handleMultipleCardsChosen(player1, List.of(chandra.getId()));
+                .isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardFound(player1, chandra);
 
         harness.assertInHand(player1, "Chandra, Flame's Catalyst");
     }

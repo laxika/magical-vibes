@@ -34,7 +34,7 @@ class YanlingsHarbingerTest extends BaseCardTest {
 
         resolveMay(true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardCopy.getId()));
+        harness.handleCardFound(player1, graveyardCopy);
 
         harness.assertInHand(player1, "Mu Yanling, Celestial Wind");
         harness.assertNotInGraveyard(player1, "Mu Yanling, Celestial Wind");
@@ -49,10 +49,10 @@ class YanlingsHarbingerTest extends BaseCardTest {
         resolveMay(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(search.pool()).hasSize(1);
-        assertThat(search.pool().getFirst().getName()).isEqualTo("Mu Yanling, Celestial Wind");
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search.params().cards()).hasSize(1);
+        assertThat(search.params().cards().getFirst().getName()).isEqualTo("Mu Yanling, Celestial Wind");
     }
 
     @Test
@@ -77,7 +77,7 @@ class YanlingsHarbingerTest extends BaseCardTest {
 
         resolveMay(true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
+        harness.handleCardFound(player1, selected);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(selected);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(other);
@@ -93,7 +93,7 @@ class YanlingsHarbingerTest extends BaseCardTest {
 
         resolveMay(true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(muYanling);

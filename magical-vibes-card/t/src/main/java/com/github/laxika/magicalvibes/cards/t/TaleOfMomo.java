@@ -4,11 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -24,9 +25,9 @@ public class TaleOfMomo extends Card {
                 Conditions.creatureLeftBattlefieldUnderYourControlThisTurn(),
                 new ReduceOwnCastCostEffect(new Fixed(2))));
 
-        addSpellEffect(new SearchLibraryAndOrGraveyardForCardToHandEffect(
+        addSpellEffect(new SearchLibraryEffect(
                 new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardSubtypePredicate(CardSubtype.ALLY)))));
+                        new CardSubtypePredicate(CardSubtype.ALLY)))).andOrIn(Zone.GRAVEYARD));
     }
 }

@@ -40,13 +40,11 @@ class InvasionOfArcaviosTest extends BaseCardTest {
         castInvasion();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.pool()).containsExactlyInAnyOrder(libraryCard, graveyardCard, sideboardCard);
-        assertThat(choice.libraryCardIds()).containsExactly(libraryCard.getId());
-        assertThat(choice.outsideGameCardIds()).containsExactly(sideboardCard.getId());
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactlyInAnyOrder(libraryCard, graveyardCard, sideboardCard);
 
-        harness.handleMultipleCardsChosen(player1, List.of(sideboardCard.getId()));
+        harness.handleCardFound(player1, sideboardCard);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(sideboardCard);
         assertThat(gd.playerSideboards.get(player1.getId())).isEmpty();
@@ -65,11 +63,11 @@ class InvasionOfArcaviosTest extends BaseCardTest {
         castInvasion();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice.decidingPlayerId()).isEqualTo(player2.getId());
 
-        harness.handleMultipleCardsChosen(player2, List.of(libraryCard.getId()));
+        harness.handleCardFound(player2, libraryCard);
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(libraryCard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(libraryCard);
@@ -132,9 +130,9 @@ class InvasionOfArcaviosTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.SearchLibraryAndOrGraveyardChoice.class).pool())
+                PendingInteraction.LibrarySearch.class).params().cards())
                 .containsExactly(instant);
-        harness.handleMultipleCardsChosen(player1, List.of(instant.getId()));
+        harness.handleCardFound(player1, instant);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(instant);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(battle);
@@ -149,7 +147,7 @@ class InvasionOfArcaviosTest extends BaseCardTest {
         castInvasion();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(sorcery.getId()));
+        harness.handleCardFound(player1, sorcery);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(sorcery);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -164,7 +162,7 @@ class InvasionOfArcaviosTest extends BaseCardTest {
         castInvasion();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(instant);

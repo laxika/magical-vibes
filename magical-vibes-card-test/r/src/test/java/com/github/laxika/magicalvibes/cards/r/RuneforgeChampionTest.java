@@ -29,10 +29,10 @@ class RuneforgeChampionTest extends BaseCardTest {
         resolveEnterTheBattlefieldTrigger(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        harness.handleMultipleCardsChosen(player1, List.of(rune.getId()));
+        harness.handleCardFound(player1, rune);
 
         harness.assertInHand(player1, "Rune of Sustenance");
         harness.assertNotInGraveyard(player1, "Rune of Sustenance");
@@ -48,12 +48,12 @@ class RuneforgeChampionTest extends BaseCardTest {
         resolveEnterTheBattlefieldTrigger(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.pool()).containsExactly(rune);
+        assertThat(choice.params().cards()).containsExactly(rune);
 
-        harness.handleMultipleCardsChosen(player1, List.of(rune.getId()));
+        harness.handleCardFound(player1, rune);
         harness.assertInHand(player1, "Rune of Sustenance");
     }
 
@@ -144,15 +144,13 @@ class RuneforgeChampionTest extends BaseCardTest {
         resolveEnterTheBattlefieldTrigger(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.pool()).containsExactlyInAnyOrder(libraryRune, graveyardRune);
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(
-                player1, List.of(libraryRune.getId(), graveyardRune.getId())))
-                .isInstanceOf(IllegalStateException.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactlyInAnyOrder(libraryRune, graveyardRune);
 
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardRune.getId()));
+        harness.handleCardFound(player1, graveyardRune);
 
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(graveyardRune);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryRune);
         harness.assertNotInGraveyard(player1, "Rune of Sustenance");
@@ -167,7 +165,7 @@ class RuneforgeChampionTest extends BaseCardTest {
         resolveEnterTheBattlefieldTrigger(true);
 
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.SearchLibraryAndOrGraveyardChoice.class)).isNull();
+                PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Runeforge Champion");
     }

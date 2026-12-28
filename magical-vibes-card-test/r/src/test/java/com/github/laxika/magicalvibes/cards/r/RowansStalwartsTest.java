@@ -23,7 +23,7 @@ class RowansStalwartsTest extends BaseCardTest {
         castStalwarts();
         resolveMay(true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(rowan.getId()));
+        harness.handleCardFound(player1, rowan);
 
         harness.assertInHand(player1, "Rowan, Fearless Sparkmage");
         harness.assertNotInGraveyard(player1, "Rowan, Fearless Sparkmage");
@@ -39,7 +39,7 @@ class RowansStalwartsTest extends BaseCardTest {
         resolveMay(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(rowan.getId()));
+        harness.handleCardFound(player1, rowan);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(rowan);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();

@@ -34,7 +34,7 @@ class LilianasScornTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(liliana.getId()));
+        harness.handleCardFound(player1, liliana);
 
         harness.assertInHand(player1, "Liliana, Death Mage");
         harness.assertNotInGraveyard(player1, "Liliana, Death Mage");
@@ -67,8 +67,8 @@ class LilianasScornTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        harness.handleMultipleCardsChosen(player1, List.of(liliana.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardFound(player1, liliana);
 
         harness.assertInHand(player1, "Liliana, Death Mage");
     }

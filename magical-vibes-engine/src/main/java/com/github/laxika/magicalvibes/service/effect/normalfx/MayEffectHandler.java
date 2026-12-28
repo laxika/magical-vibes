@@ -632,6 +632,8 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
     private SearchedLibrary searchedLibrary(GameData gameData, StackEntry entry, CardEffect action) {
         UUID controllerId = entry.getControllerId();
         return switch (action) {
+            case SearchLibraryEffect search when search.instruction() == SearchLibraryEffect.Instruction.ASKS_FOR_LIBRARY ->
+                    null;
             case SearchLibraryEffect search -> {
                 UUID searcherId = subjectResolutionService.player(gameData, entry, search, search.searchPlayer());
                 yield searcherId == null ? null : new SearchedLibrary(searcherId, searcherId);

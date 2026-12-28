@@ -2,9 +2,10 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -19,7 +20,7 @@ public class LilianasScorn extends Card {
         // You may search your library and/or graveyard for a card named Liliana, Death Mage,
         // reveal it, and put it into your hand. If you search your library this way, shuffle.
         addSpellEffect(new MayEffect(
-                new SearchLibraryAndOrGraveyardForCardToHandEffect(new CardNamedPredicate("Liliana, Death Mage")),
+                new SearchLibraryEffect(new CardNamedPredicate("Liliana, Death Mage")).andOrIn(Zone.GRAVEYARD),
                 "Search your library and/or graveyard for a card named Liliana, Death Mage?"
         ));
     }

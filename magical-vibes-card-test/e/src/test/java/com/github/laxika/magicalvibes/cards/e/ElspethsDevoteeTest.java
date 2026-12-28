@@ -26,10 +26,10 @@ class ElspethsDevoteeTest extends BaseCardTest {
 
         chooseToSearch();
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(elspeth.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(elspeth.getId()));
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(elspeth);
+        harness.handleCardFound(player1, elspeth);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(elspeth);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(elspeth);
@@ -47,10 +47,10 @@ class ElspethsDevoteeTest extends BaseCardTest {
 
         chooseToSearch();
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(elspeth.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(elspeth.getId()));
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(elspeth);
+        harness.handleCardFound(player1, elspeth);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(elspeth);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(elspeth);

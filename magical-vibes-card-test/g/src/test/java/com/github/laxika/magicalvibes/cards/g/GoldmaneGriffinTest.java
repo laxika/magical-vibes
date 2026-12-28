@@ -34,7 +34,7 @@ class GoldmaneGriffinTest extends BaseCardTest {
 
         resolveMay(true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(ajani.getId()));
+        harness.handleCardFound(player1, ajani);
 
         harness.assertInHand(player1, "Ajani, Inspiring Leader");
         harness.assertNotInGraveyard(player1, "Ajani, Inspiring Leader");
@@ -50,10 +50,10 @@ class GoldmaneGriffinTest extends BaseCardTest {
         resolveMay(true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(ajani.getId());
+        assertThat(choice.params().cards()).containsExactly(ajani);
     }
 
     @Test
@@ -87,7 +87,7 @@ class GoldmaneGriffinTest extends BaseCardTest {
 
         resolveMay(true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(ajani.getId()));
+        harness.handleCardFound(player1, ajani);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(ajani);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(ajani);
@@ -103,7 +103,7 @@ class GoldmaneGriffinTest extends BaseCardTest {
 
         resolveMay(true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         harness.assertNotInHand(player1, "Ajani, Inspiring Leader");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ajani);

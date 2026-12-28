@@ -41,7 +41,7 @@ class ChandrasOutburstTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(chandraBold.getId()));
+        harness.handleCardFound(player1, chandraBold);
 
         // Damage dealt
         harness.assertLife(player2, 16);
@@ -102,7 +102,7 @@ class ChandrasOutburstTest extends BaseCardTest {
         harness.castSorcery(player1, 0, player2.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(chandra.getId()));
+        harness.handleCardFound(player1, chandra);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(chandra);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -120,7 +120,7 @@ class ChandrasOutburstTest extends BaseCardTest {
         harness.castSorcery(player1, 0, player2.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(chandra);

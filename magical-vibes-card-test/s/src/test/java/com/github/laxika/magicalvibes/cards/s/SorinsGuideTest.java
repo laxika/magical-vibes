@@ -37,8 +37,8 @@ class SorinsGuideTest extends BaseCardTest {
         resolveMayPrompt(true);
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        harness.handleMultipleCardsChosen(player1, List.of(sorin.getId()));
+                .isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardFound(player1, sorin);
 
         harness.assertInHand(player1, "Sorin, Vampire Lord");
         harness.assertNotInGraveyard(player1, "Sorin, Vampire Lord");
@@ -55,11 +55,11 @@ class SorinsGuideTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.pool())
+                .isInstanceOf(PendingInteraction.LibrarySearch.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.decidingPlayerId()).isEqualTo(player1.getId());
+        assertThat(choice.params().cards())
                 .extracting(Card::getName)
                 .containsExactly("Sorin, Vampire Lord");
     }
@@ -111,7 +111,7 @@ class SorinsGuideTest extends BaseCardTest {
 
         resolveMayPrompt(true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(sorin.getId()));
+        harness.handleCardFound(player1, sorin);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(sorin);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(sorin);
@@ -126,7 +126,7 @@ class SorinsGuideTest extends BaseCardTest {
 
         resolveMayPrompt(true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         harness.assertNotInHand(player1, "Sorin, Vampire Lord");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(sorin);

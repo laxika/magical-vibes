@@ -41,11 +41,11 @@ class TheFirstDoctorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(libraryTardis.getId(), graveyardTardis.getId());
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(libraryTardis, graveyardTardis);
 
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardTardis.getId()));
+        harness.handleCardFound(player1, graveyardTardis);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(graveyardTardis);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryTardis);
@@ -93,10 +93,10 @@ class TheFirstDoctorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(tardis.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(tardis.getId()));
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(tardis);
+        harness.handleCardFound(player1, tardis);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(tardis);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(other);
@@ -113,7 +113,7 @@ class TheFirstDoctorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(tardis);

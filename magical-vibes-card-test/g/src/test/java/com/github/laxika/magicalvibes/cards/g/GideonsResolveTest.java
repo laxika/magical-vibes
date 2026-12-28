@@ -41,7 +41,7 @@ class GideonsResolveTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(gideon.getId()));
+        harness.handleCardFound(player1, gideon);
 
         harness.assertInHand(player1, "Gideon, Martial Paragon");
         harness.assertNotInGraveyard(player1, "Gideon, Martial Paragon");
@@ -59,11 +59,10 @@ class GideonsResolveTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.pool()).containsExactly(gideon);
-        assertThat(choice.libraryCardIds()).containsExactly(gideon.getId());
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.decidingPlayerId()).isEqualTo(player1.getId());
+        assertThat(choice.params().cards()).containsExactly(gideon);
     }
 
     @Test
@@ -147,7 +146,7 @@ class GideonsResolveTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(gideon.getId()));
+        harness.handleCardFound(player1, gideon);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(gideon);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -163,7 +162,7 @@ class GideonsResolveTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(gideon);

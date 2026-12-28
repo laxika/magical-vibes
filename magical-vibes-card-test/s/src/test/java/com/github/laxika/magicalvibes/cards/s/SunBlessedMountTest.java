@@ -39,8 +39,8 @@ class SunBlessedMountTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        harness.handleMultipleCardsChosen(player1, List.of(huatli.getId()));
+                .isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardFound(player1, huatli);
 
         harness.assertInHand(player1, "Huatli, Dinosaur Knight");
         harness.assertNotInGraveyard(player1, "Huatli, Dinosaur Knight");
@@ -59,12 +59,12 @@ class SunBlessedMountTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         // Library search prompt should appear
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.pool()).hasSize(1);
-        assertThat(choice.pool().getFirst().getName()).isEqualTo("Huatli, Dinosaur Knight");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.decidingPlayerId()).isEqualTo(player1.getId());
+        assertThat(choice.params().cards()).hasSize(1);
+        assertThat(choice.params().cards().getFirst().getName()).isEqualTo("Huatli, Dinosaur Knight");
     }
 
     @Test
@@ -117,7 +117,7 @@ class SunBlessedMountTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(huatli.getId()));
+        harness.handleCardFound(player1, huatli);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(huatli);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -135,7 +135,7 @@ class SunBlessedMountTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(huatli);

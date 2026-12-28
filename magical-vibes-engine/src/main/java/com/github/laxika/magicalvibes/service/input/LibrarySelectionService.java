@@ -62,6 +62,9 @@ public class LibrarySelectionService {
         if (params.decisionPlayerId() != null && !params.decisionPlayerId().equals(params.playerId())) {
             exileUnderOppositionAgent(gameData, player, search, chosen,
                     LibrarySearchSupport.cardsIn(gameData, zone, ownerId), ownerId);
+            if (zone == Zone.OUTSIDE_GAME) {
+                gameData.spendPlayFromOutsideGame(chosen.getId());
+            }
         }
 
         List<Card> found = new ArrayList<>(params.found());
@@ -77,7 +80,7 @@ public class LibrarySelectionService {
                             .filter(card -> LibrarySearchSupport.zoneOf(gameData, card, ownerId) != null
                                     && !params.castOnlyCardIds().contains(card.getId()))
                             .toList(),
-                    found, ownerId);
+                    found, ownerId, params.searchesOwnLibrary());
             if (!offered.isEmpty()) {
                 librarySearchSupport.offerPick(gameData, advanced.withCards(offered),
                         params.prompt() + " (" + advanced.remainingCount() + " remaining).");

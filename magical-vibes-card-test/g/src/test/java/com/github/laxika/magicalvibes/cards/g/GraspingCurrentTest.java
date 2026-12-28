@@ -79,7 +79,7 @@ class GraspingCurrentTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, List.of(targetId));
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(jace.getId()));
+        harness.handleCardFound(player1, jace);
 
         // Creature bounced
         harness.assertNotOnBattlefield(player2, "Jace's Sentinel");
@@ -117,7 +117,7 @@ class GraspingCurrentTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, List.of());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(jace.getId()));
+        harness.handleCardFound(player1, jace);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(jace);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -135,7 +135,7 @@ class GraspingCurrentTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, List.of());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(jace);
@@ -195,7 +195,7 @@ class GraspingCurrentTest extends BaseCardTest {
         gd.playerBattlefields.get(player2.getId()).clear();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(jace.getId()));
+        harness.handleCardFound(player1, jace);
 
         harness.assertNotOnBattlefield(player1, "Jace's Sentinel");
         harness.assertInHand(player1, "Jace's Sentinel");

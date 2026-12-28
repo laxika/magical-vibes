@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.HasAllCardNamesEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -65,7 +66,7 @@ class LibrarySearchSupportTest {
     }
 
     private List<Card> stillFindable(SearchLimits limits, Card... found) {
-        return support.stillFindable(gd, limits, List.of(one, two, three), List.of(found), ownerId);
+        return support.stillFindable(gd, limits, List.of(one, two, three), List.of(found), ownerId, true);
     }
 
     @Test
@@ -100,7 +101,7 @@ class LibrarySearchSupportTest {
         Card anotherOne = card("One", "{4}");
         SearchLimits names = SearchLimits.NONE.together(SearchLimits.Together.DIFFERENT_NAMES);
 
-        assertThat(support.stillFindable(gd, names, List.of(anotherOne, two), List.of(one), ownerId))
+        assertThat(support.stillFindable(gd, names, List.of(anotherOne, two), List.of(one), ownerId, true))
                 .containsExactly(two);
     }
 
@@ -160,6 +161,35 @@ class LibrarySearchSupportTest {
     }
 
     @Test
+    @DisplayName("A part that may leave the public cards offers its only match in the graveyard")
+    void optionalGraveyardMatchIsOffered() {
+        gd.playerGraveyards.put(ownerId, new ArrayList<>(List.of(two)));
+        SearchPart optional = new SearchPart(SearchLimits.NONE, List.of(two), 1, "Search for a card", true, true, false);
+
+        LibrarySearchParams next = support.atNextPart(gd, params(List.of(), optional));
+
+        assertThat(next.cards()).containsExactly(two);
+        assertThat(next.canFailToFind()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A card with every card name is found in place of any card in the searcher's own library only")
+    void everyNameStandsInOnlyInTheOwnLibrary() {
+        Card everyName = card("Every Name", "{9}");
+        everyName.addStaticEffect(new HasAllCardNamesEffect());
+        SearchLimits cheap = new SearchLimits(null, 2, false, null, SearchLimits.Together.ANYTHING, false);
+        gd.playerDecks.put(ownerId, new ArrayList<>(List.of(everyName)));
+
+        assertThat(support.stillFindable(gd, cheap, List.of(everyName), List.of(), ownerId, true))
+                .containsExactly(everyName);
+        assertThat(support.stillFindable(gd, cheap, List.of(everyName), List.of(), ownerId, false)).isEmpty();
+
+        gd.playerDecks.put(ownerId, new ArrayList<>());
+        gd.playerGraveyards.put(ownerId, new ArrayList<>(List.of(everyName)));
+        assertThat(support.stillFindable(gd, cheap, List.of(everyName), List.of(), ownerId, true)).isEmpty();
+    }
+
+    @Test
     @DisplayName("What was found in both zones is recorded with the zone each card is in")
     void recordsTheZoneOfEachFoundCard() {
         gd.playerDecks.put(ownerId, new ArrayList<>(List.of(one)));
@@ -180,6 +210,6 @@ class LibrarySearchSupportTest {
 
     private static SearchPart part(boolean onlyAfterFullPart, Card... cards) {
         return new SearchPart(SearchLimits.NONE, List.of(cards), 1, "Search your library for a card", true,
-                onlyAfterFullPart);
+                false, onlyAfterFullPart);
     }
 }

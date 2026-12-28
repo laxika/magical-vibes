@@ -657,7 +657,7 @@ public class InteractionPromptProjectionRegistry {
 
     private InteractionPromptMessage projectMaySearchLibraryChoice(
             GameData gameData, PendingInteraction.MaySearchLibraryChoice interaction) {
-        return InteractionPromptMessage.acceptDecline("Do you search? " + interaction.searchPrompt(), true, null);
+        return InteractionPromptMessage.acceptDecline(interaction.question(), true, null);
     }
 
     private AvailableAttackersMessage projectAttackerDeclaration(

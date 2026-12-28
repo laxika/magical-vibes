@@ -38,7 +38,6 @@ class DovinsDismissalTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultipleCardsChosen(player1, List.of(dovin.getId()));
 
         harness.assertInHand(player1, "Dovin, Architect of Law");
         harness.assertNotInGraveyard(player1, "Dovin, Architect of Law");
@@ -89,10 +88,10 @@ class DovinsDismissalTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(search.validCardIds()).containsExactly(dovin.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(dovin.getId()));
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search.params().cards()).containsExactly(dovin);
+        harness.handleCardFound(player1, dovin);
 
         harness.assertInHand(player1, "Dovin, Architect of Law");
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();

@@ -793,7 +793,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `ChaosEnsuesEffect.on` (CR 311.7) over `revealedThisWay([filter])`. `agent-docs/PLANECHASE.md` has the rest.
 - Library: `SearchLibraryEffect` (`KEEP_IN_LIBRARY`, `EXILE_IMPRINT`, `REVEAL_ONLY`, `.withTotalManaValueAtMost`, `.sharingLandType`; one search in several parts: `.withOthersTo`,
   `.withFirstTo`, `.andFor`, `sameNameAsEach`, `.inLibraryAndGraveyard()`), `SearchTargetLibraryEffect` (`sameNameAsEach`),
-  `SearchLibraryEffect` with several `searchedBy` players (`mayChooseToSearch()`, `oneForEach()`), `SearchLibraryAndOrGraveyardForCardToHandEffect.inZones`,
+  `SearchLibraryEffect` with several `searchedBy` players (`mayChooseToSearch()`, `oneForEach()`), `SearchLibraryEffect.andOrIn`,
   `PlayerCanSearchTheirLibraryPredicate` / `LibrarySearchRestrictions.find`; `SeekLibraryEffect`
   (`.fromAmongTop(n)`, `.by(seeker)`), `SeekCardsToHandEffect.alsoSought`; `SurveilEffect` (records the cards kept on top as PUT_INTO_LIBRARY as its choice
   is answered: "for each card you put on top of your library" is `AmountThisWay(PUT_INTO_LIBRARY)`), `ScryEffect` (the library's owner

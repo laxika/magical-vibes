@@ -2,8 +2,9 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -15,7 +16,7 @@ public class RhythmicWaterVortex extends Card {
         target(TargetFilters.creature(), 0, 2).addSpellEffect(ReturnToHandEffect.target());
 
         // Search your library and/or graveyard for Mu Yanling, reveal it, and put it into your hand.
-        addSpellEffect(new SearchLibraryAndOrGraveyardForCardToHandEffect(
-                new CardNamedPredicate("Mu Yanling")));
+        addSpellEffect(new SearchLibraryEffect(
+                new CardNamedPredicate("Mu Yanling")).andOrIn(Zone.GRAVEYARD));
     }
 }

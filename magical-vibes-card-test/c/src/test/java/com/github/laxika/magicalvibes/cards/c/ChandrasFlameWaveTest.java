@@ -49,7 +49,7 @@ class ChandrasFlameWaveTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(chandraFlamesFury.getId()));
+        harness.handleCardFound(player1, chandraFlamesFury);
 
         harness.assertInHand(player1, "Chandra, Flame's Fury");
         harness.assertNotInGraveyard(player1, "Chandra, Flame's Fury");
@@ -66,8 +66,8 @@ class ChandrasFlameWaveTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class)).isNotNull();
-        harness.handleMultipleCardsChosen(player1, List.of(libraryCopy.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
+        harness.handleCardFound(player1, libraryCopy);
 
         harness.assertInHand(player1, "Chandra, Flame's Fury");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
@@ -110,7 +110,7 @@ class ChandrasFlameWaveTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         harness.assertLife(player2, 18);
         harness.assertNotInHand(player1, "Chandra, Flame's Fury");
@@ -149,12 +149,9 @@ class ChandrasFlameWaveTest extends BaseCardTest {
             castFlameWave();
 
             harness.handleMayAbilityChosen(player1, false);
-            assertThat(choice().validCardIds()).containsExactly(graveyardCopy.getId());
-            assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
-                    .isInstanceOf(IllegalStateException.class);
-            harness.handleMultipleCardsChosen(player1, List.of(graveyardCopy.getId()));
 
-            harness.assertInHand(player1, "Chandra, Flame's Fury");
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(graveyardCopy);
+            assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCopy);
             assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
             assertThat(gd.stack).isEmpty();
         }
@@ -168,14 +165,10 @@ class ChandrasFlameWaveTest extends BaseCardTest {
             castFlameWave();
 
             harness.handleMayAbilityChosen(player1, true);
-            harness.handleMultipleCardsChosen(player1, List.of());
+            harness.handleCardChosen(player1, -1);
 
             harness.assertInGraveyard(player1, "Chandra, Flame's Fury");
             assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
-        }
-
-        private PendingInteraction.SearchLibraryAndOrGraveyardChoice choice() {
-            return gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
         }
 
         private void castFlameWave() {

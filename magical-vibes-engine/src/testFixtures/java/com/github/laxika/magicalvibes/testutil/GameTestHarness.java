@@ -3381,6 +3381,16 @@ public class GameTestHarness {
         answerDeclaredPrompts();
     }
 
+    /** Has {@code player} find {@code card}, one of the cards the open search offers. */
+    public void handleCardFound(Player player, Card card) {
+        List<UUID> offered = gameData.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
+                .params().cards().stream().map(Card::getId).toList();
+        if (!offered.contains(card.getId())) {
+            throw new IllegalArgumentException("The search doesn't offer " + card.getName());
+        }
+        handleCardChosen(player, offered.indexOf(card.getId()));
+    }
+
     /** Answers {@code player}'s open pick in their own hand with {@code card}. */
     public void handleHandCardChosen(Player player, Card card) {
         handleCardChosen(player, gameData.playerHands.get(player.getId()).indexOf(card));

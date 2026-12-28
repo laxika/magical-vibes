@@ -39,7 +39,6 @@ import com.github.laxika.magicalvibes.model.filter.CardDoesNotShareLandTypeWithC
 import com.github.laxika.magicalvibes.model.filter.CardDoesNotShareNameWithControlledRoomPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardGenericManaCostAtMostPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasAdventurePredicate;
-import com.github.laxika.magicalvibes.model.filter.CardHasAllCardNamesPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasAwakenPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasCardTypeChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasCascadePredicate;
@@ -639,7 +638,6 @@ final class CardPredicateEvaluator {
             case CardToughnessLessThanSourceToughnessPredicate ignored ->
                     toughnessIsLessThanSources(gameData, card, sourceCardId, sourcePermanentId,
                             sourcePermanentSnapshot);
-            case CardHasAllCardNamesPredicate ignored -> card.hasAllCardNames();
             case CardNamedPredicate p ->
                     card.hasName(p.cardName());
             case CardSurveilledThisTurnPredicate ignored ->

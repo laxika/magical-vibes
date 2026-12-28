@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.cards.k;
 
-import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToHandEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -62,10 +63,15 @@ public class KarnTheGreatCreator extends Card {
                 1
         ));
 
+        CardTypePredicate artifact = new CardTypePredicate(CardType.ARTIFACT);
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(SearchLibraryAndOrGraveyardForCardToHandEffect.mayTakeFrom(
-                        new CardTypePredicate(CardType.ARTIFACT), Zone.OUTSIDE_GAME, Zone.EXILE)),
+                List.of(
+                        ChooseCardEffect.upTo(Subjects.allOf(
+                                        Subjects.cardsOutsideTheGame(Subjects.you(), artifact),
+                                        Subjects.faceUpExiledCards(Subjects.you(), artifact)), 1,
+                                "an artifact card you own from outside the game or in exile").revealing(),
+                        new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE))),
                 "−2: You may reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile. Put that card into your hand."
         ));
     }

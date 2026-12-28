@@ -53,7 +53,7 @@ class LilianasInfluenceTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(liliana.getId()));
+        harness.handleCardFound(player1, liliana);
 
         harness.assertInHand(player1, "Liliana, Death Wielder");
         harness.assertNotInGraveyard(player1, "Liliana, Death Wielder");
@@ -70,11 +70,11 @@ class LilianasInfluenceTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.pool()).extracting(Card::getName).containsExactly("Liliana, Death Wielder");
-        assertThat(choice.libraryCardIds()).containsExactly(liliana.getId());
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.decidingPlayerId()).isEqualTo(player1.getId());
+        assertThat(choice.params().cards()).extracting(Card::getName).containsExactly("Liliana, Death Wielder");
+        assertThat(choice.params().cards()).containsExactly(liliana);
     }
 
     @Test
@@ -104,7 +104,7 @@ class LilianasInfluenceTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
+        harness.handleCardFound(player1, chosen);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(chosen);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(other, filler);
@@ -122,7 +122,7 @@ class LilianasInfluenceTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(liliana);

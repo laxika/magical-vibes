@@ -39,7 +39,7 @@ class NiambiFaithfulHealerTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve MayEffect -> may prompt
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(teferi.getId()));
+        harness.handleCardFound(player1, teferi);
 
         harness.assertInHand(player1, "Teferi, Timebender");
         harness.assertNotInGraveyard(player1, "Teferi, Timebender");
@@ -57,12 +57,11 @@ class NiambiFaithfulHealerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.pool()).containsExactly(teferi);
-        assertThat(choice.libraryCardIds()).containsExactly(teferi.getId());
+        assertThat(choice.decidingPlayerId()).isEqualTo(player1.getId());
+        assertThat(choice.params().cards()).containsExactly(teferi);
     }
 
     @Test
@@ -115,7 +114,7 @@ class NiambiFaithfulHealerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(teferi.getId()));
+        harness.handleCardFound(player1, teferi);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(teferi);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(teferi);
@@ -131,7 +130,7 @@ class NiambiFaithfulHealerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(teferi);

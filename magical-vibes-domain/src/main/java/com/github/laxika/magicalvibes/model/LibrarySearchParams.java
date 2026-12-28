@@ -19,6 +19,7 @@ public record LibrarySearchParams(
         List<Card> found,
         List<SearchPart> laterParts,
         List<Card> sourceCards,
+        boolean withoutLibrary,
         boolean shuffleAfterSelection,
         String prompt,
         LibrarySearchDestination destination,
@@ -86,6 +87,11 @@ public record LibrarySearchParams(
         return targetPlayerId != null ? targetPlayerId : playerId;
     }
 
+    /** Whether the searcher searches their own library. */
+    public boolean searchesOwnLibrary() {
+        return libraryOwnerId().equals(playerId);
+    }
+
     public static Builder builder(UUID playerId, List<Card> cards) {
         return new Builder(playerId, cards);
     }
@@ -129,6 +135,7 @@ public record LibrarySearchParams(
         private List<Card> found = List.of();
         private List<SearchPart> laterParts = List.of();
         private List<Card> sourceCards;
+        private boolean withoutLibrary;
         private boolean shuffleAfterSelection = true;
         private String prompt;
         private LibrarySearchDestination destination = LibrarySearchDestination.HAND;
@@ -153,6 +160,7 @@ public record LibrarySearchParams(
             this.found = params.found;
             this.laterParts = params.laterParts;
             this.sourceCards = params.sourceCards;
+            this.withoutLibrary = params.withoutLibrary;
             this.shuffleAfterSelection = params.shuffleAfterSelection;
             this.prompt = params.prompt;
             this.destination = params.destination;
@@ -214,6 +222,12 @@ public record LibrarySearchParams(
             return this;
         }
 
+        /** Only other zones than the library are searched: nothing that is about searching a library applies. */
+        public Builder withoutLibrary(boolean withoutLibrary) {
+            this.withoutLibrary = withoutLibrary;
+            return this;
+        }
+
         public Builder shuffleAfterSelection(boolean shuffleAfterSelection) {
             this.shuffleAfterSelection = shuffleAfterSelection;
             return this;
@@ -247,7 +261,7 @@ public record LibrarySearchParams(
         public LibrarySearchParams build() {
             return new LibrarySearchParams(
                     playerId, decisionPlayerId, cards, canFailToFind, targetPlayerId, remainingCount,
-                    limits, found, laterParts, sourceCards, shuffleAfterSelection, prompt, destination,
+                    limits, found, laterParts, sourceCards, withoutLibrary, shuffleAfterSelection, prompt, destination,
                     topLibraryCardLimit, attachToPermanentId, allowCastFromLibraryWhileSearching, castOnlyCardIds);
         }
     }

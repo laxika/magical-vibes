@@ -34,9 +34,9 @@ class JacesRuseTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        harness.handleMultipleCardsChosen(player1, List.of(choice.pool().getFirst().getId()));
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        harness.handleCardChosen(player1, 0);
 
         harness.assertInHand(player1, "Jace, Arcane Strategist");
         harness.assertNotInGraveyard(player1, "Jace, Arcane Strategist");
@@ -65,10 +65,10 @@ class JacesRuseTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.pool()).hasSize(1);
-        harness.handleMultipleCardsChosen(player1, List.of(choice.pool().getFirst().getId()));
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).hasSize(1);
+        harness.handleCardChosen(player1, 0);
 
         harness.assertInHand(player1, "Jace, Arcane Strategist");
     }

@@ -128,7 +128,7 @@ class SpecializedInteractionAiStrategiesTest {
     void maySearchLibraryChoiceSearches() throws Exception {
         var interaction = new PendingInteraction.MaySearchLibraryChoice(aiPlayerId,
                 new SearchLibraryEffect().mayChooseToSearch(),
-                "Search your library for up to 1 basic land card.");
+                "Do you search? Search your library for up to 1 basic land card.");
 
         AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
 

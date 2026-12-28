@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.StepKind;
 import java.util.Objects;
 
 /**
@@ -21,6 +22,14 @@ public record ShuffleLibraryEffect(PlayerSubject players) implements CardEffect 
     /** The controller's shuffle, or with {@code targetPlayer} the target player's. */
     public ShuffleLibraryEffect(boolean targetPlayer) {
         this(targetPlayer ? Subjects.targetPlayer() : Subjects.you());
+    }
+
+    /**
+     * "If you search your library this way, shuffle": whoever the search before it had searching a library, which is
+     * nobody when the library was left out ({@link SearchLibraryEffect#andOrIn}).
+     */
+    public static ShuffleLibraryEffect ifSearchedThisWay() {
+        return new ShuffleLibraryEffect(Subjects.playersThisWay(StepKind.SEARCH));
     }
 
     /** Whether the shuffling player is the effect's own player target. */

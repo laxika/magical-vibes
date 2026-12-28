@@ -34,10 +34,10 @@ class LiberatingCombustionTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(chandra.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(chandra.getId()));
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(chandra);
+        harness.handleCardFound(player1, chandra);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(chandra);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
@@ -57,10 +57,10 @@ class LiberatingCombustionTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(chandra.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(chandra.getId()));
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(chandra);
+        harness.handleCardFound(player1, chandra);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(chandra);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(chandra);

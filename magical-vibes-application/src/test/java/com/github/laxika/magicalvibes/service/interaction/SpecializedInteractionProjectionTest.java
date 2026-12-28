@@ -63,7 +63,7 @@ class SpecializedInteractionProjectionTest {
     void maySearchLibraryChoiceIsAnAcceptDecline() {
         InteractionPromptMessage message = prompt(new PendingInteraction.MaySearchLibraryChoice(controllerId,
                 new SearchLibraryEffect().mayChooseToSearch(),
-                "Search your library for up to 2 basic land cards."));
+                "Do you search? Search your library for up to 2 basic land cards."));
 
         assertThat(message.shape()).isEqualTo(InteractionShape.ACCEPT_DECLINE);
         assertThat(message.prompt()).isEqualTo(

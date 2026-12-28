@@ -39,7 +39,7 @@ class BasrisAegisTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(basri.getId()));
+        harness.handleCardFound(player1, basri);
 
         harness.assertInHand(player1, "Basri, Devoted Paladin");
         harness.assertNotInGraveyard(player1, "Basri, Devoted Paladin");
@@ -69,12 +69,11 @@ class BasrisAegisTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(search.pool()).containsExactly(basri);
-        assertThat(search.libraryCardIds()).containsExactly(basri.getId());
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search.params().cards()).containsExactly(basri);
 
-        harness.handleMultipleCardsChosen(player1, List.of(basri.getId()));
+        harness.handleCardFound(player1, basri);
 
         harness.assertInHand(player1, "Basri, Devoted Paladin");
     }
@@ -121,7 +120,7 @@ class BasrisAegisTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(basri.getId()));
+        harness.handleCardFound(player1, basri);
         harness.assertInHand(player1, "Basri, Devoted Paladin");
     }
 
@@ -137,9 +136,6 @@ class BasrisAegisTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, false);
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(libraryBasri.getId())))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardBasri.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(graveyardBasri);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryBasri);
@@ -156,7 +152,7 @@ class BasrisAegisTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(basri);

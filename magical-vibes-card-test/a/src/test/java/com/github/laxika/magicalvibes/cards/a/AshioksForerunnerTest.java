@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
@@ -13,7 +14,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AshioksForerunner.class, AshiokSculptorOfFears.class})
+@CardUsed({AshioksForerunner.class, AshiokSculptorOfFears.class, LeoninArbiter.class})
 class AshioksForerunnerTest extends BaseCardTest {
 
     @Test
@@ -27,8 +28,8 @@ class AshioksForerunnerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class)).isNotNull();
-        harness.handleMultipleCardsChosen(player1, List.of(ashiok.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
+        harness.handleCardFound(player1, ashiok);
 
         harness.assertInHand(player1, "Ashiok, Sculptor of Fears");
         harness.assertNotInGraveyard(player1, "Ashiok, Sculptor of Fears");
@@ -45,8 +46,8 @@ class AshioksForerunnerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class)).isNotNull();
-        harness.handleMultipleCardsChosen(player1, List.of(ashiok.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
+        harness.handleCardFound(player1, ashiok);
 
         harness.assertInHand(player1, "Ashiok, Sculptor of Fears");
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -66,9 +67,6 @@ class AshioksForerunnerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class)
-                .validCardIds()).containsExactly(graveyardAshiok.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardAshiok.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(graveyardAshiok);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryAshiok);
@@ -79,16 +77,20 @@ class AshioksForerunnerTest extends BaseCardTest {
     @DisplayName("Searching only the graveyard can't leave Ashiok unfound there")
     void graveyardOnlySearchMustFindAshiok() {
         Card ashiok = new AshiokSculptorOfFears();
-        harness.setGraveyard(player1, List.of(ashiok));
+        Card otherAshiok = new AshiokSculptorOfFears();
+        harness.setGraveyard(player1, List.of(ashiok, otherAshiok));
         castForerunner();
 
         resolveEnterTheBattlefieldTrigger();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+        assertThatThrownBy(() -> harness.handleCardChosen(player1, -1))
                 .isInstanceOf(IllegalStateException.class);
-        harness.assertInGraveyard(player1, "Ashiok, Sculptor of Fears");
+        harness.handleCardFound(player1, otherAshiok);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(otherAshiok);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(ashiok);
     }
 
     @Test
@@ -101,7 +103,7 @@ class AshioksForerunnerTest extends BaseCardTest {
         resolveEnterTheBattlefieldTrigger();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ashiok);
@@ -124,13 +126,32 @@ class AshioksForerunnerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class)
-                .validCardIds()).containsExactly(ashiok.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(ashiok.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
+                .params().cards()).containsExactly(ashiok);
+        harness.handleCardFound(player1, ashiok);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(ashiok);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(otherCard);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentsAshiok);
+    }
+
+    @Test
+    @DisplayName("While the library can't be searched the graveyard still may be")
+    void unsearchableLibraryLeavesTheGraveyard() {
+        Card ashiok = new AshiokSculptorOfFears();
+        Card libraryAshiok = new AshiokSculptorOfFears();
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.setGraveyard(player1, List.of(ashiok));
+        harness.setLibrary(player1, List.of(libraryAshiok));
+        castForerunner();
+
+        resolveEnterTheBattlefieldTrigger();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(ashiok);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryAshiok);
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
     }
 
     @Test

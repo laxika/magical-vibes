@@ -3,9 +3,10 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -20,7 +21,7 @@ public class BasrisAegis extends Card {
         // You may search your library and/or graveyard for a card named Basri, Devoted Paladin,
         // reveal it, and put it into your hand. If you search your library this way, shuffle.
         addSpellEffect(new MayEffect(
-                new SearchLibraryAndOrGraveyardForCardToHandEffect(new CardNamedPredicate("Basri, Devoted Paladin")),
+                new SearchLibraryEffect(new CardNamedPredicate("Basri, Devoted Paladin")).andOrIn(Zone.GRAVEYARD),
                 "Search your library and/or graveyard for a card named Basri, Devoted Paladin?"
         ));
     }

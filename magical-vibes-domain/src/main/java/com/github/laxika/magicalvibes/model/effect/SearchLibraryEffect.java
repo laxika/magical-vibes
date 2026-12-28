@@ -79,7 +79,8 @@ import java.util.Set;
  * <p>Several searchers search in turn order, each search its own (CR 701.23i), and nothing moves or is revealed before the
  * last one is over; the steps then act on what all of them found together, each searcher putting their cards under their
  * own control and shuffling once (CR 608.2e). {@code instruction} is whether they have to search: a player who may
- * ({@link #mayChooseToSearch}) is asked before anything is shown, and one who doesn't search doesn't shuffle.
+ * ({@link #mayChooseToSearch}) is asked before anything is shown, and one who doesn't search doesn't shuffle, and so is
+ * one who may search the library "and/or" other zones ({@link #andOrIn}).
  * {@code onlyFinds} marks the search of one of them, or one of {@link SearchParts.OneForEach}, whose steps are behind
  * them all.
  *
@@ -88,7 +89,8 @@ import java.util.Set;
  * {@link #andFor} ("a Forest card and a Plains card", Krosan Verge) and {@link #sameNameAsEach} ("for each creature you
  * control, ... a creature card with the same name", Doubling Chant). The steps move what all parts found together.
  * {@code otherZones} are searched together with the library: "search your library and graveyard"
- * ({@link #inLibraryAndGraveyard}), "search your graveyard, hand, and library" ({@link #inGraveyardHandAndLibrary}).
+ * ({@link #inLibraryAndGraveyard}), "search your graveyard, hand, and library" ({@link #inGraveyardHandAndLibrary}),
+ * "search your library and/or graveyard" ({@link #andOrIn}).
  *
  * <p>Replaced the {@code SearchLibraryFor*} family (to-hand tutors, by-name searches, to-top,
  * creature-to-battlefield with MV/colour/subtype constraints, card-types-to-battlefield, basic lands to the battlefield
@@ -121,7 +123,18 @@ public record SearchLibraryEffect(
         /** "You may search your library": asked as the effect is applied, of a player who can search. */
         MAY_SEARCH,
         /** A player who may search chose to. */
-        CHOSE_TO_SEARCH
+        CHOSE_TO_SEARCH,
+        /** "Search your library and/or graveyard": whether the library is searched too is asked as the effect is applied. */
+        ASKS_FOR_LIBRARY,
+        /** The library is one of the zones the searcher chose. */
+        WITH_LIBRARY,
+        /** Only the other zones are searched: the searcher left the library out, or can't search it. */
+        WITHOUT_LIBRARY;
+
+        /** Whether the searcher is asked before the search is made. */
+        public boolean asks() {
+            return this == MAY_SEARCH || this == ASKS_FOR_LIBRARY;
+        }
     }
 
     /** Where a search can put what it finds: each has its steps in {@link #followingSteps}. */
@@ -353,9 +366,40 @@ public record SearchLibraryEffect(
         return withInstruction(Instruction.MAY_SEARCH);
     }
 
-    /** This search as its searcher, who may search, has chosen to make it. */
+    /**
+     * "Search your library and/or graveyard for ... If you search your library this way, shuffle": which of the zones are
+     * searched is the searcher's choice (CR 701.23a), so whether the library is one of them is asked first, and only
+     * while it can be searched (CR 608.2d). {@code others} need no question: with the library searched too, or a hand,
+     * nothing has to be found, as the searcher could have left the graveyard out; on its own a card in a public zone has
+     * to be (CR 701.23b). A search without the library is none of a library: no cost to search it, no shuffle, and nobody
+     * else controls the searcher. {@code Zone.OUTSIDE_GAME} is "and/or outside the game".
+     *
+     * <p>A card that writes the steps behind the search itself ({@link #withoutShuffle}) ends them with
+     * {@link ShuffleLibraryEffect#ifSearchedThisWay}.
+     */
+    public SearchLibraryEffect andOrIn(Zone... others) {
+        return withOtherZones(List.of(others)).withInstruction(Instruction.ASKS_FOR_LIBRARY);
+    }
+
+    /** This search after a yes to the question before it ({@link Instruction#asks}). */
     public SearchLibraryEffect chosen() {
-        return withInstruction(Instruction.CHOSE_TO_SEARCH);
+        return withInstruction(instruction == Instruction.ASKS_FOR_LIBRARY
+                ? Instruction.WITH_LIBRARY : Instruction.CHOSE_TO_SEARCH);
+    }
+
+    /** What is left to do after a no to it: the search of the other zones, {@code null} for no search. */
+    public SearchLibraryEffect declined() {
+        return instruction == Instruction.ASKS_FOR_LIBRARY ? withInstruction(Instruction.WITHOUT_LIBRARY) : null;
+    }
+
+    /**
+     * Whether a card in a public zone may be left unfound as one in a hidden zone may: "up to five", or the searcher
+     * chose the zones and one of those searched is hidden, so leaving the public one out was open to them.
+     */
+    public boolean mayLeavePublicCards() {
+        return optionalCount || parts == null && !count.equals(new Fixed(1))
+                || instruction == Instruction.WITH_LIBRARY
+                || instruction == Instruction.WITHOUT_LIBRARY && otherZones.contains(Zone.HAND);
     }
 
     /** "For each [of those], [search] for a [filter] card": {@code count} searches for one card ({@link SearchParts.OneForEach}). */
@@ -402,11 +446,12 @@ public record SearchLibraryEffect(
     }
 
     /**
-     * Who shuffles, whoever the search's subject would name by then (CR 608.2h).
+     * Who shuffles, whoever the search's subject would name by then (CR 608.2h), and nobody when the library was left
+     * out of the search.
      */
     private PlayerSubject searcher() {
-        return searchPlayer instanceof PlayerSubject.You && instruction != Instruction.MAY_SEARCH
-                ? Subjects.you() : Subjects.playersThisWay(StepKind.SEARCH);
+        return searchPlayer instanceof PlayerSubject.You && (instruction == Instruction.MUST_SEARCH
+                || instruction == Instruction.CHOSE_TO_SEARCH) ? Subjects.you() : Subjects.playersThisWay(StepKind.SEARCH);
     }
 
     /** The step that puts {@code cards} to {@code place}, {@code null} for a search that leaves them in the library. */
