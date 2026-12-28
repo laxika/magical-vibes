@@ -50,7 +50,7 @@ class FamishedWorldsireTest extends BaseCardTest {
         assertThat(choice.allCards()).hasSize(6);
         assertThat(choice.validCardIds()).containsExactly(
                 library.get(0).getId(), library.get(4).getId());
-        assertThat(choice.selectedToBattlefieldTapped()).isTrue();
+        assertThat(choice.onto().tapped()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, choice.validCardIds());
 

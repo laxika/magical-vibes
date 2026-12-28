@@ -25,10 +25,8 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
-import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.MovedCard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -64,8 +62,6 @@ class LookAtTopCardsEffectHandlerTest {
     @Mock private PredicateEvaluationService predicateEvaluationService;
     @Mock private AmountEvaluationService amountEvaluationService;
     @Mock private GraveyardService graveyardService;
-    @Mock private LifeSupport lifeSupport;
-    @Mock private ExileService exileService;
     @Mock private CardRevealService cardRevealService;
 
     private LibraryRevealSupport libraryRevealSupport;
@@ -127,7 +123,7 @@ class LookAtTopCardsEffectHandlerTest {
                         any(com.github.laxika.magicalvibes.model.filter.CardPredicate.class)))
                 .thenAnswer(inv -> inv.getArgument(3));
         handler = new LookAtTopCardsEffectHandler(gameLogService, libraryRevealSupport, auraAttachmentService, gameQueryService,
-                predicateEvaluationService, amountEvaluationService, interactionHandlerRegistry, lifeSupport,
+                predicateEvaluationService, amountEvaluationService, interactionHandlerRegistry,
                 subjectResolutionService, cardRevealService);
         ReflectionTestUtils.setField(handler, "graveyardService", graveyardService);
     }
@@ -146,339 +142,67 @@ class LookAtTopCardsEffectHandlerTest {
         return new StackEntry(StackEntryType.INSTANT_SPELL, createCard(cardName), player1Id, cardName, List.of(effect));
     }
 
-    // =========================================================================
-    // Rest on the bottom of the library (Stress Dream / Shrine / Jar of Eyeballs)
-    // =========================================================================
+    @Test
+    @DisplayName("An empty library is logged, and nothing follows the look")
+    void emptyLibraryLogs() {
+        LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(2));
+        StackEntry entry = entryFor("Stress Dream", effect);
 
-    @Nested
-    class RestOnBottom {
+        handler.resolve(gd, entry, effect);
 
-        @Test
-    void lookingAtASingleCardMovesItToHandWithoutPubliclyNamingIt() {
-        Card hidden = createCard("Private card");
-        gd.playerDecks.get(player1Id).add(hidden);
-        LookAtTopCardsEffect effect = new LookAtTopCardsEffect(new Fixed(2), new Fixed(1),
-                null, LookDestination.BOTTOM_OF_LIBRARY, false);
-
-        handler.resolve(gd, entryFor("Private look", effect), effect);
-
-        assertThat(gd.playerHands.get(player1Id)).containsExactly(hidden);
-        verify(gameLogService, never()).append(eq(gd),
-                argThat((GameLogEntry entry) -> entry.plainText().contains("Private card")));
+        verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
+                logEntry.plainText().contains("library is empty")));
+        assertThat(entry.getEffectsToResolve()).containsExactly(effect);
     }
 
     @Test
-        @DisplayName("Empty library logs and stops")
-        void emptyLibraryLogs() {
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(2));
-            handler.resolve(gd, entryFor("Stress Dream", effect), effect);
+    @DisplayName("A look at no cards does nothing")
+    void zeroLookCountDoesNothing() {
+        gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
+        LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(0));
+        StackEntry entry = entryFor("Shrine of Piercing Vision", effect);
 
-            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) -> logEntry.plainText().contains("library is empty")));
-        }
+        handler.resolve(gd, entry, effect);
 
-        @Test
-        @DisplayName("Single card goes directly to hand, nothing on bottom")
-        void singleCardGoesToHand() {
-            Card single = createCard("Grizzly Bears");
-            gd.playerDecks.get(player1Id).add(single);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(2));
-            handler.resolve(gd, entryFor("Stress Dream", effect), effect);
-
-            assertThat(gd.playerHands.get(player1Id)).contains(single);
-            assertThat(gd.playerDecks.get(player1Id)).isEmpty();
-        }
-
-        @Test
-        @DisplayName("Multiple cards enter LIBRARY_REVEAL_CHOICE (not the old hand/top/bottom split)")
-        void multipleCardsEntersLibraryRevealChoice() {
-            stubCardViewFactory();
-            gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
-            gd.playerDecks.get(player1Id).add(createCard("Llanowar Elves"));
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(2));
-            handler.resolve(gd, entryFor("Stress Dream", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryRevealChoice.class);
-            PendingInteraction.LibraryRevealChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-            assertThat(choice.reorderRemainingToBottom()).isTrue();
-            assertThat(choice.remainingToGraveyard()).isFalse();
-            assertThat(choice.maxCount()).isEqualTo(1);
-            verifyNoInteractions(sessionManager);
-        }
-
-        @Test
-        @DisplayName("With no eligible card, the cards looked at are shown to the player before they go to the bottom")
-        void showsLookedAtCardsWhenNoneIsEligible() {
-            Card single = createCard("Grizzly Bears");
-            gd.playerDecks.get(player1Id).add(single);
-            LookAtTopCardsEffect effect = new LookAtTopCardsEffect(new Fixed(2), new Fixed(1),
-                    new com.github.laxika.magicalvibes.model.filter.CardTypePredicate(
-                            com.github.laxika.magicalvibes.model.CardType.LAND),
-                    LookDestination.BOTTOM_OF_LIBRARY, false);
-
-            handler.resolve(gd, entryFor("Stress Dream", effect), effect);
-
-            verify(cardRevealService).showLookedAt(gd, player1Id, List.of(single));
-            assertThat(gd.playerDecks.get(player1Id)).containsExactly(single);
-        }
-
-        @Test
-        @DisplayName("Revealed cards aren't shown again when none is eligible")
-        void revealedCardsAreNotShownAgain() {
-            gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
-            LookAtTopCardsEffect effect = new LookAtTopCardsEffect(new Fixed(2), new Fixed(1),
-                    new com.github.laxika.magicalvibes.model.filter.CardTypePredicate(
-                            com.github.laxika.magicalvibes.model.CardType.LAND),
-                    LookDestination.BOTTOM_OF_LIBRARY, true);
-
-            handler.resolve(gd, entryFor("Stress Dream", effect), effect);
-
-            verifyNoInteractions(cardRevealService);
-        }
-
-        @Test
-        @DisplayName("Zero look count (no counters) does nothing")
-        void zeroLookCountDoesNothing() {
-            gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(0));
-            handler.resolve(gd, entryFor("Shrine of Piercing Vision", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction()).isNull();
-            assertThat(gd.playerHands.get(player1Id)).isEmpty();
-            assertThat(gd.playerDecks.get(player1Id)).hasSize(1);
-        }
-
-        @Test
-        @DisplayName("All matching cards auto-move to hand and the rest go to the bottom (Lair Delve)")
-        void allMatchingAutoMoveToHandRestOnBottom() {
-            Card land = createCard("Forest");
-            Card spell = createCard("Lightning Bolt");
-            gd.playerDecks.get(player1Id).add(land);
-            gd.playerDecks.get(player1Id).add(spell);
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenAnswer(inv -> ((Card) inv.getArgument(0)).getName().equals("Forest"));
-
-            LookAtTopCardsEffect effect = new LookAtTopCardsEffect(new Fixed(2), new Fixed(2),
-                    new CardTypePredicate(CardType.LAND), LookDestination.BOTTOM_OF_LIBRARY, true);
-            handler.resolve(gd, entryFor("Lair Delve", effect), effect);
-
-            assertThat(gd.playerHands.get(player1Id)).containsExactly(land);
-            assertThat(gd.playerDecks.get(player1Id)).containsExactly(spell);
-            assertThat(gd.interaction.activeInteraction()).isNull();
-            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
-                    logEntry.plainText().contains("reveals") && logEntry.plainText().contains("Lair Delve")));
-        }
-
-        @Test
-        @DisplayName("Non-matching cards never reach hand when a predicate is set")
-        void noEligibleCardsAllGoToBottom() {
-            Card spell1 = createCard("Lightning Bolt");
-            Card spell2 = createCard("Shock");
-            gd.playerDecks.get(player1Id).add(spell1);
-            gd.playerDecks.get(player1Id).add(spell2);
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(false);
-
-            LookAtTopCardsEffect effect = new LookAtTopCardsEffect(new Fixed(2), new Fixed(2),
-                    new CardTypePredicate(CardType.LAND), LookDestination.BOTTOM_OF_LIBRARY, true);
-            handler.resolve(gd, entryFor("Lair Delve", effect), effect);
-
-            assertThat(gd.playerHands.get(player1Id)).isEmpty();
-            assertThat(gd.interaction.activeInteraction())
-                    .isInstanceOf(PendingInteraction.LibraryReorder.class);
-        }
-
-        @Test
-        @DisplayName("More eligible cards than chooseCount prompts a bottom-rest reveal choice")
-        void moreEligibleThanChooseCountPrompts() {
-            stubCardViewFactory();
-            gd.playerDecks.get(player1Id).add(createCard("Forest"));
-            gd.playerDecks.get(player1Id).add(createCard("Mountain"));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
-
-            LookAtTopCardsEffect effect = new LookAtTopCardsEffect(new Fixed(2), new Fixed(1),
-                    new CardTypePredicate(CardType.LAND), LookDestination.BOTTOM_OF_LIBRARY, false);
-            handler.resolve(gd, entryFor("Lair Delve", effect), effect);
-
-            PendingInteraction.LibraryRevealChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-            assertThat(choice.reorderRemainingToBottom()).isTrue();
-            assertThat(choice.maxCount()).isEqualTo(1);
-        }
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player1Id)).hasSize(1);
+        assertThat(entry.getEffectsToResolve()).containsExactly(effect);
     }
 
-    // =========================================================================
-    // Rest into the graveyard (Forbidden Alchemy / Dark Bargain / Tower Geist / Tracker's)
-    // =========================================================================
+    @Test
+    @DisplayName("The look leaves the cards in the library, names none of them and goes on with the choice and the moves")
+    void theLookGoesOnWithItsSteps() {
+        Card first = createCard("Private card");
+        Card second = createCard("Another private card");
+        gd.playerDecks.get(player1Id).addAll(List.of(first, second));
+        LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(2));
+        StackEntry entry = entryFor("Private look", effect);
+        entry.setResolvingEffectIndex(0);
 
-    @Nested
-    class RestToGraveyard {
+        handler.resolve(gd, entry, effect);
 
-        @Test
-        @DisplayName("Empty library logs")
-        void emptyLibraryLogs() {
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseNToHandRestToGraveyard(4, 1);
-            handler.resolve(gd, entryFor("Forbidden Alchemy", effect), effect);
-
-            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) -> logEntry.plainText().contains("library is empty")));
-        }
-
-        @Test
-        @DisplayName("Single card goes directly to hand")
-        void singleCardGoesToHand() {
-            Card single = createCard("Grizzly Bears");
-            gd.playerDecks.get(player1Id).add(single);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseNToHandRestToGraveyard(4, 1);
-            handler.resolve(gd, entryFor("Forbidden Alchemy", effect), effect);
-
-            assertThat(gd.playerHands.get(player1Id)).contains(single);
-            assertThat(gd.playerDecks.get(player1Id)).isEmpty();
-        }
-
-        @Test
-        @DisplayName("Multiple cards enter LIBRARY_REVEAL_CHOICE with graveyard rest destination")
-        void multipleCardsEntersLibraryRevealChoice() {
-            stubCardViewFactory();
-            gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
-            gd.playerDecks.get(player1Id).add(createCard("Llanowar Elves"));
-            gd.playerDecks.get(player1Id).add(createCard("Lightning Bolt"));
-            gd.playerDecks.get(player1Id).add(createCard("Giant Growth"));
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseNToHandRestToGraveyard(4, 1);
-            handler.resolve(gd, entryFor("Forbidden Alchemy", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryRevealChoice.class);
-            PendingInteraction.LibraryRevealChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-            assertThat(choice.remainingToGraveyard()).isTrue();
-            assertThat(choice.minCount()).as("one of them must be put into the hand").isEqualTo(1);
-            verifyNoInteractions(sessionManager);
-        }
-
-        @Test
-        @DisplayName("No eligible cards (predicate matches none) puts all into graveyard")
-        void noEligibleCardsToGraveyard() {
-            Card a = createCard("Mountain");
-            Card b = createCard("Forest");
-            gd.playerDecks.get(player1Id).add(a);
-            gd.playerDecks.get(player1Id).add(b);
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(false);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseNToHandRestToGraveyard(
-                    2, 1, new CardTypePredicate(CardType.CREATURE), false);
-            handler.resolve(gd, entryFor("Tracker's Instincts", effect), effect);
-
-            assertThat(gd.playerGraveyards.get(player1Id)).contains(a, b);
-            assertThat(gd.playerHands.get(player1Id)).isEmpty();
-            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) -> logEntry.plainText().contains("into their graveyard")));
-        }
-
-        @Test
-        @DisplayName("Reveal logs a public reveal message")
-        void revealLogsPublicly() {
-            stubCardViewFactory();
-            gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
-            gd.playerDecks.get(player1Id).add(createCard("Llanowar Elves"));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseNToHandRestToGraveyard(
-                    2, 1, new CardTypePredicate(CardType.CREATURE), true);
-            handler.resolve(gd, entryFor("Tracker's Instincts", effect), effect);
-
-            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
-                    logEntry.plainText().contains("reveals") && logEntry.plainText().contains("Tracker's Instincts")));
-        }
-
-        @Test
-        @DisplayName("All matching cards auto-move to hand when chooseCount == lookCount (Mulch)")
-        void allMatchingAutoMoveToHand() {
-            Card land1 = createCard("Forest");
-            Card land2 = createCard("Mountain");
-            Card spell = createCard("Lightning Bolt");
-            gd.playerDecks.get(player1Id).add(land1);
-            gd.playerDecks.get(player1Id).add(spell);
-            gd.playerDecks.get(player1Id).add(land2);
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenAnswer(inv -> ((Card) inv.getArgument(0)).getName().contains("Forest")
-                            || ((Card) inv.getArgument(0)).getName().contains("Mountain"));
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseNToHandRestToGraveyard(
-                    3, 3, new CardTypePredicate(CardType.LAND), true);
-            handler.resolve(gd, entryFor("Mulch", effect), effect);
-
-            assertThat(gd.playerHands.get(player1Id)).containsExactlyInAnyOrder(land1, land2);
-            assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(spell);
-            assertThat(gd.interaction.activeInteraction()).isNull();
-        }
+        assertThat(gd.playerDecks.get(player1Id)).containsExactly(first, second);
+        assertThat(entry.getResolutionResults().outcome(StepKind.LOOK).objectIds())
+                .containsExactly(first.getId(), second.getId());
+        assertThat(entry.getEffectsToResolve()).containsAll(effect.followingSteps(1, 2, null));
+        verify(gameLogService, never()).append(eq(gd),
+                argThat((GameLogEntry line) -> line.plainText().toLowerCase().contains("private card")));
     }
 
-    // =========================================================================
-    // Optional may-reveal to hand (Commune with Nature / Lead the Stampede / Follow the Lumarets)
-    // =========================================================================
+    @Test
+    @DisplayName("Begins the CHOOSE step as nothing, replacing an earlier choose step's outcome")
+    void beginsAsNothing() {
+        LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(2));
+        StackEntry entry = entryFor("Stress Dream", effect);
+        entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(UUID.randomUUID()), List.of(player1Id)));
 
-    @Nested
-    class MayRevealToHand {
+        handler.resolve(gd, entry, effect);
 
-        @Test
-        @DisplayName("Empty library logs")
-        void emptyLibraryLogs() {
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayRevealOneToHandRestOnBottom(
-                    3, new CardTypePredicate(CardType.CREATURE));
-            handler.resolve(gd, entryFor("Commune with Nature", effect), effect);
-
-            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
-                    logEntry.plainText().contains("library is empty")));
-        }
-
-        @Test
-        @DisplayName("Any-number 'may reveal' enters LIBRARY_REVEAL_CHOICE")
-        void anyNumberEntersRevealChoice() {
-            stubCardViewFactory();
-            gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
-            gd.playerDecks.get(player1Id).add(createCard("Llanowar Elves"));
-            gd.playerDecks.get(player1Id).add(createCard("Lightning Bolt"));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenAnswer(inv -> !((Card) inv.getArgument(0)).getName().contains("Bolt"));
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayRevealAnyNumberToHandRestOnBottom(
-                    3, new CardTypePredicate(CardType.CREATURE));
-            handler.resolve(gd, entryFor("Lead the Stampede", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryRevealChoice.class);
-            PendingInteraction.LibraryRevealChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-            assertThat(choice.maxCount()).isEqualTo(2);
-            assertThat(choice.reorderRemainingToBottom()).isTrue();
-            verifyNoInteractions(sessionManager);
-        }
-
-        @Test
-        @DisplayName("Bounded 'up to N' caps the pick count (Follow the Lumarets)")
-        void boundedUpToCapsCount() {
-            stubCardViewFactory();
-            gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
-            gd.playerDecks.get(player1Id).add(createCard("Llanowar Elves"));
-            gd.playerDecks.get(player1Id).add(createCard("Runeclaw Bear"));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayRevealUpToToHandRestOnBottom(
-                    3, new CardTypePredicate(CardType.CREATURE), 2);
-            handler.resolve(gd, entryFor("Follow the Lumarets", effect), effect);
-
-            PendingInteraction.LibraryRevealChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-            assertThat(choice.maxCount()).isEqualTo(2);
-        }
+        assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).amount()).isZero();
     }
 
-    // =========================================================================
-    // May put one matching card onto the battlefield (Mayael / Mitotic Manipulation)
-    // =========================================================================
-
     @Nested
+    @DisplayName("Cards put from a list onto the battlefield")
     class MayPutOntoBattlefield {
 
         @Test
@@ -514,7 +238,7 @@ class LookAtTopCardsEffectHandlerTest {
             assertThat(choice).isNotNull();
             assertThat(choice.validCardIds()).containsExactly(eligible.getId());
             assertThat(choice.maxCount()).isEqualTo(1);
-            assertThat(choice.randomRemainingToBottom()).isTrue();
+            assertThat(choice.onto().rest()).isEqualTo(LookDestination.BOTTOM_OF_LIBRARY_RANDOM);
         }
 
         @Test
@@ -556,9 +280,7 @@ class LookAtTopCardsEffectHandlerTest {
             PendingInteraction.LibraryRevealChoice choice =
                     gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
             assertThat(choice).isNotNull();
-            assertThat(choice.remainingToExile()).isTrue();
-            assertThat(choice.reorderRemainingToBottom()).isFalse();
-            assertThat(choice.randomRemainingToBottom()).isFalse();
+            assertThat(choice.onto().rest()).isEqualTo(LookDestination.EXILE);
         }
 
         @Test
@@ -582,57 +304,8 @@ class LookAtTopCardsEffectHandlerTest {
             assertThat(choice).isNotNull();
             assertThat(choice.maxCount()).isEqualTo(1);
             assertThat(choice.minCount()).isZero();
-            assertThat(choice.selectedToBattlefieldTapped()).isTrue();
-            assertThat(choice.reorderRemainingToBottom()).isFalse();
-            assertThat(choice.randomRemainingToBottom()).isFalse();
-        }
-    }
-
-    @Nested
-    @DisplayName("Records the cards it puts into the hand as its CHOOSE step")
-    class RecordsChooseStep {
-
-        @Test
-        @DisplayName("Begins the CHOOSE step as nothing, replacing an earlier choose step's outcome")
-        void beginsAsNothing() {
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(2));
-            StackEntry entry = entryFor("Stress Dream", effect);
-            entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(UUID.randomUUID()), List.of(player1Id)));
-
-            handler.resolve(gd, entry, effect);
-
-            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).amount()).isZero();
-        }
-
-        @Test
-        @DisplayName("A card put into the hand without a prompt is recorded with the hand it went to")
-        void unpromptedCardIsRecorded() {
-            Card single = createCard("Grizzly Bears");
-            gd.playerDecks.get(player1Id).add(single);
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(2));
-            StackEntry entry = entryFor("Stress Dream", effect);
-
-            handler.resolve(gd, entry, effect);
-
-            StepOutcome chosen = entry.getResolutionResults().outcome(StepKind.CHOOSE);
-            assertThat(chosen.objectIds()).containsExactly(single.getId());
-            assertThat(chosen.movedCards()).extracting(MovedCard::zone).containsExactly(Zone.HAND);
-        }
-
-        @Test
-        @DisplayName("A to-hand reveal choice is marked to record its answer")
-        void revealChoiceRecordsItsAnswer() {
-            stubCardViewFactory();
-            gd.playerDecks.get(player1Id).addAll(List.of(createCard("Grizzly Bears"), createCard("Forest")));
-            lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(),
-                    any(), any(), any())).thenReturn(true);
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayRevealOneToHandRestOnBottomRandom(
-                    5, new CardTypePredicate(CardType.CREATURE));
-
-            handler.resolve(gd, entryFor("Adventure Awaits", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class).recordsChoice())
-                    .isTrue();
+            assertThat(choice.onto().tapped()).isTrue();
+            assertThat(choice.onto().rest()).isEqualTo(LookDestination.SHUFFLE_INTO_LIBRARY);
         }
     }
 }

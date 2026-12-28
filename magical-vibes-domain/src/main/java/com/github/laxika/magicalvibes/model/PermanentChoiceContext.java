@@ -354,14 +354,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record DemonstrateOpponentChoice(StackEntry spellSnapshot, UUID controllerId)
             implements PermanentChoiceContext {}
 
-    record MemoriesReturningOpponentChoice(UUID controllerId, List<Card> remainingCards,
-                                           int phase, String sourceCardName)
-            implements PermanentChoiceContext {
-        public MemoriesReturningOpponentChoice {
-            remainingCards = List.copyOf(remainingCards);
-        }
-    }
-
     /** Resolution-time choice of a permanent controlled by the ability's controller to copy. */
     record ChosenPermanentCopyChoice(UUID controllerId, Card sourceCard, PermanentPredicate filter)
             implements PermanentChoiceContext {}

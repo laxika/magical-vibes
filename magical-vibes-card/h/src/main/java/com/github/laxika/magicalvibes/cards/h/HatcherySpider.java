@@ -33,8 +33,6 @@ public class HatcherySpider extends Card {
                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM,
                 true,
                 LibrarySearchDestination.BATTLEFIELD,
-                true,
-                false,
-                creatureCardsInGraveyard));
+                true).withManaValueAtMost(creatureCardsInGraveyard));
     }
 }

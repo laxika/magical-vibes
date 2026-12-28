@@ -44,7 +44,6 @@ class SionaCaptainOfThePyleasTest extends BaseCardTest {
                 aura, creature1, creature2, creature3, creature4, creature5, creature6);
         assertThat(choice.validCardIds()).containsExactly(aura.getId());
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
 

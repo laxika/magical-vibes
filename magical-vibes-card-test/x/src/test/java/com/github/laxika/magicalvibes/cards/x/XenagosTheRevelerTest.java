@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.x;
 
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.n.NyleasEmissary;
@@ -88,7 +89,7 @@ class XenagosTheRevelerTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(
                 forest.getId(), sable.getId(), mountain.getId(), forest2.getId(), sable2.getId());
-        assertThat(choice.remainingToExile()).isTrue();
+        assertThat(choice.onto().rest()).isEqualTo(LookDestination.EXILE);
 
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId(), sable.getId(), mountain.getId()));
 

@@ -18,6 +18,6 @@ public class AkalPakalFirstAmongEquals extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         Conditions.permanentsEnteredThisTurnAtLeast(1, new CardTypePredicate(CardType.ARTIFACT))),
-                LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(2, 1));
+                LookAtTopCardsEffect.chooseNToHandRestToGraveyard(2, 1));
     }
 }

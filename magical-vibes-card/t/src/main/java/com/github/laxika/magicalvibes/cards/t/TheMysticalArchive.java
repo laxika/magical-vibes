@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -9,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookToExileEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
-import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoHandEffect;
 
 import java.util.List;
 
@@ -51,7 +52,7 @@ public class TheMysticalArchive extends Card {
                         ManaSpendRestriction.OUTSIDE_STARTING_DECK_SPELL_ONLY, true)),
                 "{1}, {T}: Add two mana in any combination of colors. Spend this mana only to cast spells that aren't from your starting deck."));
         addActivatedAbility(new ActivatedAbility(true, "{2}",
-                List.of(PutCardExiledWithSourceIntoHandEffect.returningToOwner()),
+                List.of(PutCardsIntoHandEffect.oneOf(Subjects.exiledWithSource())),
                 "{2}, {T}: Put a card exiled with this land into its owner's hand."));
     }
 }

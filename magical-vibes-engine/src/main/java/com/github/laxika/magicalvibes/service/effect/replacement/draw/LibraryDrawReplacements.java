@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardFaceDownInsteadOfDrawReplacement;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsMayPlayThisTurnDrawReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsChooseOneToHandDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardsCreaturesToHandDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCreatureToGraveyardElseDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipDrawsEffect;
@@ -102,9 +101,6 @@ class LibraryDrawReplacements extends DrawCandidateSource {
         addFirst(gameData, draw, "UbaMask",
                 gameQueryService.activeStaticEffects(gameData, UbaMaskDrawReplacementEffect.class),
                 into, (mask, replaced) -> exileFaceUp(gameData, playerId, mask.source()));
-        addFirst(gameData, draw, "LookAtTop",
-                mine(gameData, draw, LookAtTopCardsChooseOneToHandDrawReplacementEffect.class),
-                into, (look, replaced) -> lookAtTop(gameData, playerId, look.source().getCard(), look.effect()));
         addFirst(gameData, draw, "RevealTop",
                 mine(gameData, draw, RevealTopCreatureToGraveyardElseDrawReplacementEffect.class),
                 into, (reveal, replaced) -> revealTopElseDraw(gameData, replaced, reveal.source().getCard()));
@@ -221,35 +217,6 @@ class LibraryDrawReplacements extends DrawCandidateSource {
 
     private static String names(List<Card> cards) {
         return cards.stream().map(Card::getName).collect(Collectors.joining(", "));
-    }
-
-    /**
-     * "Look at the top N cards of your library. Put one of them into your hand and the rest" on the bottom or into the
-     * graveyard: the kept card is put into the hand, not drawn.
-     */
-    private void lookAtTop(GameData gameData, UUID playerId, Card source,
-                           LookAtTopCardsChooseOneToHandDrawReplacementEffect replacement) {
-        List<Card> looked = takeTop(gameData, playerId, replacement.lookCount(), source, " looks at no cards.");
-        if (looked.isEmpty()) {
-            return;
-        }
-        String playerName = gameData.playerIdToName.get(playerId);
-        gameLogService.append(gameData, GameLog.textCardText(
-                playerName + " looks at the top " + looked.size() + " card" + (looked.size() == 1 ? "" : "s")
-                        + " of their library with ", source, "."));
-        if (looked.size() == 1) {
-            gameData.addCardToHand(playerId, looked.getFirst());
-            gameLogService.append(gameData, GameLog.text(playerName + " puts a card into their hand."));
-            return;
-        }
-        boolean restToGraveyard = replacement.restToGraveyard();
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                playerId, looked, looked.stream().map(Card::getId).toList(), restToGraveyard, true, !restToGraveyard,
-                false, false, 0, null, 1,
-                restToGraveyard
-                        ? "Put one of these cards into your hand and the rest into your graveyard."
-                        : "Put one of these cards into your hand and the rest on the bottom of your library in any order.",
-                false, 1, false, false, false).withRevealSelected(false));
     }
 
     /**

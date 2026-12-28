@@ -12,6 +12,6 @@ public class OrganHoarder extends Card {
 
     public OrganHoarder() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                LookAtTopCardsEffect.chooseNToHandRestToGraveyard(3, 1).withExactChooseCount());
+                LookAtTopCardsEffect.chooseNToHandRestToGraveyard(3, 1));
     }
 }

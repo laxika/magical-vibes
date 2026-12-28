@@ -17,6 +17,6 @@ public class StirringHonormancer extends Card {
     public StirringHonormancer() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new LookAtTopCardsEffect(
                 new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER),
-                new Fixed(1), null, LookDestination.GRAVEYARD, false).withExactChooseCount());
+                new Fixed(1), null, LookDestination.GRAVEYARD, false));
     }
 }

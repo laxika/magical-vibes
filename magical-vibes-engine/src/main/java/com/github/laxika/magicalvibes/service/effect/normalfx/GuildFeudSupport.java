@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -111,9 +112,9 @@ public class GuildFeudSupport {
 
         gameData.queueInteraction(state);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                revealerId, revealed, creatureIds, true, false, false, false, false,
-                0, null, 1,
-                "You may put a creature card from among the revealed cards onto the battlefield. The rest go to your graveyard."));
+                revealerId, revealed, creatureIds, 0, 1,
+                "You may put a creature card from among the revealed cards onto the battlefield. The rest go to your graveyard.",
+                PendingInteraction.LibraryRevealChoice.OntoBattlefield.andRest(LookDestination.GRAVEYARD)));
         return true;
     }
 

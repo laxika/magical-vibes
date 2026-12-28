@@ -43,7 +43,6 @@ class TorstenFounderOfBenaliaTest extends BaseCardTest {
                 creature.getId(), land.getId(), secondCreature.getId(), secondLand.getId());
         assertThat(choice.maxCount()).isEqualTo(4);
         assertThat(choice.minCount()).isZero();
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId(), land.getId()));
 

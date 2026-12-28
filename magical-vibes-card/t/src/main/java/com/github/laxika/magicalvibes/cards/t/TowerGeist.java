@@ -15,6 +15,6 @@ public class TowerGeist extends Card {
     public TowerGeist() {
         // Flying is loaded from Scryfall
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(2, 1));
+                LookAtTopCardsEffect.chooseNToHandRestToGraveyard(2, 1));
     }
 }

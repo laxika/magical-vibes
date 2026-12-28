@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -21,7 +22,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.FirstNonDrawStepDrawFourReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsChooseOneToHandDrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.OfferedDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentDrawTwoOrMoreReplacedEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsCanDrawOnlyOneCardEachTurnEffect;
@@ -817,7 +818,8 @@ class DrawServiceTest {
         void competesWithALookAtTopReplacement() {
             addReplacement("Sanctum", player1Id, DrawReplacementEffect.instead(new GainLifeEffect(2)));
             Card tomorrow = createCard("Tomorrow", CardType.CREATURE);
-            activate(tomorrow, player1Id, new LookAtTopCardsChooseOneToHandDrawReplacementEffect(3, false));
+            activate(tomorrow, player1Id, DrawReplacementEffect.instead(
+                    LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(3))));
 
             sut.resolveDrawCard(gd, player1Id);
 

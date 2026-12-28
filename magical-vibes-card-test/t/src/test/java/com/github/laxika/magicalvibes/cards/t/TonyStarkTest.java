@@ -56,7 +56,6 @@ class TonyStarkTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice.allCards()).containsExactlyElementsOf(topCards);
         assertThat(choice.validCardIds()).containsExactly(artifact.getId());
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
 

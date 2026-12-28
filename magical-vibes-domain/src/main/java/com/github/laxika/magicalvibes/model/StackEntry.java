@@ -611,9 +611,6 @@ public class StackEntry {
     @Setter private int eventValue;
     /** Number of cards looked at by the scry event that caused this triggered ability. */
     @Setter private int cardsLookedAtWhileScrying;
-    @Setter private boolean gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard;
-    /** Records the cards actually moved to the graveyard by the current library choice. */
-    @Setter private boolean recordLibraryGraveyardCount;
     /**
      * The limit key ({@code TriggeredAbility.limitKey()}) of the "do this only once each turn" ability this entry is
      * of (CR 603.2h), or {@code null}: taking the ability's action as the entry resolves marks that ability of the

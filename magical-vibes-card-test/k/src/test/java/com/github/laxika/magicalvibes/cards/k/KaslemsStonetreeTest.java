@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HiddenNursery;
 import com.github.laxika.magicalvibes.model.Card;
@@ -34,7 +35,7 @@ class KaslemsStonetreeTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice.validCardIds()).containsExactly(forest.getId());
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
+        assertThat(choice.onto().rest()).isEqualTo(LookDestination.BOTTOM_OF_LIBRARY_RANDOM);
 
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
 

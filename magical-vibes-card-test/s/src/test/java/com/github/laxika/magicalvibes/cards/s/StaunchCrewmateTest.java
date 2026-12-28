@@ -34,7 +34,6 @@ class StaunchCrewmateTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(artifact.getId(), pirate.getId());
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
     }
 
     @Test

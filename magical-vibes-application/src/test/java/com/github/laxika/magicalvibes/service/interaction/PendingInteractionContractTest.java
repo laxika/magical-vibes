@@ -9,15 +9,12 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingKarnRestart;
-import com.github.laxika.magicalvibes.model.PendingMemoriesReturningChoice;
 import com.github.laxika.magicalvibes.model.PendingHostileNegotiations;
 import com.github.laxika.magicalvibes.model.PendingBendOrBreak;
 import com.github.laxika.magicalvibes.model.PendingGuildFeud;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.PendingPileStep;
 import com.github.laxika.magicalvibes.model.PendingRagingRiver;
-import com.github.laxika.magicalvibes.model.PendingPortalPileSearch;
-import com.github.laxika.magicalvibes.model.PendingPsychoticEpisodeChoice;
 import com.github.laxika.magicalvibes.model.PendingReturnExiledWithSourceCard;
 import com.github.laxika.magicalvibes.model.PendingTruthOrTaleCardChoice;
 import com.github.laxika.magicalvibes.model.PendingWhimsOfTheFates;
@@ -47,35 +44,10 @@ import static org.mockito.Mockito.mock;
  */
 class PendingInteractionContractTest {
 
-    @Test
-    @DisplayName("Library reveal refinements keep the selection destination and visibility")
-    void libraryRevealRefinementsPreserveSelectionDestinationAndVisibility() {
-        UUID playerId = UUID.randomUUID();
-        UUID cardId = UUID.randomUUID();
-        var choice = new PendingInteraction.LibraryRevealChoice(
-                playerId, List.of(), List.of(cardId), 1, "Choose a card", true)
-                .withRevealSelected(false)
-                .withSelectedCardsToBattlefieldType(com.github.laxika.magicalvibes.model.CardType.CREATURE)
-                .recordingChoice();
-
-        assertThat(choice.selectedToTop()).isTrue();
-        assertThat(choice.revealSelected()).isFalse();
-        assertThat(choice.withRevealSelected(true).selectedToTop()).isTrue();
-        assertThat(choice.withRevealSelected(true).revealSelected()).isTrue();
-        assertThat(choice.withRevealSelected(true).recordsChoice()).isTrue();
-        assertThat(choice.selectedCardsToBattlefieldType())
-                .isEqualTo(com.github.laxika.magicalvibes.model.CardType.CREATURE);
-        assertThat(choice.recordsChoice()).isTrue();
-        assertThat(choice.validCardIds()).containsExactly(cardId);
-    }
-
-
     /** Records that only wait in the queue and are serviced by beginning a promptable kind. */
     private static final Set<Class<?>> QUEUE_ONLY_CARRIERS = Set.of(
             PermanentChoiceContext.class,
-            PendingMemoriesReturningChoice.class,
             PendingReturnExiledWithSourceCard.class,
-            PendingPortalPileSearch.class,
             PendingKarnRestart.class,
             PendingHostileNegotiations.class,
             PendingPileSeparation.class,
@@ -83,7 +55,6 @@ class PendingInteractionContractTest {
             PendingRagingRiver.class,
             PendingBendOrBreak.class,
             PendingGuildFeud.class,
-            PendingPsychoticEpisodeChoice.class,
             PendingTruthOrTaleCardChoice.class,
             PendingWhimsOfTheFates.class,
             PendingInteraction.RippleFreeCastGroup.class,

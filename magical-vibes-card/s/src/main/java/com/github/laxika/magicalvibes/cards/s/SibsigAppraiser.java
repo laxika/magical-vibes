@@ -11,6 +11,6 @@ public class SibsigAppraiser extends Card {
 
     public SibsigAppraiser() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(2, 1));
+                LookAtTopCardsEffect.chooseNToHandRestToGraveyard(2, 1));
     }
 }

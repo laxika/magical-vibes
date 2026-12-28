@@ -79,30 +79,33 @@ abilities applied as though it were there). Likely fix: a view of the battlefiel
 
 ---
 
-## 134. Looks whose cards are picked in a list are one flag record
+## 134. Looks that put cards from a list onto the battlefield still move them in the answer
 
-**Status:** open · **Found:** 2026-12-28, while the free casts from a library became steps (entry 82).
+**Status:** open, the looks that put the chosen cards into the hand, on top of the library or into another zone are steps ·
+**Found:** 2026-12-28, while the free casts from a library became steps (entry 82).
 
-**Problem.** `PendingInteraction.LibraryRevealChoice` asks for cards from a list that shows every looked-at or revealed card, and also
-says where the chosen cards and the rest go. It has 31 components, about 20 of them flags of that kind
-(`remainingToGraveyard`, `selectedToHand`, `reorderRemainingToBottom`, `randomRemainingToBottom`, `remainingToExile`,
-`remainingToHand`, `selectedToBattlefieldTapped`, `selectedToBattlefieldCloaked`, `selectedToManifest`, `selectedToTop`,
-`gainLifeEqualToSelectedCardManaValue`, `payLifePerSelection`, `selectLandsAfterHand`, `recordsChoice`, ...), and 23
-constructors (580 lines with its methods). `LibraryChoiceHandlerService.completeLibraryRevealChoice` and
-`finishRevealedCards` read the flags and move the cards, in about 900 lines.
+**Problem.** `PendingInteraction.LibraryRevealChoice` asks for cards from a list that shows every looked-at or revealed card. For most
+effects it only asks: `ChooseCardEffect.pickingInWholeList` records the answer as its `StepKind.CHOOSE` step, and the steps after it
+(`LookAtTopCardsEffect.followingSteps`) move the cards. Where the chosen cards enter the battlefield or are manifested, its `onto`
+(`OntoBattlefield`, nine components) still says what to do with them and with the rest, the looked-at cards are out of the library
+while the player chooses, and `LibraryChoiceHandlerService.completeLibraryRevealChoice` moves them as the answer comes in.
 
-It is begun in 19 places, 8 of them in `LookAtTopCardsEffectHandler` for the to-hand, onto-the-battlefield, on-top and
-reveal-any-number forms of `LookAtTopCardsEffect` (357 card classes use the effect; `followingSteps` already has the forms
-picked in the search window). The others are effects of one to four cards: `LookAtTopCardsChooseCreaturesAndLands`,
-`LookAtTopCardsChooseOneToHandThenLandsToBattlefieldTapped`, `LookAtTopXCardsPermanentsToBattlefieldRestToGraveyard`,
-`RevealHandAndTopCardChooseOneToBottom`, `MemoriesReturning`, `GuildFeudSupport`, a pile in `GraveyardReturnSupport`,
-`LibraryDrawReplacements`, and two choices of a card exiled with a source, which aren't looks at all.
+These looks begin it: `LookAtTopCardsEffectHandler.resolveMayPutOntoBattlefield` (about 40 cards, `movesTheCards`),
+`LookAtTopXCardsPermanentsToBattlefieldRestToGraveyard` (4 cards), `GuildFeudSupport`, the throne room of
+`VentureIntoDungeonEffectHandler`, `ManifestDreadEffectHandler` (36 cards) and `ManifestOneOfTopTwoEffectHandler`. So does
+`ReturnCardExiledWithSourceToBattlefieldEffectHandler` (about 12 cards), which is no look and has a marker of its own
+(`PendingReturnExiledWithSourceCard`).
 
-**Proposed direction.** As for the other looks: the interaction only asks which cards (list, minimum, maximum, bound on the total
-mana value, distinct powers), the step records them as `StepKind.CHOOSE`, and `LookAtTopCardsEffect.followingSteps` gives the
-steps that move them and `Subjects.theRest`. Life paid or gained per card is a step that counts `StepKind.CHOOSE`. Move one
-destination at a time: hand first, then the battlefield (the batch entry and "cloaked", "manifest" are the hard part), then top and
-graveyard. The effects of one card then fold onto `LookAtTopCardsEffect` or `ChooseCardEffect` and plain steps.
+**Proposed direction.** Two stages, each of which leaves nothing of the old way for the forms it moves:
+
+1. Face-up entries: `PutCardsOntoBattlefieldEffect` over `cardsThisWay(CHOOSE)` after the choice, then the rest. The parts to carry
+   over are the batch entry, tapped, an entry replacement (`EnterWithCountersEffect`), the follow-up on the entered permanents
+   (`LibrarySelectionFollowUp`), the recorded count (`recordChosenCount`, readable as `AmountThisWay(CHOOSE)`), a declined card that may
+   go to the hand instead, "exile them first" (Xenagos) and the total mana value (`ChooseCardEffect.withTotalManaValueAtMost` already
+   bounds the list). A card that can't enter is already left out by `ChooseCardEffectHandler.withoutBarredFromEntering`.
+   `PendingLibraryRevealRemainder` and `PendingReturnExiledWithSourceCard` go with them.
+2. Face-down entries: cloaked, manifest dread, manifest one of two. Then `onto`, the placement in `LibraryChoiceHandlerService` and
+   `LookAtTopCardsEffect.movesTheCards` can go.
 
 ---
 

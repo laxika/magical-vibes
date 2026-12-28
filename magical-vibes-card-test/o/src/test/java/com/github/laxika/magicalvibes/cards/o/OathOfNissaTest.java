@@ -30,11 +30,7 @@ class OathOfNissaTest extends BaseCardTest {
 
         castAndResolveEtb();
 
-        PendingInteraction.LibraryRevealChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-        assertThat(choice.validCardIds())
-                .containsExactlyInAnyOrder(creature.getId(), land.getId(), planeswalker.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(offeredCards()).containsExactlyInAnyOrder(creature, land, planeswalker);
     }
 
     @Test
@@ -47,10 +43,7 @@ class OathOfNissaTest extends BaseCardTest {
 
         castAndResolveEtb();
 
-        PendingInteraction.LibraryRevealChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(planeswalker.getId(), land.getId());
-        assertThat(choice.validCardIds()).doesNotContain(instant.getId());
+        assertThat(offeredCards()).containsExactlyInAnyOrder(planeswalker, land);
     }
 
     @Test
@@ -62,7 +55,7 @@ class OathOfNissaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(planeswalker, land, instant));
 
         castAndResolveEtb();
-        harness.handleMultipleCardsChosen(player1, List.of(planeswalker.getId()));
+        choose(offeredCards().indexOf(planeswalker));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(planeswalker);
         PendingInteraction.LibraryReorder reorder =
@@ -83,7 +76,7 @@ class OathOfNissaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(creature, land, instant));
 
         castAndResolveEtb();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        choose(-1);
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(creature, land, instant);
         PendingInteraction.LibraryReorder reorder =
@@ -169,7 +162,7 @@ class OathOfNissaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(land));
 
         castAndResolveEtb();
-        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
+        choose(offeredCards().indexOf(land));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(land);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -214,6 +207,14 @@ class OathOfNissaTest extends BaseCardTest {
         assertThat(harness.getGameActionAvailabilityService()
                 .isCardPlayable(gd, player1.getId(), planeswalker,
                         gd.playerManaPools.get(player1.getId()), 0)).isFalse();
+    }
+
+    private List<Card> offeredCards() {
+        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards();
+    }
+
+    private void choose(int offeredIndex) {
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(offeredIndex));
     }
 
     private void castAndResolveEtb() {

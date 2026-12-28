@@ -538,12 +538,15 @@ public class SubjectResolutionService {
     /**
      * The cards whose characteristics {@link #bindCardSubjects} reads: {@link #locatedCards}, but the cards a
      * {@link CardSubject.TriggeringCards} names also once they left the zone the event put them in, as they last
-     * existed there (CR 608.2h: "shares a card type with one of the discarded cards" after one was exiled instead), and
+     * existed there (CR 608.2h: "shares a card type with one of the discarded cards" after one was exiled instead), the
+     * triggering spell once it left the stack likewise ("one of those cards with that name" after it was countered), and
      * the cards discarded this way in whatever zone a replacement put them revealed, the library too (CR 701.9c).
      */
     private List<LocatedCard> boundCards(GameData gameData, StackEntry entry, CardEffect effect, CardSubject subject) {
         return switch (subject) {
             case CardSubject.TriggeringCards triggering -> triggeringCardsAsLastKnown(gameData, entry, triggering);
+            case CardSubject.CardsOf of when of.permanents() instanceof PermanentSubject.TriggeringSpell ->
+                    triggeringSpellAsLastKnown(gameData, entry);
             case CardSubject.OwnedBy owned -> {
                 List<UUID> owners = players(gameData, entry, effect, owned.owners());
                 yield boundCards(gameData, entry, effect, owned.cards()).stream()
@@ -986,7 +989,7 @@ public class SubjectResolutionService {
     }
 
     /**
-     * {@code cardsOf(triggeringSpell())} for a copy ("becomes a copy of that spell", The Myriad Pools): the spell the
+     * {@code cardsOf(triggeringSpell())} for a copy ("becomes a copy of that spell", The Myriad Pools) or its names: the spell the
      * trigger event was about with the characteristics it has on the stack, as it is there, else as it last existed
      * there once it has been countered or has otherwise left (CR 608.2h), its copiable values those of a spell cast face
      * down while it is (CR 708.2); in {@link Zone#STACK}. A copy of a spell is a spell too, named by the copiable values
@@ -1035,10 +1038,13 @@ public class SubjectResolutionService {
                 originals.add(current);
                 continue;
             }
-            if (locate(gameData, card.getId(), Zone.GRAVEYARD) != null
+            boolean putIntoGraveyard = entry.getTriggeringCardGraveyardEntryVersion() >= 0
+                    || entry.getEventCardGraveyardEntryVersions().containsKey(card.getId());
+            if (putIntoGraveyard && locate(gameData, card.getId(), Zone.GRAVEYARD) != null
                     || triggering.filter() != null && !predicateEvaluationService.matchesCardPredicate(
                     card, triggering.filter(), entry.getSourceObjectCardId(), gameData, gameData.ownerOf(card))) {
-                // Still in its graveyard but in a later stay is a new object (CR 400.7); or it doesn't match.
+                // Still in the graveyard the event put it in but in a later stay is a new object (CR 400.7), unlike a
+                // land played that went there since; or it doesn't match.
                 continue;
             }
             originals.add(new LocatedCard(card, Zone.GRAVEYARD, gameData.ownerOf(card)));
@@ -1619,7 +1625,7 @@ public class SubjectResolutionService {
                     .filter(exiled -> exiledWithSourceBy(exiled, sourceId, copyScopeId, with.abilityLink()))
                     .filter(exiled -> owners == null || owners.contains(exiled.ownerId())).toList();
         }
-        return exiledMatching(gameData, entry, inZone, with.filter(), null);
+        return exiledMatching(gameData, entry, inZone, bindCardSubjects(gameData, entry, effect, with.filter()), null);
     }
 
     /**

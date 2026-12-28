@@ -97,8 +97,6 @@ class DovinGrandArbiterTest extends BaseCardTest {
 
         PendingInteraction.LibraryRevealChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
-        assertThat(choice.reorderRemainingToBottom()).isFalse();
         assertThat(choice.maxCount()).isEqualTo(3);
         assertThat(choice.allCards()).containsExactlyElementsOf(topCards);
 

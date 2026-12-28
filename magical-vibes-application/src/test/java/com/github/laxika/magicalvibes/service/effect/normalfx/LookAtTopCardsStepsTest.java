@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -337,6 +339,175 @@ class LookAtTopCardsStepsTest extends BaseCardTest {
         assertThat(library()).isEmpty();
     }
 
+    @Test
+    @DisplayName("Of several cards looked at one goes to the hand from a list, all of them in the library until then")
+    void oneToHandFromAList() {
+        resolve(LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(3)));
+
+        assertThat(list().allCards()).containsExactly(forest, bears, elves);
+        assertThat(list().validCardIds()).containsExactly(forest.getId(), bears.getId(), elves.getId());
+        assertThat(list().minCount()).isEqualTo(1);
+        assertThat(list().maxCount()).isEqualTo(1);
+        assertThat(library()).containsExactly(forest, bears, elves, shock, unseen);
+        assertThatThrownBy(() -> pick()).isInstanceOf(IllegalStateException.class);
+        pick(bears);
+
+        assertThat(hand()).containsExactly(bears);
+        assertThat(log()).noneMatch(line -> line.contains("Grizzly Bears"));
+        order(1, 0);
+        assertThat(library()).containsExactly(shock, unseen, elves, forest);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("The only looked-at card goes to the hand unasked and unnamed")
+    void onlyCardToHandUnasked() {
+        harness.setLibrary(player1, List.of(bears));
+
+        resolve(LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(2)));
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(hand()).containsExactly(bears);
+        assertThat(library()).isEmpty();
+        assertThat(log()).noneMatch(line -> line.contains("Grizzly Bears"));
+    }
+
+    @Test
+    @DisplayName("Two cards go to the hand and the rest to the graveyard together")
+    void twoToHandRestToGraveyard() {
+        resolve(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(4, 2),
+                new GainLifeEffect(new AmountThisWay(StepKind.PUT_INTO_GRAVEYARD)));
+
+        assertThat(list().minCount()).isEqualTo(2);
+        assertThatThrownBy(() -> pick(bears)).isInstanceOf(IllegalStateException.class);
+        pick(shock, bears);
+
+        assertThat(hand()).containsExactlyInAnyOrder(bears, shock);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(forest, elves);
+        assertThat(library()).containsExactly(unseen);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(22);
+    }
+
+    @Test
+    @DisplayName("Only the matching cards may be chosen, and with no more than are needed nothing is asked")
+    void allMatchingUnasked() {
+        resolve(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(4, 4, CREATURE, true));
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(hand()).containsExactly(bears, elves);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(forest, shock);
+        assertThat(log()).anyMatch(line -> line.contains("reveals Forest, Grizzly Bears, Llanowar Elves, Shock"));
+    }
+
+    @Test
+    @DisplayName("With no matching card everything goes to the graveyard")
+    void noMatchingCardRestToGraveyard() {
+        harness.setLibrary(player1, List.of(forest, shock, unseen));
+
+        resolve(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(2, 1, CREATURE, false));
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(hand()).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(forest, shock);
+        assertThat(library()).containsExactly(unseen);
+    }
+
+    @Test
+    @DisplayName("\"You may reveal any number\": the chosen cards are revealed, no other card is named")
+    void anyNumberRevealed() {
+        resolve(LookAtTopCardsEffect.mayRevealAnyNumberToHandRestOnBottom(4, CREATURE));
+
+        assertThat(list().validCardIds()).containsExactly(bears.getId(), elves.getId());
+        assertThat(list().allCards()).containsExactly(forest, bears, elves, shock);
+        assertThat(list().minCount()).isZero();
+        assertThat(list().maxCount()).isEqualTo(2);
+        assertThatThrownBy(() -> pick(forest)).isInstanceOf(IllegalStateException.class);
+        pick(elves);
+
+        assertThat(hand()).containsExactly(elves);
+        assertThat(log()).anyMatch(line -> line.contains("reveals Llanowar Elves"))
+                .noneMatch(line -> line.contains("Grizzly Bears") || line.contains("Shock"));
+        order(0, 1, 2);
+        assertThat(library()).containsExactly(unseen, forest, bears, shock);
+    }
+
+    @Test
+    @DisplayName("\"Up to\" caps how many cards may be chosen, and choosing none is no choice")
+    void upToMayChooseNone() {
+        resolve(LookAtTopCardsEffect.mayRevealUpToToHandRestOnBottomRandom(4, null, 2),
+                new ConditionalEffect(new HappenedThisWay(StepKind.CHOOSE), new GainLifeEffect(1)));
+
+        assertThat(list().maxCount()).isEqualTo(2);
+        pick();
+
+        assertThat(hand()).isEmpty();
+        assertThat(library()).startsWith(unseen).hasSize(5);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("Only cards of at most the mana value may be chosen")
+    void manaValueAtMost() {
+        resolve(new LookAtTopCardsEffect(new Fixed(4), new Fixed(2), CREATURE,
+                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.HAND, true)
+                .withManaValueAtMost(new Fixed(1)));
+
+        assertThat(list().validCardIds()).containsExactly(elves.getId());
+    }
+
+    @Test
+    @DisplayName("Any number of cards stay on top in the order the player gives them")
+    void anyNumberOnTop() {
+        resolve(LookAtTopCardsEffect.mayRevealAnyNumberOnTopRestOnBottom(4, CREATURE));
+
+        pick(bears, elves);
+        assertThat(log()).anyMatch(line -> line.contains("reveals Grizzly Bears, Llanowar Elves"));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class).cards())
+                .containsExactlyInAnyOrder(bears, elves);
+        order(1, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class).cards())
+                .containsExactlyInAnyOrder(forest, shock);
+        order(0, 1);
+
+        assertThat(library()).containsExactly(elves, bears, unseen, forest, shock);
+    }
+
+    @Test
+    @DisplayName("Each card chosen in a list is paid for, and no more can be chosen than can be paid for")
+    void paidForEach() {
+        harness.setLife(player1, 5);
+        resolve(LookAtTopCardsOfTargetLibraryEffect.lookingAt(4, Subjects.you()),
+                ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.LOOK), 4, "the cards to pay for")
+                        .pickingInWholeList("Pay for one?", "Pay for up to {max}?").payingLifeForEach(2),
+                new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
+
+        assertThat(list().maxCount()).isEqualTo(2);
+        assertThat(list().prompt()).isEqualTo("Pay for up to 2?");
+        assertThat(list().lifeCostPerSelection()).isEqualTo(2);
+        pick(forest, shock);
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(1);
+        assertThat(hand()).containsExactly(forest, shock);
+    }
+
+    @Test
+    @DisplayName("Cards that must have different powers can't be chosen together when two have the same")
+    void differentPowers() {
+        Card otherBears = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(bears, otherBears, elves));
+        resolve(LookAtTopCardsOfTargetLibraryEffect.lookingAt(3, Subjects.you()),
+                ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.LOOK), 3, "cards with different powers")
+                        .withDifferentPowers().pickingInWholeList("One?", "Up to {max}?"),
+                new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
+
+        assertThat(list().maxCount()).isEqualTo(2);
+        assertThat(list().requireDistinctPowers()).isTrue();
+        assertThatThrownBy(() -> pick(bears, otherBears)).isInstanceOf(IllegalStateException.class);
+        pick(otherBears, elves);
+
+        assertThat(hand()).containsExactly(otherBears, elves);
+    }
+
     private static ChooseCardEffect oneOfTheTwoAtLeast() {
         return ChooseCardEffect.upToOneOfEach(Subjects.cardsThisWay(StepKind.LOOK),
                         new ChooseCardEffect.Each(CREATURE, "a creature card"),
@@ -347,6 +518,14 @@ class LookAtTopCardsStepsTest extends BaseCardTest {
 
     private PendingInteraction.LibrarySearch search() {
         return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+    }
+
+    private PendingInteraction.LibraryRevealChoice list() {
+        return gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
+    }
+
+    private void pick(Card... cards) {
+        harness.handleMultipleCardsChosen(player1, Stream.of(cards).map(Card::getId).toList());
     }
 
     private void choose(int index) {

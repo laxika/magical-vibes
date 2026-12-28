@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopXCardsPermanentsToBattlefieldRestToGraveyardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -106,8 +107,9 @@ public class LookAtTopXCardsPermanentsToBattlefieldRestToGraveyardEffectHandler 
                 : "Choose any number of eligible cards to put onto the battlefield. The rest go to your graveyard.";
         List<UUID> cardIds = eligibleCards.stream().map(Card::getId).toList();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                controllerId, revealedCards, cardIds, !toBottomRandom, false, false, toBottomRandom, false, 0, null,
-                eligibleCards.size(), prompt));
+                controllerId, revealedCards, cardIds, 0, eligibleCards.size(), prompt,
+                PendingInteraction.LibraryRevealChoice.OntoBattlefield.andRest(
+                        toBottomRandom ? LookDestination.BOTTOM_OF_LIBRARY_RANDOM : LookDestination.GRAVEYARD)));
 
         log.info("Game {} - {} resolving {} with X={}, {} revealed, {} eligible",
                 gameData.id, playerName, entry.getCard().getName(), xValue, count, eligibleCards.size());

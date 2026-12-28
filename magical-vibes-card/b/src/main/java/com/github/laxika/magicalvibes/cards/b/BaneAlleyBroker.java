@@ -1,11 +1,12 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandFaceDownWithSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoHandEffect;
 
 import java.util.List;
 
@@ -23,7 +24,7 @@ public class BaneAlleyBroker extends Card {
 
         // {U}{B}, {T}: Return a card exiled with this creature to its owner's hand.
         addActivatedAbility(new ActivatedAbility(true, "{U}{B}",
-                List.of(PutCardExiledWithSourceIntoHandEffect.returningToOwner()),
+                List.of(PutCardsIntoHandEffect.oneOf(Subjects.exiledWithSource())),
                 "{U}{B}, {T}: Return a card exiled with this creature to its owner's hand."));
     }
 }

@@ -154,8 +154,7 @@ class SpecializedInteractionAiStrategiesTest {
 
         new LibraryRevealChoiceAiStrategy().answer(
                 new PendingInteraction.LibraryRevealChoice(
-                        aiPlayerId, List.of(), List.of(validCardId), false, false,
-                        false, false, false, 0, null, 0, "Choose up to zero cards."),
+                        aiPlayerId, List.of(), List.of(validCardId), 0, 0, "Choose up to zero cards."),
                 context);
 
         assertThat(capturedAnswer())
@@ -421,10 +420,8 @@ class SpecializedInteractionAiStrategiesTest {
                                                                 Integer totalManaValueBound,
                                                                 boolean requireDistinctPowers) {
         return new PendingInteraction.LibraryRevealChoice(
-                aiPlayerId, cards, cards.stream().map(Card::getId).toList(), false, false,
-                false, true, false, 0, null, maxCount, "Choose cards.", false, minCount,
-                false, false, false, false, false, null, false, true, false, false, null, false,
-                totalManaValueBound, requireDistinctPowers);
+                aiPlayerId, cards, cards.stream().map(Card::getId).toList(), minCount, maxCount, "Choose cards.",
+                totalManaValueBound, requireDistinctPowers, 0, null);
     }
 
     private InteractionAnswer capturedAnswer() throws Exception {

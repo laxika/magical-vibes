@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
@@ -13,8 +12,7 @@ public class BitterRevelation extends Card {
 
     public BitterRevelation() {
         addSpellEffect(new LookAtTopCardsEffect(new Fixed(4), new Fixed(2), null,
-                LookDestination.GRAVEYARD, false, LibrarySearchDestination.HAND, false, false,
-                null, false, 0, true));
+                LookDestination.GRAVEYARD, false));
         addSpellEffect(new LoseLifeEffect(2));
     }
 }

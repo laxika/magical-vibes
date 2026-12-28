@@ -12,6 +12,6 @@ public class NymrisOonasTrickster extends Card {
         // Whenever you cast your first spell during each opponent's turn, look at the top two
         // cards of your library. Put one into your hand and the other into your graveyard.
         addTrigger(Triggers.youCastSpell().duringOpponentsTurn().nthThisTurn(1),
-                LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(2, 1));
+                LookAtTopCardsEffect.chooseNToHandRestToGraveyard(2, 1));
     }
 }

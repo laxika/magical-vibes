@@ -3126,18 +3126,6 @@ public class AmountEvaluationService {
         return null;
     }
 
-    /**
-     * The names of the card a "whenever you play a card" event was about, read as the ability resolves: the triggering
-     * spell (live while it is on the stack, else as it last existed there, CR 608.2h; a face-down spell has none), else
-     * the land played ({@code StackEntry.triggeringSpellOrCard()}); none when there is neither.
-     */
-    public static List<String> triggeringCardNames(GameData gameData, StackEntry entry) {
-        if (entry.getTriggeringSpellSnapshot() != null) {
-            return triggeringSpellNames(gameData, entry.getTriggeringCardId(), entry.getTriggeringSpellSnapshot());
-        }
-        return CardNames.of(entry.triggeringSpellOrCard());
-    }
-
     private static List<String> triggeringSpellNames(GameData gameData, UUID triggeringCardId,
                                                      StackEntry triggeringSpellSnapshot) {
         StackEntry spell = triggeringSpell(gameData, triggeringCardId, triggeringSpellSnapshot);

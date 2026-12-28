@@ -177,7 +177,7 @@ class LookAtTopXCardsPermanentsToBattlefieldRestToGraveyardEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("Matching cards enter LIBRARY_REVEAL_CHOICE state with randomRemainingToBottom")
+            @DisplayName("Matching cards enter LIBRARY_REVEAL_CHOICE state, the rest going to the bottom in a random order")
             void matchingCardsEnterRevealChoiceState() {
                 stubCardViewFactory();
                 Card dino = createCard("Colossal Dreadmaw", CardType.CREATURE);
@@ -199,7 +199,8 @@ class LookAtTopXCardsPermanentsToBattlefieldRestToGraveyardEffectHandlerTest {
 
                 assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryRevealChoice.class);
                 assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class)).isNotNull();
-                assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class).randomRemainingToBottom()).isTrue();
+                assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class).onto().rest())
+                        .isEqualTo(com.github.laxika.magicalvibes.model.effect.LookDestination.BOTTOM_OF_LIBRARY_RANDOM);
                 assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class).validCardIds()).containsExactly(dino.getId());
                 verifyNoInteractions(sessionManager);
             }

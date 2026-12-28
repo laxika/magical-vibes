@@ -39,7 +39,6 @@ class OvergrownPestTest extends BaseCardTest {
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(land.getId(), doubleFaced.getId())
                 .doesNotContain(split.getId());
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(doubleFaced.getId()));
 

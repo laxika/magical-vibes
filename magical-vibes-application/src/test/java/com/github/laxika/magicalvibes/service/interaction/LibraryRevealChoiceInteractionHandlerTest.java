@@ -67,8 +67,7 @@ class LibraryRevealChoiceInteractionHandlerTest {
 
         InteractionPromptMessage msg = projectionSupport.begin(
                 gd, new PendingInteraction.LibraryRevealChoice(
-                PLAYER1_ID, List.of(eligible, ineligible), List.of(eligible.getId()),
-                true, false, false, false, false, 0, null, 1,
+                PLAYER1_ID, List.of(eligible, ineligible), List.of(eligible.getId()), 0, 1,
                 "Choose any number of permanent cards with mana value 3 or less to put onto the battlefield."));
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryRevealChoice.class);
@@ -80,26 +79,11 @@ class LibraryRevealChoiceInteractionHandlerTest {
     }
 
     @Test
-    @DisplayName("A null prompt projects no message (Karn Scion flows)")
-    void nullPromptSendsNothing() {
-        Card card = createCard("Silver Card");
-
-        InteractionPromptMessage prompt = projectionSupport.begin(
-                gd, new PendingInteraction.LibraryRevealChoice(
-                PLAYER1_ID, List.of(card), List.of(card.getId()),
-                false, true, false, false, false, 0, null, 1, null));
-
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryRevealChoice.class);
-        assertThat(prompt).isNull();
-    }
-
-    @Test
     @DisplayName("dispatchAnswer delegates the chosen IDs to LibraryChoiceHandlerService")
     void dispatchDelegates() {
         Card card = createCard("Grizzly Bears");
         projectionSupport.begin(gd, new PendingInteraction.LibraryRevealChoice(
-                PLAYER1_ID, List.of(card), List.of(card.getId()),
-                false, true, false, false, false, 0, null, 1, "Choose."));
+                PLAYER1_ID, List.of(card), List.of(card.getId()), 0, 1, "Choose."));
         Player player = new Player(PLAYER1_ID, "Player1");
 
         boolean handled = registry.dispatchAnswer(gd, player,

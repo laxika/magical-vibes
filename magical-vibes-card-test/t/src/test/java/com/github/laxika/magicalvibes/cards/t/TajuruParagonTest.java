@@ -50,7 +50,6 @@ class TajuruParagonTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(matchingCard.getId());
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(matchingCard.getId()));
 

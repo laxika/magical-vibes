@@ -50,8 +50,7 @@ package com.github.laxika.magicalvibes.model;
  *       choice that keeps the card in the hand), those cards, their owners, each one's {@link StepOutcome#movedCards()}
  *       entry naming the zone and stay it was chosen in; or of the cards a look-and-choose ({@code LookAtTopCardsEffect},
  *       begun as nothing) chose, unasked or as its pick is answered ("if you didn't put a card into your hand this way",
- *       "if it's legendary"), each one's entry naming the library, or for those chosen in a list the hand it was put
- *       into; or of a player chosen at random
+ *       "if it's legendary"), each one's entry naming the library; or of a player chosen at random
  *       ({@code ChoosePlayerAtRandomEffect}) or by the controller ({@code ChoosePlayerEffect}), that player; or of
  *       permanents ({@code ChoosePermanentsEffect}): the number chosen, those permanents, their controllers, and
  *       for several choices made one after another who chose what ({@link StepOutcome#choices()}), each made for a

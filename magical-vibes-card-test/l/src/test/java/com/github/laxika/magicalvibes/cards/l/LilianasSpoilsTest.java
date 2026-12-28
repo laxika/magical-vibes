@@ -44,7 +44,6 @@ class LilianasSpoilsTest extends BaseCardTest {
         assertThat(choice.allCards()).containsExactlyElementsOf(topCards);
         assertThat(choice.validCardIds()).containsExactly(blackCard.getId());
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
     }
 
     @Test

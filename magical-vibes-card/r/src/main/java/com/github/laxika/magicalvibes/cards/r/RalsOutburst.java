@@ -10,6 +10,6 @@ public class RalsOutburst extends Card {
 
     public RalsOutburst() {
         addSpellEffect(DealDamageEffect.toAnyTarget(3));
-        addSpellEffect(LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(2, 1));
+        addSpellEffect(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(2, 1));
     }
 }

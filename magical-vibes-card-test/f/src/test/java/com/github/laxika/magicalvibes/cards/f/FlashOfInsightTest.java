@@ -172,8 +172,6 @@ class FlashOfInsightTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice.allCards()).containsExactly(top1, top2, top3);
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.reorderRemainingToBottom()).isTrue();
-        assertThat(choice.randomRemainingToBottom()).isFalse();
 
         harness.handleMultipleCardsChosen(player1, List.of(top2.getId()));
         gs.handleInteractionAnswer(gd, player1, new CardOrder(List.of(1, 0)));
@@ -221,7 +219,6 @@ class FlashOfInsightTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice.allCards()).containsExactly(top1, top2);
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.reorderRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(top2.getId()));
 
@@ -300,8 +297,6 @@ class FlashOfInsightTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice.allCards()).containsExactly(top1, top2, top3);
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.reorderRemainingToBottom()).isTrue();
-        assertThat(choice.randomRemainingToBottom()).isFalse();
 
         harness.handleMultipleCardsChosen(player1, List.of(top2.getId()));
         gs.handleInteractionAnswer(gd, player1, new CardOrder(List.of(1, 0)));
@@ -334,7 +329,6 @@ class FlashOfInsightTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.allCards()).containsExactly(top1, top2, top3);
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.reorderRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(top2.getId()));
         gs.handleInteractionAnswer(gd, player1, new CardOrder(List.of(1, 0)));

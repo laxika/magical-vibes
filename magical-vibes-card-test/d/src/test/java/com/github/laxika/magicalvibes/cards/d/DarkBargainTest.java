@@ -287,8 +287,9 @@ class DarkBargainTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         harness.handleMultipleCardsChosen(player1, List.of(card0.getId(), card1.getId()));
 
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log ->
-                log.contains("puts 2 cards into their hand") && log.contains("graveyard"));
+        List<String> log = gd.gameLog.stream().map(GameLogEntry::plainText).toList();
+        assertThat(log).filteredOn(line -> line.contains("puts a card into their hand")).hasSize(2);
+        assertThat(log).anyMatch(line -> line.contains("Primordial Wurm") && line.contains("graveyard"));
     }
 
     @Test

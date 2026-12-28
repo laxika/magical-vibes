@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 /**
  * Returns one card exiled "with" the source permanent to the battlefield under the ability
  * controller's control (CR 110.2a). With several such cards the controller chooses which one; only
- * the chosen card leaves exile. Battlefield sibling of {@link PutCardExiledWithSourceIntoHandEffect}.
+ * the chosen card leaves exile. Battlefield sibling of {@link PutCardsIntoHandEffect#oneOf}.
  * When {@code returnAtRandom} is true, one matching card is selected at random instead.
  *
  * <p>Purgatory's upkeep trigger, wrapped in a {@code UnlessPaysEffect.youMayPay("{4}", 2, …)} for the

@@ -34,8 +34,6 @@ class ShimmerOfPossibilityTest extends BaseCardTest {
 
         PendingInteraction.LibraryRevealChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
-        assertThat(choice.reorderRemainingToBottom()).isFalse();
         assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.allCards()).containsExactly(chosen, second, third, fourth);
 

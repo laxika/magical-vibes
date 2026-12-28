@@ -20,6 +20,6 @@ public class KnickknackOuphe extends Card {
         addStaticEffect(new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new XValue()));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new LookAtTopCardsEffect(new XValue(), new XValue(),
                 new CardIsAuraPredicate(), LookDestination.BOTTOM_OF_LIBRARY_RANDOM, true,
-                LibrarySearchDestination.BATTLEFIELD, true, false, new XValue()));
+                LibrarySearchDestination.BATTLEFIELD, true).withManaValueAtMost(new XValue()));
     }
 }

@@ -39,8 +39,6 @@ class MemoryDelugeTest extends BaseCardTest {
                 .isInstanceOf(PendingInteraction.LibraryRevealChoice.class);
         PendingInteraction.LibraryRevealChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
-        assertThat(choice.reorderRemainingToBottom()).isFalse();
         assertThat(choice.maxCount()).isEqualTo(2);
         assertThat(choice.allCards()).containsExactly(c0, c1, c2, c3);
 

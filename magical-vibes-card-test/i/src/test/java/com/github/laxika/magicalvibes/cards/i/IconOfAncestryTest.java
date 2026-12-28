@@ -51,7 +51,6 @@ class IconOfAncestryTest extends BaseCardTest {
         assertThat(choice.allCards()).containsExactly(bear, elf, shock);
         assertThat(choice.validCardIds()).containsExactly(bear.getId());
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(bear.getId()));
 

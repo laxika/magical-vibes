@@ -43,8 +43,8 @@ class MundaAmbushLeaderTest extends BaseCardTest {
 
         PendingInteraction.LibraryReorder reorder =
                 gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
-        assertThat(reorder.cards()).containsExactly(firstAlly, firstNonAlly, secondAlly, secondNonAlly);
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(2, 0, 3, 1)));
+        assertThat(reorder.cards()).containsExactly(firstAlly, firstNonAlly, secondNonAlly);
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 2, 1)));
 
         assertThat(gd.playerDecks.get(player1.getId()))
                 .containsExactly(secondAlly, untouched, firstAlly, secondNonAlly, firstNonAlly);
@@ -86,7 +86,6 @@ class MundaAmbushLeaderTest extends BaseCardTest {
 
         int logStart = gd.gameLog.size();
         harness.handleMultipleCardsChosen(player1, List.of(ally.getId()));
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1)));
 
         assertThat(gd.gameLog.subList(logStart, gd.gameLog.size()).stream().map(GameLogEntry::plainText))
                 .anyMatch(log -> log.contains("reveals") && log.contains("Expedition Envoy"));
@@ -105,7 +104,8 @@ class MundaAmbushLeaderTest extends BaseCardTest {
         castMundaAndAcceptLook();
 
         harness.handleMultipleCardsChosen(player1, List.of(firstAlly.getId(), secondAlly.getId()));
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(2, 3, 0, 1)));
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(1, 0)));
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(1, 0)));
 
         assertThat(gd.playerDecks.get(player1.getId()))
                 .containsExactly(secondAlly, firstAlly, untouched, secondNonAlly, firstNonAlly);

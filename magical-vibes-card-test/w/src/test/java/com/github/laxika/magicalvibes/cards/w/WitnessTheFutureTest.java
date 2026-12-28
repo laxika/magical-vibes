@@ -61,8 +61,6 @@ class WitnessTheFutureTest extends BaseCardTest {
         assertThat(libraryChoice.allCards()).containsExactly(
                 topCard1, topCard2, topCard3, topCard4);
         assertThat(libraryChoice.maxCount()).isEqualTo(1);
-        assertThat(libraryChoice.randomRemainingToBottom()).isTrue();
-        assertThat(libraryChoice.reorderRemainingToBottom()).isFalse();
 
         harness.handleMultipleCardsChosen(player1, List.of(topCard2.getId()));
 

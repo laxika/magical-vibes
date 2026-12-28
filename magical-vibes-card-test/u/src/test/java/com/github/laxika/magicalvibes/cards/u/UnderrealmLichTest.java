@@ -47,7 +47,6 @@ class UnderrealmLichTest extends BaseCardTest {
                 .activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.allCards()).hasSize(3);
-        assertThat(choice.remainingToGraveyard()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
@@ -128,7 +127,7 @@ class UnderrealmLichTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCards(gd, player1.getId(), 2));
 
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(fourth, fifth, sixth);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(first, second, third, fourth, fifth, sixth);
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class)

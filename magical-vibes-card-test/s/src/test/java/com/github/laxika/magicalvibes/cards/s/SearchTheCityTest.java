@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.d.DrudgeBeetle;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -17,7 +19,8 @@ import java.util.UUID;
 import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({SearchTheCity.class, Forest.class, Island.class, Plains.class, DrudgeBeetle.class, SunderingGrowth.class})
+@CardUsed({SearchTheCity.class, Forest.class, Island.class, Plains.class, DrudgeBeetle.class, SunderingGrowth.class,
+        Cancel.class, StripMine.class})
 class SearchTheCityTest extends BaseCardTest {
 
     /** Casts and resolves Search the City, leaving {@code library}'s top five cards exiled with it. */
@@ -28,6 +31,12 @@ class SearchTheCityTest extends BaseCardTest {
         harness.castEnchantment(player1, 0);
         resolveAllTriggers();
         return harness.getPermanentId(player1, "Search the City");
+    }
+
+    /** Several exiled cards have the played card's name: which of them it is belongs to the ability's controller. */
+    private void chooseOneOfThoseCards() {
+        harness.handleMultipleCardsChosen(player1, List.of(gd.interaction
+                .activeInteraction(PendingInteraction.LibraryRevealChoice.class).validCardIds().getFirst()));
     }
 
     @Test
@@ -52,6 +61,7 @@ class SearchTheCityTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities(); // resolve the trigger → may prompt
         harness.handleMayAbilityChosen(player1, true);
+        chooseOneOfThoseCards();
 
         assertThat(gd.getCardsExiledByPermanent(permId)).hasSize(4);
         harness.assertInHand(player1, "Forest");
@@ -104,6 +114,46 @@ class SearchTheCityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A countered spell still names the exiled card that may be put into hand")
+    void counteredSpellStillNamesTheCard() {
+        UUID permId = resolveEtb(List.of(new DrudgeBeetle(), new Forest(), new Forest(), new Forest(),
+                new Forest(), new Island()));
+        Card spell = new DrudgeBeetle();
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0);
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+        harness.castAndResolveInstant(player2, 0, spell.getId());
+        harness.assertInGraveyard(player1, "Drudge Beetle");
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.getCardsExiledByPermanent(permId)).hasSize(4);
+        harness.assertInHand(player1, "Drudge Beetle");
+    }
+
+    @Test
+    @DisplayName("A land destroyed in response still names the exiled card that may be put into hand")
+    void destroyedLandStillNamesTheCard() {
+        UUID permId = resolveEtb(List.of(new Forest(), new Island(), new Island(), new Island(),
+                new Island(), new Island()));
+        harness.addToBattlefield(player2, new StripMine());
+        harness.setHand(player1, List.of(new Forest()));
+        harness.playLand(player1, 0);
+        harness.activateAbility(player2, 0, 1, null, harness.getPermanentId(player1, "Forest"));
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Forest");
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.getCardsExiledByPermanent(permId)).hasSize(4);
+        harness.assertInHand(player1, "Forest");
+    }
+
+    @Test
     @DisplayName("Emptying the exile sacrifices the enchantment and grants an extra turn")
     void emptyingExileSacrificesAndGrantsExtraTurn() {
         UUID permId = resolveEtb(List.of(new Forest(), new Forest(), new Forest(), new Forest(),
@@ -115,6 +165,9 @@ class SearchTheCityTest extends BaseCardTest {
             harness.playLand(player1, 0);
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
+            if (i < 4) {
+                chooseOneOfThoseCards();
+            }
         }
 
         assertThat(gd.getCardsExiledByPermanent(permId)).isEmpty();

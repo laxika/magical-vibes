@@ -55,6 +55,6 @@ public class SymbioteSpiderMan extends Card {
                 new Fixed(1),
                 null,
                 LookDestination.GRAVEYARD,
-                false).withExactChooseCount();
+                false);
     }
 }

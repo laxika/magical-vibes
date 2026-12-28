@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class DarkBargain extends Card {
 
     public DarkBargain() {
-        addSpellEffect(LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(3, 2));
+        addSpellEffect(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(3, 2));
         addSpellEffect(DealDamageEffect.to(Subjects.you(), 2));
     }
 }

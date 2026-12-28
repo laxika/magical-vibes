@@ -34,7 +34,7 @@ public class EmergentWoodwurm extends Card {
         LookAtTopCardsEffect attackTrigger = new LookAtTopCardsEffect(
                 new SourcePower(), new Fixed(1), new CardIsPermanentPredicate(),
                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
-                LibrarySearchDestination.BATTLEFIELD, true, false, new SourcePower());
+                LibrarySearchDestination.BATTLEFIELD, true).withManaValueAtMost(new SourcePower());
 
         addTrigger(Triggers.attacks(), attackTrigger);
 

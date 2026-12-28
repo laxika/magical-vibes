@@ -38,8 +38,6 @@ public class WilfredMott extends Card {
                         LookDestination.BOTTOM_OF_LIBRARY_RANDOM,
                         false,
                         LibrarySearchDestination.BATTLEFIELD,
-                        true,
-                        false,
-                        new Fixed(3))));
+                        true).withManaValueAtMost(new Fixed(3))));
     }
 }

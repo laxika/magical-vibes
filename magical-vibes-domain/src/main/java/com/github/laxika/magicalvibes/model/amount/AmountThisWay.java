@@ -189,7 +189,8 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         boolean removal = kind == StepKind.SACRIFICE || kind == StepKind.DESTROY;
         boolean objectStat = stat == Stat.POWER || stat == Stat.TOUGHNESS || stat == Stat.MANA_VALUE;
         if (objectStat && !removal && kind != StepKind.EXILE && kind != StepKind.RETURN && kind != StepKind.REVEAL
-                && kind != StepKind.CAST && !CARD_KINDS.contains(kind)) {
+                && kind != StepKind.CAST && !CARD_KINDS.contains(kind)
+                && !(kind == StepKind.PUT_INTO_GRAVEYARD && cardFilter != null)) {
             throw new IllegalArgumentException(
                     "Only a step that records the objects it acted on has their " + stat + ": " + kind);
         }
@@ -227,10 +228,11 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         }
         if (cardFilter != null && kind != StepKind.REVEAL
                 && (kind != StepKind.EXILE && kind != StepKind.DISCARD || stat != Stat.AMOUNT || yours)
+                && (kind != StepKind.PUT_INTO_GRAVEYARD || yours || !objectStat)
                 && (kind != StepKind.MILL || yours || !objectStat && stat != Stat.AMOUNT
                 && stat != Stat.IN_GRAVEYARD)) {
-            throw new IllegalArgumentException("Only an exile, discard or mill step's count, a mill step's mana value"
-                    + " or a reveal step is filtered as cards: " + kind + " " + stat);
+            throw new IllegalArgumentException("Only an exile, discard or mill step's count, a mill or graveyard"
+                    + " step's stat or a reveal step is filtered as cards: " + kind + " " + stat);
         }
         if (stat == Stat.IN_GRAVEYARD && kind != StepKind.MILL) {
             throw new IllegalArgumentException("Only a mill step counts the cards it put into a graveyard: " + kind);
@@ -502,6 +504,15 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
     public static AmountThisWay milledManaValue(CardPredicate filter) {
         return new AmountThisWay(StepKind.MILL, Stat.MANA_VALUE, null, false, false, false,
                 Objects.requireNonNull(filter, "filter"));
+    }
+
+    /**
+     * "The greatest power among creature cards put into your graveyard this way" (Discerning Taste): of the cards the
+     * {@link StepKind#PUT_INTO_GRAVEYARD} step put there that {@code filter} matches, 0 when there is none.
+     */
+    public static AmountThisWay greatestPowerPutIntoGraveyard(CardPredicate filter) {
+        return new AmountThisWay(StepKind.PUT_INTO_GRAVEYARD, Stat.POWER, null, false, false, false,
+                Objects.requireNonNull(filter, "filter"), Set.of(), Aggregate.GREATEST);
     }
 
     /** "That card's power" after a reveal step: of the revealed cards matching {@code filter}. */

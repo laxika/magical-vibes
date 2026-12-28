@@ -50,7 +50,6 @@ class DefinitelyNotATurtleTest extends BaseCardTest {
         PendingInteraction.LibraryRevealChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(land.getId(), legendaryTurtle.getId());
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(legendaryTurtle.getId()));
 

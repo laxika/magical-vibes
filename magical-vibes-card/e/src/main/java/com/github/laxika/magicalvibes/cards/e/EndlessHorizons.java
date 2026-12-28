@@ -1,10 +1,11 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -20,7 +21,7 @@ public class EndlessHorizons extends Card {
                 SearchLibraryEffect.anyNumberExiledWithSource(new CardSubtypePredicate(CardSubtype.PLAINS)));
         // At the beginning of your upkeep, you may put a card you own exiled with this enchantment into your hand.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                new MayEffect(new PutCardExiledWithSourceIntoHandEffect(),
+                new MayEffect(PutCardsIntoHandEffect.oneOf(Subjects.exiledWithSource(Subjects.you())),
                         "Put a card exiled with Endless Horizons into your hand?"));
     }
 }

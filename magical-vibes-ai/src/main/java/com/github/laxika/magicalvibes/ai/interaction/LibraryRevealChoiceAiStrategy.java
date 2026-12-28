@@ -16,10 +16,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Answers library reveal choices (Lead the Stampede, Commune with Nature, Sword-Point
- * Diplomacy, Ao, the Dawn Sky, …): the AI chooses as many allowed valid cards as the choice's
- * limits let it, except for punisher reveals (a life cost per selection), where it denies nothing
- * to avoid paying life.
+ * Answers choices of cards in a list (Lead the Stampede, Commune with Nature, Moonlight Bargain,
+ * Ao, the Dawn Sky, …): the AI chooses as many allowed valid cards as the choice's limits let it,
+ * except where each costs it life, where it chooses none.
  *
  * <p>The selection honours every limit the engine validates the answer against — the maximum
  * count, a shared total mana value bound and a different-powers requirement — because a rejected
@@ -43,10 +42,8 @@ class LibraryRevealChoiceAiStrategy implements AiInteractionStrategy<PendingInte
 
         List<UUID> chosen;
         if (interaction.lifeCostPerSelection() > 0) {
-            // Punisher reveal (e.g. Sword-Point Diplomacy): selecting cards costs life.
-            // AI denies nothing to avoid paying life.
             chosen = List.of();
-            log.info("AI: Denying 0 revealed cards (punisher reveal, {} life each) in game {}",
+            log.info("AI: Choosing no cards ({} life each) in game {}",
                     interaction.lifeCostPerSelection(), ctx.gameId());
         } else {
             chosen = chooseWithinLimits(interaction, ctx);

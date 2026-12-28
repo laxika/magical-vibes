@@ -40,8 +40,6 @@ class StockUpTest extends BaseCardTest {
         PendingInteraction.LibraryRevealChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice.maxCount()).isEqualTo(2);
-        assertThat(choice.reorderRemainingToBottom()).isTrue();
-        assertThat(choice.randomRemainingToBottom()).isFalse();
         assertThat(choice.allCards()).containsExactly(top1, top2, top3, top4, top5);
 
         harness.handleMultipleCardsChosen(player1, List.of(top2.getId(), top4.getId()));

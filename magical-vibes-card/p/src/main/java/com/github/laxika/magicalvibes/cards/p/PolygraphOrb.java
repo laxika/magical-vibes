@@ -22,7 +22,7 @@ public class PolygraphOrb extends Card {
 
     public PolygraphOrb() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(4, 2),
+                LookAtTopCardsEffect.chooseNToHandRestToGraveyard(4, 2),
                 new LoseLifeEffect(2));
         addActivatedAbility(new ActivatedAbility(
                 true,

@@ -179,7 +179,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
 
     /**
      * {@code cardIds} without those that don't differ from the ones kept before them, where the resolving choice is of
-     * cards that all differ in name, mana value or card type ({@code ChooseCardEffect.different}).
+     * cards that all differ in name, mana value, power or card type ({@code ChooseCardEffect.different}).
      */
     private static List<UUID> allDifferent(List<UUID> cardIds, PendingInteraction.MultiGraveyardChoice interaction,
                                            AiInteractionContext ctx) {
@@ -195,6 +195,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                         case NAME -> chosen.stream().noneMatch(earlier -> CardNames.share(earlier, card));
                         case MANA_VALUE -> chosen.stream().noneMatch(
                                 earlier -> gameData.manaValueOf(earlier) == gameData.manaValueOf(card));
+                        case POWER -> chosen.stream().noneMatch(earlier -> powerOf(earlier, ctx) == powerOf(card, ctx));
                         case CARD_TYPE -> ctx.gameQueryService().canAssignDistinctCardTypes(gameData,
                                 Stream.concat(chosen.stream(), Stream.of(card)).toList(), List.of(CardType.values()));
                     })

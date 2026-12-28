@@ -34,8 +34,9 @@ public class ManifestOneOfTopTwoEffectHandler implements NormalEffectHandlerBean
         }
 
         List<Card> topCards = result.topCards();
-        interactionHandlerRegistry.begin(gameData, PendingInteraction.LibraryRevealChoice.manifestOneOfTopTwo(
-                result.controllerId(), topCards,
-                "Choose one of these cards to manifest. Put the other on the top or bottom of your library."));
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
+                result.controllerId(), topCards, topCards.stream().map(Card::getId).toList(), 1, 1,
+                "Choose one of these cards to manifest. Put the other on the top or bottom of your library.",
+                PendingInteraction.LibraryRevealChoice.OntoBattlefield.manifesting(null)));
     }
 }

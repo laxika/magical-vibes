@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.GreatestManaValueAmongControlled;
@@ -30,8 +29,7 @@ public class GlintRaker extends Card {
                 new LookAtTopCardsEffect(
                         new EventValue(),
                         new Fixed(1), new CardTypePredicate(CardType.ARTIFACT),
-                        LookDestination.GRAVEYARD, true, LibrarySearchDestination.HAND, false,
-                        false, null, false, 0, true),
+                        LookDestination.GRAVEYARD, true),
                 "Reveal that many cards from the top of your library?"));
     }
 }

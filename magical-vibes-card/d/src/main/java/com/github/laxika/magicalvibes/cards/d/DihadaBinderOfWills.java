@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
@@ -8,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -62,8 +62,8 @@ public class DihadaBinderOfWills extends Card {
                 List.of(
                         new LookAtTopCardsEffect(new Fixed(4), new Fixed(4),
                                 new CardSupertypePredicate(CardSupertype.LEGENDARY), LookDestination.GRAVEYARD,
-                                true, LibrarySearchDestination.HAND, true).withRecordGraveyardCount(),
-                        CreateTokenEffect.ofTreasureToken(new EventValue())),
+                                true, LibrarySearchDestination.HAND, true),
+                        CreateTokenEffect.ofTreasureToken(new AmountThisWay(StepKind.PUT_INTO_GRAVEYARD))),
                 "−3: Reveal the top four cards of your library. Put any number of legendary cards from among them into your hand and the rest into your graveyard. Create a Treasure token for each card put into your graveyard this way."));
 
         PermanentPredicate nonlandPermanent = new PermanentNotPredicate(new PermanentIsLandPredicate());

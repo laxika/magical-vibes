@@ -26,7 +26,7 @@ public class ViviensArkbow extends Card {
                         new LookAtTopCardsEffect(
                                 new XValue(), new Fixed(1), new CardTypePredicate(CardType.CREATURE),
                                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
-                                LibrarySearchDestination.BATTLEFIELD, true, false, new XValue())
+                                LibrarySearchDestination.BATTLEFIELD, true).withManaValueAtMost(new XValue())
                 ),
                 "{X}, {T}, Discard a card: Look at the top X cards of your library. You may put a creature "
                         + "card with mana value X or less from among them onto the battlefield. Put the rest "

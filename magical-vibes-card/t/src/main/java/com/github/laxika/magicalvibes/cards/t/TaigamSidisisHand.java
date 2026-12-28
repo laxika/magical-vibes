@@ -22,7 +22,7 @@ public class TaigamSidisisHand extends Card {
     public TaigamSidisisHand() {
         addStaticEffect(new SkipDrawStepEffect());
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(3, 1));
+                LookAtTopCardsEffect.chooseNToHandRestToGraveyard(3, 1));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

@@ -595,6 +595,25 @@ public class LifeSupport {
         gameData.deathReplacementsCanRerunEffect = false;
     }
 
+    /**
+     * How many payments of {@code amount} life, up to {@code most}, {@code playerId} can make one after another: each
+     * needs a life total of at least its amount (CR 119.4), and one that costs more than it pays (Bloodletter of
+     * Aclazotz) leaves less for the next. None while they can't lose life (CR 119.8).
+     */
+    public int paymentsAffordable(GameData gameData, UUID playerId, int amount, int most) {
+        if (!gameQueryService.canPlayerLoseLife(gameData, playerId)) {
+            return 0;
+        }
+        int lost = SaturatingMath.multiply(amount, gameQueryService.opponentLifeLossMultiplier(gameData, playerId));
+        int life = gameData.getLife(playerId);
+        int payments = 0;
+        while (payments < most && life >= amount) {
+            life = SaturatingMath.subtract(life, lost);
+            payments++;
+        }
+        return payments;
+    }
+
     /** Applies a life payment and fires both life-loss and life-payment triggers. */
     public void applyLifePayment(GameData gameData, UUID playerId, int amount, String sourceName) {
         applyLifePayment(gameData, playerId, amount, GameText.plain(String.valueOf(sourceName)));

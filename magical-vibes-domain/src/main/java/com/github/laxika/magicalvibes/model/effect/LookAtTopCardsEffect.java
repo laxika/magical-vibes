@@ -58,16 +58,17 @@ import java.util.List;
  *       graveyard (Gutless Plunderer).</li>
  * </ul>
  *
- * <p>A look is no search (CR 701.23a). The forms whose cards are picked in the window a library search uses
- * ({@link #choosesInSearchWindow}) are a shorthand: the look leaves the cards in the library, and
- * {@link #followingSteps} are resolved after it. The others show every looked-at card in a list and move the cards
- * themselves.
+ * <p>A look is no search (CR 701.23a), and it leaves the cards in the library (CR 701.20b, 701.20e). The effect is a
+ * shorthand: {@link #followingSteps}, the choice and the moves, are resolved after the look. The cards are picked in the
+ * window a library search uses or in a list of every looked-at card ({@link #choosesInSearchWindow}). Only the forms that put cards from that list onto the battlefield still move the
+ * cards themselves ({@link #movesTheCards}).
  *
  * <p>The effect is a {@code StepKind.CHOOSE} step: it begins as nothing and records the chosen cards, unasked or as its
  * pick is answered, so "if you didn't put a card into your hand this way" is a following
- * {@code ConditionalEffect(new NotCondition(new HappenedThisWay(StepKind.CHOOSE)), …)} and "if it's legendary"
- * {@code HappenedThisWay.toACard(StepKind.CHOOSE, filter)}; of the forms with a list only those for the hand do. The
- * exile forms ({@code EXILE}, {@code EXILE_FACE_DOWN}) are a {@code StepKind.EXILE} step too.
+ * {@code ConditionalEffect(new NotCondition(new HappenedThisWay(StepKind.CHOOSE)), …)}, "if it's legendary"
+ * {@code HappenedThisWay.toACard(StepKind.CHOOSE, filter)} and "life equal to that card's mana value"
+ * {@code AmountThisWay.chosenManaValue()}; the forms that move the cards themselves record nothing. The cards put into the
+ * graveyard are its {@code StepKind.PUT_INTO_GRAVEYARD} step, those exiled its {@code StepKind.EXILE} step.
  *
  * <p>A look with something of its own to do is written as steps after {@link LookAtTopCardsOfTargetLibraryEffect}:
  * another player's library, "a creature card and/or a land card" (Gift of the Gargantuan), a chosen card that is cast,
@@ -84,29 +85,20 @@ import java.util.List;
  *                          distinct from the may-reveal flows, which reveal only the chosen cards
  * @param chosenDestination where the chosen cards go ({@code HAND}, {@code BATTLEFIELD} or
  *                          {@code TOP_OF_LIBRARY})
- * @param optional          when true the choice is a "may" — the player can decline / pick fewer,
- *                          and no auto-move-to-hand shortcut applies
- * @param gainLifeEqualToChosenCardManaValue when true, gain life equal to the mana value of the
- *                                           chosen card
+ * @param optional          when true the choice is a "may" or an "up to": the player can decline or pick fewer;
+ *                          otherwise they pick {@code chooseCount} cards, or all there are when there are no more
  * @param chooseManaValueAtMost when non-null, only cards with mana value at most this
  *                              resolution-time amount are eligible for selection
  * @param recordChosenCount when true, records the number of selected cards as the stack entry's
  *                          event value for a following effect
- * @param exactChooseCount when true, the choice must contain exactly {@code chooseCount} cards
  * @param cloakChosenPermanents when true, chosen permanents enter the battlefield cloaked
- * @param payLifePerSelectedCard life paid for each selected card, when non-zero
  * @param battlefieldSelectionFollowUp optional follow-up after battlefield selections
  * @param selectedCardMayGoToHandIfBattlefieldDeclined when true, a declined battlefield pick may
  *                                                     instead be put into hand
  * @param chooseTotalManaValueAtMost when non-null, the selected cards' combined mana value may not
  *                                  exceed this resolution-time amount
  * @param battlefieldEntryReplacement optional replacement applied as a selected permanent enters
- * @param gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard when true, gain life equal to the
- *        greatest power among the cards this effect puts into the graveyard
  * @param exileBeforeChoosing when true, the whole top-card group is exiled before the choice (Xenagos, the Reveler)
- * @param recordGraveyardCount when true, records the number of cards actually put into the graveyard
- * @param orderedBottomViaRevealChoice when true, an optional to-hand pick of any size is offered as a
- *        multi-card reveal choice and the rest go to the bottom in an order the player chooses
  */
 public record LookAtTopCardsEffect(
         DynamicAmount lookCount,
@@ -116,167 +108,89 @@ public record LookAtTopCardsEffect(
         boolean reveal,
         LibrarySearchDestination chosenDestination,
         boolean optional,
-        boolean gainLifeEqualToChosenCardManaValue,
         DynamicAmount chooseManaValueAtMost,
         boolean recordChosenCount,
-        int loseLifePerSelectedCard,
-        boolean exactChooseCount,
         boolean cloakChosenPermanents,
-        int payLifePerSelectedCard,
         LibrarySelectionFollowUp battlefieldSelectionFollowUp,
         boolean selectedCardMayGoToHandIfBattlefieldDeclined,
         EnterWithCountersEffect battlefieldEntryReplacement,
         DynamicAmount chooseTotalManaValueAtMost,
-        boolean gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard,
-        boolean exileBeforeChoosing,
-        boolean recordGraveyardCount,
-        boolean orderedBottomViaRevealChoice) implements CardEffect {
+        boolean exileBeforeChoosing) implements CardEffect {
 
+    /** A look with nothing more to say about the chosen cards than where they go. */
     public LookAtTopCardsEffect(DynamicAmount lookCount, DynamicAmount chooseCount,
             CardPredicate choosePredicate, LookDestination restDestination, boolean reveal,
-            LibrarySearchDestination chosenDestination, boolean optional,
-            boolean gainLifeEqualToChosenCardManaValue, DynamicAmount chooseManaValueAtMost, boolean recordChosenCount,
-            int loseLifePerSelectedCard, boolean exactChooseCount) {
-        this(lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination,
-                optional, gainLifeEqualToChosenCardManaValue, chooseManaValueAtMost, recordChosenCount,
-                loseLifePerSelectedCard, exactChooseCount, false, 0, null, false, null, null, false, false, false, false);
+            LibrarySearchDestination chosenDestination, boolean optional) {
+        this(lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
+                null, false, false, null, false, null, null, false);
     }
 
+    /** Mandatory choose-to-hand shape. */
     public LookAtTopCardsEffect(DynamicAmount lookCount, DynamicAmount chooseCount,
-            CardPredicate choosePredicate, LookDestination restDestination, boolean reveal,
-            LibrarySearchDestination chosenDestination, boolean optional,
-            boolean gainLifeEqualToChosenCardManaValue, DynamicAmount chooseManaValueAtMost, boolean recordChosenCount) {
-        this(lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination,
-                optional, gainLifeEqualToChosenCardManaValue, chooseManaValueAtMost, recordChosenCount, 0, false);
-    }
-
-    /** Records the cards that actually enter the graveyard for a following effect. */
-    public LookAtTopCardsEffect withRecordGraveyardCount() {
-        return new LookAtTopCardsEffect(
-                lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
-                gainLifeEqualToChosenCardManaValue, chooseManaValueAtMost, recordChosenCount, loseLifePerSelectedCard,
-                exactChooseCount, cloakChosenPermanents, payLifePerSelectedCard, battlefieldSelectionFollowUp,
-                selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, chooseTotalManaValueAtMost,
-                gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard, exileBeforeChoosing, true, orderedBottomViaRevealChoice);
+            CardPredicate choosePredicate, LookDestination restDestination, boolean reveal) {
+        this(lookCount, chooseCount, choosePredicate, restDestination, reveal,
+                LibrarySearchDestination.HAND, false);
     }
 
     /** Publicly reveals the looked-at cards ("reveal the top six cards of your library") rather than only looking. */
     public LookAtTopCardsEffect withRevealedTopCards() {
         return new LookAtTopCardsEffect(
                 lookCount, chooseCount, choosePredicate, restDestination, true, chosenDestination, optional,
-                gainLifeEqualToChosenCardManaValue, chooseManaValueAtMost, recordChosenCount, loseLifePerSelectedCard,
-                exactChooseCount, cloakChosenPermanents, payLifePerSelectedCard, battlefieldSelectionFollowUp,
+                chooseManaValueAtMost, recordChosenCount, cloakChosenPermanents, battlefieldSelectionFollowUp,
                 selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, chooseTotalManaValueAtMost,
-                gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard, exileBeforeChoosing, recordGraveyardCount,
-                orderedBottomViaRevealChoice);
+                exileBeforeChoosing);
     }
 
-    /** Requires the choice to take exactly {@code chooseCount} cards when that many are eligible. */
-    public LookAtTopCardsEffect withExactChooseCount() {
+    /** Lets only cards with mana value {@code max} or less be chosen, worked out as the effect resolves. */
+    public LookAtTopCardsEffect withManaValueAtMost(DynamicAmount max) {
         return new LookAtTopCardsEffect(
                 lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
-                gainLifeEqualToChosenCardManaValue, chooseManaValueAtMost, recordChosenCount, loseLifePerSelectedCard,
-                true, cloakChosenPermanents, payLifePerSelectedCard, battlefieldSelectionFollowUp,
+                max, recordChosenCount, cloakChosenPermanents, battlefieldSelectionFollowUp,
                 selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, chooseTotalManaValueAtMost,
-                gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard, exileBeforeChoosing, recordGraveyardCount,
-                orderedBottomViaRevealChoice);
+                exileBeforeChoosing);
     }
 
     /** Exiles the entire top-card group before the battlefield cards are chosen. */
     public LookAtTopCardsEffect withExileBeforeChoosing() {
         return new LookAtTopCardsEffect(
                 lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
-                gainLifeEqualToChosenCardManaValue, chooseManaValueAtMost, recordChosenCount, loseLifePerSelectedCard,
-                exactChooseCount, cloakChosenPermanents, payLifePerSelectedCard, battlefieldSelectionFollowUp,
+                chooseManaValueAtMost, recordChosenCount, cloakChosenPermanents, battlefieldSelectionFollowUp,
                 selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, chooseTotalManaValueAtMost,
-                gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard, true, recordGraveyardCount,
-                orderedBottomViaRevealChoice);
-    }
-
-    /**
-     * Offers the optional to-hand pick as a multi-card reveal choice even for a single card, with the
-     * rest going to the bottom in an order the player chooses.
-     */
-    public LookAtTopCardsEffect withOrderedBottomViaRevealChoice() {
-        return new LookAtTopCardsEffect(
-                lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
-                gainLifeEqualToChosenCardManaValue, chooseManaValueAtMost, recordChosenCount, loseLifePerSelectedCard,
-                exactChooseCount, cloakChosenPermanents, payLifePerSelectedCard, battlefieldSelectionFollowUp,
-                selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, chooseTotalManaValueAtMost,
-                gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard, exileBeforeChoosing, recordGraveyardCount, true);
+                true);
     }
 
     /** Does {@code followUp} with the permanents the choice put onto the battlefield. */
     public LookAtTopCardsEffect withFollowUp(LibrarySelectionFollowUp followUp) {
         return new LookAtTopCardsEffect(
                 lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
-                gainLifeEqualToChosenCardManaValue, chooseManaValueAtMost, recordChosenCount, loseLifePerSelectedCard,
-                exactChooseCount, cloakChosenPermanents, payLifePerSelectedCard, followUp,
+                chooseManaValueAtMost, recordChosenCount, cloakChosenPermanents, followUp,
                 selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, chooseTotalManaValueAtMost,
-                gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard, exileBeforeChoosing, recordGraveyardCount,
-                orderedBottomViaRevealChoice);
+                exileBeforeChoosing);
     }
 
     /** Puts the chosen permanents onto the battlefield with the counters {@code replacement} says. */
     public LookAtTopCardsEffect withEntryReplacement(EnterWithCountersEffect replacement) {
         return new LookAtTopCardsEffect(
                 lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
-                gainLifeEqualToChosenCardManaValue, chooseManaValueAtMost, recordChosenCount, loseLifePerSelectedCard,
-                exactChooseCount, cloakChosenPermanents, payLifePerSelectedCard, battlefieldSelectionFollowUp,
+                chooseManaValueAtMost, recordChosenCount, cloakChosenPermanents, battlefieldSelectionFollowUp,
                 selectedCardMayGoToHandIfBattlefieldDeclined, replacement, chooseTotalManaValueAtMost,
-                gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard, exileBeforeChoosing, recordGraveyardCount,
-                orderedBottomViaRevealChoice);
+                exileBeforeChoosing);
     }
 
     /** Holds the combined mana value of the chosen cards to {@code max}, worked out as the effect resolves. */
     public LookAtTopCardsEffect withTotalManaValueAtMost(DynamicAmount max) {
         return new LookAtTopCardsEffect(
                 lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
-                gainLifeEqualToChosenCardManaValue, chooseManaValueAtMost, recordChosenCount, loseLifePerSelectedCard,
-                exactChooseCount, cloakChosenPermanents, payLifePerSelectedCard, battlefieldSelectionFollowUp,
+                chooseManaValueAtMost, recordChosenCount, cloakChosenPermanents, battlefieldSelectionFollowUp,
                 selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, max,
-                gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard, exileBeforeChoosing, recordGraveyardCount,
-                orderedBottomViaRevealChoice);
+                exileBeforeChoosing);
     }
 
     public static LookAtTopCardsEffect mayPutMatchingOntoBattlefieldElseToHandRestOnBottomRandom(
             int lookCount, CardPredicate choosePredicate, DynamicAmount chooseManaValueAtMost) {
         return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(1), choosePredicate,
-                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.BATTLEFIELD, true, false,
-                chooseManaValueAtMost, false, 0, false, false, 0, null, true, null, null, false, false, false, false);
-    }
-
-    /** Canonical form without the selected-count flag. */
-    public LookAtTopCardsEffect(DynamicAmount lookCount, DynamicAmount chooseCount,
-            CardPredicate choosePredicate, LookDestination restDestination, boolean reveal,
-            LibrarySearchDestination chosenDestination, boolean optional,
-            boolean gainLifeEqualToChosenCardManaValue, DynamicAmount chooseManaValueAtMost) {
-        this(lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination,
-                optional, gainLifeEqualToChosenCardManaValue, chooseManaValueAtMost, false);
-    }
-
-    /** Mandatory choose-to-hand shape (the original 5-field form). */
-    public LookAtTopCardsEffect(DynamicAmount lookCount, DynamicAmount chooseCount,
-            CardPredicate choosePredicate, LookDestination restDestination, boolean reveal) {
-        this(lookCount, chooseCount, choosePredicate, restDestination, reveal,
-                LibrarySearchDestination.HAND, false, false, null);
-    }
-
-    /** Canonical form without the optional chosen-card life-gain rider. */
-    public LookAtTopCardsEffect(DynamicAmount lookCount, DynamicAmount chooseCount,
-            CardPredicate choosePredicate, LookDestination restDestination, boolean reveal,
-            LibrarySearchDestination chosenDestination, boolean optional) {
-        this(lookCount, chooseCount, choosePredicate, restDestination, reveal,
-                chosenDestination, optional, false, null);
-    }
-
-    /** Canonical form without a mana-value cap. */
-    public LookAtTopCardsEffect(DynamicAmount lookCount, DynamicAmount chooseCount,
-            CardPredicate choosePredicate, LookDestination restDestination, boolean reveal,
-            LibrarySearchDestination chosenDestination, boolean optional,
-            boolean gainLifeEqualToChosenCardManaValue) {
-        this(lookCount, chooseCount, choosePredicate, restDestination, reveal,
-                chosenDestination, optional, gainLifeEqualToChosenCardManaValue, null);
+                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.BATTLEFIELD, true,
+                chooseManaValueAtMost, false, false, null, true, null, null, false);
     }
 
     /** One card to hand, the rest on the bottom of the library. */
@@ -286,7 +200,7 @@ public record LookAtTopCardsEffect(
     }
 
     /**
-     * Up to {@code chooseCount} cards to hand; the rest go on the bottom of the library in a
+     * {@code chooseCount} cards to hand; the rest go on the bottom of the library in a
      * random order (no player reorder). Memory Deluge.
      */
     public static LookAtTopCardsEffect chooseNToHandRestOnBottomRandom(
@@ -368,51 +282,12 @@ public record LookAtTopCardsEffect(
                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.EXILE, true);
     }
 
-    /** Up to {@code chooseCount} cards to hand, the rest into the graveyard. */
+    /** {@code chooseCount} cards to hand, the rest into the graveyard. */
     public static LookAtTopCardsEffect chooseNToHandRestToGraveyard(int lookCount, int chooseCount) {
         return chooseNToHandRestToGraveyard(lookCount, chooseCount, null, false);
     }
 
-    /** Exactly {@code chooseCount} cards to hand; the rest into the graveyard. */
-    public static LookAtTopCardsEffect chooseExactlyNToHandRestToGraveyard(
-            int lookCount, int chooseCount) {
-        return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(chooseCount), null,
-                LookDestination.GRAVEYARD, false, LibrarySearchDestination.HAND, false,
-                false, null, false, 0, true);
-    }
-
-    public static LookAtTopCardsEffect mayChooseAnyNumberToHandRestToGraveyardLoseLife(
-            int lookCount, int lifeLossPerSelectedCard) {
-        return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(lookCount), null,
-                LookDestination.GRAVEYARD, false, LibrarySearchDestination.HAND, true,
-                false, null, false, lifeLossPerSelectedCard, false);
-    }
-
-    /** You may put any number into your hand by paying life for each; the rest go to the graveyard. */
-    public static LookAtTopCardsEffect mayChooseAnyNumberToHandRestToGraveyardPayLife(
-            int lookCount, int lifePerSelectedCard) {
-        return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(lookCount), null, LookDestination.GRAVEYARD,
-                false, LibrarySearchDestination.HAND, true, false, null, false, 0, false, false,
-                lifePerSelectedCard, null, false, null, null, false, false, false, false);
-    }
-
-    /** Look at the top cards, put one into hand, the rest into the graveyard, and gain life equal
-     * to the chosen card's mana value (Reviving Vapors). */
-    public static LookAtTopCardsEffect chooseOneToHandRestToGraveyardGainLifeEqualToManaValue(int lookCount) {
-        return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(1), null,
-                LookDestination.GRAVEYARD, true, LibrarySearchDestination.HAND, false, true);
-    }
-
-    /** Reveal the top cards, put one into hand, the rest into the graveyard, and gain life equal
-     * to the greatest power among creature cards put into the graveyard (Discerning Taste). */
-    public static LookAtTopCardsEffect chooseOneToHandRestToGraveyardGainLifeEqualToGreatestPower(
-            int lookCount) {
-        return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(1), null,
-                LookDestination.GRAVEYARD, false, LibrarySearchDestination.HAND, false, false,
-                null, false, 0, true, false, 0, null, false, null, null, true, false, false, false);
-    }
-
-    /** Up to {@code chooseCount} matching cards to hand (optionally revealed), the rest into the graveyard. */
+    /** {@code chooseCount} matching cards to hand ({@code reveal}: every looked-at card is revealed), the rest into the graveyard. */
     public static LookAtTopCardsEffect chooseNToHandRestToGraveyard(
             int lookCount, int chooseCount, CardPredicate choosePredicate, boolean reveal) {
         return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(chooseCount), choosePredicate,
@@ -454,15 +329,6 @@ public record LookAtTopCardsEffect(
             int lookCount, CardPredicate choosePredicate) {
         return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(1), choosePredicate,
                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.HAND, true);
-    }
-
-    /**
-     * You may reveal one matching card and put it into your hand; the rest go on the bottom of the
-     * library in any order, offered as a reveal choice (Oath of Nissa).
-     */
-    public static LookAtTopCardsEffect mayRevealOneToHandRestOnBottomInAnyOrder(
-            int lookCount, CardPredicate choosePredicate) {
-        return mayRevealUpToToHandRestOnBottom(lookCount, choosePredicate, 1).withOrderedBottomViaRevealChoice();
     }
 
     /**
@@ -529,7 +395,7 @@ public record LookAtTopCardsEffect(
             int lookCount, CardPredicate choosePredicate, DynamicAmount chooseManaValueAtMost) {
         return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(1), choosePredicate,
                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
-                LibrarySearchDestination.BATTLEFIELD, true, false, chooseManaValueAtMost);
+                LibrarySearchDestination.BATTLEFIELD, true).withManaValueAtMost(chooseManaValueAtMost);
     }
 
     /** You may put one matching card within a mana-value cap onto the battlefield with a replacement. */
@@ -537,8 +403,8 @@ public record LookAtTopCardsEffect(
             int lookCount, CardPredicate choosePredicate, DynamicAmount chooseManaValueAtMost,
             EnterWithCountersEffect battlefieldEntryReplacement) {
         return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(1), choosePredicate,
-                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.BATTLEFIELD, true, false,
-                chooseManaValueAtMost)
+                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.BATTLEFIELD, true)
+                .withManaValueAtMost(chooseManaValueAtMost)
                 .withEntryReplacement(battlefieldEntryReplacement);
     }
 
@@ -585,8 +451,7 @@ public record LookAtTopCardsEffect(
     /** Choose exactly two of the top five cards to enter the battlefield cloaked. */
     public static LookAtTopCardsEffect cloakTwoFromTopFive() {
         return new LookAtTopCardsEffect(new Fixed(5), new Fixed(2), null, LookDestination.BOTTOM_OF_LIBRARY_RANDOM,
-                false, LibrarySearchDestination.BATTLEFIELD, false, false, null, false, 0, true, true, 0, null,
-                false, null, null, false, false, false, false);
+                false, LibrarySearchDestination.BATTLEFIELD, false, null, false, true, null, false, null, null, false);
     }
 
     /** You may put up to {@code maxCount} matching cards onto the battlefield tapped; the rest go
@@ -595,8 +460,8 @@ public record LookAtTopCardsEffect(
             int lookCount, CardPredicate choosePredicate, int maxCount, boolean recordChosenCount) {
         return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(maxCount), choosePredicate,
                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
-                LibrarySearchDestination.BATTLEFIELD_TAPPED, true, false, null,
-                recordChosenCount);
+                LibrarySearchDestination.BATTLEFIELD_TAPPED, true, null, recordChosenCount, false, null, false, null,
+                null, false);
     }
 
     /** You may put up to {@code maxCount} matching cards onto the battlefield within a total mana-value cap. */
@@ -660,38 +525,48 @@ public record LookAtTopCardsEffect(
     }
 
     /**
-     * Whether the cards are chosen in the window a library search uses, one after another, when up to {@code count} are:
-     * the forms {@link #followingSteps} has the steps of. The others are chosen in a list that shows every looked-at card.
+     * Whether the cards are chosen in the window a library search uses, one after another, when up to {@code count} are,
+     * rather than in a list that shows every looked-at card.
      */
-    public boolean choosesInSearchWindow(int count) {
-        boolean nothingMore = chooseManaValueAtMost == null && chooseTotalManaValueAtMost == null && !recordChosenCount
-                && !recordGraveyardCount && loseLifePerSelectedCard == 0 && payLifePerSelectedCard == 0
-                && battlefieldSelectionFollowUp == null && battlefieldEntryReplacement == null
-                && !selectedCardMayGoToHandIfBattlefieldDeclined && !cloakChosenPermanents;
+    private boolean choosesInSearchWindow(int count) {
+        boolean restInOrderOrGraveyard = restDestination == LookDestination.BOTTOM_OF_LIBRARY
+                || restDestination == LookDestination.GRAVEYARD;
         return switch (chosenDestination) {
-            case BATTLEFIELD, BATTLEFIELD_TAPPED -> count == 1 && nothingMore
-                    && (restDestination == LookDestination.BOTTOM_OF_LIBRARY
-                    || restDestination == LookDestination.GRAVEYARD);
+            case BATTLEFIELD, BATTLEFIELD_TAPPED -> count == 1 && restInOrderOrGraveyard && chooseManaValueAtMost == null
+                    && chooseTotalManaValueAtMost == null && !recordChosenCount && battlefieldSelectionFollowUp == null
+                    && battlefieldEntryReplacement == null && !selectedCardMayGoToHandIfBattlefieldDeclined
+                    && !cloakChosenPermanents;
             case TOP_OF_LIBRARY -> restDestination != LookDestination.BOTTOM_OF_LIBRARY || choosePredicate == null
                     || !optional || count <= 1;
-            case GRAVEYARD, EXILE, EXILE_FACE_DOWN -> true;
-            case HAND -> optional ? count == 1 && nothingMore && restDestination != LookDestination.BOTTOM_OF_LIBRARY_RANDOM
-                    && !orderedBottomViaRevealChoice : restDestination == LookDestination.TOP_OF_LIBRARY;
-            default -> false;
+            case HAND -> optional ? count == 1 && restInOrderOrGraveyard
+                    : restDestination == LookDestination.TOP_OF_LIBRARY;
+            default -> true;
         };
     }
 
     /**
-     * What a look that {@link #choosesInSearchWindow} does behind the look itself, which leaves the cards in the library as
-     * its {@code StepKind.LOOK} step ({@code StepKind.REVEAL} when it reveals them): up to {@code count} cards matching
-     * {@code eligible}, {@link #choosePredicate()} as it is bound, are chosen among them, the chosen ones are moved, and
-     * then the rest.
+     * Whether the effect takes the looked-at cards out of the library and moves them itself as up to {@code count} of them
+     * are chosen in a list: only where that puts them onto the battlefield. Every other look is {@link #followingSteps}.
      */
-    public List<CardEffect> followingSteps(int count, CardPredicate eligible) {
+    public boolean movesTheCards(int count) {
+        return (chosenDestination == LibrarySearchDestination.BATTLEFIELD
+                || chosenDestination == LibrarySearchDestination.BATTLEFIELD_TAPPED) && !choosesInSearchWindow(count);
+    }
+
+    /**
+     * What a look that doesn't {@link #movesTheCards move the cards itself} does behind the look, which leaves the
+     * {@code seenCount} cards in the library as its {@code StepKind.LOOK} step ({@code StepKind.REVEAL} when it reveals
+     * them): up to {@code maxCount} cards matching {@code eligible}, {@link #choosePredicate()} as it is bound, are chosen
+     * among them, the chosen ones are moved, and then the rest.
+     */
+    public List<CardEffect> followingSteps(int maxCount, int seenCount, CardPredicate eligible) {
         StepKind seen = reveal ? StepKind.REVEAL : StepKind.LOOK;
         CardSubject chosen = Subjects.cardsThisWay(StepKind.CHOOSE);
+        CardSubject cards = Subjects.cardsThisWay(seen, eligible);
+        int count = Math.min(maxCount, seenCount);
         List<CardEffect> steps = new ArrayList<>();
-        steps.add(choice(Subjects.cardsThisWay(seen, eligible), count));
+        steps.add(choosesInSearchWindow(maxCount) ? choiceInSearchWindow(cards, count)
+                : choiceInWholeList(cards, count, maxCount >= seenCount));
         if (!reveal && optional && choosePredicate != null && (chosenDestination == LibrarySearchDestination.HAND
                 || chosenDestination == LibrarySearchDestination.TOP_OF_LIBRARY)) {
             // A card of a stated quality is shown to be one ("you may reveal a creature card from among them").
@@ -700,7 +575,8 @@ public record LookAtTopCardsEffect(
         steps.add(switch (chosenDestination) {
             case BATTLEFIELD -> new PutCardsOntoBattlefieldEffect(chosen);
             case BATTLEFIELD_TAPPED -> new PutCardsOntoBattlefieldEffect(chosen).enteringTapped();
-            case TOP_OF_LIBRARY -> PutCardsIntoLibraryEffect.onTop(chosen).asTheyWerePicked();
+            case TOP_OF_LIBRARY -> choosesInSearchWindow(maxCount)
+                    ? PutCardsIntoLibraryEffect.onTop(chosen).asTheyWerePicked() : PutCardsIntoLibraryEffect.onTop(chosen);
             case GRAVEYARD -> new PutCardsIntoGraveyardEffect(chosen);
             case EXILE -> ExileCardsEffect.cards(chosen);
             case EXILE_FACE_DOWN -> ExileCardsEffect.cards(chosen)
@@ -715,13 +591,39 @@ public record LookAtTopCardsEffect(
             case TOP_OF_LIBRARY -> PutCardsIntoLibraryEffect.onTop(rest);
             case GRAVEYARD -> new PutCardsIntoGraveyardEffect(rest);
             case HAND -> new PutCardsIntoHandEffect(rest);
-            default -> throw new IllegalStateException("No such look puts the rest there: " + restDestination);
+            case EXILE -> ExileCardsEffect.cards(rest);
+            case SHUFFLE_INTO_LIBRARY -> throw new IllegalStateException("No such look shuffles the rest in");
         });
         return steps;
     }
 
+    /**
+     * The choice of up to {@code count} of {@code cards} in a list of every looked-at card: all of them are taken unasked
+     * where that many have to be and there are no more. {@code anyNumber} says that nothing bounds how many may be.
+     */
+    private ChooseCardEffect choiceInWholeList(CardSubject cards, int count, boolean anyNumber) {
+        ChooseCardEffect choice = optional ? ChooseCardEffect.upTo(cards, count, "those cards")
+                : ChooseCardEffect.exactly(cards, count, "those cards");
+        String quality = choosePredicate == null ? "card" : CardPredicateUtils.describeFilter(choosePredicate);
+        String what = (quality.matches("(?i)[aeiou].*") ? "an " : "a ") + quality;
+        String several = (!optional ? "{max} " : anyNumber ? "any number of " : "up to {max} ") + quality + "s";
+        boolean onTop = chosenDestination == LibrarySearchDestination.TOP_OF_LIBRARY;
+        String where = onTop ? " on top of your library in any order. " : " into your hand. ";
+        String rest = switch (restDestination) {
+            case GRAVEYARD -> "Put the rest into your graveyard.";
+            case EXILE -> "Exile the rest.";
+            case BOTTOM_OF_LIBRARY_RANDOM -> "Put the rest on the bottom of your library in a random order.";
+            default -> "Put the rest on the bottom of your library in any order.";
+        };
+        boolean shown = !reveal && optional && choosePredicate != null;
+        String verb = shown ? "You may reveal " : optional ? "You may put " : "Put ";
+        return choice.pickingInWholeList(
+                verb + what + " from among them" + (shown ? " and put it" : "") + where + rest,
+                verb + several + " from among them" + (shown ? " and put them" : "") + where + rest);
+    }
+
     /** The choice itself: a lone card that has to go back on top, into the hand or face down into exile is taken unasked. */
-    private ChooseCardEffect choice(CardSubject cards, int count) {
+    private ChooseCardEffect choiceInSearchWindow(CardSubject cards, int count) {
         String label = "one of those cards";
         ChooseCardEffect choice = optional ? ChooseCardEffect.upTo(cards, count, label)
                 : chosenDestination == LibrarySearchDestination.TOP_OF_LIBRARY

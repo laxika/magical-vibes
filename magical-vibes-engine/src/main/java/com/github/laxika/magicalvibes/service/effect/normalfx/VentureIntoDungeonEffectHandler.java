@@ -292,8 +292,7 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
         LibrarySelectionFollowUp gainsHexproof = LibrarySelectionFollowUp.inResolution(
                 new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.picked(), Duration.UNTIL_YOUR_NEXT_TURN));
         return new LookAtTopCardsEffect(new Fixed(10), new Fixed(1), new CardTypePredicate(CardType.CREATURE),
-                LookDestination.SHUFFLE_INTO_LIBRARY, true, LibrarySearchDestination.BATTLEFIELD, false, false,
-                null, false, 0, true)
+                LookDestination.SHUFFLE_INTO_LIBRARY, true, LibrarySearchDestination.BATTLEFIELD, false)
                 .withFollowUp(gainsHexproof)
                 .withEntryReplacement(new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(3)));
     }

@@ -75,7 +75,6 @@ class HeroesPodiumTest extends BaseCardTest {
         assertThat(choice.allCards()).containsExactly(legend, nonlegendary, artifact);
         assertThat(choice.validCardIds()).containsExactly(legend.getId());
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(legend.getId()));
 

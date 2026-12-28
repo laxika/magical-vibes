@@ -10,6 +10,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class TalasLookout extends Card {
 
     public TalasLookout() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(2, 1));
+        addTrigger(Triggers.dies(ObjectRelation.THIS), LookAtTopCardsEffect.chooseNToHandRestToGraveyard(2, 1));
     }
 }

@@ -18,7 +18,7 @@ public class OathOfNissa extends Card {
 
     public OathOfNissa() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                LookAtTopCardsEffect.mayRevealOneToHandRestOnBottomInAnyOrder(3,
+                LookAtTopCardsEffect.mayRevealOneToHandRestOnBottom(3,
                         new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
                                 new CardTypePredicate(CardType.LAND),

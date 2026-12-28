@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -56,7 +57,7 @@ class AoTheDawnSkyTest extends BaseCardTest {
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), elves.getId(), giant.getId());
         assertThat(choice.maxCount()).isEqualTo(3);
         assertThat(choice.totalManaValueBound()).isEqualTo(4);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
+        assertThat(choice.onto().rest()).isEqualTo(LookDestination.BOTTOM_OF_LIBRARY_RANDOM);
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), giant.getId())))
                 .isInstanceOf(IllegalStateException.class);

@@ -22,7 +22,7 @@ public class MaestrosCharm extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Look at the top five cards of your library. Put one of those cards into your hand and the rest into your graveyard",
-                        LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(5, 1)),
+                        LookAtTopCardsEffect.chooseNToHandRestToGraveyard(5, 1)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Each opponent loses 3 life and you gain 3 life",
                         List.of(

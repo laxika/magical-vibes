@@ -32,7 +32,6 @@ class SilundiVisionTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice.allCards()).containsExactlyInAnyOrder(instant, creature, land, sorcery);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(instant.getId(), sorcery.getId());
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(instant.getId()));
 

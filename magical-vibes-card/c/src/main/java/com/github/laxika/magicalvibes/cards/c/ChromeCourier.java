@@ -18,7 +18,7 @@ public class ChromeCourier extends Card {
 
     public ChromeCourier() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(2, 1).withRevealedTopCards(),
+                LookAtTopCardsEffect.chooseNToHandRestToGraveyard(2, 1).withRevealedTopCards(),
                 new ConditionalEffect(HappenedThisWay.toACard(StepKind.CHOOSE, new CardTypePredicate(CardType.ARTIFACT)),
                         new GainLifeEffect(3)));
     }

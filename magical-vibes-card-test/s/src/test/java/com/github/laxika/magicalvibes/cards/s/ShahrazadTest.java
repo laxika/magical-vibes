@@ -451,8 +451,7 @@ class ShahrazadTest extends BaseCardTest {
         GameData child = cast();
         Card revealed = child.playerDecks.get(player1.getId()).removeFirst();
         child.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
-                player1.getId(), List.of(revealed), List.of(revealed.getId()), false, false,
-                false, true, false, 1, null, 0, "Choose a revealed card."));
+                player1.getId(), List.of(revealed), List.of(revealed.getId()), 0, 0, "Choose a revealed card."));
         gs.surrender(child, player2);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(cards);
     }

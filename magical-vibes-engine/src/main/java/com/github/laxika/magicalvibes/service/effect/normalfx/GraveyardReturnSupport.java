@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.MovedCard;
+import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.FinishGraveyardReturnEffect;
@@ -28,7 +33,6 @@ import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -55,7 +59,6 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PendingPortalPileSearch;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentHasSubtype;
@@ -2931,8 +2934,8 @@ public class GraveyardReturnSupport {
         }
 
         if (state.disposition() == CardPileDisposition.SEARCH_ONE_TO_HAND) {
-            completePortalPileSearch(gameData, controllerId, controllerName, allCards,
-                    chosenPileCardIds, otherPileCardIds, cardOwners);
+            completePortalPileSearch(gameData, controllerId, allCards, chosenPileCardIds, otherPileCardIds,
+                    cardOwners);
             return;
         }
         throw new IllegalStateException("No pile choice completes disposition " + state.disposition());
@@ -3071,15 +3074,12 @@ public class GraveyardReturnSupport {
     }
 
     /**
-     * Phyrexian Portal step 2: the unchosen pile is exiled, then the controller searches the chosen
-     * pile for one card to put into their hand. The search is a {@code LibraryRevealChoice} marked
-     * by {@link PendingPortalPileSearch}; {@code LibraryChoiceHandlerService} shuffles the pile's
-     * leftovers back into the library once the pick lands. An empty chosen pile has nothing to
-     * search, but the library is still shuffled as the ability instructs.
+     * Phyrexian Portal step 2: the unchosen pile is exiled, then the resolution goes on with the search of the other: its
+     * cards are back on top of the library, one is chosen from them and put into the hand, and the library is shuffled.
      */
-    private void completePortalPileSearch(GameData gameData, UUID controllerId, String controllerName,
-                                          List<Card> allCards, List<UUID> chosenPileCardIds,
-                                          List<UUID> otherPileCardIds, Map<UUID, UUID> cardOwners) {
+    private void completePortalPileSearch(GameData gameData, UUID controllerId, List<Card> allCards,
+                                          List<UUID> chosenPileCardIds, List<UUID> otherPileCardIds,
+                                          Map<UUID, UUID> cardOwners) {
         gameData.runAsSingleCardExileBatch(() -> {
             for (UUID cardId : otherPileCardIds) {
                 Card card = allCards.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null);
@@ -3090,22 +3090,18 @@ public class GraveyardReturnSupport {
             }
         });
 
-        List<Card> chosenPile = new ArrayList<>();
-        for (UUID cardId : chosenPileCardIds) {
-            allCards.stream().filter(c -> c.getId().equals(cardId)).findFirst().ifPresent(chosenPile::add);
-        }
-        if (chosenPile.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(controllerName + " has no cards to search."));
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            return;
-        }
-
-        gameData.queueInteraction(new PendingPortalPileSearch(controllerId));
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                controllerId, chosenPile, chosenPile.stream().map(Card::getId).toList(),
-                false, true, false, false, false, 0, null, 1,
-                "Search this pile for a card to put into your hand. "
-                        + "The rest of the pile is shuffled into your library.", 1, false));
+        List<Card> pile = allCards.stream().filter(card -> chosenPileCardIds.contains(card.getId())).toList();
+        gameData.playerDecks.get(controllerId).addAll(0, pile);
+        StackEntry entry = gameData.pendingEffectResolutionEntry;
+        entry.recordStep(StepKind.LOOK, StepOutcome.ofObjects(chosenPileCardIds, List.of(controllerId), pile.stream()
+                .map(card -> new MovedCard(card.getId(), card.getId(), Zone.LIBRARY, controllerId)).toList()));
+        String prompt = "Search this pile for a card to put into your hand. "
+                + "The rest of the pile is shuffled into your library.";
+        entry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(
+                ChooseCardEffect.announced(Subjects.cardsThisWay(StepKind.LOOK), "a card")
+                        .pickingInWholeList(prompt, prompt),
+                new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
+                new ShuffleLibraryEffect(false)));
     }
 
     private String describePileSize(List<UUID> cardIds) {

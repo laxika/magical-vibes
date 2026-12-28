@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -87,9 +88,10 @@ public class ManifestDreadEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        interactionHandlerRegistry.begin(gameData, PendingInteraction.LibraryRevealChoice.manifestDread(
-                result.controllerId(), result.topCards(),
-                "Choose one of these cards to manifest. Put the other into your graveyard."));
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
+                result.controllerId(), result.topCards(), result.topCards().stream().map(Card::getId).toList(), 1, 1,
+                "Choose one of these cards to manifest. Put the other into your graveyard.",
+                PendingInteraction.LibraryRevealChoice.OntoBattlefield.manifesting(LookDestination.GRAVEYARD)));
     }
 
     /** Each of {@code players} manifests dread after this step, in order, as steps of their own. */

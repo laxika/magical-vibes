@@ -11,6 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 public class AncestralMemories extends Card {
 
     public AncestralMemories() {
-        addSpellEffect(LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(7, 2));
+        addSpellEffect(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(7, 2));
     }
 }

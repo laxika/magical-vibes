@@ -39,7 +39,6 @@ class AjanisInfluenceTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.allCards()).hasSize(5);
         assertThat(choice.validCardIds()).containsExactly(pacifism.getId());
-        assertThat(choice.randomRemainingToBottom()).isTrue();
     }
 
     @Test

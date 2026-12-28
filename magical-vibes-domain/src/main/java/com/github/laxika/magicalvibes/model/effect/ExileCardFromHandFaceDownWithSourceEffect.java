@@ -11,7 +11,7 @@ package com.github.laxika.magicalvibes.model.effect;
  * controller changes or it leaves the battlefield, every card exiled with it is put into its
  * owner's graveyard. Used by Gustha's Scepter.
  *
- * <p>Companion to {@link PutCardExiledWithSourceIntoHandEffect}, which takes such a card back.
+ * <p>Companion to {@link PutCardsIntoHandEffect#oneOf}, which takes such a card back.
  */
 public record ExileCardFromHandFaceDownWithSourceEffect(boolean toGraveyardOnControlLoss) implements CardEffect {
 }

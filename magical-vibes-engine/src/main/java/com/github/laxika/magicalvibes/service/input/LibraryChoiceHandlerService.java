@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport;
-import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -20,9 +20,6 @@ import com.github.laxika.magicalvibes.model.PendingGuildFeud;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingLibraryRevealRemainder;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.PendingMemoriesReturningChoice;
-import com.github.laxika.magicalvibes.model.PendingPortalPileSearch;
-import com.github.laxika.magicalvibes.model.PendingPsychoticEpisodeChoice;
 import com.github.laxika.magicalvibes.model.PendingReturnExiledWithSourceCard;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -49,7 +46,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSuppo
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
-import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
@@ -100,15 +96,9 @@ public class LibraryChoiceHandlerService {
 
     private final LibrarySelectionService librarySelectionService;
 
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport lifeSupport;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.MemoriesReturningEffectHandler memoriesReturningEffectHandler;
-
     private final com.github.laxika.magicalvibes.service.effect.normalfx.GuildFeudSupport guildFeudSupport;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.ReturnCardExiledWithSourceToBattlefieldEffectHandler returnCardExiledWithSourceToBattlefieldEffectHandler;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.PutCardExiledWithSourceIntoHandEffectHandler putCardExiledWithSourceIntoHandEffectHandler;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.ManifestService manifestService;
 
@@ -123,9 +113,6 @@ public class LibraryChoiceHandlerService {
 
     @Autowired @Lazy
     private AbilityActivationPipeline abilityActivationPipeline;
-
-    @Autowired @Lazy
-    private PermanentChoiceHandlerService permanentChoiceHandlerService;
 
     public void handleLibraryCardChosen(GameData gameData, Player player, int cardIndex) {
         handleLibraryCardChosen(gameData, player, cardIndex, true);
@@ -639,10 +626,6 @@ public class LibraryChoiceHandlerService {
         if (uniqueIds.size() != cardIds.size()) {
             throw new IllegalStateException("Duplicate card IDs in selection");
         }
-        if (cardIds.size() < libraryRevealChoice.minCount()
-                || cardIds.size() > libraryRevealChoice.maxCount()) {
-            throw new IllegalStateException("Invalid number of cards selected");
-        }
         if (libraryRevealChoice.totalManaValueBound() != null) {
             int selectedManaValue = allCardsMatchingIds(libraryRevealChoice.allCards(), cardIds).stream()
                     .mapToInt(gameData::manaValueOf)
@@ -653,11 +636,9 @@ public class LibraryChoiceHandlerService {
             }
         }
 
-        UUID controllerId = libraryRevealChoice.playerId();
-        List<Card> allRevealedCards = libraryRevealChoice.allCards();
         if (libraryRevealChoice.requireDistinctPowers()) {
             Set<Integer> selectedPowers = new HashSet<>();
-            for (Card card : allRevealedCards) {
+            for (Card card : libraryRevealChoice.allCards()) {
                 if (cardIds.contains(card.getId())) {
                     Integer currentPower = gameQueryService.getEffectiveCardPower(gameData, card);
                     int power = currentPower == null ? 0 : currentPower;
@@ -667,69 +648,37 @@ public class LibraryChoiceHandlerService {
                 }
             }
         }
-
-        // Validate before touching interaction state, joining the three checks above: a rejected
-        // answer must leave the prompt standing so the player can answer again. Clearing first and
-        // then throwing destroys the only thing that would resume the entry parked in
-        // pendingEffectResolutionEntry, wedging the game on a stale client answer. The life-payment
-        // branches below read nothing the clear touches, so hoisting their affordability checks is
-        // a pure move; the inner checks stay as defence.
-        if (libraryRevealChoice.lifeCostPerSelection() > 0 && libraryRevealChoice.beneficiaryPlayerId() != null) {
-            requirePunisherLifeAffordable(gameData, cardIds.size(),
-                    libraryRevealChoice.beneficiaryPlayerId(), libraryRevealChoice.lifeCostPerSelection());
-        }
-        if (isControllerLifePaymentChoice(libraryRevealChoice)) {
-            requireControllerLifeAffordable(gameData, cardIds.size(), controllerId,
-                    libraryRevealChoice.lifeCostPerSelection());
+        // Last: the most that may be chosen follows from the bounds above, whose message says more.
+        if (cardIds.size() < libraryRevealChoice.minCount()
+                || cardIds.size() > libraryRevealChoice.maxCount()) {
+            throw new IllegalStateException("Invalid number of cards selected");
         }
 
-        // Clear awaiting state
+        // Only now: a rejected answer leaves the prompt standing, so the player can answer again.
         gameData.interaction.clearAwaitingInput();
-
-        if (!asksSelectionLifeChangeFirst(gameData, player, libraryRevealChoice, cardIds)) {
-            completeLibraryRevealChoice(gameData, player, libraryRevealChoice, cardIds);
-        }
+        completeLibraryRevealChoice(gameData, libraryRevealChoice, cardIds);
     }
 
     /**
-     * Completes a validated library reveal choice ({@link #handleLibraryRevealChoice}).
+     * Completes a validated library reveal choice ({@link #handleLibraryRevealChoice}): hands the answer to the step that
+     * waits for it, or puts the picked cards onto the battlefield.
      */
-    private void completeLibraryRevealChoice(GameData gameData, Player player,
+    private void completeLibraryRevealChoice(GameData gameData,
                                              PendingInteraction.LibraryRevealChoice libraryRevealChoice,
                                              List<UUID> cardIds) {
         UUID controllerId = libraryRevealChoice.playerId();
         List<Card> allRevealedCards = libraryRevealChoice.allCards();
         String playerName = gameData.playerIdToName.get(controllerId);
 
-        PendingPsychoticEpisodeChoice psychoticEpisodeChoice =
-                gameData.pollPendingInteraction(PendingPsychoticEpisodeChoice.class);
-        if (psychoticEpisodeChoice != null) {
-            handlePsychoticEpisodeChoice(gameData, player, psychoticEpisodeChoice,
-                    allRevealedCards, cardIds);
-            return;
-        }
-
-        if (gameData.hasPendingInteraction(PendingMemoriesReturningChoice.class)) {
-            handleMemoriesReturningChoice(gameData, allRevealedCards, cardIds);
-            return;
-        }
-
-        // Endless Horizons upkeep: controller chose which card exiled with the source to return.
         if (gameData.hasPendingInteraction(PendingReturnExiledWithSourceCard.class)) {
             handleReturnExiledWithSourceCard(gameData, allRevealedCards, cardIds, controllerId);
             return;
         }
 
-        // Phyrexian Portal: controller searched the kept pile; the rest shuffles into their library.
-        if (gameData.hasPendingInteraction(PendingPortalPileSearch.class)) {
-            handlePortalPileSearch(gameData, allRevealedCards, cardIds, controllerId);
-            return;
-        }
-
-        // Punisher reveal (Sword-Point Diplomacy etc.): opponent chose which cards to deny (paying life)
-        if (libraryRevealChoice.lifeCostPerSelection() > 0 && libraryRevealChoice.beneficiaryPlayerId() != null) {
-            handlePunisherRevealChoice(gameData, allRevealedCards, cardIds,
-                    libraryRevealChoice.beneficiaryPlayerId(), libraryRevealChoice.lifeCostPerSelection());
+        PendingInteraction.LibraryRevealChoice.OntoBattlefield onto = libraryRevealChoice.onto();
+        if (onto == null) {
+            gameData.answerCardPicks(cardIds);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -745,64 +694,19 @@ public class LibraryChoiceHandlerService {
             }
         }
 
-        if (libraryRevealChoice.selectLandsAfterHand()) {
-            handleHandSelectionThenLandSelection(gameData, controllerId, playerName,
-                    selectedCards, remainingCards);
-            return;
-        }
-
-        if (libraryRevealChoice.selectedToTop()) {
-            if (!selectedCards.isEmpty()) {
-                GameLog.Builder revealBuilder = GameLog.builder().text(playerName + " reveals ");
-                for (int i = 0; i < selectedCards.size(); i++) {
-                    if (i > 0) revealBuilder.text(", ");
-                    revealBuilder.card(selectedCards.get(i));
-                }
-                gameLogService.append(gameData, revealBuilder.text(".").build());
-            }
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryReorder(
-                    controllerId, allRevealedCards, true, controllerId,
-                    "Put the selected cards on top of your library and the rest on the bottom in any order.",
-                    cardIds));
-            return;
-        }
-
-        if (libraryRevealChoice.recordSelectedCount() && gameData.pendingEffectResolutionEntry != null) {
+        if (onto.recordsCount() && gameData.pendingEffectResolutionEntry != null) {
             gameData.pendingEffectResolutionEntry.setEventValue(selectedCards.size());
         }
 
-        if (libraryRevealChoice.selectedToManifest()) {
+        if (onto.manifested()) {
             resolveManifestChoice(gameData, controllerId, selectedCards, remainingCards,
-                    libraryRevealChoice.remainingToGraveyard());
+                    onto.rest() == LookDestination.GRAVEYARD);
             return;
         }
 
-        if (libraryRevealChoice.selectedCardMayGoToHandIfBattlefieldDeclined()) {
+        if (onto.elseToHand()) {
             resolveMayPutSelectedCardOntoBattlefieldElseToHand(
                     gameData, libraryRevealChoice, controllerId, selectedCards, remainingCards);
-            return;
-        }
-
-        if (libraryRevealChoice.selectedToHand()) {
-            if (libraryRevealChoice.recordsChoice()) {
-                recordChosenIntoHand(gameData, controllerId, selectedCards);
-            }
-            boolean controllerLifePayment = libraryRevealChoice.payLifePerSelection();
-            resolveRevealChoiceToHand(gameData, controllerId, playerName, selectedCards, remainingCards,
-                    libraryRevealChoice.reorderRemainingToBottom(), libraryRevealChoice.remainingToGraveyard(),
-                    libraryRevealChoice.remainingToExile(), libraryRevealChoice.randomRemainingToBottom(),
-                    libraryRevealChoice.gainLifeEqualToSelectedCardManaValue(),
-                    gameData.pendingEffectResolutionEntry,
-                    controllerLifePayment ? 0 : libraryRevealChoice.lifeCostPerSelection(),
-                    controllerLifePayment ? libraryRevealChoice.lifeCostPerSelection() : 0,
-                    libraryRevealChoice.revealSelected());
-            return;
-        }
-
-        if (libraryRevealChoice.selectedCardsToBattlefieldType() != null) {
-            resolveRevealChoiceSplitByType(gameData, controllerId, playerName, selectedCards, remainingCards,
-                    libraryRevealChoice.selectedCardsToBattlefieldType(),
-                    libraryRevealChoice.selectedToBattlefieldTapped());
             return;
         }
 
@@ -813,13 +717,13 @@ public class LibraryChoiceHandlerService {
         // restrictions such as Grafdigger's Cage don't apply to them.
         List<Card> blockedCards = selectedCards.stream()
                 .filter(card -> gameData.findExiledCard(card.getId()) == null)
-                .filter(card -> libraryRevealChoice.selectedToBattlefieldCloaked()
+                .filter(card -> onto.cloaked()
                         ? gameQueryService.isManifestBlockedFromZone(gameData, card, Zone.LIBRARY)
                         : gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY))
                 .toList();
         selectedCards.removeAll(blockedCards);
         remainingCards.addAll(blockedCards);
-        if (!libraryRevealChoice.selectedToBattlefieldCloaked()) {
+        if (!onto.cloaked()) {
             // An Aura that could enchant nothing doesn't enter (CR 303.4g): it is one of the cards that weren't put.
             List<Card> hostlessAuras = selectedCards.stream()
                     .filter(card -> auraAttachmentService.hasNothingToEnchant(gameData, card, controllerId)).toList();
@@ -829,9 +733,9 @@ public class LibraryChoiceHandlerService {
         Set<CardType> enterTappedTypesSnapshot = EnumSet.noneOf(CardType.class);
         enterTappedTypesSnapshot.addAll(battlefieldEntryService.snapshotEnterTappedTypes(gameData));
         List<UUID> selectedPermanentIds = new ArrayList<>();
-        if (!libraryRevealChoice.selectedToBattlefieldCloaked()
-                && libraryRevealChoice.battlefieldEntryReplacement() == null
-                && libraryRevealChoice.battlefieldSelectionFollowUp() == null
+        if (!onto.cloaked()
+                && onto.entryReplacement() == null
+                && onto.followUp() == null
                 && selectedCards.stream().allMatch(card -> isTakenFromEveryZone(gameData, card))) {
             // The chosen cards enter in one event (CR 603.6a); each Aura's host is chosen as it enters
             // (CR 303.4f) among objects already on the battlefield. They go back into the library they
@@ -841,7 +745,7 @@ public class LibraryChoiceHandlerService {
             battlefieldEntryBatchSupport.begin(gameData, selectedCards.stream()
                     .map(card -> new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(
                             controllerId, controllerId, card, Zone.LIBRARY, null)
-                            .withTapped(libraryRevealChoice.selectedToBattlefieldTapped()))
+                            .withTapped(onto.tapped()))
                     .toList());
             if (!gameData.interaction.isAwaitingInput()) {
                 List<UUID> enteredIds = gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
@@ -853,15 +757,15 @@ public class LibraryChoiceHandlerService {
                     pendingEntry.setChosenPermanentId(enteredIds.getFirst());
                 }
                 if (pendingEntry != null && !enteredIds.isEmpty()
-                        && libraryRevealChoice.selectedToBattlefieldSimultaneously()) {
+                        && onto.simultaneously()) {
                     pendingEntry.setSearchedPermanentIds(enteredIds);
                 }
                 selectedCards.removeIf(library::contains);
             }
         } else if (selectedCards.size() == 1 && selectedCards.getFirst().isAura()
-                && !libraryRevealChoice.selectedToBattlefieldCloaked()
-                && !libraryRevealChoice.selectedToBattlefieldTapped()
-                && libraryRevealChoice.battlefieldEntryReplacement() == null) {
+                && !onto.cloaked()
+                && !onto.tapped()
+                && onto.entryReplacement() == null) {
             Card aura = selectedCards.getFirst();
             List<Card> library = gameData.playerDecks.get(controllerId);
             library.add(aura);
@@ -869,52 +773,52 @@ public class LibraryChoiceHandlerService {
                     new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(
                             controllerId, controllerId, aura, Zone.LIBRARY, null)));
         } else if (selectedCards.size() == 1 && selectedCards.getFirst().isAura()
-                && !libraryRevealChoice.selectedToBattlefieldCloaked()
-                && !libraryRevealChoice.selectedToBattlefieldTapped()
-                && libraryRevealChoice.battlefieldEntryReplacement() != null) {
+                && !onto.cloaked()
+                && !onto.tapped()
+                && onto.entryReplacement() != null) {
             Card aura = selectedCards.getFirst();
             if (!battlefieldEntryBatchSupport.beginSingleAuraHostChoice(
-                    gameData, aura, controllerId, libraryRevealChoice.battlefieldEntryReplacement())) {
+                    gameData, aura, controllerId, onto.entryReplacement())) {
                 remainingCards.add(aura);
             }
-        } else if (libraryRevealChoice.selectedToBattlefieldSimultaneously()) {
+        } else if (onto.simultaneously()) {
             List<Permanent> entered = placeCardsOnBattlefieldSimultaneously(gameData, selectedCards, controllerId,
-                    libraryRevealChoice.selectedToBattlefieldTapped(),
-                    libraryRevealChoice.battlefieldEntryReplacement(),
-                    libraryRevealChoice.selectedToBattlefieldCloaked());
+                    onto.tapped(),
+                    onto.entryReplacement(),
+                    onto.cloaked());
             entered.stream().map(Permanent::getId).forEach(selectedPermanentIds::add);
         } else {
             List<Permanent> simultaneouslyEntered = new ArrayList<>();
             for (Card card : selectedCards) {
                 Permanent perm = new Permanent(card, Zone.LIBRARY);
-                if (libraryRevealChoice.selectedToBattlefieldCloaked()) {
+                if (onto.cloaked()) {
                     perm.setFaceDownAsCloaked();
                 }
-                if (libraryRevealChoice.selectedToBattlefieldTapped()) {
+                if (onto.tapped()) {
                     perm.tap();
                 }
-                if (libraryRevealChoice.battlefieldSelectionFollowUp() != null
-                        && libraryRevealChoice.battlefieldSelectionFollowUp().entersAttacking()) {
+                if (onto.followUp() != null
+                        && onto.followUp().entersAttacking()) {
                     // Its controller chooses what it attacks as it enters (CR 508.4).
                     perm.enterAttacking(true);
                 }
                 battlefieldEntryService.putPermanentOntoBattlefield(
                         gameData, controllerId, perm, enterTappedTypesSnapshot, simultaneouslyEntered,
-                        libraryRevealChoice.battlefieldEntryReplacement());
+                        onto.entryReplacement());
                 simultaneouslyEntered.add(perm);
                 selectedPermanentIds.add(perm.getId());
                 if (selectedCards.size() == 1 && gameData.pendingEffectResolutionEntry != null) {
                     gameData.pendingEffectResolutionEntry.setChosenPermanentId(perm.getId());
                 }
 
-                if (libraryRevealChoice.selectedToBattlefieldCloaked()) {
+                if (onto.cloaked()) {
                     gameLogService.append(gameData, GameLog.text(
                             playerName + " puts a card onto the battlefield face down."));
                 } else {
                     gameLogService.append(gameData, GameLog.entersBattlefieldUnder(card, playerName));
                 }
 
-                if (!libraryRevealChoice.selectedToBattlefieldCloaked()
+                if (!onto.cloaked()
                         && card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
                     perm.setSummoningSick(false);
                 }
@@ -925,7 +829,7 @@ public class LibraryChoiceHandlerService {
             }
         }
 
-        queueLibrarySelectionFollowUp(gameData, libraryRevealChoice.battlefieldSelectionFollowUp(),
+        queueLibrarySelectionFollowUp(gameData, onto.followUp(),
                 selectedPermanentIds);
 
         // A placed card's "enter as a copy" choice is part of its entering (CR 614.1c), so the rest of
@@ -958,7 +862,7 @@ public class LibraryChoiceHandlerService {
         if (remainder == null) {
             return false;
         }
-        if (remainder.choice().selectedCardMayGoToHandIfBattlefieldDeclined()) {
+        if (remainder.choice().onto().elseToHand()) {
             putUnchosenOnBottomInRandomOrder(gameData, remainder.choice().playerId(),
                     new ArrayList<>(remainder.remainingCards()));
             finishSearchAndResume(gameData);
@@ -973,8 +877,9 @@ public class LibraryChoiceHandlerService {
                                      List<Card> selectedCards, List<Card> remainingCards) {
         UUID controllerId = libraryRevealChoice.playerId();
         String playerName = gameData.playerIdToName.get(controllerId);
+        LookDestination rest = libraryRevealChoice.onto().rest();
 
-        if (libraryRevealChoice.remainingToGraveyard()) {
+        if (rest == LookDestination.GRAVEYARD) {
             gameData.rulesEvents.together(() -> {
                 for (Card card : remainingCards) {
                     graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.LIBRARY);
@@ -989,7 +894,7 @@ public class LibraryChoiceHandlerService {
                         placedRevealedCardsLog(libraryRevealChoice, playerName, selectedCards)
                                 .text(" onto the battlefield. The rest are put into their graveyard.").build());
             }
-        } else if (libraryRevealChoice.remainingToExile()) {
+        } else if (rest == LookDestination.EXILE) {
             gameData.runAsSingleCardExileBatch(() -> {
                 for (Card card : remainingCards) {
                     if (gameData.findExiledCard(card.getId()) == null) {
@@ -1005,7 +910,7 @@ public class LibraryChoiceHandlerService {
                         placedRevealedCardsLog(libraryRevealChoice, playerName, selectedCards)
                                 .text(" onto the battlefield. The rest are exiled.").build());
             }
-        } else if (libraryRevealChoice.remainingToHand()) {
+        } else if (rest == LookDestination.HAND) {
             for (Card card : remainingCards) {
                 gameData.addCardToHand(controllerId, card);
             }
@@ -1018,7 +923,7 @@ public class LibraryChoiceHandlerService {
                         placedRevealedCardsLog(libraryRevealChoice, playerName, selectedCards)
                                 .text(" onto the battlefield and the rest into their hand.").build());
             }
-        } else if (libraryRevealChoice.randomRemainingToBottom()) {
+        } else if (rest == LookDestination.BOTTOM_OF_LIBRARY_RANDOM) {
             // Shuffle remaining cards and put them on the bottom of the library (Gishath, etc.)
             Collections.shuffle(remainingCards);
             List<Card> deck = gameData.playerDecks.get(controllerId);
@@ -1032,7 +937,7 @@ public class LibraryChoiceHandlerService {
                         placedRevealedCardsLog(libraryRevealChoice, playerName, selectedCards)
                                 .text(" onto the battlefield. The rest are put on the bottom of their library in a random order.").build());
             }
-        } else if (libraryRevealChoice.reorderRemainingToBottom()) {
+        } else if (rest == LookDestination.BOTTOM_OF_LIBRARY) {
             List<Card> deck = gameData.playerDecks.get(controllerId);
             if (remainingCards.size() > 1) {
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryReorder(
@@ -1083,51 +988,11 @@ public class LibraryChoiceHandlerService {
      */
     private GameLog.Builder placedRevealedCardsLog(PendingInteraction.LibraryRevealChoice libraryRevealChoice,
                                                    String playerName, List<Card> selectedCards) {
-        if (libraryRevealChoice.selectedToBattlefieldCloaked()) {
+        if (libraryRevealChoice.onto().cloaked()) {
             return GameLog.builder().text(playerName + " puts "
                     + LibraryRevealSupport.pluralCards(selectedCards.size()) + " face down");
         }
         return appendCards(GameLog.builder().text(playerName + " puts "), selectedCards);
-    }
-
-    private void resolveRevealChoiceSplitByType(GameData gameData, UUID controllerId, String playerName,
-                                                List<Card> selectedCards, List<Card> remainingCards,
-                                                CardType battlefieldType, boolean battlefieldTapped) {
-        // A land card that can't enter from the library (Grafdigger's Cage on a creature land) never leaves it,
-        // so the "creature cards go to your hand" instruction still finds it there.
-        List<Card> blockedCards = selectedCards.stream()
-                .filter(card -> gameQueryService.cardHasType(card, battlefieldType, gameData))
-                .filter(card -> gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY))
-                .toList();
-        List<Card> battlefieldCards = selectedCards.stream()
-                .filter(card -> gameQueryService.cardHasType(card, battlefieldType, gameData))
-                .filter(card -> !blockedCards.contains(card))
-                .toList();
-        List<Card> handCards = selectedCards.stream()
-                .filter(card -> !gameQueryService.cardHasType(card, battlefieldType, gameData)
-                        || (blockedCards.contains(card)
-                                && gameQueryService.cardHasType(card, CardType.CREATURE, gameData)))
-                .toList();
-        remainingCards.addAll(blockedCards.stream().filter(card -> !handCards.contains(card)).toList());
-
-        // The rest go to the bottom before the revealed lands enter, so a land's "enter as a copy"
-        // choice (CR 614.1c) is the last thing left when it opens.
-        putUnchosenOnBottomInRandomOrder(gameData, controllerId, remainingCards);
-
-        if (!battlefieldCards.isEmpty()) {
-            placeCardsOnBattlefieldSimultaneously(gameData, battlefieldCards, controllerId,
-                    battlefieldTapped, null, false);
-        }
-        for (Card card : handCards) {
-            gameData.addCardToHand(controllerId, card);
-        }
-        if (!handCards.isEmpty()) {
-            gameLogService.append(gameData,
-                    appendCards(GameLog.builder().text(playerName + " reveals "), handCards)
-                            .text(" and puts them into their hand.").build());
-        }
-
-        finishSearchAndResume(gameData);
     }
 
     private void putUnchosenOnBottomInRandomOrder(GameData gameData, UUID controllerId, List<Card> remainingCards) {
@@ -1138,21 +1003,6 @@ public class LibraryChoiceHandlerService {
         gameData.playerDecks.get(controllerId).addAll(remainingCards);
         gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(controllerId)
                 + " puts the unchosen cards on the bottom of their library in a random order."));
-    }
-
-    /**
-     * Adds {@code cards}, chosen from among looked-at cards to go into {@code ownerId}'s hand, to the parked entry's
-     * {@link StepKind#CHOOSE} step, which its {@code LookAtTopCardsEffect} began as nothing: "if you put a card into
-     * your hand this way", "if it's legendary". Called as the choice is answered, before the cards move.
-     */
-    private static void recordChosenIntoHand(GameData gameData, UUID ownerId, List<Card> cards) {
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null || cards.isEmpty()) {
-            return;
-        }
-        entry.addToStep(StepKind.CHOOSE, StepOutcome.ofObjects(cards.stream().map(Card::getId).toList(),
-                List.of(ownerId), cards.stream()
-                        .map(card -> new MovedCard(card.getId(), card.getId(), Zone.HAND, ownerId)).toList()));
     }
 
     private static List<Card> allCardsMatchingIds(List<Card> cards, List<UUID> ids) {
@@ -1199,36 +1049,6 @@ public class LibraryChoiceHandlerService {
         playerInputService.processNextMayAbility(gameData);
     }
 
-    private void handlePsychoticEpisodeChoice(GameData gameData, Player player,
-                                              PendingPsychoticEpisodeChoice choice,
-                                              List<Card> allRevealedCards,
-                                              List<UUID> selectedCardIds) {
-        if (selectedCardIds.size() != 1) {
-            throw new IllegalStateException("Psychotic Episode requires one card");
-        }
-
-        UUID chosenId = selectedCardIds.getFirst();
-        Card chosenCard = allRevealedCards.stream()
-                .filter(card -> card.getId().equals(chosenId))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Invalid Psychotic Episode card"));
-        List<Card> deck = gameData.playerDecks.get(choice.targetPlayerId());
-
-        if (chosenId.equals(choice.topCardId())) {
-            deck.removeIf(card -> card.getId().equals(chosenId));
-        } else {
-            gameData.playerHands.get(choice.targetPlayerId()).removeIf(
-                    card -> card.getId().equals(chosenId));
-        }
-        deck.add(chosenCard);
-
-        String targetName = gameData.playerIdToName.get(choice.targetPlayerId());
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " chooses ", chosenCard,
-                " to put on the bottom of " + targetName + "'s library."));
-        finishSearchAndResume(gameData);
-    }
-
     /**
      * Queues what a library-to-battlefield effect, or a draft onto the battlefield, does next with the permanents it put
      * onto the battlefield: an optional follow-up is a reflexive ability of its own, put on the stack; any other is the
@@ -1260,453 +1080,19 @@ public class LibraryChoiceHandlerService {
         }
     }
 
-    private void handleHandSelectionThenLandSelection(GameData gameData, UUID controllerId,
-                                                       String playerName, List<Card> selectedCards,
-                                                       List<Card> remainingCards) {
-        for (Card card : selectedCards) {
-            gameData.addCardToHand(controllerId, card);
-        }
-        if (!selectedCards.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(
-                    playerName + " puts a card into their hand."));
-        }
-
-        List<Card> landCards = remainingCards.stream()
-                .filter(card -> card.hasType(CardType.LAND))
-                .toList();
-        if (landCards.isEmpty()) {
-            gameData.rulesEvents.together(() -> {
-                for (Card card : remainingCards) {
-                    graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.LIBRARY);
-                }
-            });
-            gameLogService.append(gameData, GameLog.text(
-                    playerName + " puts the remaining cards into their graveyard."));
-            finishSearchAndResume(gameData);
-            return;
-        }
-
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                controllerId, new ArrayList<>(remainingCards),
-                landCards.stream().map(Card::getId).toList(),
-                true, false, false, false, false, 0, null, landCards.size(),
-                "You may put any number of land cards from among them onto the battlefield tapped.",
-                true, 0, false, false, false, null, false, true));
-    }
-
-    private void resolveRevealChoiceToHand(GameData gameData, UUID controllerId, String playerName,
-                                              List<Card> selectedCards, List<Card> remainingCards,
-                                              boolean reorderRemainingToBottom) {
-        resolveRevealChoiceToHand(gameData, controllerId, playerName, selectedCards, remainingCards,
-                reorderRemainingToBottom, false, false, false);
-    }
-
-    private void resolveRevealChoiceToHand(GameData gameData, UUID controllerId, String playerName,
-                                              List<Card> selectedCards, List<Card> remainingCards,
-                                              boolean reorderRemainingToBottom, boolean remainingToGraveyard,
-                                              boolean remainingToExile) {
-        resolveRevealChoiceToHand(gameData, controllerId, playerName, selectedCards, remainingCards,
-                reorderRemainingToBottom, remainingToGraveyard, remainingToExile, false);
-    }
-
-    private void resolveRevealChoiceToHand(GameData gameData, UUID controllerId, String playerName,
-                                              List<Card> selectedCards, List<Card> remainingCards,
-                                              boolean reorderRemainingToBottom, boolean remainingToGraveyard,
-                                              boolean remainingToExile, boolean randomRemainingToBottom) {
-        resolveRevealChoiceToHand(gameData, controllerId, playerName, selectedCards, remainingCards,
-                reorderRemainingToBottom, remainingToGraveyard, remainingToExile,
-                randomRemainingToBottom, false, null, 0, 0, true);
-    }
-
-    private void resolveRevealChoiceToHand(GameData gameData, UUID controllerId, String playerName,
-                                              List<Card> selectedCards, List<Card> remainingCards,
-                                              boolean reorderRemainingToBottom, boolean remainingToGraveyard,
-                                              boolean remainingToExile, boolean randomRemainingToBottom,
-                                              boolean gainLifeEqualToSelectedCardManaValue,
-                                              StackEntry sourceEntry,
-                                              int lifeLossPerSelectedCard,
-                                              int lifePaymentPerSelectedCard, boolean revealSelected) {
-        // Put selected cards into hand
-        for (Card card : selectedCards) {
-            gameData.addCardToHand(controllerId, card);
-        }
-
-        if (gainLifeEqualToSelectedCardManaValue && !selectedCards.isEmpty()) {
-            Card chosenCard = selectedCards.getFirst();
-            int manaValue = gameData.manaValueOf(chosenCard);
-            if (manaValue > 0) {
-                if (sourceEntry != null && sourceEntry.getCard() != null) {
-                    lifeSupport.applyGainLife(gameData, controllerId, manaValue,
-                            sourceEntry.getCard().getName(), sourceEntry.getCard(), sourceEntry.getEntryType());
-                } else {
-                    lifeSupport.applyGainLife(gameData, controllerId, manaValue);
-                }
-            }
-        }
-
-        // Rest exiled (Browse): one card to hand, the others exiled face up.
-        if (remainingToExile) {
-            // A card put into a hand unrevealed stays hidden (CR 400.2): the line doesn't name it.
-            if (!selectedCards.isEmpty() && revealSelected) {
-                gameLogService.append(gameData,
-                        appendCards(GameLog.builder().text(playerName + " puts "), selectedCards)
-                                .text(" into their hand.").build());
-            } else if (!selectedCards.isEmpty()) {
-                gameLogService.append(gameData, GameLog.text(playerName + " puts "
-                        + (selectedCards.size() == 1 ? "a card" : selectedCards.size() + " cards")
-                        + " into their hand."));
-            }
-            gameData.runAsSingleCardExileBatch(() -> {
-                for (Card card : remainingCards) {
-                    exileService.exileCard(gameData, controllerId, card);
-                }
-            });
-            if (!remainingCards.isEmpty()) {
-                gameLogService.append(gameData,
-                        appendCards(GameLog.builder().text(playerName + " exiles "), remainingCards)
-                                .text(".").build());
-            }
-            log.info("Game {} - {} puts {} card(s) to hand, {} exiled", gameData.id, playerName, selectedCards.size(), remainingCards.size());
-            finishSearchAndResume(gameData);
-            return;
-        }
-
-        // Log the result
-        if (remainingToGraveyard) {
-            if (!selectedCards.isEmpty()) {
-                String countWord = selectedCards.size() == 1 ? "one card" : selectedCards.size() + " cards";
-                String logEntry = playerName + " puts " + countWord + " into their hand and the rest into their graveyard.";
-                gameLogService.append(gameData, GameLog.text(logEntry));
-            }
-        } else if (selectedCards.isEmpty()) {
-            String logEntry = playerName + " does not reveal any creature cards.";
-            gameLogService.append(gameData, GameLog.text(logEntry));
-        } else if (!revealSelected) {
-            gameLogService.append(gameData, GameLog.text(playerName + " puts " + selectedCards.size()
-                    + " card(s) into their hand."));
-        } else if (randomRemainingToBottom) {
-            gameLogService.append(gameData,
-                    appendCards(GameLog.builder().text(playerName + " puts "), selectedCards)
-                            .text(" into their hand. The rest are put on the bottom of their library in a random order.")
-                            .build());
-        } else {
-            gameLogService.append(gameData,
-                    appendCards(GameLog.builder().text(playerName + " reveals "), selectedCards)
-                            .text(" and puts them into their hand.").build());
-        }
-
-        // Handle remaining cards
-        if (remainingToGraveyard) {
-            List<Card> entered = graveyardService.addCardsFromLibraryToGraveyard(gameData, controllerId, remainingCards);
-            if (sourceEntry != null && sourceEntry.isRecordLibraryGraveyardCount()) {
-                sourceEntry.setEventValue(entered.size());
-            }
-            gainLifeForGreatestPowerOfGraveyardCards(gameData, controllerId, entered, sourceEntry);
-            applySelectionLifeLoss(gameData, controllerId, selectedCards.size(),
-                    lifeLossPerSelectedCard, sourceEntry);
-            applySelectionLifePayment(gameData, controllerId, selectedCards.size(),
-                    lifePaymentPerSelectedCard, sourceEntry);
-            log.info("Game {} - {} puts {} card(s) to hand, {} to graveyard", gameData.id, playerName, selectedCards.size(), remainingCards.size());
-
-            // Resume resolving remaining effects on the same spell/ability
-            // (e.g. Dark Bargain: "Look at top 3, put 2 to hand, rest to graveyard. Deals 2 damage to you.")
-            finishSearchAndResume(gameData);
-            return;
-        }
-
-        if (randomRemainingToBottom) {
-            if (!remainingCards.isEmpty()) {
-                Collections.shuffle(remainingCards);
-                gameData.playerDecks.get(controllerId).addAll(remainingCards);
-            }
-            log.info("Game {} - {} puts {} card(s) to hand, {} to bottom randomly",
-                    gameData.id, playerName, selectedCards.size(), remainingCards.size());
-            finishSearchAndResume(gameData);
-            return;
-        }
-
-        if (reorderRemainingToBottom && remainingCards.size() > 1) {
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryReorder(
-                    controllerId, remainingCards, true, controllerId,
-                    "Put these cards on the bottom of your library in any order (first chosen will be closest to the top)."));
-            log.info("Game {} - {} reveals {} creature cards to hand, reordering {} remaining",
-                    gameData.id, playerName, selectedCards.size(), remainingCards.size());
-            return;
-        }
-
-        if (!remainingCards.isEmpty()) {
-            List<Card> deck = gameData.playerDecks.get(controllerId);
-            deck.addAll(remainingCards);
-        }
-
-        log.info("Game {} - {} reveals {} creature cards to hand", gameData.id, playerName, selectedCards.size());
-        finishSearchAndResume(gameData);
-    }
-
-    /**
-     * The life a library reveal choice's answer makes a player pay or lose for the cards chosen: Sword-Point
-     * Diplomacy's opponent paying for each card denied, Moonlight Bargain's controller paying for each card kept, or
-     * Search for Blex's controller losing life for the cards put into hand. Paying life is losing it (CR 119.4), and
-     * Lich's Duel Mastery replaces each such loss with its sacrifice once its shields are gone, whose death
-     * replacements are chosen before anything changes (CR 616.1). So when the answer has such a life change, it is
-     * completed in a window that asks those questions before the first card moves, and is answered again once they
-     * are chosen.
-     *
-     * @return {@code true} when the answer was completed here (or stopped to ask)
-     */
-    private boolean asksSelectionLifeChangeFirst(GameData gameData, Player player,
-                                                 PendingInteraction.LibraryRevealChoice choice, List<UUID> cardIds) {
-        int cost = choice.lifeCostPerSelection();
-        if (cost <= 0 || cardIds.isEmpty()) {
-            return false;
-        }
-        UUID payerId;
-        int amount;
-        int times;
-        if (choice.beneficiaryPlayerId() != null) {
-            payerId = gameData.orderedPlayerIds.stream()
-                    .filter(id -> !id.equals(choice.beneficiaryPlayerId()))
-                    .findFirst()
-                    .orElse(null);
-            amount = cost;
-            times = cardIds.size();
-        } else if (choice.selectedToHand() && choice.remainingToGraveyard() && !choice.remainingToExile()
-                && !choice.selectLandsAfterHand() && !choice.selectedToTop() && !choice.selectedToManifest()
-                && !choice.selectedCardMayGoToHandIfBattlefieldDeclined()) {
-            payerId = choice.playerId();
-            amount = choice.payLifePerSelection() ? cost : cost * cardIds.size();
-            times = choice.payLifePerSelection() ? cardIds.size() : 1;
-        } else {
-            return false;
-        }
-        if (payerId == null) {
-            return false;
-        }
-        permanentChoiceHandlerService.runAskingDeathReplacementsFirst(gameData, () -> {
-            lifeSupport.askBeforeRepeatedLifeLossesThatFollowAChange(gameData, payerId, amount, times);
-            completeLibraryRevealChoice(gameData, player, choice, cardIds);
-        }, new GameData.InteractionAnswerReplay(player, choice, new InteractionAnswer.CardsChosen(cardIds)));
-        return true;
-    }
-
-    private void applySelectionLifeLoss(GameData gameData, UUID controllerId, int selectedCount,
-                                        int lifeLossPerSelectedCard, StackEntry sourceEntry) {
-        int lifeLoss = selectedCount * lifeLossPerSelectedCard;
-        if (lifeLoss <= 0) {
-            return;
-        }
-        String sourceName = sourceEntry != null && sourceEntry.getCard() != null
-                ? sourceEntry.getCard().getName()
-                : "library choice";
-        lifeSupport.applyLifeLoss(gameData, controllerId, lifeLoss, sourceName);
-    }
-
-    private void gainLifeForGreatestPowerOfGraveyardCards(
-            GameData gameData, UUID controllerId, List<Card> cards, StackEntry sourceEntry) {
-        if (sourceEntry == null
-                || !sourceEntry.isGainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard()) {
-            return;
-        }
-        int greatestPower = cards.stream()
-                .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
-                .map(card -> gameQueryService.getEffectiveCardPower(gameData, card))
-                .filter(java.util.Objects::nonNull)
-                .mapToInt(power -> Math.max(0, power))
-                .max()
-                .orElse(0);
-        if (greatestPower > 0) {
-            lifeSupport.applyGainLife(gameData, controllerId, greatestPower,
-                    sourceEntry.getCard().getName(), sourceEntry.getCard(), sourceEntry.getEntryType());
-        }
-    }
-
-    private void applySelectionLifePayment(GameData gameData, UUID controllerId, int selectedCount,
-                                           int lifePaymentPerSelectedCard, StackEntry sourceEntry) {
-        if (lifePaymentPerSelectedCard <= 0) {
-            return;
-        }
-        String sourceName = sourceEntry != null && sourceEntry.getCard() != null
-                ? sourceEntry.getCard().getName()
-                : "library choice";
-        for (int i = 0; i < selectedCount; i++) {
-            lifeSupport.applyLifePayment(gameData, controllerId, lifePaymentPerSelectedCard, sourceName);
-        }
-    }
-
-    private void handleMemoriesReturningChoice(GameData gameData, List<Card> allRevealedCards,
-                                                List<UUID> selectedCardIds) {
-        memoriesReturningEffectHandler.completeCardChoice(gameData, allRevealedCards, selectedCardIds);
-        finishSearchAndResume(gameData);
-    }
-
-    /**
-     * Phyrexian Portal: the controller has searched the pile they kept. The selected card goes to their
-     * hand and every other card of the pile goes back into their library, which is then shuffled. The
-     * search names no quality (CR 701.23b does not apply), so one card must be found from a nonempty
-     * pile. The searched card is not named in the log, since the library is hidden.
-     */
-    private void handlePortalPileSearch(GameData gameData, List<Card> pileCards,
-                                        List<UUID> selectedCardIds, UUID controllerId) {
-        gameData.clearPendingInteractions(PendingPortalPileSearch.class);
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        Set<UUID> chosenIds = new HashSet<>(selectedCardIds);
-        List<Card> deck = gameData.playerDecks.computeIfAbsent(controllerId, k -> new ArrayList<>());
-        for (Card card : pileCards) {
-            if (chosenIds.contains(card.getId())) {
-                gameData.addCardToHand(controllerId, card);
-                gameLogService.append(gameData, GameLog.text(playerName + " puts a card into their hand."));
-            } else {
-                deck.add(card);
-            }
-        }
-        LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-        gameLogService.append(gameData,
-                GameLog.text(playerName + " shuffles the rest of the pile into their library."));
-
-        finishSearchAndResume(gameData);
-    }
-
     private void handleReturnExiledWithSourceCard(GameData gameData, List<Card> allRevealedCards,
                                                   List<UUID> selectedCardIds, UUID controllerId) {
         PendingReturnExiledWithSourceCard pending =
                 gameData.peekPendingInteraction(PendingReturnExiledWithSourceCard.class);
         gameData.clearPendingInteractions(PendingReturnExiledWithSourceCard.class);
 
-        if (pending != null && pending.toBattlefield()) {
-            UUID returnControllerId = pending.controllerId() != null ? pending.controllerId() : controllerId;
-            Set<UUID> chosenIds = new HashSet<>(selectedCardIds);
-            for (Card card : allRevealedCards) {
-                if (chosenIds.contains(card.getId())) {
-                    returnCardExiledWithSourceToBattlefieldEffectHandler.returnToBattlefield(
-                            gameData, returnControllerId, card, "exile", pending.grantedSubtype(),
-                            pending.enterTapped(), pending.enterAttacking(), pending.grantHaste(),
-                            pending.battlefieldEntryReplacement());
-                    break;
-                }
-            }
-            finishSearchAndResume(gameData);
-            return;
+        UUID returnControllerId = pending.controllerId() != null ? pending.controllerId() : controllerId;
+        for (Card card : allCardsMatchingIds(allRevealedCards, selectedCardIds)) {
+            returnCardExiledWithSourceToBattlefieldEffectHandler.returnToBattlefield(
+                    gameData, returnControllerId, card, "exile", pending.grantedSubtype(),
+                    pending.enterTapped(), pending.enterAttacking(), pending.grantHaste(),
+                    pending.battlefieldEntryReplacement());
         }
-
-        Set<UUID> selectedIds = new HashSet<>(selectedCardIds);
-        for (Card card : allRevealedCards) {
-            if (selectedIds.contains(card.getId())) {
-                putCardExiledWithSourceIntoHandEffectHandler.putIntoHand(
-                        gameData, controllerId, card, pending != null && pending.toOwnersHand());
-                break;
-            }
-        }
-
-        finishSearchAndResume(gameData);
-    }
-
-    /**
-     * Rejects a punisher reveal answer (Sword-Point Diplomacy) that denies more cards than the
-     * choosing opponent can pay life for. Called both before the prompt is cleared — so a rejected
-     * answer leaves it standing — and again inside the branch as defence.
-     */
-    private void requirePunisherLifeAffordable(GameData gameData, int selectedCount,
-                                               UUID controllerId, int lifeCost) {
-        UUID opponentId = gameData.orderedPlayerIds.stream()
-                .filter(id -> !id.equals(controllerId))
-                .findFirst()
-                .orElseThrow();
-        int totalLifeCost = selectedCount * lifeCost;
-        int opponentLife = gameData.playerLifeTotals.get(opponentId);
-        if (totalLifeCost > opponentLife) {
-            throw new IllegalStateException("Not enough life to pay for " + selectedCount
-                    + " cards (need " + totalLifeCost + ", have " + opponentLife + ")");
-        }
-    }
-
-    private boolean isControllerLifePaymentChoice(PendingInteraction.LibraryRevealChoice choice) {
-        return choice.lifeCostPerSelection() > 0
-                && choice.payLifePerSelection();
-    }
-
-    private void requireControllerLifeAffordable(GameData gameData, int selectedCount,
-                                                 UUID controllerId, int lifeCost) {
-        int totalLifeCost = selectedCount * lifeCost;
-        if (!gameQueryService.canPlayerLoseLife(gameData, controllerId)) {
-            throw new IllegalStateException("Not enough life to pay for " + selectedCount
-                    + " cards (need " + totalLifeCost + ", have " + gameData.getLife(controllerId) + ")");
-        }
-        // Each card is a separate payment (CR 119.4): it needs the life total to cover its own amount at
-        // that moment, and a life-loss multiplier such as Bloodletter of Aclazotz's shrinks what is left.
-        int multiplier = gameQueryService.opponentLifeLossMultiplier(gameData, controllerId);
-        int remainingLife = gameData.getLife(controllerId);
-        for (int i = 0; i < selectedCount; i++) {
-            if (lifeCost > remainingLife) {
-                throw new IllegalStateException("Not enough life to pay for " + selectedCount
-                        + " cards (need " + totalLifeCost + ", have " + gameData.getLife(controllerId) + ")");
-            }
-            remainingLife -= lifeCost * multiplier;
-        }
-    }
-
-    private void handlePunisherRevealChoice(GameData gameData, List<Card> allRevealedCards,
-                                              List<UUID> selectedCardIds,
-                                              UUID controllerId, int lifeCost) {
-
-        String controllerName = gameData.playerIdToName.get(controllerId);
-
-        // Determine the opponent (the player who made the choice)
-        UUID opponentId = gameData.orderedPlayerIds.stream()
-                .filter(id -> !id.equals(controllerId))
-                .findFirst()
-                .orElseThrow();
-        String opponentName = gameData.playerIdToName.get(opponentId);
-
-        requirePunisherLifeAffordable(gameData, selectedCardIds.size(), controllerId, lifeCost);
-        int totalLifeCost = selectedCardIds.size() * lifeCost;
-
-        // Separate selected (denied) cards from unselected (to hand)
-        Set<UUID> deniedIds = new HashSet<>(selectedCardIds);
-        List<Card> toHand = new ArrayList<>();
-        List<Card> toExile = new ArrayList<>();
-        for (Card card : allRevealedCards) {
-            if (deniedIds.contains(card.getId())) {
-                toExile.add(card);
-            } else {
-                toHand.add(card);
-            }
-        }
-
-        // Opponent pays life for each denied card; each card is its own payment, so life-payment
-        // triggers and replacements apply per card.
-        StackEntry punisherSource = gameData.pendingEffectResolutionEntry;
-        String punisherSourceName = punisherSource != null && punisherSource.getCard() != null
-                ? punisherSource.getCard().getName() : "a denied card";
-        for (int i = 0; i < toExile.size(); i++) {
-            lifeSupport.applyLifePayment(gameData, opponentId, lifeCost, punisherSourceName);
-        }
-
-        // Cards not denied go to controller's hand
-        for (Card card : toHand) {
-            gameData.addCardToHand(controllerId, card);
-        }
-        if (!toHand.isEmpty()) {
-            gameLogService.append(gameData,
-                    appendCards(GameLog.builder().text(controllerName + " puts "), toHand)
-                            .text(" into their hand.").build());
-        }
-
-        // Denied cards are exiled
-        gameData.runAsSingleCardExileBatch(() -> {
-            for (Card card : toExile) {
-                exileService.exileCard(gameData, controllerId, card);
-            }
-        });
-        if (!toExile.isEmpty()) {
-            gameLogService.append(gameData,
-                    appendCards(GameLog.builder().text(controllerName + " exiles "), toExile)
-                            .text(".").build());
-        }
-
-        log.info("Game {} - Punisher reveal resolved: {} to hand, {} exiled ({} paid {} life)",
-                gameData.id, toHand.size(), toExile.size(), opponentName,
-                totalLifeCost * gameQueryService.opponentLifeLossMultiplier(gameData, opponentId));
 
         finishSearchAndResume(gameData);
     }

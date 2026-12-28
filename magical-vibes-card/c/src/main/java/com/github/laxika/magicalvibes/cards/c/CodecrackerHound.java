@@ -15,7 +15,7 @@ public class CodecrackerHound extends Card {
 
     public CodecrackerHound() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(2, 1));
+                LookAtTopCardsEffect.chooseNToHandRestToGraveyard(2, 1));
         addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{U}"))));
     }
 }

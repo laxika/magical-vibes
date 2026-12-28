@@ -16,7 +16,7 @@ public class Stargaze extends Card {
     public Stargaze() {
         addSpellEffect(new LookAtTopCardsEffect(
                 new Scaled(new XValue(), 2), new XValue(), null,
-                LookDestination.GRAVEYARD, false).withExactChooseCount());
+                LookDestination.GRAVEYARD, false));
         addSpellEffect(new LoseLifeEffect(new XValue(), Subjects.you()));
     }
 }

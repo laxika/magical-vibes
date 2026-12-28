@@ -10,6 +10,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class TestamentBearer extends Card {
 
     public TestamentBearer() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(3, 1));
+        addTrigger(Triggers.dies(ObjectRelation.THIS), LookAtTopCardsEffect.chooseNToHandRestToGraveyard(3, 1));
     }
 }

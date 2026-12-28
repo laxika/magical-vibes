@@ -60,6 +60,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ChooseCardEffectHandlerTest {
 
+    @Mock private LifeSupport lifeSupport;
     @Mock private SubjectResolutionService subjectResolutionService;
     @Mock private PredicateEvaluationService predicateEvaluationService;
     @Mock private ConditionEvaluationService conditionEvaluationService;
@@ -82,7 +83,7 @@ class ChooseCardEffectHandlerTest {
         handler = new ChooseCardEffectHandler(subjectResolutionService, predicateEvaluationService,
                 conditionEvaluationService, amountEvaluationService, playerInputService, gameLogService,
                 cardRevealService, gameQueryService, auraAttachmentService,
-                interactionHandlerRegistry);
+                interactionHandlerRegistry, lifeSupport);
         PrintedCharacteristics.stubCardTypes(gameQueryService);
         activeId = UUID.randomUUID();
         otherId = UUID.randomUUID();
@@ -765,7 +766,7 @@ class ChooseCardEffectHandlerTest {
         assertThatThrownBy(() -> new ChooseCardEffect(Subjects.cardsInHands(Subjects.eachPlayer(), null), "cards",
                 false, new Fixed(1), false, List.of(), null, false, false,
                 new ChooseCardEffect.Choosers(false, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER), null,
-                false, 0, null, false, ChooseCardEffect.Asking.IN_A_LIST, false, false))
+                false, 0, null, false, ChooseCardEffect.Asking.IN_A_LIST, false, false, 0))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

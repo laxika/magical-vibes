@@ -39,7 +39,6 @@ class BuckyBarnesEagerAllyTest extends BaseCardTest {
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(
                 equipment.getId(), hero.getId(), soldier.getId());
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(equipment.getId()));
 

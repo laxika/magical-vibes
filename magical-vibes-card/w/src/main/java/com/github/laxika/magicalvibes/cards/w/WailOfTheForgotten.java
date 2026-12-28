@@ -33,7 +33,7 @@ public class WailOfTheForgotten extends Card {
                                 "Target must be an opponent.")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard",
-                        LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(3, 1))
+                        LookAtTopCardsEffect.chooseNToHandRestToGraveyard(3, 1))
         ), Conditions.cardsInGraveyardAtLeast(8, new CardIsPermanentPredicate())));
     }
 }

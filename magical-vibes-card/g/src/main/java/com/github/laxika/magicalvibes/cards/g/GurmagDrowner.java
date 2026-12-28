@@ -18,6 +18,6 @@ public class GurmagDrowner extends Card {
                 new MayEffect(new ExploitEffect(), "Sacrifice a creature?"));
         addTrigger(Triggers.exploits(),
                 new LookAtTopCardsEffect(new Fixed(4), new Fixed(1), null,
-                        LookDestination.GRAVEYARD, false).withExactChooseCount());
+                        LookDestination.GRAVEYARD, false));
     }
 }

@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 public class CommuneWithEvil extends Card {
 
     public CommuneWithEvil() {
-        addSpellEffect(LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(4, 1));
+        addSpellEffect(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(4, 1));
         addSpellEffect(new GainLifeEffect(3));
     }
 }

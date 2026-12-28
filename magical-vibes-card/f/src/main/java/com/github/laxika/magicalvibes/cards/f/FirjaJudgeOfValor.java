@@ -14,6 +14,6 @@ public class FirjaJudgeOfValor extends Card {
 
     public FirjaJudgeOfValor() {
         addTrigger(Triggers.youCastSpell().nthThisTurn(2),
-                LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(3, 1));
+                LookAtTopCardsEffect.chooseNToHandRestToGraveyard(3, 1));
     }
 }

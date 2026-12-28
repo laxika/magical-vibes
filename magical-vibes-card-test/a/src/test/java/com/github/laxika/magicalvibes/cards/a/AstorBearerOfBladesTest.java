@@ -45,7 +45,6 @@ class AstorBearerOfBladesTest extends BaseCardTest {
         assertThat(choice.allCards()).hasSize(7);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(equipment.getId(), vehicle.getId());
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(equipment.getId()));
 

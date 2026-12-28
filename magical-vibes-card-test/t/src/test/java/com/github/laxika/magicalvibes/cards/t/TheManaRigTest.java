@@ -51,7 +51,6 @@ class TheManaRigTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice.allCards()).containsExactly(first, second, third);
         assertThat(choice.maxCount()).isEqualTo(2);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
 

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.MemoriesReturningEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ToymakersTrapEffectHandler;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +23,7 @@ import java.util.UUID;
  *   <li>goes on with a resolution's "an opponent" follow-up, whose continuation names the epilogue;</li>
  *   <li>guesses Toymaker's Trap's number ({@link Epilogue#FINISH} unless the guess is asked, then
  *       {@link Epilogue#NONE});</li>
- *   <li>chooses a creature type for a permanent entering under the controller, makes the next pick of Memories
- *       Returning, Bend or Break's pile choice or a Curator's pile separation: each
+ *   <li>chooses a creature type for a permanent entering under the controller, or makes Bend or Break's pile choice or a Curator's pile separation: each
  *       begins that next prompt or ends its own flow ({@link Epilogue#NONE}).</li>
  * </ul>
  * The creature type, the Bend or Break piles and the pile separation are refused (the prompt stays) when what they need
@@ -36,7 +34,6 @@ import java.util.UUID;
 public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinuation<PermanentChoiceContext> {
 
     private final ToymakersTrapEffectHandler toymakersTrapHandler;
-    private final MemoriesReturningEffectHandler memoriesReturningHandler;
     private final BendOrBreakEffectHandler bendOrBreakHandler;
     private final ChosenOpponentSupport chosenOpponentSupport;
     private final PlayerInputService playerInputService;
@@ -46,7 +43,6 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
         return Set.of(PermanentChoiceContext.ToymakersTrapOpponentChoice.class,
                 PermanentChoiceContext.ChooseOpponentForSubtype.class,
                 PermanentChoiceContext.ChooseOpponentThen.class,
-                PermanentChoiceContext.MemoriesReturningOpponentChoice.class,
                 PermanentChoiceContext.BendOrBreakOpponentChoice.class,
                 PermanentChoiceContext.CuratorOpponentChoice.class);
     }
@@ -96,8 +92,6 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
             case PermanentChoiceContext.ChooseOpponentForSubtype ctx ->
                     playerInputService.beginSubtypeChoice(gameData, opponentId, ctx.permanentId(),
                             ctx.allowedSubtypes(), ctx.landPlay());
-            case PermanentChoiceContext.MemoriesReturningOpponentChoice ctx ->
-                    memoriesReturningHandler.completeOpponentChoice(gameData, opponentId, ctx);
             case PermanentChoiceContext.BendOrBreakOpponentChoice ignored ->
                     bendOrBreakHandler.completeOpponentChoice(gameData, opponentId);
             case PermanentChoiceContext.CuratorOpponentChoice ignored -> beginPileSeparation(gameData, opponentId);

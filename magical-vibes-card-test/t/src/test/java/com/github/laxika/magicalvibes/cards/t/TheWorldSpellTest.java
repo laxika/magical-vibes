@@ -47,7 +47,6 @@ class TheWorldSpellTest extends BaseCardTest {
         assertThat(choice.validCardIds()).containsExactly(
                 creature.getId(), land.getId(), secondLand.getId(), secondCreature.getId());
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 

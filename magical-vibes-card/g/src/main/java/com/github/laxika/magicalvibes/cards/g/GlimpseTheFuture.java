@@ -8,6 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 public class GlimpseTheFuture extends Card {
 
     public GlimpseTheFuture() {
-        addSpellEffect(LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(3, 1));
+        addSpellEffect(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(3, 1));
     }
 }

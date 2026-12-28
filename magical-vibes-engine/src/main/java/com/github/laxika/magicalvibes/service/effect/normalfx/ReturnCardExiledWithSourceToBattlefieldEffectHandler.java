@@ -126,7 +126,7 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
             return;
         }
 
-        gameData.queueInteraction(new PendingReturnExiledWithSourceCard(true, controllerId,
+        gameData.queueInteraction(new PendingReturnExiledWithSourceCard(controllerId,
                 returnEffect.grantedSubtype(), returnEffect.enterTapped(), returnEffect.enterAttacking(),
                 returnEffect.grantHaste(), returnEffect.additionalPlusOnePlusOneCounters() > 0
                 && returnEffect.battlefieldEntryReplacement() == null
@@ -135,9 +135,8 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
                 : returnEffect.battlefieldEntryReplacement()));
         List<UUID> validIds = matching.stream().map(Card::getId).toList();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                controllerId, new ArrayList<>(matching), validIds,
-                false, true, false, false, false, 0, null, 1,
-                "Choose a card exiled with " + sourceName + " to return to the battlefield.", 1, false));
+                controllerId, new ArrayList<>(matching), validIds, 1, 1,
+                "Choose a card exiled with " + sourceName + " to return to the battlefield."));
 
         log.info("Game {} - {} chooses from {} cards exiled with {}",
                 gameData.id, controllerName, matching.size(), sourceName);

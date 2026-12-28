@@ -12,7 +12,7 @@ public class TrackersInstincts extends Card {
 
     public TrackersInstincts() {
         addSpellEffect(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(
-                4, 1, new CardTypePredicate(CardType.CREATURE), true).withExactChooseCount());
+                4, 1, new CardTypePredicate(CardType.CREATURE), true));
         addCastingOption(new FlashbackCast("{2}{U}"));
     }
 }

@@ -11,7 +11,7 @@ public class MarchesaDealerOfDeath extends Card {
 
     public MarchesaDealerOfDeath() {
         addTrigger(Triggers.youCommitCrime(),
-                UnlessPaysEffect.youMayPay("{1}", LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(2, 1))
+                UnlessPaysEffect.youMayPay("{1}", LookAtTopCardsEffect.chooseNToHandRestToGraveyard(2, 1))
                         .withPrompt("Pay {1} to look at the top two cards?"));
     }
 }

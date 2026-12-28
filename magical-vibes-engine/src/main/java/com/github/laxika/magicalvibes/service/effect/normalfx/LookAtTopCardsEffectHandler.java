@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
@@ -17,9 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -28,7 +27,6 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -40,9 +38,10 @@ import org.springframework.stereotype.Component;
 
 /**
  * Looks at (or reveals) the top N cards of your library, chooses up to M of them (optionally filtered) for the chosen
- * destination and puts the rest to the rest destination ({@link LookAtTopCardsEffect}). A form whose cards are picked in
- * the search window only looks here, and its {@link LookAtTopCardsEffect#followingSteps} do the rest; the others ask with
- * a {@link PendingInteraction.LibraryRevealChoice}, the cards out of the library meanwhile.
+ * destination and puts the rest to the rest destination ({@link LookAtTopCardsEffect}). It only looks here, and
+ * {@link LookAtTopCardsEffect#followingSteps} do the rest, but for the looks that put cards from a list onto the
+ * battlefield ({@link LookAtTopCardsEffect#movesTheCards}): those ask with a
+ * {@link PendingInteraction.LibraryRevealChoice}, the cards out of the library meanwhile.
  */
 @Slf4j
 @Component
@@ -59,7 +58,6 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
     @Autowired
     @Lazy
     private GraveyardService graveyardService;
-    private final LifeSupport lifeSupport;
     private final SubjectResolutionService subjectResolutionService;
     private final CardRevealService cardRevealService;
 
@@ -72,13 +70,6 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         LookAtTopCardsEffect e = (LookAtTopCardsEffect) effect;
         entry.recordStep(StepKind.CHOOSE, StepOutcome.NONE);
-        entry.setRecordLibraryGraveyardCount(e.recordGraveyardCount());
-        if (e.recordGraveyardCount()) {
-            entry.setEventValue(0);
-        }
-        if (e.gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard()) {
-            entry.setGainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard(true);
-        }
 
         // Source-relative amounts (CountersOnSource for Shrine of Piercing Vision) use the live
         // source permanent when it is still on the battlefield, else the last-known snapshot — the
@@ -106,24 +97,11 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        if (e.choosesInSearchWindow(chooseCount)) {
-            lookThenGoOn(gameData, entry, e, lookCount, chooseCount);
-        } else if (e.chosenDestination() == LibrarySearchDestination.BATTLEFIELD
-                || e.chosenDestination() == LibrarySearchDestination.BATTLEFIELD_TAPPED) {
+        if (e.movesTheCards(chooseCount)) {
             resolveMayPutOntoBattlefield(gameData, entry, e, lookCount, chooseCount,
                     chooseManaValueAtMost, chooseTotalManaValueAtMost);
-        } else if (e.chosenDestination() == LibrarySearchDestination.TOP_OF_LIBRARY) {
-            resolveMayPutAnyNumberOnTopRestOnBottom(gameData, entry, e, lookCount, chooseCount);
-        } else if (e.optional()) {
-            resolveMayRevealToHand(gameData, entry, e, lookCount, chooseCount, chooseManaValueAtMost);
-        } else if (e.restDestination() == LookDestination.GRAVEYARD) {
-            resolveRestToGraveyard(gameData, entry, e, lookCount, chooseCount);
-        } else if (e.restDestination() == LookDestination.EXILE) {
-            resolveRestToExile(gameData, entry, e, lookCount, chooseCount);
-        } else if (e.restDestination() == LookDestination.BOTTOM_OF_LIBRARY_RANDOM) {
-            resolveRestToBottom(gameData, entry, e, lookCount, chooseCount, true);
         } else {
-            resolveRestToBottom(gameData, entry, e, lookCount, chooseCount, false);
+            lookThenGoOn(gameData, entry, e, lookCount, chooseCount, chooseManaValueAtMost);
         }
     }
 
@@ -133,13 +111,16 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
      * empty library there is nothing to go on with.
      */
     private void lookThenGoOn(GameData gameData, StackEntry entry, LookAtTopCardsEffect e, int lookCount,
-                              int chooseCount) {
+                              int chooseCount, int chooseManaValueAtMost) {
         UUID controllerId = entry.getControllerId();
         String playerName = gameData.playerIdToName.get(controllerId);
         List<Card> deck = gameData.playerDecks.get(controllerId);
         StepKind seen = e.reveal() ? StepKind.REVEAL : StepKind.LOOK;
         entry.recordStep(seen, StepOutcome.NONE);
-        if (e.chosenDestination() == LibrarySearchDestination.EXILE
+        if (e.restDestination() == LookDestination.GRAVEYARD) {
+            entry.recordStep(StepKind.PUT_INTO_GRAVEYARD, StepOutcome.NONE);
+        }
+        if (e.restDestination() == LookDestination.EXILE || e.chosenDestination() == LibrarySearchDestination.EXILE
                 || e.chosenDestination() == LibrarySearchDestination.EXILE_FACE_DOWN) {
             entry.recordStep(StepKind.EXILE, StepOutcome.NONE);
         }
@@ -156,14 +137,18 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                     .card(entry.getCard()).text(".").build());
         } else {
             gameLogService.append(gameData, GameLog.text(playerName + " looks at the top "
-                    + LibraryRevealSupport.pluralCards(topCards.size()) + " of their library."));
+                    + (topCards.size() == 1 ? "card" : topCards.size() + " cards") + " of their library."));
         }
         List<UUID> cardIds = topCards.stream().map(Card::getId).toList();
         entry.recordStep(seen, StepOutcome.ofObjects(cardIds, List.of(controllerId), cardIds.stream()
                 .map(cardId -> new MovedCard(cardId, cardId, Zone.LIBRARY, controllerId)).toList()));
-        entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), e.followingSteps(
-                Math.min(chooseCount, topCards.size()),
-                subjectResolutionService.bindCardSubjects(gameData, entry, e, e.choosePredicate())), false);
+        CardPredicate eligible = subjectResolutionService.bindCardSubjects(gameData, entry, e, e.choosePredicate());
+        if (e.chooseManaValueAtMost() != null) {
+            CardPredicate cheapEnough = new CardMaxManaValuePredicate(chooseManaValueAtMost);
+            eligible = eligible == null ? cheapEnough : new CardAllOfPredicate(List.of(eligible, cheapEnough));
+        }
+        entry.spliceSequenceSteps(entry.getResolvingEffectIndex(),
+                e.followingSteps(chooseCount, topCards.size(), eligible), false);
     }
 
     // A "then shuffle" still happens when there were no cards to look at (X of 0 or an empty library).
@@ -173,10 +158,10 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
         }
     }
 
-    // you may put matching card(s) onto the battlefield, rest to the effect's destination
-    // (Mayael the Anima / Mitotic Manipulation: one card via LibrarySearch;
-    //  Nissa, Genesis Mage −10: any number via LibraryRevealChoice + random bottom)
-
+    /**
+     * "You may put any number of [matching cards] from among them onto the battlefield", chosen in a list: the cards are
+     * taken out of the library, and {@code LibraryChoiceHandlerService} moves them as the choice is answered.
+     */
     private void resolveMayPutOntoBattlefield(GameData gameData, StackEntry entry,
             LookAtTopCardsEffect e, int lookCount, int chooseCount, int chooseManaValueAtMost,
             int chooseTotalManaValueAtMost) {
@@ -263,7 +248,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
         }
 
         int maxCount = Math.min(chooseCount, matchingCards.size());
-        int minCount = e.exactChooseCount() ? maxCount : 0;
+        int minCount = e.optional() ? 0 : maxCount;
         String prompt = minCount == 1 && maxCount == 1 && shuffleIntoLibrary
                 ? "Choose a card to put onto the battlefield. The rest are shuffled into your library."
                 : remainingToExile
@@ -281,15 +266,13 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 : "Choose any number of eligible cards to put onto the battlefield. The rest go to the bottom of your library.";
         List<UUID> cardIds = matchingCards.stream().map(Card::getId).toList();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                controllerId, topCards, cardIds, restToGraveyard, false,
-                !restToGraveyard && !randomBottom && !remainingToExile && !shuffleIntoLibrary,
-                randomBottom, remainingToExile, 0, null,
-                maxCount, prompt, e.chosenDestination() == LibrarySearchDestination.BATTLEFIELD_TAPPED,
-                minCount, e.gainLifeEqualToChosenCardManaValue(), false,
-                e.recordChosenCount(), e.cloakChosenPermanents(), false,
-                e.battlefieldSelectionFollowUp(), false, remainingToHand || chooseCount > 1, false,
-                e.selectedCardMayGoToHandIfBattlefieldDeclined(), e.battlefieldEntryReplacement(), remainingToHand,
-                chooseTotalManaValueAtMost == Integer.MAX_VALUE ? null : chooseTotalManaValueAtMost));
+                controllerId, topCards, cardIds, minCount, maxCount, prompt,
+                chooseTotalManaValueAtMost == Integer.MAX_VALUE ? null : chooseTotalManaValueAtMost, false, 0,
+                new PendingInteraction.LibraryRevealChoice.OntoBattlefield(e.restDestination(),
+                        e.chosenDestination() == LibrarySearchDestination.BATTLEFIELD_TAPPED,
+                        remainingToHand || chooseCount > 1, e.recordChosenCount(), e.cloakChosenPermanents(), false,
+                        e.selectedCardMayGoToHandIfBattlefieldDeclined(), e.battlefieldSelectionFollowUp(),
+                        e.battlefieldEntryReplacement())));
     }
 
     /** Whether the looked-at card can't be put onto the battlefield, or cloaked, from the zone it is chosen in. */
@@ -298,32 +281,6 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
         return effect.cloakChosenPermanents()
                 ? gameQueryService.isManifestBlockedFromZone(gameData, card, origin)
                 : gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, origin);
-    }
-
-    private void resolveMayPutAnyNumberOnTopRestOnBottom(
-            GameData gameData, StackEntry entry, LookAtTopCardsEffect effect,
-            int lookCount, int chooseCount) {
-        LibraryRevealSupport.TopCardsResult result =
-                libraryRevealSupport.takeTopCardsFromLibrary(gameData, entry, lookCount, true);
-        if (result == null) {
-            return;
-        }
-
-        List<Card> matchingCards = filterEligibleCards(result.topCards(), effect.choosePredicate(),
-                effect, entry, gameData, result.controllerId());
-        if (matchingCards.isEmpty()) {
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryReorder(
-                    result.controllerId(), result.topCards(), true, result.controllerId(),
-                    "Put these cards on the bottom of your library in any order.", List.of()));
-            return;
-        }
-
-        int maxCount = Math.min(chooseCount, matchingCards.size());
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                result.controllerId(), result.topCards(),
-                matchingCards.stream().map(Card::getId).toList(), maxCount,
-                "You may reveal any number of matching cards from among them and put them on top of your library. "
-                        + "Put the rest on the bottom in any order.", true));
     }
 
     /**
@@ -349,441 +306,6 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 + " finds no eligible cards. All cards are put on the bottom of their library in a random order."));
     }
 
-    private void putOnBottomInRandomOrder(GameData gameData, UUID controllerId, String playerName,
-            List<Card> topCards, boolean revealed) {
-        if (!revealed) {
-            cardRevealService.showLookedAt(gameData, controllerId, topCards);
-        }
-        java.util.Collections.shuffle(topCards);
-        gameData.playerDecks.get(controllerId).addAll(topCards);
-        gameLogService.append(gameData, GameLog.text(playerName
-                + " puts all looked-at cards on the bottom of their library in a random order."));
-    }
-
-    private void resolveMayRevealToHand(GameData gameData, StackEntry entry,
-            LookAtTopCardsEffect e, int lookCount, int chooseCount, int chooseManaValueAtMost) {
-        LibraryRevealSupport.TopCardsResult result =
-                libraryRevealSupport.takeTopCardsFromLibrary(gameData, entry, lookCount, false);
-        if (result == null) {
-            if (e.recordChosenCount()) {
-                entry.setEventValue(0);
-            }
-            return;
-        }
-        UUID controllerId = result.controllerId();
-        List<Card> topCards = result.topCards();
-        String playerName = result.playerName();
-        boolean toGraveyard = e.restDestination() == LookDestination.GRAVEYARD;
-        boolean randomBottom = e.restDestination() == LookDestination.BOTTOM_OF_LIBRARY_RANDOM;
-
-        if (e.reveal()) {
-            GameLog.Builder revealBuilder = GameLog.builder().text(playerName + " reveals ");
-            appendCardList(revealBuilder, topCards);
-            revealBuilder.text(" from the top of their library with ").card(entry.getCard()).text(".");
-            gameLogService.append(gameData, revealBuilder.build());
-        } else {
-            gameLogService.append(gameData, GameLog.text(playerName + " looks at the top "
-                    + LibraryRevealSupport.pluralCards(topCards.size()) + " of their library."));
-        }
-
-        List<Card> matchingCards = filterEligibleCards(topCards, e.choosePredicate(),
-                e, entry, gameData, controllerId).stream()
-                .filter(card -> gameData.manaValueOf(card) <= chooseManaValueAtMost)
-                .toList();
-        if (matchingCards.isEmpty()) {
-            if (e.recordChosenCount()) {
-                entry.setEventValue(0);
-            }
-            if (toGraveyard) {
-                List<Card> entered = graveyardService.addCardsFromLibraryToGraveyard(gameData, controllerId, topCards);
-                if (e.recordGraveyardCount()) {
-                    entry.setEventValue(entered.size());
-                }
-                GameLog.Builder restBuilder = GameLog.builder().text(playerName + " puts ");
-                appendCardList(restBuilder, topCards);
-                restBuilder.text(" into their graveyard.");
-                gameLogService.append(gameData, restBuilder.build());
-            } else if (randomBottom) {
-                bottomInRandomOrder(gameData, controllerId, playerName, topCards, e.reveal());
-            } else {
-                bottomInChosenOrder(gameData, controllerId, topCards, e.reveal());
-            }
-            return;
-        }
-
-        if (chooseCount <= 0) {
-            if (e.recordChosenCount()) {
-                entry.setEventValue(0);
-            }
-            if (randomBottom) {
-                putOnBottomInRandomOrder(gameData, controllerId, playerName, topCards, e.reveal());
-            } else {
-                bottomInChosenOrder(gameData, controllerId, topCards, e.reveal());
-            }
-            return;
-        }
-
-        String description = CardPredicateUtils.describeFilter(e.choosePredicate());
-        List<UUID> cardIds = matchingCards.stream().map(Card::getId).toList();
-        int max = Math.min(chooseCount, matchingCards.size());
-        if (e.payLifePerSelectedCard() > 0) {
-            int affordable = gameQueryService.canPlayerLoseLife(gameData, controllerId)
-                    ? gameData.getLife(controllerId) / e.payLifePerSelectedCard()
-                    : 0;
-            max = Math.min(max, affordable);
-            if (max == 0) {
-                if (e.recordChosenCount()) {
-                    entry.setEventValue(0);
-                }
-                for (Card card : topCards) {
-                    graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.LIBRARY);
-                }
-                gameLogService.append(gameData, GameLog.text(playerName
-                        + " cannot pay for any of the revealed cards, so they are put into the graveyard."));
-                return;
-            }
-        }
-        String revealPrompt;
-        if (max == 1) {
-            revealPrompt = e.payLifePerSelectedCard() > 0
-                    ? "You may put a card into your hand by paying "
-                            + e.payLifePerSelectedCard() + " life."
-                    : e.reveal()
-                    ? "You may put a " + description + " from among them into your hand."
-                    : "You may reveal a " + description + " from among them and put it into your hand.";
-        } else {
-            revealPrompt = e.payLifePerSelectedCard() > 0
-                    ? "You may put up to " + max + " cards into your hand by paying "
-                            + e.payLifePerSelectedCard() + " life for each."
-                    : e.reveal()
-                    ? (chooseCount >= Integer.MAX_VALUE
-                            ? "You may put any number of " + description + "s into your hand."
-                            : "You may put up to " + max + " " + description + "s into your hand.")
-                    : (chooseCount >= Integer.MAX_VALUE
-                            ? "You may reveal any number of " + description + "s and put them into your hand."
-                            : "You may reveal up to " + max + " " + description + "s and put them into your hand.");
-        }
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                controllerId, topCards, cardIds, toGraveyard, true,
-                !toGraveyard && !randomBottom, randomBottom, false,
-                e.payLifePerSelectedCard() > 0
-                        ? e.payLifePerSelectedCard() : e.loseLifePerSelectedCard(),
-                null, max, revealPrompt, false, 0, false, true, e.recordChosenCount(),
-                false, e.payLifePerSelectedCard() > 0, null, false, false));
-    }
-
-    // ===== exile the rest (Browse) =====
-
-    private void resolveRestToExile(GameData gameData, StackEntry entry, LookAtTopCardsEffect e,
-            int lookCount, int chooseCount) {
-        LibraryRevealSupport.TopCardsResult result =
-                libraryRevealSupport.takeTopCardsFromLibrary(gameData, entry, lookCount, !e.reveal());
-        if (result == null) return;
-
-        UUID controllerId = result.controllerId();
-        List<Card> topCards = result.topCards();
-        String playerName = result.playerName();
-
-        if (e.reveal()) {
-            GameLog.Builder revealBuilder = GameLog.builder().text(playerName + " reveals ");
-            appendCardList(revealBuilder, topCards);
-            revealBuilder.text(" from the top of their library with ").card(entry.getCard()).text(".");
-            gameLogService.append(gameData, revealBuilder.build());
-        }
-
-        if (chooseCount == 0) {
-            for (Card card : topCards) {
-                gameData.addToExile(controllerId, card);
-            }
-            return;
-        }
-
-        // Not enough cards to choose from: they simply go to hand, nothing exiled.
-        if (topCards.size() <= chooseCount) {
-            recordChosenIntoHand(entry, controllerId, topCards);
-            for (Card card : topCards) {
-                gameData.addCardToHand(controllerId, card);
-            }
-            if (!topCards.isEmpty()) {
-                gameLogService.append(gameData, GameLog.text(playerName + " puts " + topCards.size()
-                        + " card(s) into their hand."));
-            }
-            return;
-        }
-
-        String handWord = chooseCount == 1 ? "one" : String.valueOf(chooseCount);
-        List<UUID> cardIds = topCards.stream().map(Card::getId).toList();
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                controllerId, topCards, cardIds,
-                false, true, false, false, true, 0, null, chooseCount,
-                "Look at the top " + topCards.size() + " cards of your library. Put " + handWord
-                        + " into your hand and exile the rest.",
-                false, Math.min(chooseCount, topCards.size()), false).recordingChoice());
-    }
-
-    // ===== rest on the bottom of the library (Stress Dream / Shrine / Jar of Eyeballs;
-    //       Memory Deluge when randomRemaining) =====
-
-    private void resolveRestToBottom(GameData gameData, StackEntry entry, LookAtTopCardsEffect e,
-            int lookCount, int chooseCount, boolean randomRemaining) {
-        LibraryRevealSupport.TopCardsResult result =
-                libraryRevealSupport.takeTopCardsFromLibrary(gameData, entry, lookCount, true);
-        if (result == null) {
-            return;
-        }
-
-        UUID controllerId = result.controllerId();
-        List<Card> topCards = result.topCards();
-        String playerName = result.playerName();
-
-        if (e.reveal()) {
-            GameLog.Builder revealBuilder = GameLog.builder().text(playerName + " reveals ");
-            appendCardList(revealBuilder, topCards);
-            revealBuilder.text(" from the top of their library with ").card(entry.getCard()).text(".");
-            gameLogService.append(gameData, revealBuilder.build());
-        }
-
-        if (e.choosePredicate() != null) {
-            resolveRestToBottomFiltered(gameData, entry, controllerId, topCards, playerName, e,
-                    chooseCount, randomRemaining);
-            return;
-        }
-
-        // Not enough cards to choose from: they simply go to hand, nothing on bottom.
-        if (topCards.size() <= chooseCount) {
-            recordChosenIntoHand(entry, controllerId, topCards);
-            for (Card card : topCards) {
-                gameData.addCardToHand(controllerId, card);
-            }
-            if (!topCards.isEmpty()) {
-                if (e.reveal()) {
-                    GameLog.Builder builder = GameLog.builder().text(playerName + " puts ");
-                    appendCardList(builder, topCards);
-                    builder.text(" into their hand.");
-                    gameLogService.append(gameData, builder.build());
-                } else {
-                    gameLogService.append(gameData, GameLog.text(playerName + " puts " + topCards.size()
-                            + " card(s) into their hand."));
-                }
-            }
-            return;
-        }
-
-        String handWord = chooseCount == 1 ? "one" : String.valueOf(chooseCount);
-        String restPhrase = randomRemaining
-                ? "the rest on the bottom of your library in a random order."
-                : "the rest on the bottom of your library.";
-        List<UUID> cardIds = topCards.stream().map(Card::getId).toList();
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                controllerId, topCards, cardIds,
-                false, true, !randomRemaining, randomRemaining, false, 0, null, chooseCount,
-                "Look at the top " + topCards.size() + " cards of your library. Put " + handWord
-                        + " into your hand and " + restPhrase,
-                false, e.optional() ? 0 : Math.min(chooseCount, topCards.size()), false)
-                .withRevealSelected(e.reveal()).recordingChoice());
-    }
-
-    /**
-     * Bottom-of-library variant restricted by {@code choosePredicate}: only matching cards are
-     * eligible for hand, everything else goes to the bottom. With {@code chooseCount} at least the
-     * number of eligible cards this is choice-free — every matching card auto-moves to hand
-     * (Lair Delve).
-     */
-    private void resolveRestToBottomFiltered(GameData gameData, StackEntry entry, UUID controllerId,
-            List<Card> topCards, String playerName, LookAtTopCardsEffect e, int chooseCount,
-            boolean randomRemaining) {
-        List<Card> eligibleCards = filterEligibleCards(topCards, e.choosePredicate(),
-                e, entry, gameData, controllerId);
-
-        if (eligibleCards.isEmpty()) {
-            if (randomRemaining) {
-                if (!e.reveal()) {
-                    cardRevealService.showLookedAt(gameData, controllerId, topCards);
-                }
-                java.util.Collections.shuffle(topCards);
-                gameData.playerDecks.get(controllerId).addAll(topCards);
-                gameLogService.append(gameData, GameLog.text(playerName
-                        + " puts the rest on the bottom of their library in a random order."));
-            } else {
-                bottomInChosenOrder(gameData, controllerId, topCards, e.reveal());
-            }
-            return;
-        }
-
-        if (eligibleCards.size() > chooseCount) {
-            List<UUID> cardIds = eligibleCards.stream().map(Card::getId).toList();
-            String handWord = chooseCount == 1 ? "one" : String.valueOf(chooseCount);
-            String restPhrase = randomRemaining
-                    ? "the rest on the bottom of your library in a random order."
-                    : "the rest on the bottom of your library.";
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                    controllerId, topCards, cardIds,
-                    false, true, !randomRemaining, randomRemaining, false, 0, null, chooseCount,
-                    "Put " + handWord + " " + CardPredicateUtils.describeFilter(e.choosePredicate())
-                            + " into your hand and " + restPhrase,
-                    false, e.optional() ? 0 : Math.min(chooseCount, eligibleCards.size()), false)
-                    .recordingChoice());
-            return;
-        }
-
-        recordChosenIntoHand(entry, controllerId, eligibleCards);
-        for (Card card : eligibleCards) {
-            gameData.addCardToHand(controllerId, card);
-        }
-        if (!eligibleCards.isEmpty()) {
-            GameLog.Builder handBuilder = GameLog.builder().text(playerName + " puts ");
-            appendCardList(handBuilder, eligibleCards);
-            handBuilder.text(" into their hand.");
-            gameLogService.append(gameData, handBuilder.build());
-        }
-
-        List<Card> remainingCards = new ArrayList<>(topCards);
-        remainingCards.removeAll(eligibleCards);
-        if (!remainingCards.isEmpty()) {
-            if (randomRemaining) {
-                if (!e.reveal()) {
-                    cardRevealService.showLookedAt(gameData, controllerId, remainingCards);
-                }
-                java.util.Collections.shuffle(remainingCards);
-                gameData.playerDecks.get(controllerId).addAll(remainingCards);
-                gameLogService.append(gameData, GameLog.text(playerName
-                        + " puts the rest on the bottom of their library in a random order."));
-            } else {
-                bottomInChosenOrder(gameData, controllerId, remainingCards, e.reveal());
-            }
-        }
-    }
-
-    // ===== rest into the graveyard (Forbidden Alchemy / Dark Bargain / Tower Geist / Tracker's) =====
-
-    private void resolveRestToGraveyard(GameData gameData, StackEntry entry, LookAtTopCardsEffect e,
-            int lookCount, int chooseCount) {
-        LibraryRevealSupport.TopCardsResult result = libraryRevealSupport.takeTopCardsFromLibrary(gameData, entry, lookCount);
-        if (result == null) return;
-        UUID controllerId = result.controllerId();
-        List<Card> topCards = result.topCards();
-        String playerName = result.playerName();
-        String cardName = FaceDownVisibility.ref(gameData, entry).renderPublic();
-        int count = topCards.size();
-        int toHandCount = chooseCount;
-        CardPredicate handChoicePredicate = e.choosePredicate();
-
-        if (e.reveal()) {
-            GameLog.Builder revealBuilder = GameLog.builder().text(playerName + " reveals ");
-            appendCardList(revealBuilder, topCards);
-            revealBuilder.text(" from the top of their library with ").card(entry.getCard()).text(".");
-            gameLogService.append(gameData, revealBuilder.build());
-        }
-
-        if (handChoicePredicate == null) {
-            resolveWithoutPredicate(gameData, entry, controllerId, topCards, playerName, count, toHandCount,
-                    e);
-            return;
-        }
-
-        List<Card> eligibleCards = filterEligibleCards(topCards, handChoicePredicate,
-                e, entry, gameData, controllerId);
-
-        if (eligibleCards.isEmpty()) {
-            List<Card> entered = graveyardService.addCardsFromLibraryToGraveyard(gameData, controllerId, topCards);
-            gainLifeForGreatestPowerOfGraveyardCards(gameData, entry, entered);
-            GameLog.Builder restBuilder = GameLog.builder().text(playerName + " puts ");
-            appendCardList(restBuilder, topCards);
-            restBuilder.text(" into their graveyard.");
-            gameLogService.append(gameData, restBuilder.build());
-            log.info("Game {} - {} resolving {} — 0 eligible, {} to graveyard",
-                    gameData.id, playerName, cardName, topCards.size());
-            return;
-        }
-
-        if (eligibleCards.size() <= toHandCount) {
-            recordChosenIntoHand(entry, controllerId, eligibleCards);
-            for (Card card : eligibleCards) {
-                gameData.addCardToHand(controllerId, card);
-            }
-            if (e.gainLifeEqualToChosenCardManaValue() && !eligibleCards.isEmpty()) {
-                gainLifeForChosenCard(gameData, entry, eligibleCards.getFirst());
-            }
-            List<Card> remainingCards = new ArrayList<>(topCards);
-            remainingCards.removeAll(eligibleCards);
-            List<Card> entered = graveyardService.addCardsFromLibraryToGraveyard(gameData, controllerId, remainingCards);
-            gainLifeForGreatestPowerOfGraveyardCards(gameData, entry, entered);
-
-            GameLog.Builder handBuilder = GameLog.builder().text(playerName + " puts ");
-            appendCardList(handBuilder, eligibleCards);
-            handBuilder.text(" into their hand.");
-            gameLogService.append(gameData, handBuilder.build());
-            if (!remainingCards.isEmpty()) {
-                GameLog.Builder restBuilder = GameLog.builder().text(playerName + " puts ");
-                appendCardList(restBuilder, remainingCards);
-                restBuilder.text(" into their graveyard.");
-                gameLogService.append(gameData, restBuilder.build());
-            }
-            return;
-        }
-
-        String handWord = toHandCount == 1 ? "one" : String.valueOf(toHandCount);
-        List<UUID> cardIds = eligibleCards.stream().map(Card::getId).toList();
-        String actionVerb = e.reveal() ? "Reveal" : "Look at";
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                controllerId, topCards, cardIds, true, true, false, false, false, 0, null, toHandCount,
-                actionVerb + " the top " + count + " cards of your library. Put " + handWord
-                        + " into your hand. The rest are put into your graveyard.",
-                mandatoryToHandCount(e, toHandCount, eligibleCards.size()),
-                e.gainLifeEqualToChosenCardManaValue())
-                .recordingChoice());
-
-        if (!e.reveal()) {
-            gameLogService.append(gameData, GameLog.text(playerName + " looks at the top " + LibraryRevealSupport.pluralCards(count) + " of their library."));
-        }
-        log.info("Game {} - {} resolving {} with {} cards, {} eligible",
-                gameData.id, playerName, cardName, count, eligibleCards.size());
-    }
-
-    /**
-     * The fewest of the {@code eligible} cards the player must put into their hand: "put one of them into your hand and
-     * the rest into your graveyard" is no option to put none there (CR 608.2c), nor is an exact number of several; "up
-     * to two of them" is.
-     */
-    private static int mandatoryToHandCount(LookAtTopCardsEffect effect, int toHandCount, int eligible) {
-        return effect.exactChooseCount() || toHandCount == 1 ? Math.min(toHandCount, eligible) : 0;
-    }
-
-    private void resolveWithoutPredicate(GameData gameData, StackEntry entry, UUID controllerId,
-            List<Card> topCards, String playerName, int count, int toHandCount,
-            LookAtTopCardsEffect effect) {
-        boolean upToSeveral = toHandCount > 1 && !effect.exactChooseCount();
-        if (count <= toHandCount && !upToSeveral) {
-            recordChosenIntoHand(entry, controllerId, topCards);
-            for (Card card : topCards) {
-                gameData.addCardToHand(controllerId, card);
-            }
-            if (effect.gainLifeEqualToChosenCardManaValue() && !topCards.isEmpty()) {
-                gainLifeForChosenCard(gameData, entry, topCards.getFirst());
-            }
-            String logMsg = count == 1
-                    ? playerName + " looks at the top card of their library and puts it into their hand."
-                    : playerName + " looks at the top " + LibraryRevealSupport.pluralCards(count)
-                            + " of their library and puts them into their hand.";
-            gameLogService.append(gameData, GameLog.text(logMsg));
-            return;
-        }
-
-        String handWord = toHandCount == 1 ? "one" : String.valueOf(toHandCount);
-        List<UUID> cardIds = topCards.stream().map(Card::getId).toList();
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                controllerId, topCards, cardIds, true, true, false, false, false, 0, null, toHandCount,
-                "Look at the top " + count + " cards of your library. Put " + handWord
-                        + " into your hand. The rest are put into your graveyard.",
-                mandatoryToHandCount(effect, toHandCount, topCards.size()),
-                effect.gainLifeEqualToChosenCardManaValue())
-                .withRevealSelected(effect.reveal())
-                .recordingChoice());
-
-        gameLogService.append(gameData, GameLog.text(playerName + " looks at the top " + LibraryRevealSupport.pluralCards(count) + " of their library."));
-        log.info("Game {} - {} resolving {} with {} cards", gameData.id, playerName, entry.getCard().getName(), count);
-    }
-
     /** Appends {@code cards} to {@code builder} as comma-separated card segments. */
     private static void appendCardList(GameLog.Builder builder, List<Card> cards) {
         for (int i = 0; i < cards.size(); i++) {
@@ -791,64 +313,6 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 builder.text(", ");
             }
             builder.card(cards.get(i));
-        }
-    }
-
-    /**
-     * Adds {@code cards}, chosen from among the looked-at cards to go into {@code ownerId}'s hand without a prompt, to
-     * the step's {@link StepKind#CHOOSE} outcome; called before the cards move.
-     */
-    private static void recordChosenIntoHand(StackEntry entry, UUID ownerId, List<Card> cards) {
-        if (cards.isEmpty()) {
-            return;
-        }
-        entry.addToStep(StepKind.CHOOSE, StepOutcome.ofObjects(cards.stream().map(Card::getId).toList(),
-                List.of(ownerId), cards.stream()
-                        .map(card -> new MovedCard(card.getId(), card.getId(), Zone.HAND, ownerId)).toList()));
-    }
-
-    /**
-     * The looked-at cards {@code predicate} admits, its card subjects ("a creature card that shares a creature type
-     * with enchanted creature") bound to what they name as the effect applies (CR 608.2h).
-     */
-    private List<Card> filterEligibleCards(List<Card> topCards, CardPredicate predicate, LookAtTopCardsEffect effect,
-            StackEntry entry, GameData gameData, UUID controllerId) {
-        CardPredicate bound = subjectResolutionService.bindCardSubjects(gameData, entry, effect, predicate);
-        List<Card> eligibleCards = new ArrayList<>();
-        for (Card card : topCards) {
-            if (predicateEvaluationService.matchesCardPredicate(
-                    card, bound, entry.getCard().getId(), gameData, controllerId,
-                    entry.getSourcePermanentId(), null, null, entry.getSourcePermanentSnapshot())) {
-                eligibleCards.add(card);
-            }
-        }
-        return eligibleCards;
-    }
-
-    private void gainLifeForChosenCard(GameData gameData, StackEntry entry, Card chosenCard) {
-        int manaValue = gameData.manaValueOf(chosenCard);
-        if (manaValue <= 0) {
-            return;
-        }
-        lifeSupport.applyGainLife(gameData, entry.getControllerId(), manaValue,
-                FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getCard(), entry.getEntryType());
-    }
-
-    private void gainLifeForGreatestPowerOfGraveyardCards(
-            GameData gameData, StackEntry entry, List<Card> cards) {
-        if (!entry.isGainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard()) {
-            return;
-        }
-        int greatestPower = cards.stream()
-                .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
-                .map(card -> gameQueryService.getEffectiveCardPower(gameData, card))
-                .filter(java.util.Objects::nonNull)
-                .mapToInt(power -> Math.max(0, power))
-                .max()
-                .orElse(0);
-        if (greatestPower > 0) {
-            lifeSupport.applyGainLife(gameData, entry.getControllerId(), greatestPower,
-                    FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getCard(), entry.getEntryType());
         }
     }
 }

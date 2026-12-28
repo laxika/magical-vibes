@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.effect.AsksDeathReplacementsFirst;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.amount.Scaled;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
@@ -57,12 +62,16 @@ import java.util.stream.IntStream;
 /**
  * Asks which of the named cards are chosen and resolves again with each answer, before anything changed: the answer
  * is recorded by {@code GraveyardChoiceHandlerService.handleMultipleCardsChosen}, by {@link #completeCards} for a card
- * picked in the chooser's own hand, or by {@code LibraryChoiceHandlerService} for one picked in the search window. Records
- * {@link StepKind#CHOOSE} after the last answer.
+ * picked in the chooser's own hand, or by {@code LibraryChoiceHandlerService} for one picked in the search window or
+ * those picked in the whole list. Records {@link StepKind#CHOOSE} after the last answer, once the life the chosen cards
+ * are paid for with ({@link ChooseCardEffect#lifeForEach}) is paid.
+ *
+ * <p>Marked {@link AsksDeathReplacementsFirst} for that payment, its first change: paying life is losing it (CR 119.4),
+ * so a Lich's Duel Mastery it would sacrifice asks its death replacement before any life is paid (CR 616.1).
  */
 @Component
 @RequiredArgsConstructor
-public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
+public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean, AsksDeathReplacementsFirst {
 
     private final SubjectResolutionService subjectResolutionService;
     private final PredicateEvaluationService predicateEvaluationService;
@@ -74,10 +83,16 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
     private final GameQueryService gameQueryService;
     private final AuraAttachmentService auraAttachmentService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final LifeSupport lifeSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
         return ChooseCardEffect.class;
+    }
+
+    @Override
+    public boolean asksDeathReplacementsFirst(CardEffect effect) {
+        return ((ChooseCardEffect) effect).lifeForEach() > 0;
     }
 
     @Override
@@ -94,9 +109,9 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
                 : subjectResolutionService.player(gameData, entry, effect, choose.chooser());
         if (choose.choosers() == null && chooserId == null) {
             candidates = List.of();
-        } else if (hidden && chooserId != null && !choose.pickedInSearchWindow()) {
-            // A player chooses among, and is shown, only their own hand (CR 402.3); the search window shows the cards of
-            // any library its player looks at.
+        } else if (hidden && chooserId != null && !choose.showsCardsSeen()) {
+            // A player chooses among, and is shown, only their own hand (CR 402.3); the search window and the whole list
+            // show the cards of any library their player looks at.
             candidates = candidates.stream().filter(located -> chooserId.equals(located.ownerId())).toList();
         }
         candidates = withoutBarredFromEntering(gameData, entry, choose, chooserId, candidates);
@@ -160,6 +175,9 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
                 continue;
             }
             int most = Math.min(wanted, available);
+            if (choose.lifeForEach() > 0) {
+                most = lifeSupport.paymentsAffordable(gameData, asked, choose.lifeForEach(), most);
+            }
             if (most <= 0 || tooFewCardTypes(gameData, choose, offered, offered.stream()
                     .map(located -> located.card().getId()).toList())) {
                 // Not even all the cards offered have the card types among them the choice needs: none is chosen.
@@ -182,7 +200,15 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
                     && noneToChooseLater(gameData, entry, candidates, choices.subList(choice + 1, choices.size())));
             String prompt = !mayChooseNone ? "Choose " + what + "."
                     : most == 1 ? "You may choose " + what + "." : "Choose up to " + most + ": " + what + ".";
-            if (choose.pickedInSearchWindow()) {
+            if (choose.asking().where() == ChooseCardEffect.Asking.Where.WHOLE_LIST) {
+                interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(asked,
+                        shownWith(gameData, entry, choose, List.of()),
+                        offered.stream().map(located -> located.card().getId()).toList(), mayChooseNone ? 0 : most, most,
+                        choose.asking().prompt(most == 1 ? 0 : 1).replace("{max}", String.valueOf(most)), maxTotal,
+                        choose.different() == ChooseCardEffect.Different.POWER, lifeForEachChosen(entry, choose), null));
+                return;
+            }
+            if (choose.asking().where() == ChooseCardEffect.Asking.Where.SEARCH_WINDOW) {
                 String asks = choose.asking().prompt(each != null ? choose.each().indexOf(each) : pickedBefore)
                         .replace("{owner}", gameData.playerIdToName.getOrDefault(offered.getFirst().ownerId(), ""))
                         .replace("{x}", String.valueOf(entry.getXValue()));
@@ -216,12 +242,15 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
                     mayChooseNone ? 0 : most, prompt);
             return;
         }
+        if (choose.lifeForEach() > 0 && !picked.isEmpty()) {
+            payForEach(gameData, entry, choose, chooserId, answered, picked.size());
+        }
         List<LocatedCard> chosen = candidates.stream()
                 .filter(located -> picked.contains(located.card().getId())).toList();
-        record(gameData, entry, choose, choose.pickedInSearchWindow()
+        record(gameData, entry, choose, choose.asking().where() == ChooseCardEffect.Asking.Where.SEARCH_WINDOW
                 ? chosen.stream().sorted(Comparator.comparingInt(located -> picked.indexOf(located.card().getId())))
                         .toList() : chosen, chooserId, hidden);
-        if (choose.pickedInSearchWindow()) {
+        if (choose.showsCardsSeen()) {
             if (answered == null) {
                 showWhatNoPromptShows(gameData, entry, choose, chooserId);
             } else if (picked.isEmpty()) {
@@ -229,6 +258,44 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
                         + " chooses none of those cards."));
             }
         }
+    }
+
+    /**
+     * {@code payerId} pays for each of the {@code times} cards {@code answered} chose, one payment after another. Until the
+     * first is made the answer waits on the entry, so the step can be resolved again with it once a death replacement
+     * question the payments cause is answered.
+     */
+    private void payForEach(GameData gameData, StackEntry entry, ChooseCardEffect choose, UUID payerId,
+                            CardPicks answered, int times) {
+        entry.setProgress(answered);
+        lifeSupport.askBeforeRepeatedLifeLossesThatFollowAChange(gameData, payerId, choose.lifeForEach(), times);
+        entry.takeCardPicks(entry.getResolvingEffectIndex());
+        GameText source = GameText.of(FaceDownVisibility.ref(gameData, entry));
+        for (int i = 0; i < times; i++) {
+            lifeSupport.applyLifePayment(gameData, payerId, choose.lifeForEach(), source);
+        }
+    }
+
+    /**
+     * The life each chosen card costs its chooser: what they pay for it, or what the controller loses for it by a later
+     * step before the next choice ("you lose 3 life for each card you put into your hand this way"); 0 for none.
+     */
+    private static int lifeForEachChosen(StackEntry entry, ChooseCardEffect choose) {
+        if (choose.lifeForEach() > 0) {
+            return choose.lifeForEach();
+        }
+        List<CardEffect> effects = entry.getEffectsToResolve();
+        for (CardEffect later : effects.subList(entry.getResolvingEffectIndex() + 1, effects.size())) {
+            if (later instanceof ChooseCardEffect) {
+                return 0;
+            }
+            if (later instanceof LoseLifeEffect lose && lose.player() instanceof PlayerSubject.You
+                    && lose.amount() instanceof Scaled each
+                    && each.amount().equals(new AmountThisWay(StepKind.CHOOSE))) {
+                return each.factor();
+            }
+        }
+        return 0;
     }
 
     /** Whether no card has a quality of one of the choices {@code later}. */
@@ -239,7 +306,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
     }
 
     /**
-     * The cards the search window shows: all those of the step {@code choose} chooses among, whatever may be chosen
+     * The cards the search window or the whole list shows: all those of the step {@code choose} chooses among, whatever may be chosen
      * (CR 701.20e), but the ones already {@code picked}.
      */
     private List<Card> shownWith(GameData gameData, StackEntry entry, ChooseCardEffect choose, List<UUID> picked) {
@@ -250,7 +317,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
     }
 
     /**
-     * Shows {@code chooserId} the cards they looked at when the search window didn't open, as none of them could be chosen
+     * Shows {@code chooserId} the cards they looked at when no window or list showing them opened, as none of them could be chosen
      * or the only one had to be, and a later step puts them back into the library without asking for their order, or
      * exiles the one face down (CR 701.20e). A prompt for the order, a public zone or the player's hand shows them anyway.
      */
@@ -414,6 +481,9 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
             case NAME -> CardNames.mostDifferent(cards.stream().map(located -> CardNames.of(located.card())).toList());
             case MANA_VALUE -> (int) cards.stream().map(located -> gameData.manaValueOf(located.card())).distinct()
                     .count();
+            case POWER -> (int) cards.stream()
+                    .map(located -> gameQueryService.getEffectiveCardPower(gameData, located.card()))
+                    .map(power -> power == null ? 0 : power).distinct().count();
             case CARD_TYPE -> {
                 // Each card that fits beside those kept before it is kept: no other order fits more of them.
                 List<Card> kept = new ArrayList<>();
@@ -558,9 +628,13 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
             case LIBRARY, OUTSIDE_GAME -> hidden;
             default -> false;
         }).toList();
-        if (!choose.pickedInSearchWindow()) {
+        if (!choose.showsCardsSeen()) {
             // What is done with a card picked among those looked at says as much of it as the players learn.
             logHiddenChoice(gameData, choose, unseen);
+        }
+        if (choose.asking().where() == ChooseCardEffect.Asking.Where.WHOLE_LIST) {
+            // So does what is done with the cards picked in a list, which are asked for only where there is a choice.
+            return;
         }
         for (LocatedCard card : chosen) {
             if (unseen.contains(card)) {

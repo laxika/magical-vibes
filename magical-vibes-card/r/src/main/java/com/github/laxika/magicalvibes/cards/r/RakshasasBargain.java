@@ -8,6 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 public class RakshasasBargain extends Card {
 
     public RakshasasBargain() {
-        addSpellEffect(LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(4, 2));
+        addSpellEffect(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(4, 2));
     }
 }

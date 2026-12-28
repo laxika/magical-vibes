@@ -40,7 +40,7 @@ public class ProfessorOnyx extends Card {
                 +1,
                 List.of(
                         new LoseLifeEffect(1, Subjects.you()),
-                        LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(3, 1)),
+                        LookAtTopCardsEffect.chooseNToHandRestToGraveyard(3, 1)),
                 "+1: You lose 1 life. Look at the top three cards of your library. Put one of them "
                         + "into your hand and the rest into your graveyard."
         ));

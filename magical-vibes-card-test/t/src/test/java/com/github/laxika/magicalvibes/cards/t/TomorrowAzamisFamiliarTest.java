@@ -164,7 +164,7 @@ class TomorrowAzamisFamiliarTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
-        assertThat(gameLogContains("looks at no cards")).isTrue();
+        assertThat(gameLogContains("library is empty")).isTrue();
     }
 
     @Test

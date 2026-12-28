@@ -152,7 +152,7 @@ public class LookAtTopCardsOfTargetLibraryEffectHandler implements NormalEffectH
         int next = entry.getResolvingEffectIndex() + 1;
         List<CardEffect> effects = entry.getEffectsToResolve();
         return next < effects.size() && effects.get(next) instanceof ChooseCardEffect choice
-                && choice.pickedInSearchWindow();
+                && choice.showsCardsSeen();
     }
 
     /**

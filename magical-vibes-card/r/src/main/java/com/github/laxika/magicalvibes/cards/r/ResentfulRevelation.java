@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 public class ResentfulRevelation extends Card {
 
     public ResentfulRevelation() {
-        addSpellEffect(LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(3, 1));
+        addSpellEffect(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(3, 1));
         addCastingOption(new FlashbackCast("{6}{B}"));
     }
 }

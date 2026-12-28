@@ -27,9 +27,7 @@ public class KnightErrantOfEos extends Card {
                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM,
                 false,
                 LibrarySearchDestination.HAND,
-                true,
-                false,
-                convokeCount),
+                true).withManaValueAtMost(convokeCount),
                 new ShuffleLibraryEffect(false));
     }
 }

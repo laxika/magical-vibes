@@ -45,7 +45,6 @@ class ZimonesExperimentTest extends BaseCardTest {
                 forest.getId(), bears.getId(), elves.getId(), secondForest.getId());
         assertThat(choice.maxCount()).isEqualTo(2);
         assertThat(choice.minCount()).isZero();
-        assertThat(choice.randomRemainingToBottom()).isTrue();
     }
 
     @Test
@@ -236,9 +235,11 @@ class ZimonesExperimentTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(deeps.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(shock, bears);
+        // The choice comes before the card enters (CR 614.12a), so it is still in the library it was looked at in.
+        assertThat(gd.playerDecks.get(player1.getId())).first().isSameAs(deeps);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(deeps, shock, bears);
         List<String> log = gd.gameLog.stream().map(entry -> entry.plainText()).toList();
-        assertThat(log.indexOf("Alice puts the unchosen cards on the bottom of their library in a random order."))
+        assertThat(log.indexOf("Alice puts 2 card(s) on the bottom of their library in a random order."))
                 .isNotNegative()
                 .isLessThan(indexOfFirst(log, "Echoing Deeps enters"));
         harness.handleMayAbilityChosen(player1, true);

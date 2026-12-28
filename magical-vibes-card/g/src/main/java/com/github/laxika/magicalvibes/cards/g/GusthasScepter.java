@@ -1,10 +1,11 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandFaceDownWithSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoHandEffect;
 
 import java.util.List;
 
@@ -22,7 +23,7 @@ public class GusthasScepter extends Card {
 
         // {T}: Return a card you own exiled with this artifact to your hand.
         addActivatedAbility(new ActivatedAbility(true, null,
-                List.of(new PutCardExiledWithSourceIntoHandEffect()),
+                List.of(PutCardsIntoHandEffect.oneOf(Subjects.exiledWithSource(Subjects.you()))),
                 "{T}: Return a card you own exiled with this artifact to your hand."));
 
         // The first effect also registers the control-loss trigger for cards it exiles.

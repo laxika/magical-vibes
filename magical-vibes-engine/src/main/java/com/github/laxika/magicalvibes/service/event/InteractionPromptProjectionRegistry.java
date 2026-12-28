@@ -137,10 +137,9 @@ public class InteractionPromptProjectionRegistry {
     /**
      * Builds the prompt for one exact interaction kind, as {@code recipientId} reads it: the player the prompt is sent
      * to, which is the deciding player or that player's controller (CR 724.4). Text that names a face-down object names
-     * it only to a recipient who may look at it (CR 708.5, 708.6). An empty result is the explicit
-     * no-wire strategy used by Karn Scion library-reveal choices whose prompt is null. A card exiled face down that
-     * the deciding player may not look at is offered by its hidden id (CR 400.7, 406.3), which
-     * {@code GameService.handleInteractionAnswer} maps back.
+     * it only to a recipient who may look at it (CR 708.5, 708.6). A card exiled face down that the deciding player
+     * may not look at is offered by its hidden id (CR 400.7, 406.3), which {@code GameService.handleInteractionAnswer}
+     * maps back.
      */
     public Optional<Object> project(
             GameData gameData, PendingInteraction interaction, UUID recipientId) {
@@ -581,9 +580,6 @@ public class InteractionPromptProjectionRegistry {
 
     private InteractionPromptMessage projectLibraryRevealChoice(
             GameData gameData, PendingInteraction.LibraryRevealChoice interaction) {
-        if (interaction.prompt() == null) {
-            return null;
-        }
         Map<UUID, Card> cardsById = interaction.allCards().stream()
                 .collect(Collectors.toMap(Card::getId, Function.identity(), (left, right) -> left));
         List<CardView> cardViews = cardViews(gameData, interaction.allCards());

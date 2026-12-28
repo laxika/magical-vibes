@@ -35,7 +35,7 @@ public class KeskitTheFleshSculptor extends Card {
                                 List.of(otherArtifactOrCreature, otherArtifactOrCreature, otherArtifactOrCreature),
                                 List.of("another artifact or creature", "another artifact or creature", "another artifact or creature")
                         ),
-                        LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(3, 2)
+                        LookAtTopCardsEffect.chooseNToHandRestToGraveyard(3, 2)
                 ),
                 "{T}, Sacrifice three other artifacts and/or creatures: Look at the top three cards of your library. Put two of them into your hand and the other into your graveyard."
         ));

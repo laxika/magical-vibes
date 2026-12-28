@@ -9,6 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 public class ScatteredThoughts extends Card {
 
     public ScatteredThoughts() {
-        addSpellEffect(LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(4, 2));
+        addSpellEffect(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(4, 2));
     }
 }

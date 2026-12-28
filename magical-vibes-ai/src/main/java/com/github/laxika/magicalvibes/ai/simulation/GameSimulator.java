@@ -1306,7 +1306,7 @@ public class GameSimulator {
             case PendingInteraction.LibraryRevealChoice lrc -> {
                 if (lrc.validCardIds() != null && !lrc.validCardIds().isEmpty()) {
                     if (lrc.lifeCostPerSelection() > 0) {
-                        // Punisher reveal (e.g. Sword-Point Diplomacy): deny nothing (don't pay life)
+                        // Each card costs life (Moonlight Bargain): none is chosen, as LibraryRevealChoiceAiStrategy does.
                         gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardsChosen(List.of()));
                     } else {
                         // Normal library reveal: choose as many valid cards as the interaction allows.

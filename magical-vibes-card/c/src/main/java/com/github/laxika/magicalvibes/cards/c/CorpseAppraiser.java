@@ -22,6 +22,6 @@ public class CorpseAppraiser extends Card {
                 new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
                         creatureCard, false, false, true, creatureCard, false, true),
                 new ConditionalEffect(Conditions.eventValueAtLeast(1),
-                        LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(3, 1))));
+                        LookAtTopCardsEffect.chooseNToHandRestToGraveyard(3, 1))));
     }
 }

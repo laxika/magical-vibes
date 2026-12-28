@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.BasicLandTypesAmongControlledLands;
@@ -17,7 +18,7 @@ public class ShadowProphecy extends Card {
         // your graveyard.
         addSpellEffect(new LookAtTopCardsEffect(
                 new BasicLandTypesAmongControlledLands(), new Fixed(2), null,
-                LookDestination.GRAVEYARD, false));
+                LookDestination.GRAVEYARD, false, LibrarySearchDestination.HAND, true));
 
         // You lose 2 life.
         addSpellEffect(new LoseLifeEffect(2));

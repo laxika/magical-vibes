@@ -812,7 +812,7 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
         assertMasteryAskedLibraryOrKalitas(player1);
         harness.assertLife(player1, 20);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.playerDecks.get(player1.getId())).doesNotContainAnyElementsOf(top);
+        assertThat(gd.playerDecks.get(player1.getId())).startsWith(top.toArray(Card[]::new));
 
         answerLibrary(player1, mastery);
 
@@ -823,8 +823,8 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
     @Test
     @CardUsed({BlexVexingPest.class, KalitasTraitorOfGhet.class, Opalescence.class})
     @FailOnLegacyDepartureFallback
-    @DisplayName("Search for Blex's loss for the cards kept asks the Mastery's sacrifice before any card moves")
-    void searchForBlexAsksTheMasteryBeforeAnyCardMoves() {
+    @DisplayName("Search for Blex's loss for the cards kept asks the Mastery's sacrifice once they are in the hand")
+    void searchForBlexAsksTheMasteryOnceTheCardsAreInTheHand() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas(player1);
         Card first = new GrizzlyBears();
         Card second = new HillGiant();
@@ -840,7 +840,7 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
         assertMasteryAskedLibraryOrKalitas(player1);
         harness.assertLife(player1, 20);
-        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(first, second);
 
         answerLibrary(player1, mastery);
 

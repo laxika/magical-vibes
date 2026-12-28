@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 public class NaggingThoughts extends Card {
 
     public NaggingThoughts() {
-        addSpellEffect(LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(2, 1));
+        addSpellEffect(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(2, 1));
         addCastingOption(new MadnessCast("{1}{U}"));
     }
 }

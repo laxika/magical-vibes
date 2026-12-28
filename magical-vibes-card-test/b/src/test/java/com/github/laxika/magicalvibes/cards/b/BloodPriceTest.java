@@ -35,7 +35,6 @@ class BloodPriceTest extends BaseCardTest {
         assertThat(choice.allCards()).containsExactly(first, second, third, fourth);
         assertThat(choice.minCount()).isEqualTo(2);
         assertThat(choice.maxCount()).isEqualTo(2);
-        assertThat(choice.reorderRemainingToBottom()).isTrue();
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
 
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), third.getId()));

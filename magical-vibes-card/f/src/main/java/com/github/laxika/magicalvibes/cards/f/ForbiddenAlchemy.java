@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 public class ForbiddenAlchemy extends Card {
 
     public ForbiddenAlchemy() {
-        addSpellEffect(LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(4, 1));
+        addSpellEffect(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(4, 1));
         addCastingOption(new FlashbackCast("{6}{B}"));
     }
 }

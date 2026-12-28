@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -13,7 +15,6 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -43,8 +44,8 @@ public class RoadsGoEverEverOn extends Card {
                                 LibrarySearchDestination.EXILE_WITH_SOURCE),
                         new GainLifeEffect(2))));
 
-        addTrigger(Triggers.chapter(2), PutCardExiledWithSourceIntoHandEffect.returningToOwner());
-        addTrigger(Triggers.chapter(3), PutCardExiledWithSourceIntoHandEffect.returningToOwner());
+        addTrigger(Triggers.chapter(2), PutCardsIntoHandEffect.oneOf(Subjects.exiledWithSource()));
+        addTrigger(Triggers.chapter(3), PutCardsIntoHandEffect.oneOf(Subjects.exiledWithSource()));
 
         PermanentCount plainsYouControl = new PermanentCount(
                 new PermanentHasSubtypePredicate(CardSubtype.PLAINS), CountScope.CONTROLLER);

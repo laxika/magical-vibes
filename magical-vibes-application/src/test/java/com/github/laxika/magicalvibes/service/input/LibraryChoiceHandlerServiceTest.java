@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.CardPicks;
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -15,7 +17,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -71,7 +72,6 @@ class LibraryChoiceHandlerServiceTest {
     @Mock private PlayerInputService playerInputService;
     @Mock private ExileService exileService;
     @Mock private PredicateEvaluationService predicateEvaluationService;
-    @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.MemoriesReturningEffectHandler memoriesReturningEffectHandler;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport librarySearchSupport;
 
     private LibraryChoiceHandlerService service;
@@ -99,11 +99,8 @@ class LibraryChoiceHandlerServiceTest {
                 librarySearchSupport,
                 new LibrarySelectionService(librarySearchSupport, registry, inputCompletionService, gameLogService,
                         graveyardService, exileService),
-                mock(com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport.class),
-                memoriesReturningEffectHandler,
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.GuildFeudSupport.class),
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.ReturnCardExiledWithSourceToBattlefieldEffectHandler.class),
-                mock(com.github.laxika.magicalvibes.service.effect.normalfx.PutCardExiledWithSourceIntoHandEffectHandler.class),
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.ManifestService.class));
         registry.register(new LibraryRevealChoiceInteractionHandler(service));
         registry.register(new LibraryReorderInteractionHandler(
@@ -138,64 +135,26 @@ class LibraryChoiceHandlerServiceTest {
     }
 
     @Test
-    void choosingFromLookedAtCardsDoesNotPubliclyNameTheSelection() {
+    @DisplayName("An answer to a list that only asks is handed to the step that asked, and nothing moves")
+    void answerGoesBackToTheStep() {
         Card selected = createCard("Private selection", CardType.CREATURE);
         Card remaining = createCard("Private remainder", CardType.LAND);
+        gd.playerDecks.get(player1Id).addAll(List.of(selected, remaining));
+        StackEntry parked = TestStackDoor.triggered(createCard("Source", CardType.CREATURE), player1Id, "Look",
+                List.of());
+        parked.setProgress(CardPicks.asking(0, 0, List.of()));
+        gd.pendingEffectResolutionEntry = parked;
         gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
                 player1Id, List.of(selected, remaining), List.of(selected.getId(), remaining.getId()),
-                false, true, false, true, false, 0, null, 1, "Choose.",
-                false, 1, false).withRevealSelected(false));
+                1, 1, "Choose."));
 
         service.handleLibraryRevealChoice(gd, player1, List.of(selected.getId()));
 
-        assertThat(gd.playerHands.get(player1Id)).containsExactly(selected);
-        verify(gameLogService, never()).append(eq(gd),
-                argThat((com.github.laxika.magicalvibes.model.GameLogEntry entry) ->
-                        entry.plainText().contains("Private selection")));
-    }
-
-    @Nested
-    @DisplayName("A look-and-choose pick that records its CHOOSE step")
-    class RecordsChooseStep {
-
-        @Test
-        @DisplayName("A recording reveal choice adds the cards it puts into the hand to the parked entry's CHOOSE step")
-        void revealChoiceRecordsChosenCards() {
-            Card selected = createCard("Selected", CardType.CREATURE);
-            Card remaining = createCard("Remaining", CardType.LAND);
-            StackEntry parked = TestStackDoor.triggered(createCard("Source", CardType.CREATURE), player1Id, "Look",
-                    List.of());
-            parked.recordStep(StepKind.CHOOSE, com.github.laxika.magicalvibes.model.StepOutcome.NONE);
-            gd.pendingEffectResolutionEntry = parked;
-            gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
-                    player1Id, List.of(selected, remaining), List.of(selected.getId(), remaining.getId()),
-                    false, true, false, true, false, 0, null, 1, "Choose.",
-                    false, 0, false).recordingChoice());
-
-            service.handleLibraryRevealChoice(gd, player1, List.of(selected.getId()));
-
-            assertThat(parked.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
-                    .containsExactly(selected.getId());
-            assertThat(parked.getResolutionResults().outcome(StepKind.CHOOSE).movedCards())
-                    .extracting(com.github.laxika.magicalvibes.model.MovedCard::zone)
-                    .containsExactly(com.github.laxika.magicalvibes.model.Zone.HAND);
-        }
-
-        @Test
-        @DisplayName("A reveal choice that does not record leaves the CHOOSE step alone")
-        void nonRecordingRevealChoiceLeavesChooseStepAlone() {
-            Card selected = createCard("Selected", CardType.CREATURE);
-            StackEntry parked = TestStackDoor.triggered(createCard("Source", CardType.CREATURE), player1Id, "Look",
-                    List.of());
-            gd.pendingEffectResolutionEntry = parked;
-            gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
-                    player1Id, List.of(selected), List.of(selected.getId()),
-                    false, true, false, true, false, 0, null, 1, "Choose.", false, 0, false));
-
-            service.handleLibraryRevealChoice(gd, player1, List.of(selected.getId()));
-
-            assertThat(parked.getResolutionResults().outcome(StepKind.CHOOSE).amount()).isZero();
-        }
+        assertThat(parked.takeCardPicks(0).answer()).containsExactly(selected.getId());
+        assertThat(gd.playerDecks.get(player1Id)).containsExactly(selected, remaining);
+        assertThat(gd.playerHands.get(player1Id)).isEmpty();
+        verify(inputCompletionService).finish(gd);
+        verify(gameLogService, never()).append(eq(gd), any(GameLogEntry.class));
     }
 
     @Test
@@ -205,9 +164,9 @@ class LibraryChoiceHandlerServiceTest {
         List<Card> cards = List.of(creature, land);
         List<UUID> ids = cards.stream().map(Card::getId).toList();
         gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
-                player1Id, cards, ids, false, false, false, true, false,
-                0, null, 2, "Choose.", false, 2, false, false, false,
-                true, false, null, false, true));
+                player1Id, cards, ids, 2, 2, "Choose.",
+                new PendingInteraction.LibraryRevealChoice.OntoBattlefield(
+                        LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, true, false, true, false, false, null, null)));
 
         service.handleLibraryRevealChoice(gd, player1, ids);
 
@@ -229,9 +188,10 @@ class LibraryChoiceHandlerServiceTest {
         List<UUID> ids = List.of(equipment.getId());
         gd.pendingEffectResolutionEntry = TestStackDoor.triggered(createCard("Source", CardType.CREATURE), player1Id, "Search", List.of());
         gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
-                player1Id, List.of(equipment), ids, false, false, false, true, false,
-                0, null, 1, "Choose.", false, 0, false, false, false,
-                false, false, LibrarySelectionFollowUp.inResolution(attach), false, true));
+                player1Id, List.of(equipment), ids, 0, 1, "Choose.",
+                new PendingInteraction.LibraryRevealChoice.OntoBattlefield(
+                        LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, true, false, false, false, false,
+                        LibrarySelectionFollowUp.inResolution(attach), null)));
 
         service.handleLibraryRevealChoice(gd, player1, ids);
 
@@ -342,7 +302,7 @@ class LibraryChoiceHandlerServiceTest {
     }
 
     @Nested
-    @DisplayName("handleLibraryRevealChoice with randomRemainingToBottom")
+    @DisplayName("handleLibraryRevealChoice and the rest going to the bottom in a random order")
     class HandleLibraryRevealChoiceRandomBottom {
 
         @Test
@@ -356,8 +316,8 @@ class LibraryChoiceHandlerServiceTest {
             Set<UUID> validIds = Set.of(dino.getId());
 
             gd.interaction.beginInteraction(new com.github.laxika.magicalvibes.model.PendingInteraction.LibraryRevealChoice(
-                    player1Id, new ArrayList<>(allCards), new ArrayList<>(validIds),
-                    false, false, false, true, false, 0, null, validIds.size(), "Choose."));
+                    player1Id, new ArrayList<>(allCards), new ArrayList<>(validIds), 0, validIds.size(), "Choose.",
+                    PendingInteraction.LibraryRevealChoice.OntoBattlefield.andRest(LookDestination.BOTTOM_OF_LIBRARY_RANDOM)));
             when(battlefieldEntryService.snapshotEnterTappedTypes(gd)).thenReturn(Set.of());
             stubBatchEntryLeavesLibrary();
 
@@ -381,8 +341,8 @@ class LibraryChoiceHandlerServiceTest {
             Set<UUID> validIds = Set.of(dino.getId());
 
             gd.interaction.beginInteraction(new com.github.laxika.magicalvibes.model.PendingInteraction.LibraryRevealChoice(
-                    player1Id, new ArrayList<>(allCards), new ArrayList<>(validIds),
-                    false, false, false, true, false, 0, null, validIds.size(), "Choose."));
+                    player1Id, new ArrayList<>(allCards), new ArrayList<>(validIds), 0, validIds.size(), "Choose.",
+                    PendingInteraction.LibraryRevealChoice.OntoBattlefield.andRest(LookDestination.BOTTOM_OF_LIBRARY_RANDOM)));
 
             service.handleLibraryRevealChoice(gd, player1, List.of());
 
@@ -407,8 +367,8 @@ class LibraryChoiceHandlerServiceTest {
             Set<UUID> validIds = Set.of(dino.getId());
 
             gd.interaction.beginInteraction(new com.github.laxika.magicalvibes.model.PendingInteraction.LibraryRevealChoice(
-                    player1Id, new ArrayList<>(allCards), new ArrayList<>(validIds),
-                    false, false, false, false, true, 0, null, validIds.size(), "Choose."));
+                    player1Id, new ArrayList<>(allCards), new ArrayList<>(validIds), 0, validIds.size(), "Choose.",
+                    PendingInteraction.LibraryRevealChoice.OntoBattlefield.andRest(LookDestination.EXILE)));
             when(battlefieldEntryService.snapshotEnterTappedTypes(gd)).thenReturn(Set.of());
             stubBatchEntryLeavesLibrary();
 
@@ -430,8 +390,8 @@ class LibraryChoiceHandlerServiceTest {
         List<Card> allCards = List.of(dino, land, instant);
 
         gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
-                player1Id, new ArrayList<>(allCards), List.of(dino.getId()),
-                false, false, true, false, false, 0, null, 1, "Choose."));
+                player1Id, new ArrayList<>(allCards), List.of(dino.getId()), 0, 1, "Choose.",
+                PendingInteraction.LibraryRevealChoice.OntoBattlefield.andRest(LookDestination.BOTTOM_OF_LIBRARY)));
         when(battlefieldEntryService.snapshotEnterTappedTypes(gd)).thenReturn(Set.of());
         stubBatchEntryLeavesLibrary();
 

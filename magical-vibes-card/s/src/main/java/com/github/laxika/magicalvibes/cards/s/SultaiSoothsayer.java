@@ -12,6 +12,6 @@ public class SultaiSoothsayer extends Card {
 
     public SultaiSoothsayer() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(4, 1));
+                LookAtTopCardsEffect.chooseNToHandRestToGraveyard(4, 1));
     }
 }

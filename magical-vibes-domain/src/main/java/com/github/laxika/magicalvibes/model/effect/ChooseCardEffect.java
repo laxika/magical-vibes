@@ -90,12 +90,16 @@ import java.util.Objects;
  *                    rather than taking their place
  * @param atLeastOne  "choose a creature card and/or a land card": of the qualities {@code each} names any may go without
  *                    a card, but not all of them ({@link #choosingAtLeastOne()})
+ * @param lifeForEach "for each card, put that card into your graveyard unless you pay 2 life": the life the player
+ *                    choosing pays for each chosen card, a payment of its own for each, made as the choice is made
+ *                    ({@link #payingLifeForEach}); 0 for none. No more cards can be chosen than they can pay for
+ *                    (CR 119.4). Only of a choice made in {@link Asking.Where#WHOLE_LIST}
  */
 public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                                boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
                                boolean fromEach, Choosers choosers, TotalAtMost totalAtMost, boolean revealed,
                                int minCardTypes, Different different, boolean secret, Asking asking,
-                               boolean joined, boolean atLeastOne)
+                               boolean joined, boolean atLeastOne, int lifeForEach)
         implements CardEffect {
 
     /** The most the chosen cards' powers, or mana values, may add up to, worked out as the step resolves. */
@@ -111,7 +115,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     }
 
     /** What the chosen cards all differ in. */
-    public enum Different { NAME, MANA_VALUE, CARD_TYPE }
+    public enum Different { NAME, MANA_VALUE, CARD_TYPE, POWER }
 
     /**
      * How each of several players makes this choice, each knowing the earlier choices of cards in a public zone
@@ -134,7 +138,8 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      * @param where   where the cards are shown
      * @param prompts what the search window asks for: for each quality its own, else for each card in turn, the last one
      *                again for those after it, "{owner}" standing for the name of the player whose cards they are and
-     *                "{x}" for the value of X; empty where the prompt is made of the label
+     *                "{x}" for the value of X; what the whole list asks for where one card can be chosen, and where
+     *                several can, "{max}" standing for how many; empty where the prompt is made of the label
      */
     public record Asking(Where where, List<String> prompts) {
 
@@ -145,7 +150,9 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
             /** In the chooser's hand, one after another. */
             HAND,
             /** In the window a library search uses, one after another. */
-            SEARCH_WINDOW
+            SEARCH_WINDOW,
+            /** All at once, in a list of every card the step chosen among saw, those that can't be chosen included. */
+            WHOLE_LIST
         }
 
         public static final Asking IN_A_LIST = new Asking(Where.LIST, List.of());
@@ -154,17 +161,18 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         public Asking {
             Objects.requireNonNull(where, "where");
             prompts = List.copyOf(prompts);
-            if (prompts.isEmpty() == (where == Where.SEARCH_WINDOW)) {
-                throw new IllegalArgumentException("The search window, and only it, has prompts of its own: " + prompts);
+            if (prompts.isEmpty() == (where == Where.SEARCH_WINDOW || where == Where.WHOLE_LIST)) {
+                throw new IllegalArgumentException("The search window and the whole list, and only they, have prompts of "
+                        + "their own: " + prompts);
             }
         }
 
         /** Whether several cards are picked one after another, up to the count or until the chooser stops. */
         public boolean oneByOne() {
-            return where != Where.LIST;
+            return where == Where.HAND || where == Where.SEARCH_WINDOW;
         }
 
-        /** What the search window asks for its pick number {@code pick}, counted from 0. */
+        /** What the prompt number {@code pick}, counted from 0, asks for. */
         public String prompt(int pick) {
             return prompts.get(Math.min(pick, prompts.size() - 1));
         }
@@ -256,6 +264,14 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
             throw new IllegalArgumentException("Cards are picked one after another only by one who sees them, "
                     + "whatever they are together: " + cards);
         }
+        if (asking.where() == Asking.Where.WHOLE_LIST && (chooser == null || choosers != null || fromEach
+                || !each.isEmpty() || totalAtMost != null && totalAtMost.measure() == TotalAtMost.Measure.POWER)) {
+            throw new IllegalArgumentException("The whole list is shown for one player's single choice: " + cards);
+        }
+        if (lifeForEach < 0 || lifeForEach > 0 && (asking.where() != Asking.Where.WHOLE_LIST || !upTo)) {
+            throw new IllegalArgumentException("Life is paid for cards one may choose from the whole list: "
+                    + lifeForEach);
+        }
         if (atLeastOne && (each.isEmpty() || !upTo || choosers != null)) {
             throw new IllegalArgumentException("At least one card is chosen only of one player's optional choices for "
                     + "several qualities");
@@ -268,7 +284,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect joiningEarlierChoice() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, totalAtMost, revealed, minCardTypes, different, secret, asking, true, atLeastOne);
+                choosers, totalAtMost, revealed, minCardTypes, different, secret, asking, true, atLeastOne, lifeForEach);
     }
 
     /**
@@ -278,7 +294,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect secretly() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, totalAtMost, revealed, minCardTypes, different, true, asking, joined, atLeastOne);
+                choosers, totalAtMost, revealed, minCardTypes, different, true, asking, joined, atLeastOne, lifeForEach);
     }
 
     /**
@@ -304,9 +320,14 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         return with(Different.CARD_TYPE);
     }
 
+    /** "Any number of creature cards with different powers": this choice, no two chosen cards having the same power. */
+    public ChooseCardEffect withDifferentPowers() {
+        return with(Different.POWER);
+    }
+
     private ChooseCardEffect with(Different quality) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, totalAtMost, revealed, minCardTypes, quality, secret, asking, joined, atLeastOne);
+                choosers, totalAtMost, revealed, minCardTypes, quality, secret, asking, joined, atLeastOne, lifeForEach);
     }
 
     /**
@@ -329,7 +350,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     private ChooseCardEffect withTotalAtMost(TotalAtMost total) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
                 choosers, total, revealed, minCardTypes, different,
-                secret, asking, joined, atLeastOne);
+                secret, asking, joined, atLeastOne, lifeForEach);
     }
 
     /**
@@ -339,7 +360,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect withCardTypesAmongThemAtLeast(int min) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, totalAtMost, revealed, min, different, secret, asking, joined, atLeastOne);
+                choosers, totalAtMost, revealed, min, different, secret, asking, joined, atLeastOne, lifeForEach);
     }
 
     /**
@@ -348,7 +369,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect fromEachOwner() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, true, choosers,
-                totalAtMost, revealed, minCardTypes, different, secret, asking, joined, atLeastOne);
+                totalAtMost, revealed, minCardTypes, different, secret, asking, joined, atLeastOne, lifeForEach);
     }
 
     /**
@@ -360,7 +381,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each,
                 Objects.requireNonNull(players, "players"), offeredOnce, fromEach,
                 new Choosers(false, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER), totalAtMost, revealed,
-                minCardTypes, different, secret, asking, joined, atLeastOne);
+                minCardTypes, different, secret, asking, joined, atLeastOne, lifeForEach);
     }
 
     /**
@@ -373,7 +394,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each,
                 Objects.requireNonNull(players, "players"), offeredOnce, fromEach,
                 new Choosers(true, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER), totalAtMost, revealed,
-                minCardTypes, different, secret, asking, joined, atLeastOne);
+                minCardTypes, different, secret, asking, joined, atLeastOne, lifeForEach);
     }
 
     /** The same choice by each player, the first being {@code first} ("starting with the next opponent in turn order"). */
@@ -383,7 +404,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         }
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
                 new Choosers(choosers.amongAll(), first), totalAtMost, revealed, minCardTypes, different,
-                secret, asking, joined, atLeastOne);
+                secret, asking, joined, atLeastOne, lifeForEach);
     }
 
     /** Whether each player {@code chooser} names chooses among their own cards ({@link #eachChooses}). */
@@ -394,7 +415,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     /** This choice, not offering a card again once it is chosen for one of the qualities. */
     public ChooseCardEffect offeringEachOnce() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, true, fromEach, choosers,
-                totalAtMost, revealed, minCardTypes, different, secret, asking, joined, atLeastOne);
+                totalAtMost, revealed, minCardTypes, different, secret, asking, joined, atLeastOne, lifeForEach);
     }
 
     /**
@@ -403,26 +424,26 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect choosingAtLeastOne() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, totalAtMost, revealed, minCardTypes, different, secret, asking, joined, true);
+                choosers, totalAtMost, revealed, minCardTypes, different, secret, asking, joined, true, lifeForEach);
     }
 
     /** The controller's choice. */
     public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                             boolean upTo, List<Each> each) {
         this(cards, label, alwaysAsked, count, upTo, each, Subjects.you(), false, false, null, null, false, 0, null,
-                false, Asking.IN_A_LIST, false, false);
+                false, Asking.IN_A_LIST, false, false, 0);
     }
 
     /** "Choose a creature card at random from target opponent's graveyard", "a random instant card". */
     public static ChooseCardEffect atRandom(CardSubject cards, String label) {
         return new ChooseCardEffect(cards, label, false, new Fixed(1), false, List.of(), null, false, false, null, null,
-                false, 0, null, false, Asking.IN_A_LIST, false, false);
+                false, 0, null, false, Asking.IN_A_LIST, false, false, 0);
     }
 
     /** "Its controller may put ... from their hand": this choice made by the player {@code player} names. */
     public ChooseCardEffect by(PlayerSubject player) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, player, offeredOnce, fromEach,
-                choosers, totalAtMost, revealed, minCardTypes, different, secret, asking, joined, atLeastOne);
+                choosers, totalAtMost, revealed, minCardTypes, different, secret, asking, joined, atLeastOne, lifeForEach);
     }
 
     /**
@@ -431,7 +452,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect revealing() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, totalAtMost, true, minCardTypes, different, secret, asking, joined, atLeastOne);
+                choosers, totalAtMost, true, minCardTypes, different, secret, asking, joined, atLeastOne, lifeForEach);
     }
 
     /**
@@ -441,7 +462,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect pickingInHand() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, totalAtMost, revealed, minCardTypes, different, secret, Asking.IN_HAND, joined, atLeastOne);
+                choosers, totalAtMost, revealed, minCardTypes, different, secret, Asking.IN_HAND, joined, atLeastOne, lifeForEach);
     }
 
     /**
@@ -453,12 +474,33 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     public ChooseCardEffect pickingInSearchWindow(String... prompts) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
                 choosers, totalAtMost, revealed, minCardTypes, different, secret,
-                new Asking(Asking.Where.SEARCH_WINDOW, List.of(prompts)), joined, atLeastOne);
+                new Asking(Asking.Where.SEARCH_WINDOW, List.of(prompts)), joined, atLeastOne, lifeForEach);
     }
 
-    /** Whether this choice is made in the window a library search uses ({@link #pickingInSearchWindow}). */
-    public boolean pickedInSearchWindow() {
-        return asking.where() == Asking.Where.SEARCH_WINDOW;
+    /**
+     * "Look at the top seven cards of your library. Put two of them into your hand and the rest on the bottom": this
+     * choice made in a list of every card looked at or revealed, the ones that can't be chosen included, all of it at
+     * once. {@code one} is what it asks where one card can be chosen, {@code several} where more can
+     * ({@link Asking#prompts()}).
+     */
+    public ChooseCardEffect pickingInWholeList(String one, String several) {
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
+                choosers, totalAtMost, revealed, minCardTypes, different, secret,
+                new Asking(Asking.Where.WHOLE_LIST, List.of(one, several)), joined, atLeastOne, lifeForEach);
+    }
+
+    /** "… unless you pay {@code life} life" for each card: this choice, that much life paid for each chosen card. */
+    public ChooseCardEffect payingLifeForEach(int life) {
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
+                choosers, totalAtMost, revealed, minCardTypes, different, secret, asking, joined, atLeastOne, life);
+    }
+
+    /**
+     * Whether what this choice is made in shows its player every card of the step it chooses among ({@link
+     * #pickingInSearchWindow}, {@link #pickingInWholeList}), so they need not be shown before, whoever owns them.
+     */
+    public boolean showsCardsSeen() {
+        return asking.where() == Asking.Where.SEARCH_WINDOW || asking.where() == Asking.Where.WHOLE_LIST;
     }
 
     /** The player whose cards are chosen among, where that is a target. */

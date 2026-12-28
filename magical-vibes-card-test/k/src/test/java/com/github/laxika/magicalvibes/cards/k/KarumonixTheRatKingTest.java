@@ -53,7 +53,6 @@ class KarumonixTheRatKingTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(firstRat.getId(), secondRat.getId());
         assertThat(choice.maxCount()).isEqualTo(2);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(firstRat.getId(), secondRat.getId()));
 

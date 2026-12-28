@@ -317,8 +317,9 @@ class ForbiddenAlchemyTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         harness.handleMultipleCardsChosen(player1, List.of(card0.getId()));
 
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log ->
-                log.contains("puts one card into their hand") && log.contains("graveyard"));
+        List<String> log = gd.gameLog.stream().map(GameLogEntry::plainText).toList();
+        assertThat(log).filteredOn(line -> line.contains("puts a card into their hand")).hasSize(1);
+        assertThat(log).anyMatch(line -> line.contains("Dead Weight") && line.contains("graveyard"));
     }
 
     @Test

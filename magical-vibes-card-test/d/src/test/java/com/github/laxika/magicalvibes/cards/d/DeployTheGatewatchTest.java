@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.n.NissaGenesisMage;
@@ -39,7 +40,7 @@ class DeployTheGatewatchTest extends BaseCardTest {
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(
                 jace.getId(), nissa.getId(), chandra.getId());
         assertThat(choice.maxCount()).isEqualTo(2);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
+        assertThat(choice.onto().rest()).isEqualTo(LookDestination.BOTTOM_OF_LIBRARY_RANDOM);
 
         harness.handleMultipleCardsChosen(player1, List.of(jace.getId(), nissa.getId()));
 

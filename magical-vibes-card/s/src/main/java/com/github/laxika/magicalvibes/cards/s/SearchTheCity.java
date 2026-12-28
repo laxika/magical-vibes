@@ -1,16 +1,19 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithCardsPredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CardsExiledWithSource;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.SourceIsOnBattlefield;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControllerExtraTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithCardExiledWithSourcePredicate;
@@ -35,16 +38,20 @@ public class SearchTheCity extends Card {
 
     public SearchTheCity() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ExileTopCardsToSourceEffect(5, false));
-        CardEffect[] playedCardWithExiledName = {
-                new MayEffect(PutCardExiledWithSourceIntoHandEffect.withTriggeringCardNameToOwnersHand(),
+        addTrigger(Triggers.youCastSpell().withFilter(new CardSharesNameWithCardExiledWithSourcePredicate()),
+                playedCardWithExiledName(Subjects.cardsOf(Subjects.triggeringSpell())));
+        addTrigger(Triggers.youPlayLand().withFilter(new CardSharesNameWithCardExiledWithSourcePredicate()),
+                playedCardWithExiledName(Subjects.triggeringCards()));
+    }
+
+    private static CardEffect[] playedCardWithExiledName(CardSubject played) {
+        return new CardEffect[] {
+                new MayEffect(PutCardsIntoHandEffect.oneOf(Subjects.exiledWithSourceMatching(
+                        new CardSharesNameWithCardsPredicate(played))),
                         "Put a card with that name exiled with Search the City into its owner's hand?"),
                 new ConditionalEffect(AmountComparison.atMost(new CardsExiledWithSource(), 0),
                         new ConditionalEffect(new SourceIsOnBattlefield(),
                                 SequenceEffect.of(new SacrificeSelfEffect(), new ConditionalEffect(
                                         HappenedThisWay.sacrificed(), new ControllerExtraTurnEffect(1)))))};
-        addTrigger(Triggers.youCastSpell().withFilter(new CardSharesNameWithCardExiledWithSourcePredicate()),
-                playedCardWithExiledName);
-        addTrigger(Triggers.youPlayLand().withFilter(new CardSharesNameWithCardExiledWithSourcePredicate()),
-                playedCardWithExiledName);
     }
 }

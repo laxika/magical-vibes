@@ -58,6 +58,17 @@ public record PutCardsIntoHandEffect(CardSubject cards) implements CardEffect {
                 ChooseCardEffect.exactly(Subjects.cardsInYourGraveyard(filter), count, fromGraveyard(what)));
     }
 
+    /**
+     * "Put a card exiled with this into its owner's hand": you choose one of {@code cards}, which are in a public zone
+     * ({@code Subjects.exiledWithSource()}), from a list of them, unasked when there is only one.
+     */
+    public static SequenceEffect oneOf(CardSubject cards) {
+        String prompt = "Choose one of these cards to put into its owner's hand.";
+        return SequenceEffect.of(
+                ChooseCardEffect.oneOf(cards, "one of those cards").pickingInWholeList(prompt, prompt),
+                new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
+    }
+
     /** The cards of your graveyard {@code choice} chooses, put into your hand together. */
     public static SequenceEffect chosenFromYourGraveyard(ChooseCardEffect choice) {
         return SequenceEffect.of(choice, new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));

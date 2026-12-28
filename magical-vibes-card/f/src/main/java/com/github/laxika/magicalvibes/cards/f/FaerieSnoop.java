@@ -12,6 +12,6 @@ public class FaerieSnoop extends Card {
     public FaerieSnoop() {
         addMorph("{1}{U/B}{U/B}");
         addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS),
-                LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(2, 1));
+                LookAtTopCardsEffect.chooseNToHandRestToGraveyard(2, 1));
     }
 }

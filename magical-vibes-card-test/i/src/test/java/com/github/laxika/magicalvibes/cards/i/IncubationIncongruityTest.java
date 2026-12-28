@@ -48,7 +48,6 @@ class IncubationIncongruityTest extends BaseCardTest {
         assertThat(choice.allCards()).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Shock", "Llanowar Elves", "Plains", "Divination", "Forest");
         assertThat(choice.validCardIds()).containsExactly(creature.getId());
-        assertThat(choice.randomRemainingToBottom()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 

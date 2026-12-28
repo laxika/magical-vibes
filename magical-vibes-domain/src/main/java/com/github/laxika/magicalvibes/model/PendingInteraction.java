@@ -22,10 +22,8 @@ import java.util.UUID;
  */
 public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.LandManaDrainContinuation,
-        PendingMemoriesReturningChoice,
-        PendingReturnExiledWithSourceCard, PendingPortalPileSearch,
+        PendingReturnExiledWithSourceCard,
         PendingKarnRestart, PendingPileSeparation, PendingPileStep, PendingRagingRiver, PendingBendOrBreak,
-        PendingPsychoticEpisodeChoice,
         PendingTruthOrTaleCardChoice,
         PendingWhimsOfTheFates,
         PendingHostileNegotiations,
@@ -1865,488 +1863,63 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * Select zero or more of the revealed/looked-at library cards (Lead the Stampede /
-     * Genesis Wave battlefield picks, choose-N-to-hand looks, punisher reveals, Karn Scion
-     * picks, ...). {@code allCards} are held out of the library; {@code validCardIds} keeps the
-     * begin-time order (card views derive from it against {@code allCards} at prompt time).
-     * {@code maxCount} and {@code prompt} are the exact begin-time message fields; a null
-     * {@code prompt} means the begin site sent no choice message (the Karn Scion flows, which
-     * prompt via the game-state broadcast alone) - nothing is sent on reconnect replay either,
-     * matching begin. The boolean/punisher components drive the answer handling exactly as the
-     * legacy context did. When {@code selectedCardsToBattlefieldType} is non-null, selected cards
-     * with that type go onto the battlefield and the other selected cards go into the hand.
-     * legacy context did. {@code payLifePerSelection} marks a controller-paid hand selection
-     * whose remaining cards go to the graveyard. {@code totalManaValueBound}, when present,
-     * limits the combined mana value of selected cards. {@code recordsChoice} marks the to-hand pick of a
-     * {@code LookAtTopCardsEffect} step: its answer adds the cards put into the hand to the parked entry's
-     * {@code StepKind.CHOOSE} step before the resolution goes on.
+     * Pick some of a list of cards, all at once: every card looked at or revealed is shown, {@code validCardIds} (in the
+     * order they are shown) are the ones that may be picked. The answer is handed to the step that waits for it
+     * ({@link CardPicks}, {@code ChooseCardEffect}), and the steps behind that one move the cards. Only the looks whose
+     * cards enter the battlefield still hold the cards out of the library and say in {@code onto} what is done with them.
+     *
+     * @param minCount             how few may be picked
+     * @param maxCount             how many may be picked
+     * @param totalManaValueBound  the most the picked cards' mana values may add up to; {@code null} for no cap
+     * @param requireDistinctPowers whether no two picked cards may have the same power
+     * @param lifeCostPerSelection the life each picked card makes the player who picks pay or lose, which an AI weighs;
+     *                             0 for none. {@code maxCount} is already no more than they can pay for
+     * @param onto                 how the picked cards enter the battlefield; {@code null} where steps move them
      */
-    record LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                               java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                               boolean selectedToHand, boolean reorderRemainingToBottom,
-                               boolean randomRemainingToBottom, boolean remainingToExile,
-                               int lifeCostPerSelection,
-                               UUID beneficiaryPlayerId, int maxCount, String prompt,
-                               boolean selectedToBattlefieldTapped, int minCount,
-                               boolean gainLifeEqualToSelectedCardManaValue,
-                               boolean recordsChoice,
-                               boolean recordSelectedCount,
-                               boolean selectedToBattlefieldCloaked,
-                               boolean payLifePerSelection,
-                               LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                               boolean selectLandsAfterHand,
-                               boolean selectedToBattlefieldSimultaneously,
-                               boolean selectedToManifest,
-                               boolean selectedCardMayGoToHandIfBattlefieldDeclined,
-                               com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect battlefieldEntryReplacement,
-                               boolean remainingToHand,
-                               Integer totalManaValueBound, boolean requireDistinctPowers, CardType selectedCardsToBattlefieldType, boolean selectedToTop, boolean revealSelected)
+    record LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards, java.util.List<UUID> validCardIds,
+                               int minCount, int maxCount, String prompt, Integer totalManaValueBound,
+                               boolean requireDistinctPowers, int lifeCostPerSelection, OntoBattlefield onto)
             implements PendingInteraction {
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                               java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                               boolean selectedToHand, boolean reorderRemainingToBottom,
-                               boolean randomRemainingToBottom, boolean remainingToExile,
-                               int lifeCostPerSelection,
-                               UUID beneficiaryPlayerId, int maxCount, String prompt,
-                               boolean selectedToBattlefieldTapped, int minCount,
-                               boolean gainLifeEqualToSelectedCardManaValue,
-                               boolean recordsChoice,
-                               boolean recordSelectedCount,
-                               boolean selectedToBattlefieldCloaked,
-                               boolean payLifePerSelection,
-                               LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                               boolean selectLandsAfterHand,
-                               boolean selectedToBattlefieldSimultaneously,
-                               boolean selectedToManifest,
-                               boolean selectedCardMayGoToHandIfBattlefieldDeclined,
-                               com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect battlefieldEntryReplacement,
-                               boolean remainingToHand,
-                               Integer totalManaValueBound, boolean requireDistinctPowers, CardType selectedCardsToBattlefieldType, boolean selectedToTop) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, requireDistinctPowers, selectedCardsToBattlefieldType, selectedToTop, true);
+
+        /**
+         * What the answer puts onto the battlefield, and where the cards that weren't picked go.
+         *
+         * @param rest              where the others go; {@code null} where the player is asked that next
+         * @param tapped            whether the picked cards enter tapped
+         * @param simultaneously    whether they are one event that a later effect reads as the found permanents
+         * @param recordsCount      whether the entry's event value becomes how many were picked
+         * @param cloaked           whether they enter cloaked
+         * @param manifested        whether they are manifested
+         * @param elseToHand        whether a picked card may go to the hand instead
+         * @param followUp          what is done with the permanents; {@code null} for nothing
+         * @param entryReplacement  the counters they enter with; {@code null} for none
+         */
+        public record OntoBattlefield(com.github.laxika.magicalvibes.model.effect.LookDestination rest, boolean tapped,
+                                      boolean simultaneously, boolean recordsCount, boolean cloaked,
+                                      boolean manifested, boolean elseToHand, LibrarySelectionFollowUp followUp,
+                                      com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect entryReplacement) {
+
+            /** The picked cards enter as they are, the others go to {@code rest}. */
+            public static OntoBattlefield andRest(com.github.laxika.magicalvibes.model.effect.LookDestination rest) {
+                return new OntoBattlefield(rest, false, false, false, false, false, false, null, null);
+            }
+
+            /** The picked card is manifested, the other goes to {@code rest} ({@code null}: the player says where). */
+            public static OntoBattlefield manifesting(com.github.laxika.magicalvibes.model.effect.LookDestination rest) {
+                return new OntoBattlefield(rest, false, false, false, false, true, false, null, null);
+            }
         }
 
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                               java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                               boolean selectedToHand, boolean reorderRemainingToBottom,
-                               boolean randomRemainingToBottom, boolean remainingToExile,
-                               int lifeCostPerSelection,
-                               UUID beneficiaryPlayerId, int maxCount, String prompt,
-                               boolean selectedToBattlefieldTapped, int minCount,
-                               boolean gainLifeEqualToSelectedCardManaValue,
-                               boolean recordsChoice,
-                               boolean recordSelectedCount,
-                               boolean selectedToBattlefieldCloaked,
-                               boolean payLifePerSelection,
-                               LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                               boolean selectLandsAfterHand,
-                               boolean selectedToBattlefieldSimultaneously,
-                               boolean selectedToManifest,
-                               boolean selectedCardMayGoToHandIfBattlefieldDeclined,
-                               com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect battlefieldEntryReplacement,
-                               boolean remainingToHand,
-                               Integer totalManaValueBound, boolean requireDistinctPowers, CardType selectedCardsToBattlefieldType) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, requireDistinctPowers, selectedCardsToBattlefieldType, false);
+        /** A pick that puts the cards onto the battlefield. */
+        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards, java.util.List<UUID> validCardIds,
+                                   int minCount, int maxCount, String prompt, OntoBattlefield onto) {
+            this(playerId, allCards, validCardIds, minCount, maxCount, prompt, null, false, 0, onto);
         }
 
-        public LibraryRevealChoice withRevealSelected(boolean revealSelected) {
-            return new LibraryRevealChoice(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, requireDistinctPowers, selectedCardsToBattlefieldType, selectedToTop, revealSelected);
-        }
-
-        /** This choice, recording the cards it puts into a hand as the parked entry's {@code CHOOSE} step. */
-        public LibraryRevealChoice recordingChoice() {
-            return new LibraryRevealChoice(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, true, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, requireDistinctPowers, selectedCardsToBattlefieldType, selectedToTop, revealSelected);
-        }
-
-        public LibraryRevealChoice withSelectedCardsToBattlefieldType(CardType selectedCardsToBattlefieldType) {
-            return new LibraryRevealChoice(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, requireDistinctPowers, selectedCardsToBattlefieldType, selectedToTop, revealSelected);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                               java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                               boolean selectedToHand, boolean reorderRemainingToBottom,
-                               boolean randomRemainingToBottom, boolean remainingToExile,
-                               int lifeCostPerSelection,
-                               UUID beneficiaryPlayerId, int maxCount, String prompt,
-                               boolean selectedToBattlefieldTapped, int minCount,
-                               boolean gainLifeEqualToSelectedCardManaValue,
-                               boolean recordsChoice,
-                               boolean recordSelectedCount,
-                               boolean selectedToBattlefieldCloaked,
-                               boolean payLifePerSelection,
-                               LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                               boolean selectLandsAfterHand,
-                               boolean selectedToBattlefieldSimultaneously,
-                               boolean selectedToManifest,
-                               boolean selectedCardMayGoToHandIfBattlefieldDeclined,
-                               com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect battlefieldEntryReplacement,
-                               boolean remainingToHand,
-                               Integer totalManaValueBound, boolean requireDistinctPowers) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, requireDistinctPowers, null);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                               java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                               boolean selectedToHand, boolean reorderRemainingToBottom,
-                               boolean randomRemainingToBottom, boolean remainingToExile,
-                               int lifeCostPerSelection,
-                               UUID beneficiaryPlayerId, int maxCount, String prompt,
-                               boolean selectedToBattlefieldTapped, int minCount,
-                               boolean gainLifeEqualToSelectedCardManaValue,
-                               boolean recordsChoice,
-                               boolean recordSelectedCount,
-                               boolean selectedToBattlefieldCloaked,
-                               boolean payLifePerSelection,
-                               LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                               boolean selectLandsAfterHand,
-                               boolean selectedToBattlefieldSimultaneously,
-                               boolean selectedToManifest,
-                               boolean selectedCardMayGoToHandIfBattlefieldDeclined,
-                               com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect battlefieldEntryReplacement,
-                               boolean remainingToHand,
-                               Integer totalManaValueBound) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, false);
-        }
-
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                               java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                               boolean selectedToHand, boolean reorderRemainingToBottom,
-                               boolean randomRemainingToBottom, boolean remainingToExile,
-                               int lifeCostPerSelection,
-                               UUID beneficiaryPlayerId, int maxCount, String prompt,
-                               boolean selectedToBattlefieldTapped, int minCount,
-                               boolean gainLifeEqualToSelectedCardManaValue,
-                               boolean recordsChoice,
-                               boolean recordSelectedCount,
-                               boolean selectedToBattlefieldCloaked,
-                               boolean payLifePerSelection,
-                               LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                               boolean selectLandsAfterHand,
-                               boolean selectedToBattlefieldSimultaneously,
-                               boolean selectedToManifest,
-                               boolean selectedCardMayGoToHandIfBattlefieldDeclined,
-                               com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect battlefieldEntryReplacement,
-                               boolean remainingToHand) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom,
-                    randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId,
-                    maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection,
-                    battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously,
-                    selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement,
-                    remainingToHand, null);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection,
-                                   UUID beneficiaryPlayerId, int maxCount, String prompt,
-                                   boolean selectedToBattlefieldTapped, int minCount,
-                                   boolean gainLifeEqualToSelectedCardManaValue,
-                                   boolean recordsChoice,
-                                   boolean recordSelectedCount,
-                                   boolean selectedToBattlefieldCloaked,
-                                   boolean payLifePerSelection,
-                                   LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                                   boolean selectLandsAfterHand,
-                                   boolean selectedToBattlefieldSimultaneously,
-                                   boolean selectedToManifest,
-                                   boolean selectedCardMayGoToHandIfBattlefieldDeclined,
-                                   com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect battlefieldEntryReplacement) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                    reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection,
-                    beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount,
-                    gainLifeEqualToSelectedCardManaValue, recordsChoice, recordSelectedCount,
-                    selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp,
-                    selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest,
-                    selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, false);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, boolean selectedToBattlefieldTapped, int minCount,
-                                   boolean gainLifeEqualToSelectedCardManaValue,
-                                   boolean recordsChoice, boolean recordSelectedCount,
-                                   boolean selectedToBattlefieldCloaked, boolean payLifePerSelection,
-                                   LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                                   boolean selectLandsAfterHand,
-                                   boolean selectedToBattlefieldSimultaneously,
-                                   boolean selectedToManifest,
-                                   boolean selectedCardMayGoToHandIfBattlefieldDeclined) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                    reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                    lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked,
-                    payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand,
-                    selectedToBattlefieldSimultaneously, selectedToManifest,
-                    selectedCardMayGoToHandIfBattlefieldDeclined, null);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, boolean selectedToBattlefieldTapped, int minCount,
-                                   boolean gainLifeEqualToSelectedCardManaValue,
-                                   boolean recordsChoice, boolean recordSelectedCount,
-                                   boolean selectedToBattlefieldCloaked, boolean payLifePerSelection,
-                                   LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                                   boolean selectLandsAfterHand,
-                                   boolean selectedToBattlefieldSimultaneously,
-                                   com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect battlefieldEntryReplacement) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                    reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                    lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked,
-                    payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand,
-                    selectedToBattlefieldSimultaneously, false, false, battlefieldEntryReplacement);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, boolean selectedToBattlefieldTapped, int minCount,
-                                   boolean gainLifeEqualToSelectedCardManaValue,
-                                   boolean recordsChoice, boolean recordSelectedCount,
-                                   boolean selectedToBattlefieldCloaked, boolean payLifePerSelection,
-                                   LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                                   boolean selectLandsAfterHand,
-                                   boolean selectedToBattlefieldSimultaneously,
-                                   boolean selectedToManifest) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                    reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                    lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked,
-                    payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand,
-                    selectedToBattlefieldSimultaneously, selectedToManifest, false);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, boolean selectedToBattlefieldTapped, int minCount,
-                                   boolean gainLifeEqualToSelectedCardManaValue,
-                                   boolean recordsChoice, boolean recordSelectedCount,
-                                   boolean selectedToBattlefieldCloaked, boolean payLifePerSelection,
-                                   LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                                   boolean selectLandsAfterHand,
-                                   boolean selectedToBattlefieldSimultaneously,
-                                   boolean selectedToManifest, Integer totalManaValueBound) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                    reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                    lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked,
-                    payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand,
-                    selectedToBattlefieldSimultaneously, selectedToManifest, false, null, false, totalManaValueBound);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, boolean selectedToBattlefieldTapped, int minCount,
-                                   boolean gainLifeEqualToSelectedCardManaValue,
-                                   boolean recordsChoice, boolean recordSelectedCount,
-                                   boolean selectedToBattlefieldCloaked, boolean payLifePerSelection,
-                                   LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                                   boolean selectLandsAfterHand,
-                                   boolean selectedToBattlefieldSimultaneously,
-                                   Integer maxTotalManaValue) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                    reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                    lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked,
-                    payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand,
-                    selectedToBattlefieldSimultaneously, false, maxTotalManaValue);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, boolean selectedToBattlefieldTapped, int minCount,
-                                   boolean gainLifeEqualToSelectedCardManaValue,
-                                   boolean recordsChoice, boolean recordSelectedCount,
-                                   boolean selectedToBattlefieldCloaked, boolean payLifePerSelection,
-                                   LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                                   boolean selectLandsAfterHand,
-                                   boolean selectedToBattlefieldSimultaneously) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                    reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                    lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked,
-                    payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand,
-                    selectedToBattlefieldSimultaneously, false, false);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, int maxCount, String prompt,
-                                   boolean selectedToTop) {
-            this(playerId, allCards, validCardIds, false, false, false, false, false,
-                    0, null, maxCount, prompt, false, 0, false, false, false, false,
-                    false, null, false, false, false, false, null, false, null, false, null, selectedToTop);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, boolean selectedToBattlefieldTapped, int minCount,
-                                   boolean gainLifeEqualToSelectedCardManaValue,
-                                   boolean recordsChoice, boolean recordSelectedCount) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                    reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                    lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    recordsChoice, recordSelectedCount, false, false, null, false, false, false);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, boolean selectedToBattlefieldTapped, int minCount,
-                                   boolean gainLifeEqualToSelectedCardManaValue,
-                                   boolean recordsChoice, boolean recordSelectedCount,
-                                   boolean payLifePerSelection) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                    reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                    lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    recordsChoice, recordSelectedCount, false, payLifePerSelection,
-                    null, false, false, false);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, boolean selectedToBattlefieldTapped, int minCount,
-                                   boolean gainLifeEqualToSelectedCardManaValue,
-                                   boolean recordsChoice, boolean recordSelectedCount,
-                                   LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                                   boolean selectLandsAfterHand,
-                                   boolean selectedToBattlefieldSimultaneously) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                    reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                    lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    recordsChoice, recordSelectedCount, false, false,
-                    battlefieldSelectionFollowUp, selectLandsAfterHand,
-                    selectedToBattlefieldSimultaneously, false, null);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, boolean selectedToBattlefieldTapped, int minCount,
-                                   boolean gainLifeEqualToSelectedCardManaValue) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                    reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                    lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    false, false, false, false, null, false, false, false);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, boolean selectedToBattlefieldTapped, int minCount,
-                                   boolean gainLifeEqualToSelectedCardManaValue,
-                                   boolean recordsChoice) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                    reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                    lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    recordsChoice, false, false, false, null, false, false, false);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, false, 0, false, false);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, boolean selectedToBattlefieldTapped) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                     selectedToBattlefieldTapped, 0, false, false);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, boolean selectedToBattlefieldTapped,
-                                   boolean recordSelectedCount) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                    reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                    lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, 0, false, false, recordSelectedCount,
-                    false, false, null, false, false, false);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, boolean selectedToBattlefieldTapped,
-                                   boolean recordSelectedCount,
-                                   LibrarySelectionFollowUp battlefieldSelectionFollowUp) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                    reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                    lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, 0, false, false, recordSelectedCount,
-                    false, false, battlefieldSelectionFollowUp, false, false, false);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                                   java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                                   boolean selectedToHand, boolean reorderRemainingToBottom,
-                                   boolean randomRemainingToBottom, boolean remainingToExile,
-                                   int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
-                                   String prompt, int minCount, boolean gainLifeEqualToSelectedCardManaValue) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
-                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                     false, minCount, gainLifeEqualToSelectedCardManaValue, false);
+        /** A pick with no bound but how many cards. */
+        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards, java.util.List<UUID> validCardIds,
+                                   int minCount, int maxCount, String prompt) {
+            this(playerId, allCards, validCardIds, minCount, maxCount, prompt, null);
         }
 
         @Override
@@ -2357,98 +1930,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds, minCount, maxCount);
-        }
-
-        public static LibraryRevealChoice manifestOneOfTopTwo(UUID playerId,
-                                                               java.util.List<Card> allCards,
-                                                               String prompt) {
-            return new LibraryRevealChoice(
-                    playerId,
-                    allCards,
-                    allCards.stream().map(Card::getId).toList(),
-                    false,
-                    false,
-                    false,
-                    false,
-                    false,
-                    0,
-                    null,
-                    1,
-                    prompt,
-                    false,
-                    1,
-                    false,
-                    false,
-                    false,
-                    false,
-                    false,
-                    null,
-                    false,
-                    false,
-                    true
-            );
-        }
-
-        public static LibraryRevealChoice manifestDread(UUID playerId,
-                                                        java.util.List<Card> allCards,
-                                                        String prompt) {
-            return new LibraryRevealChoice(
-                    playerId,
-                    allCards,
-                    allCards.stream().map(Card::getId).toList(),
-                    true,
-                    false,
-                    false,
-                    false,
-                    false,
-                    0,
-                    null,
-                    1,
-                    prompt,
-                    false,
-                    1,
-                    false,
-                    false,
-                    false,
-                    false,
-                    false,
-                    null,
-                    false,
-                    false,
-                    true
-            );
-        }
-
-        public static LibraryRevealChoice distinctPowersToHand(UUID playerId,
-                                                                java.util.List<Card> allCards,
-                                                                java.util.List<UUID> validCardIds,
-                                                                String prompt) {
-            return new LibraryRevealChoice(
-                    playerId,
-                    allCards,
-                    validCardIds,
-                    false,
-                    true,
-                    false,
-                    true,
-                    false,
-                    0,
-                    null,
-                    validCardIds.size(),
-                    prompt,
-                    false,
-                    0,
-                    false,
-                    false,
-                    false,
-                    false,
-                    false,
-                    null,
-                    false,
-                    false,
-                    false,
-                    false, null, false, null, true
-            );
         }
     }
 

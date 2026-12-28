@@ -15,6 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 public class StrategicPlanning extends Card {
 
     public StrategicPlanning() {
-        addSpellEffect(LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(3, 1));
+        addSpellEffect(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(3, 1));
     }
 }

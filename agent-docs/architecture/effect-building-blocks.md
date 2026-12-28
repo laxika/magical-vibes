@@ -260,6 +260,11 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   the window of a search, with `LibrarySearchParams.choosing(...)`, which only answers the step (`onlyChooses()`). One prompt for each
   quality or each card in turn; `{owner}` in it is the name of the cards' owner and `{x}` the value of X. "A creature card and/or a
   land card" that has to be one at least is `.choosingAtLeastOne()`.
+- `ChooseCardEffect.pickingInWholeList(one, several)` asks for several cards at once in a list of every looked-at or revealed card,
+  through `PendingInteraction.LibraryRevealChoice` (`{max}` in the prompt is how many may be chosen). The prompt only asks too; what
+  bounds the picks is the choice's (`withDifferentPowers()`, a total mana value, `payingLifeForEach(n)`, which pays for each as it is
+  answered). Only looks that put cards from the list onto the battlefield (`LookAtTopCardsEffect.movesTheCards`, manifest) still move
+  the cards as they are answered (`LibraryRevealChoice.onto`).
 - A choice one ability makes for its linked ability to read ("the chosen creature", "the creature put onto the battlefield with
   this") is `Permanent.setLinkedChoice` / `getLinkedChoice`, kept per `LinkedChoice` pair and `LinkedScope` (copy effect, gain
   link), so a pair never reads another pair's choice, a copy only its own (CR 607.1, 707.7) and a gained ability only its gain's

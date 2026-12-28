@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.cards.d.DarksteelIngot;
 import com.github.laxika.magicalvibes.cards.f.FreshStart;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -40,7 +41,7 @@ class UnitedBattlefrontTest extends BaseCardTest {
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(
                 mindStone.getId(), darksteelIngot.getId(), warhammer.getId());
         assertThat(choice.maxCount()).isEqualTo(2);
-        assertThat(choice.randomRemainingToBottom()).isTrue();
+        assertThat(choice.onto().rest()).isEqualTo(LookDestination.BOTTOM_OF_LIBRARY_RANDOM);
     }
 
     @Test
