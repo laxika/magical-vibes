@@ -247,6 +247,22 @@ class MayCastHandlerServiceTest {
         return new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("May cast " + card.getName()));
     }
 
+    @Test
+    @DisplayName("A frozen card in another player's hand is cast for free from that hand without being changed")
+    void frozenCardIsCastFromItsOwnersHandUnchanged() {
+        Card spell = createSorcery("Stolen Sorcery");
+        spell.addSpellEffect(new DrawCardEffect(1));
+        spell.freeze();
+        gd.playerHands.get(PLAYER2_ID).add(spell);
+        when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, spell)).thenReturn(true);
+
+        svc.handleMayCastFromHandWithoutPaying(gd, player1, true, abilityFor(spell));
+
+        verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER2_ID), eq(spell.getId()),
+                argThat(cast -> cast.followUp().notCastDestination() == IfNotCast.HAND), eq(false));
+        assertThat(spell.getOwnerId()).isNull();
+    }
+
     @Nested
     @DisplayName("Casting an artifact by paying life equal to its mana value")
     class ArtifactForLife {

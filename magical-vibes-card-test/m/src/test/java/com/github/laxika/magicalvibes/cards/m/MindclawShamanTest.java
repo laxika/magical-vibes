@@ -109,6 +109,22 @@ class MindclawShamanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A stolen sorcery already used earlier in the game still goes to its owner's graveyard")
+    void previouslyUsedStolenSorceryGoesToItsOwnersGraveyard() {
+        Divination stolen = new Divination();
+        stolen.freeze();
+        harness.setHand(player2, List.of(stolen));
+
+        castShaman();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(stolen);
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(stolen);
+    }
+
+    @Test
     @DisplayName("The caster chooses the stolen instant's target")
     void castsTargetedInstant() {
         SearingSpear stolen = new SearingSpear();

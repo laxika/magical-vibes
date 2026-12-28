@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.a.Agoraphobia;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IcefallRegent;
@@ -301,6 +302,35 @@ class KariZevsExpertiseTest extends BaseCardTest {
                 .filteredOn(line -> line.contains("doesn't pay") || line.contains("can't be cast")
                         || line.contains("isn't cast") || line.contains("declines"))
                 .containsExactly("Shock isn't cast. It stays in " + player1.getUsername() + "'s hand.");
+    }
+
+    @Test
+    @CardUsed(Agoraphobia.class)
+    @DisplayName("Casts for free an Aura that returned to hand after being on the battlefield")
+    void castsAuraThatReturnedToHand() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Agoraphobia agoraphobia = new Agoraphobia();
+        harness.setHand(player1, List.of(new KariZevsExpertise()));
+        harness.addToBattlefieldAndReturn(player1, agoraphobia).setAttachedTo(target.getId());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).contains(agoraphobia);
+
+        addExpertiseMana();
+        harness.castSorcery(player1, 0, target.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+
+        Permanent aura = findPermanent(player1, "Agoraphobia");
+        assertThat(aura.getAttachedTo()).isEqualTo(target.getId());
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(-3);
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(agoraphobia);
+        harness.assertInGraveyard(player1, "Kari Zev's Expertise");
+        assertThat(gd.pendingEffectResolutionEntry).isNull();
     }
 
     private void castExpertise(Permanent target, List<com.github.laxika.magicalvibes.model.Card> hand) {

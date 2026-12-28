@@ -1671,14 +1671,6 @@ public class MayCastHandlerService {
             return;
         }
 
-        if (cardToCast.getOwnerId() == null) {
-            for (Map.Entry<UUID, List<Card>> handEntry : gameData.playerHands.entrySet()) {
-                if (handEntry.getValue() == hand) {
-                    cardToCast.setOwnerId(handEntry.getKey());
-                    break;
-                }
-            }
-        }
         // Offered as its modal double-faced back face, the card is cast as a copy of it with that face up; the card
         // itself moves to the stack and leaves it with its front face up (CR 712.8c, 712.6a).
         Card handCard = hand.get(cardIndex);
