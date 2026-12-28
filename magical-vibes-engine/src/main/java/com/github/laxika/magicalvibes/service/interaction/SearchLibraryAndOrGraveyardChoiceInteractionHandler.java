@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryServic
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
@@ -301,12 +302,8 @@ public class SearchLibraryAndOrGraveyardChoiceInteractionHandler
             graveyardService.endGraveyardLeaveBatch(gameData);
         }
 
-        if (gameData.pendingEffectResolutionEntry != null && !entered.isEmpty()) {
-            gameData.pendingEffectResolutionEntry.setSearchedPermanentIds(
-                    entered.stream().map(Permanent::getId).toList());
-            if (entered.size() == 1) {
-                gameData.pendingEffectResolutionEntry.setChosenPermanentId(entered.getFirst().getId());
-            }
+        if (gameData.pendingEffectResolutionEntry != null && entered.size() == 1) {
+            gameData.pendingEffectResolutionEntry.setChosenPermanentId(entered.getFirst().getId());
         }
         for (Permanent permanent : entered) {
             battlefieldEntryService.processCreatureETBEffects(
@@ -359,9 +356,8 @@ public class SearchLibraryAndOrGraveyardChoiceInteractionHandler
         if (sourceEntry == null) {
             return;
         }
-        sourceEntry.recordPicks(List.of(equipmentId));
         sourceEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(new MayEffect(
-                AttachSourceEquipmentToTargetCreatureEffect.pickedEquipmentToCreatureYouControl(),
+                AttachSourceEquipmentToTargetCreatureEffect.toCreatureYouControl(new PermanentSubject.Named(equipmentId)),
                 "Attach that Equipment to a creature you control?")));
     }
 }

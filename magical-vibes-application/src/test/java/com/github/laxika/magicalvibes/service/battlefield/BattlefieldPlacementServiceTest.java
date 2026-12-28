@@ -190,7 +190,7 @@ class BattlefieldPlacementServiceTest {
 
         private BattlefieldEntryRequest spellRequest(Permanent permanent, StackEntry spell) {
             return new BattlefieldEntryRequest(player1Id, permanent, service.snapshotEnterTappedTypes(gd),
-                    List.of(), 0, false, List.of(), 0, null, null, null, spell);
+                    List.of(), 0, false, List.of(), 0, null, null, spell);
         }
 
         @Test
@@ -573,7 +573,7 @@ class BattlefieldPlacementServiceTest {
                 .thenReturn(4);
 
         service.place(gd, new BattlefieldEntryRequest(player1Id, entering, service.snapshotEnterTappedTypes(gd),
-                List.of(), 0, false, List.of(), 0, null, null, null, spell));
+                List.of(), 0, false, List.of(), 0, null, null, spell));
 
         assertThat(entering.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
     }

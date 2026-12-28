@@ -7,12 +7,16 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.OracleData;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -58,10 +62,13 @@ public class PalicoHuntersBestFriend extends Card {
                         6,
                         new CardAnyOfPredicate(List.of(
                                 new CardSubtypePredicate(CardSubtype.AURA),
-                                new CardSubtypePredicate(CardSubtype.EQUIPMENT))),
-                        LibrarySelectionFollowUp.inResolution(new MayEffect(
-                                AttachSourceEquipmentToTargetCreatureEffect.pickedEquipmentToCreatureYouControl(),
-                                "Attach that Equipment to a creature you control?")));
+                                new CardSubtypePredicate(CardSubtype.EQUIPMENT))))
+                        .beforeTheRest(new ConditionalEffect(
+                                HappenedThisWay.toA(StepKind.RETURN,
+                                        new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT)),
+                                new MayEffect(AttachSourceEquipmentToTargetCreatureEffect.toCreatureYouControl(
+                                        Subjects.returnedThisResolution()),
+                                        "Attach that Equipment to a creature you control?")));
         addTrigger(Triggers.attacks(), search);
     }
 }

@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.g;
 
-import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.LookAtTopXCardsPermanentsToBattlefieldRestToGraveyardEffect;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -25,14 +27,10 @@ public class GishathSunsAvatar extends Card {
         // from the top of your library. Put any number of Dinosaur creature cards from among them
         // onto the battlefield and the rest on the bottom of your library in a random order.
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new LookAtTopXCardsPermanentsToBattlefieldRestToGraveyardEffect(
+                new LookAtTopCardsEffect(new EventValue(), new EventValue(),
                         new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
-                                new CardSubtypePredicate(CardSubtype.DINOSAUR)
-                        )),
-                        null,
-                        true,
-                        new EventValue()
-                ));
+                                new CardSubtypePredicate(CardSubtype.DINOSAUR))),
+                        LookDestination.BOTTOM_OF_LIBRARY_RANDOM, true, LibrarySearchDestination.BATTLEFIELD, true));
     }
 }

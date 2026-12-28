@@ -192,7 +192,6 @@ class AcererakTheArchlichTest extends BaseCardTest {
         castAcererak(player1);
 
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of(prowler.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(permanent -> {
             assertThat(permanent.getCard()).isInstanceOf(DireWolfProwler.class);

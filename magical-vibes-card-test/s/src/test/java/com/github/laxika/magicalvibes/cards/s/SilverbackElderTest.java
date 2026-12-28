@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.cards.a.AngelsFeather;
 import com.github.laxika.magicalvibes.cards.e.EssenceScatter;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -74,8 +73,6 @@ class SilverbackElderTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice.validCardIds()).containsExactly(forest.getId());
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.onto().rest()).isEqualTo(LookDestination.BOTTOM_OF_LIBRARY_RANDOM);
-        assertThat(choice.onto().tapped()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
 

@@ -820,9 +820,8 @@ Matchers record the event whatever the effects are; effects read it as they reso
 - **Choice results.** A chosen card (`setChosenObjectCard`, set before the follow-up is inserted unchanged; effects that
   ask then act insert their own step; a later step reads `StepKind.CHOOSE`; a held card rides
   `PendingMayAbility.withHeldCard`), accepted players (`setAcceptedPlayerIds`, `Subjects.acceptedPlayers()`), produced
-  mana (`setProducedManaColors`), picks (`StackEntry.recordPicks`, `ResolutionResults.pickedIds`, recorded by
-  `LibraryChoiceHandlerService` and read by `LibrarySelectionFollowUp.effect()`: `Subjects.picked(filter)`), a
-  question's card (`PendingMayAbility.targetCardId`), votes (`triggeringVotingResult`). A handler may rebuild its own
+  mana (`setProducedManaColors`), picks (`StackEntry.recordPicks`, `ResolutionResults.pickedIds`, taken one by one by
+  `QueueReflexiveAbilityEffect.aboutPickedPermanent`), a question's card (`PendingMayAbility.targetCardId`), votes (`triggeringVotingResult`). A handler may rebuild its own
   effect with its progress but never puts an effect with a chosen object bound in on the stack.
 - **Enchanted permanent to graveyard**: marked `awaitingSourceGraveyardEntry`; `GameData.markGraveyardEntry` records the
   Aura's stay as it follows (CR 704.5m, CR 400.7); Smoke Blessing's
@@ -1013,7 +1012,7 @@ entry versions.
   `aboutPickedPermanent(effect)` takes the next pick as the triggering permanent, one ability per created token. A
   permanent such an ability is about, also one that acts, is never put in its source slot: the source is the object that
   made it (CR 113.7), which protection and "hexproof from" judge its targets by (CR 702.16b);
-  `whenPickedPermanentEnters(effect)` makes none when that permanent's entering doesn't trigger abilities (Torpor Orb).
+  `whenEnters(effect, permanents, eventValue)` makes none when their entering doesn't trigger abilities (Torpor Orb).
 - "If you do" (CR 608.2c: a paid cost's effects, an accepted question's payload, the after-cast effect, a library
   selection's attachment) resolves inline (`EffectResolutionService.resolveNestedInParkedResolution`); only a
   `QueueReflexiveAbilityEffect` in it makes an ability. Modal reflexive abilities announce modes at the door.

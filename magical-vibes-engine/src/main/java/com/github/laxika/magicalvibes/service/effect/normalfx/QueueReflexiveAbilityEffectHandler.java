@@ -28,9 +28,9 @@ import org.springframework.stereotype.Component;
  * the stack: its targets are chosen as it goes there (CR 603.3d). The ability carries what the earlier steps of the
  * resolution that made it did, and is made about what they named, found as it is made: "it" or "that creature", its
  * triggering permanent ({@link QueueReflexiveAbilityEffect#aboutPickedPermanent()},
- * {@link QueueReflexiveAbilityEffect#eachAbout()}), and "that player" ({@link QueueReflexiveAbilityEffect#thatPlayer()}).
- * Its source stays the object that made it (CR 113.7), which its targets are judged from (CR 702.16b), also when the
- * permanent it is about does what it says (CR 608.2h).
+ * {@link QueueReflexiveAbilityEffect#whenEnters()}, {@link QueueReflexiveAbilityEffect#eachAbout()}), and "that
+ * player" ({@link QueueReflexiveAbilityEffect#thatPlayer()}). Its source stays the object that made it (CR 113.7),
+ * which its targets are judged from (CR 702.16b), also when the permanent it is about does what it says (CR 608.2h).
  */
 @Component
 @RequiredArgsConstructor
@@ -62,9 +62,9 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
             resolveEach(gameData, entry, queueEffect, recordSetup);
             return;
         }
-        if (queueEffect.whenEnters() != null && !queueEffect.aboutPickedPermanent()
-                && !entryCausesTriggers(gameData, entry, subjectResolutionService.permanents(gameData, entry,
-                queueEffect, queueEffect.whenEnters()))) {
+        List<Permanent> entered = queueEffect.whenEnters() == null ? List.of()
+                : subjectResolutionService.permanents(gameData, entry, queueEffect, queueEffect.whenEnters());
+        if (queueEffect.whenEnters() != null && !entryCausesTriggers(gameData, entry, entered)) {
             return;
         }
         // What the ability records is the same whichever route it takes: the resolving entry's X, event, source and
@@ -72,9 +72,8 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
         StackEntry record = ReflexiveAbilitySupport.record(gameData, entry, List.of(queueEffect.effect()),
                 FaceDownVisibility.ref(gameData, entry).renderPublic() + "'s reflexive ability");
         if (queueEffect.aboutPickedPermanent()) {
-            // The permanent the ability is about ("when a creature is put onto the battlefield this way, it deals
-            // damage ..."): the next one an earlier step of this resolution picked, taken off the entry's picks so the
-            // next such step is about the one after.
+            // The permanent the ability is about ("when you do, ... that token"): the next one an earlier step of this
+            // resolution picked, taken off the entry's picks so the next such step is about the one after.
             List<UUID> picks = entry.getResolutionResults().pickedIds();
             if (picks.isEmpty()) {
                 return;
@@ -82,11 +81,10 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
             UUID pickedPermanentId = picks.getFirst();
             entry.recordPicks(picks.subList(1, picks.size()));
             Permanent picked = gameQueryService.findPermanentById(gameData, pickedPermanentId);
-            if (queueEffect.whenEnters() != null && !entryCausesTriggers(gameData, entry,
-                    picked == null ? List.of() : List.of(picked))) {
-                return;
-            }
             record.makeAbout(pickedPermanentId, picked);
+        }
+        if (entered.size() == 1) {
+            record.makeAbout(entered.getFirst().getId(), entered.getFirst());
         }
         // "When you do, ... that creature's power": the ability reads what the earlier steps of this resolution did.
         record.carryResolutionResultsFrom(entry);

@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
@@ -30,7 +29,6 @@ import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
@@ -156,12 +154,6 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
                 && gameQueryService.isHeldToSorceryTiming(gameData, entry.getControllerId())) {
             // Suspend's "you may play it ... if able" (CR 702.62a) while an opponent's Teferi, Mage of Zhalfir keeps the
             // owner from casting it now: an impossible option isn't offered (CR 608.2d), and the card remains exiled.
-            insertElseEffect(entry, e);
-            return;
-        }
-        if (picksNameNothing(gameData, entry, leadingEffect)) {
-            // "If it's a double-faced card, you may transform it", "if an Equipment is put onto the battlefield this
-            // way, you may attach it": the resolution's picks include no such permanent, so there is no choice.
             insertElseEffect(entry, e);
             return;
         }
@@ -550,19 +542,6 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
             return entry.getDefendingPlayerId();
         }
         return attacked;
-    }
-
-    /**
-     * Whether the leading step reads the resolution's picks ({@link PermanentSubject.Picked}: what it transforms, the
-     * attachment it attaches, or the attachment a choice of its host must fit) and they name no permanent.
-     */
-    private boolean picksNameNothing(GameData gameData, StackEntry entry, CardEffect leading) {
-        PermanentSubject picks = leading instanceof TransformSelfEffect transform ? transform.subject()
-                : leading instanceof AttachSourceEquipmentToTargetCreatureEffect attach ? attach.equipment()
-                : leading instanceof ChoosePermanentsEffect choose ? choose.hostFor()
-                : null;
-        return picks instanceof PermanentSubject.Picked
-                && subjectResolutionService.permanents(gameData, entry, leading, picks).isEmpty();
     }
 
     private void insertElseEffect(StackEntry entry, MayEffect may) {

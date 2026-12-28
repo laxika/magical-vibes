@@ -196,11 +196,10 @@ public record AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
     /**
      * "If an Equipment is put onto the battlefield this way, you may attach it to a creature you control" (Armored
      * Skyhunter, Vault 101: Birthday Party; the "you may" is the caller's {@code MayEffect}): a creature you control that
-     * the picked Equipment ({@link Subjects#picked(PermanentPredicate)}) could equip is chosen, unasked when only one
-     * could (CR 608.2d), and the Equipment is attached to it.
+     * the Equipment {@code equipment} names ({@code Subjects.returnedThisResolution()}) could equip is chosen,
+     * unasked when only one could (CR 608.2d), and the Equipment is attached to it.
      */
-    public static SequenceEffect pickedEquipmentToCreatureYouControl() {
-        PermanentSubject equipment = Subjects.picked(new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT));
+    public static SequenceEffect toCreatureYouControl(PermanentSubject equipment) {
         return SequenceEffect.of(
                 ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(), "a creature you control")
                         .thatCanHost(equipment),

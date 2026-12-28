@@ -11,11 +11,9 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingKarnRestart;
 import com.github.laxika.magicalvibes.model.PendingHostileNegotiations;
 import com.github.laxika.magicalvibes.model.PendingBendOrBreak;
-import com.github.laxika.magicalvibes.model.PendingGuildFeud;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.PendingPileStep;
 import com.github.laxika.magicalvibes.model.PendingRagingRiver;
-import com.github.laxika.magicalvibes.model.PendingReturnExiledWithSourceCard;
 import com.github.laxika.magicalvibes.model.PendingTruthOrTaleCardChoice;
 import com.github.laxika.magicalvibes.model.PendingWhimsOfTheFates;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -47,19 +45,16 @@ class PendingInteractionContractTest {
     /** Records that only wait in the queue and are serviced by beginning a promptable kind. */
     private static final Set<Class<?>> QUEUE_ONLY_CARRIERS = Set.of(
             PermanentChoiceContext.class,
-            PendingReturnExiledWithSourceCard.class,
             PendingKarnRestart.class,
             PendingHostileNegotiations.class,
             PendingPileSeparation.class,
             PendingPileStep.class,
             PendingRagingRiver.class,
             PendingBendOrBreak.class,
-            PendingGuildFeud.class,
             PendingTruthOrTaleCardChoice.class,
             PendingWhimsOfTheFates.class,
             PendingInteraction.RippleFreeCastGroup.class,
-            PendingInteraction.LandManaDrainContinuation.class,
-            com.github.laxika.magicalvibes.model.PendingLibraryRevealRemainder.class);
+            PendingInteraction.LandManaDrainContinuation.class);
     private static final Set<Class<?>> AI_DIRECT_PATHS = Set.of(
             PendingInteraction.TargetedHandCardChoice.class,
             PendingInteraction.DiscardChoice.class,

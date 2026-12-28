@@ -371,8 +371,8 @@ public class BattlefieldPlacementService {
             EntryCounters entryCounters = new EntryCounters();
             withEnteringCardsStillInGraveyards(gameData, permanent, simultaneouslyEntered, () -> {
                 applyEnterWithCounters(gameData, controllerId, permanent, xValue, kicked,
-                        repeatedAdditionalCosts, request.convokeCreatureCount(), request.enterWithCounters(),
-                        request.sourceStackEntry(), entryCounters);
+                        repeatedAdditionalCosts, request.convokeCreatureCount(), request.sourceStackEntry(),
+                        entryCounters);
                 applySpellEntryCounters(gameData, permanent, request.sourceStackEntry(), entryCounters);
             });
             if (Boolean.TRUE.equals(request.unleashChoice())) {
@@ -1912,7 +1912,6 @@ public class BattlefieldPlacementService {
     private void applyEnterWithCounters(GameData gameData, UUID controllerId, Permanent permanent,
                                         int xValue, boolean kicked, List<String> repeatedAdditionalCosts,
                                         int convokeCreatureCount,
-                                        EnterWithCountersEffect additionalEnterWithCounters,
                                         StackEntry sourceStackEntry, EntryCounters entryCounters) {
         Card card = permanent.getCard();
         if (!permanent.isFaceDown()
@@ -1945,16 +1944,9 @@ public class BattlefieldPlacementService {
                     continue;
                 }
 
-                if (!matchesEnterWithCountersPredicate(gameData, controllerId, card, enterWith)) continue;
                 applyEnterWithCountersEffect(gameData, controllerId, permanent, enterWith, xValue,
                         repeatedAdditionalCosts, convokeCreatureCount, card, sourceStackEntry, entryCounters);
             }
-        }
-
-        if (additionalEnterWithCounters != null
-                && matchesEnterWithCountersPredicate(gameData, controllerId, card, additionalEnterWithCounters)) {
-            applyEnterWithCountersEffect(gameData, controllerId, permanent, additionalEnterWithCounters,
-                    xValue, repeatedAdditionalCosts, convokeCreatureCount, card, sourceStackEntry, entryCounters);
         }
 
         applyGrantedBloodthirst(gameData, controllerId, permanent, entryCounters);
@@ -2106,13 +2098,6 @@ public class BattlefieldPlacementService {
             added.forEach((graveyard, count) ->
                     graveyard.subList(graveyard.size() - count, graveyard.size()).clear());
         }
-    }
-
-    private boolean matchesEnterWithCountersPredicate(GameData gameData, UUID controllerId, Card card,
-                                                      EnterWithCountersEffect enterWith) {
-        return enterWith.cardPredicate() == null
-                || predicateEvaluationService.matchesCardPredicate(
-                card, enterWith.cardPredicate(), null, gameData, controllerId);
     }
 
     /**

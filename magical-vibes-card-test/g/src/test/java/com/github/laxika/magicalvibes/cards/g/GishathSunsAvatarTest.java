@@ -242,7 +242,7 @@ class GishathSunsAvatarTest extends BaseCardTest {
 
         resolveCombatWithGishath();
 
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(unrevealed1, unrevealed2);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(library);
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(unrevealed2.getId())))
                 .isInstanceOf(IllegalStateException.class);
         harness.handleMultipleCardsChosen(player1, List.of(dino.getId()));
@@ -274,7 +274,8 @@ class GishathSunsAvatarTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertLife(player2, 19);
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(unrevealed);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class).allCards())
+                .containsExactly(revealed);
         harness.handleMultipleCardsChosen(player1, List.of(revealed.getId()));
         harness.assertOnBattlefield(player1, "Ancient Brontodon");
         harness.assertNotOnBattlefield(player1, "Colossal Dreadmaw");

@@ -42,7 +42,6 @@ class HideInPlainSightTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.minCount()).isEqualTo(2);
         assertThat(choice.maxCount()).isEqualTo(2);
-        assertThat(choice.onto().cloaked()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), forest.getId()));
 

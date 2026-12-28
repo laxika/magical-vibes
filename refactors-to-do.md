@@ -66,33 +66,28 @@ searches do; `finishMovingSearch` and the destination go with it.
 
 ---
 
-## 134. Looks that put cards from a list onto the battlefield still move them in the answer
+## 134. Looks that put a chosen card onto the battlefield face down still move the cards in the answer
 
-**Status:** open, the looks that put the chosen cards into the hand, on top of the library or into another zone are steps ·
-**Found:** 2026-12-28, while the free casts from a library became steps (entry 82).
+**Status:** open, only the face-down entries are left · **Found:** 2026-12-28, while the free casts from a library became steps
+(entry 82).
 
-**Problem.** `PendingInteraction.LibraryRevealChoice` asks for cards from a list that shows every looked-at or revealed card. For most
-effects it only asks: `ChooseCardEffect.pickingInWholeList` records the answer as its `StepKind.CHOOSE` step, and the steps after it
-(`LookAtTopCardsEffect.followingSteps`) move the cards. Where the chosen cards enter the battlefield or are manifested, its `onto`
-(`OntoBattlefield`, nine components) still says what to do with them and with the rest, the looked-at cards are out of the library
-while the player chooses, and `LibraryChoiceHandlerService.completeLibraryRevealChoice` moves them as the answer comes in.
+**Problem.** `PendingInteraction.LibraryRevealChoice` asks for cards from a list that shows every looked-at or revealed card, and it only
+asks: `ChooseCardEffect.pickingInWholeList` records the answer as its `StepKind.CHOOSE` step, and the steps after it move the cards
+(`LookAtTopCardsEffect.followingSteps`; for the battlefield `PutCardsOntoBattlefieldEffect`). Three prompts still say with `onto`
+(`OntoBattlefield`: where the rest go, manifested or cloaked) what happens to the cards. For them the looked-at cards are out of the
+library while the player chooses (`LibraryRevealSupport.takeTopCardsFromLibrary`), and
+`LibraryChoiceHandlerService.completeLibraryRevealChoice` moves them as the answer comes in:
 
-These looks begin it: `LookAtTopCardsEffectHandler.resolveMayPutOntoBattlefield` (about 40 cards, `movesTheCards`),
-`LookAtTopXCardsPermanentsToBattlefieldRestToGraveyard` (4 cards), `GuildFeudSupport`, the throne room of
-`VentureIntoDungeonEffectHandler`, `ManifestDreadEffectHandler` (36 cards) and `ManifestOneOfTopTwoEffectHandler`. So does
-`ReturnCardExiledWithSourceToBattlefieldEffectHandler` (about 12 cards), which is no look and has a marker of its own
-(`PendingReturnExiledWithSourceCard`).
+- `ManifestDreadEffectHandler` (36 cards), answered in `resolveManifestChoice`, which also records the MANIFEST step, sets the chosen
+  permanent and tells "whenever you manifest dread" which card went to the graveyard (CR 701.62b);
+- `ManifestOneOfTopTwoEffectHandler` (Write into Being), whose other card then goes to the top or the bottom (`LibraryEndChoice`);
+- `LookAtTopCardsEffectHandler.cloakChosen` (Hide in Plain Sight, `cloakTwoFromTopFive`), answered in `cloak`.
 
-**Proposed direction.** Two stages, each of which leaves nothing of the old way for the forms it moves:
-
-1. Face-up entries: `PutCardsOntoBattlefieldEffect` over `cardsThisWay(CHOOSE)` after the choice, then the rest. The parts to carry
-   over are the batch entry, tapped, an entry replacement (`EnterWithCountersEffect`), the follow-up on the entered permanents
-   (`LibrarySelectionFollowUp`), the recorded count (`recordChosenCount`, readable as `AmountThisWay(CHOOSE)`), a declined card that may
-   go to the hand instead, "exile them first" (Xenagos) and the total mana value (`ChooseCardEffect.withTotalManaValueAtMost` already
-   bounds the list). A card that can't enter is already left out by `ChooseCardEffectHandler.withoutBarredFromEntering`.
-   `PendingLibraryRevealRemainder` and `PendingReturnExiledWithSourceCard` go with them.
-2. Face-down entries: cloaked, manifest dread, manifest one of two. Then `onto`, the placement in `LibraryChoiceHandlerService` and
-   `LookAtTopCardsEffect.movesTheCards` can go.
+**Proposed direction.** LOOK, CHOOSE in the whole list, `PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE)).manifested()` or
+`.cloaked()`, then the rest, as the face-up looks do. A card that can't be manifested goes to the graveyard with the other one
+(manifest dread) or stays in the library; the manifest dread event comes after the graveyard step. Then `onto` and `OntoBattlefield`,
+`LookAtTopCardsEffect.cloakChosenPermanents`, the placement and its services in `LibraryChoiceHandlerService`, and
+`finishSearchAndResume` as far as only they use it can go.
 
 ---
 

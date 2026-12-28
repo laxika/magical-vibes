@@ -18,7 +18,7 @@ Three sealed interfaces of small records in `model/effect`, built through one fa
 targets, whether a static ability may use it.
 
 - `PermanentSubject`: `source()`, `target([group])`, `attached()`, `triggering()`, `controlledBy(players, filter)` and its named
-  sets, `allOf(...)`, `except(...)`, `otherPermanentsSharing(...)`, `searched()`, `targetSpell()`, and the step-result variants
+  sets, `allOf(...)`, `except(...)`, `otherPermanentsSharing(...)`, `targetSpell()`, and the step-result variants
   (`thisWay(kind)`, `createdThisResolution()`, `createdByEffectThisResolution()`, `returnedThisResolution()`,
   `returnedThisResolutionOrSource()`, `exiledThisResolution()`).
 - `PlayerSubject`: `you()`, `targetPlayer([group])`, `targetPlayerDeclaredElsewhere([group])`, `eachPlayer()`, `eachOpponent()`,
@@ -263,8 +263,12 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - `ChooseCardEffect.pickingInWholeList(one, several)` asks for several cards at once in a list of every looked-at or revealed card,
   through `PendingInteraction.LibraryRevealChoice` (`{max}` in the prompt is how many may be chosen). The prompt only asks too; what
   bounds the picks is the choice's (`withDifferentPowers()`, a total mana value, `payingLifeForEach(n)`, which pays for each as it is
-  answered). Only looks that put cards from the list onto the battlefield (`LookAtTopCardsEffect.movesTheCards`, manifest) still move
-  the cards as they are answered (`LibraryRevealChoice.onto`).
+  answered). Only cards put onto the battlefield face down (`LookAtTopCardsEffect.cloakTwoFromTopFive`, manifest dread) are still
+  moved as they are answered (`LibraryRevealChoice.onto`).
+- A look that puts cards onto the battlefield has `PutCardsOntoBattlefieldEffect` over `cardsThisWay(CHOOSE)` as its next step, so they
+  leave the library as they enter, as one batch, and one that couldn't enter is one of the rest. `.entering(how)` changes that put,
+  `.beforeTheRest(steps...)` adds what the text does before "put the rest ..."; `PutCardsOntoBattlefieldEffect.oneOf(cards[, how])` is
+  the same choice and put for cards in a public zone ("a creature card exiled with this").
 - A choice one ability makes for its linked ability to read ("the chosen creature", "the creature put onto the battlefield with
   this") is `Permanent.setLinkedChoice` / `getLinkedChoice`, kept per `LinkedChoice` pair and `LinkedScope` (copy effect, gain
   link), so a pair never reads another pair's choice, a copy only its own (CR 607.1, 707.7) and a gained ability only its gain's
@@ -737,7 +741,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 **Subjects and their resolution:**
 
 - Permanent subjects beyond Design's list: `allTargets()`, `targetDeclaredElsewhere()`, `departedThisWay(kind)` (duplicated as last
-  known), `picked()`, `paidAsCost()` (spell tap costs too; copies carry them, CR 707.10), `convokedThisSpell()`, `lastAttachedCreature()`
+  known), `paidAsCost()` (spell tap costs too; copies carry them, CR 707.10), `convokedThisSpell()`, `lastAttachedCreature()`
   (only where a ruling says so; plain `attached()` names nothing once the source left, CR 608.2h, 704.5m), `attachmentsOf(...)`,
   `blockersOf(blocked, filter)` ("creatures you control blocking that creature", entry 16 P14), `blockedBy(blockers, filter)`
   ("creatures blocked by target creature"; with `blockersOf` under `allOf`, "blocking or blocked by"), `attachedTo(attachments,
@@ -796,7 +800,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   arranges it by default, `LibraryDecisionMaker.CONTROLLER` gives it to the controller; `ScryEffect.fateseal(n, opponent)` is "fateseal N",
   CR 701.29a: after `ChoosePlayerEffect.opponent()` over `playersThisWay(CHOOSE)`, the controller arranges that opponent's library, no
   scry triggers; Spin into Myth, Mesmeric Sliver), `LookAtTopCardMayRevealMatchingToHandEffect`,
-  `LookAtTopCardMayPutMatchingOntoBattlefieldEffect`, `LookAtTopCardsOfTargetLibraryEffect.lookingAt`, `LibrarySelectionFollowUp.inResolution`,
+  `LookAtTopCardMayPutMatchingOntoBattlefieldEffect`, `LookAtTopCardsOfTargetLibraryEffect.lookingAt`,
   `LookAtTopCardsDistributeEffect.oneEach(destinations...)` (one looked-at card into each destination in one prompt, the first
   destinations taking a short library's cards; an `EXILE` destination an EXILE step: Telling Time, Moment of Truth, Expressive Iteration).
 - Casting now: `CastCardsWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `withTotalManaValueAtMost`; one ordered choice, CR 608.2g;

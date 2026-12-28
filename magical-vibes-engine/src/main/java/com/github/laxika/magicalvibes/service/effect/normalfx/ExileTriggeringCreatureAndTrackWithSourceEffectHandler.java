@@ -48,11 +48,13 @@ public class ExileTriggeringCreatureAndTrackWithSourceEffectHandler implements N
 
         // Every card a melded or merged creature became (CR 713.8c, 731.3c).
         for (UUID dyingCardId : entry.triggeringCardIdsInGraveyardStay(gameData)) {
-            exile(gameData, entry, dyingCardId, sourcePermanentId);
+            exile(gameData, entry, dyingCardId, sourcePermanentId,
+                    ((ExileTriggeringCreatureAndTrackWithSourceEffect) effect).abilityLink());
         }
     }
 
-    private void exile(GameData gameData, StackEntry entry, UUID dyingCardId, UUID sourcePermanentId) {
+    private void exile(GameData gameData, StackEntry entry, UUID dyingCardId, UUID sourcePermanentId,
+                       String abilityLink) {
         Card card = gameQueryService.findCardInGraveyardById(gameData, dyingCardId);
         UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, dyingCardId);
         if (card == null || ownerId == null) {
@@ -61,6 +63,9 @@ public class ExileTriggeringCreatureAndTrackWithSourceEffectHandler implements N
 
         permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, dyingCardId);
         exileService.exileCard(gameData, ownerId, card, sourcePermanentId);
+        if (abilityLink != null) {
+            gameData.linkExiledCardToAbility(card.getId(), abilityLink);
+        }
         gameLogService.append(gameData, GameLog.cardTextCard(card, " is exiled with ", entry.getCard(), "."));
         log.info("Game {} - {} exiled with {} (creature put into graveyard from battlefield)",
                 gameData.id, card.getName(), entry.getCard().getName());

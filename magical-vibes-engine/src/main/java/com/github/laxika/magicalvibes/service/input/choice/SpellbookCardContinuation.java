@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryServic
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DraftCardFromSpellbookEffectHandler;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
-import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -47,7 +46,6 @@ public class SpellbookCardContinuation implements CardChoiceContinuation<CardCho
     private final BattlefieldEntryService battlefieldEntryService;
     private final GameQueryService gameQueryService;
     private final DraftCardFromSpellbookEffectHandler draftHandler;
-    private final LibraryChoiceHandlerService libraryChoiceHandlerService;
 
     @Override
     public Set<Class<? extends CardChoiceContext>> contextTypes() {
@@ -153,12 +151,6 @@ public class SpellbookCardContinuation implements CardChoiceContinuation<CardCho
             // Every permanent's entry abilities, not only a creature's (an Equipment's, a Vehicle's).
             battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, playerId, chosen, null, false);
             drafted = StepOutcome.ofObjects(List.of(permanent.getId()), List.of(playerId));
-            if (draft.battlefieldSelectionFollowUp() != null
-                    && gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent)) {
-                // "When an Equipment enters this way, attach it to target creature you control."
-                libraryChoiceHandlerService.queueLibrarySelectionFollowUp(gameData,
-                        draft.battlefieldSelectionFollowUp(), List.of(permanent.getId()));
-            }
         } else if (draft.exileChosenCard()) {
             exileService.exileCard(gameData, playerId, chosen);
             gameData.grantExilePlayPermission(chosen.getId(), playerId, Duration.UNTIL_END_OF_TURN);

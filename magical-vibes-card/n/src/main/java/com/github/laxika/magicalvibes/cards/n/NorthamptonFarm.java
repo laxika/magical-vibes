@@ -8,8 +8,9 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PutAllCardsExiledWithSourceIntoOwnersHandsEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardExiledWithSourceToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.OwnedPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -37,8 +38,8 @@ public class NorthamptonFarm extends Card {
                 "{2}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new ReturnCardExiledWithSourceToBattlefieldEffect(
-                                new CardTypePredicate(CardType.CREATURE), false, null),
+                        PutCardsOntoBattlefieldEffect.oneOf(
+                                Subjects.exiledWithSourceMatching(new CardTypePredicate(CardType.CREATURE))),
                         new PutAllCardsExiledWithSourceIntoOwnersHandsEffect()),
                 "{2}, {T}, Sacrifice this land: Return a creature card exiled with this land to the battlefield under your control. Return each other card exiled with this land to its owner's hand."));
     }

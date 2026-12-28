@@ -26,8 +26,7 @@ public class AyeshaTanakaArmorer extends Card {
                         new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.ARTIFACT),
                                 new CardManaValueAtMostSourcePowerPredicate())),
-                        4,
-                        false));
+                        4));
         addStaticEffect(new CantBeBlockedIfDefenderControlsMatchingPermanentEffect(
                 new PermanentNotPredicate(new PermanentControllerControlsPermanentCountAtMostPredicate(
                         2, new PermanentIsArtifactPredicate()))));

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.Candletrap;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -40,7 +39,6 @@ class StormTheFestivalTest extends BaseCardTest {
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(
                 bears.getId(), mindStone.getId(), angel.getId());
         assertThat(choice.maxCount()).isEqualTo(2);
-        assertThat(choice.onto().rest()).isEqualTo(LookDestination.BOTTOM_OF_LIBRARY_RANDOM);
 
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), mindStone.getId()));
 

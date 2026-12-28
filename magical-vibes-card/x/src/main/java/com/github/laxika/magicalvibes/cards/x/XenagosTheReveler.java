@@ -7,15 +7,16 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.LookDestination;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -47,17 +48,17 @@ public class XenagosTheReveler extends Card {
                 "0: Create a 2/2 red and green Satyr creature token with haste."
         ));
 
+        String prompt = "You may put any number of creature and/or land cards from among them onto the battlefield.";
         // −6: Exile the top seven cards of your library. You may put any number of creature and/or
         // land cards from among them onto the battlefield.
         addActivatedAbility(new ActivatedAbility(
                 -6,
-                List.of(new LookAtTopCardsEffect(
-                        new Fixed(7), new Fixed(7),
-                        new CardAnyOfPredicate(List.of(
-                                new CardTypePredicate(CardType.CREATURE),
-                                new CardTypePredicate(CardType.LAND))),
-                        LookDestination.EXILE, true, LibrarySearchDestination.BATTLEFIELD, true)
-                        .withExileBeforeChoosing()),
+                List.of(
+                        ExileTopCardOfOwnLibraryEffect.of(Subjects.you(), 7),
+                        ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.EXILE, new CardAnyOfPredicate(List.of(
+                                        new CardTypePredicate(CardType.CREATURE), new CardTypePredicate(CardType.LAND)))),
+                                7, "creature and/or land cards").pickingInWholeList(prompt, prompt),
+                        new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))),
                 "−6: Exile the top seven cards of your library. You may put any number of creature and/or land cards from among them onto the battlefield."
         ));
     }

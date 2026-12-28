@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardExiledWithSourceToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentInCombatWithSourcePredicate;
@@ -42,8 +43,8 @@ public class SistersOfStoneDeath extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{B}",
-                List.of(new ReturnCardExiledWithSourceToBattlefieldEffect(
-                        new CardTypePredicate(CardType.CREATURE), false, null)),
+                List.of(PutCardsOntoBattlefieldEffect.oneOf(
+                        Subjects.exiledWithSourceMatching(new CardTypePredicate(CardType.CREATURE)))),
                 "{2}{B}: Put a creature card exiled with Sisters of Stone Death onto the battlefield under your control."));
     }
 }

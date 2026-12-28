@@ -4,9 +4,13 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardExiledWithSourceToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -20,7 +24,9 @@ public class OmenpathJourney extends Card {
                 new SearchLibraryEffect(new Fixed(5), new CardTypePredicate(CardType.LAND),
                         LibrarySearchDestination.EXILE_WITH_SOURCE, null, true));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                new ReturnCardExiledWithSourceToBattlefieldEffect(
-                        null, false, null, true, false, true));
+                SequenceEffect.of(
+                        ChooseCardEffect.atRandom(Subjects.exiledWithSource(), "a card exiled with this"),
+                        new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
+                                .enteringTapped().underControlOf(Subjects.you())));
     }
 }

@@ -27,7 +27,7 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
         PermanentSubject.AllOf, PermanentSubject.Except, PermanentSubject.OneOf, PermanentSubject.TriggeringAttackers,
         PermanentSubject.TriggeringSpellTargets, PermanentSubject.CreatedThisResolution, PermanentSubject.BandmatesOf, PermanentSubject.PairedWith,
         PermanentSubject.WithCreaturesSharingAColor, PermanentSubject.OtherPermanentsSharing, PermanentSubject.AttachedAndSharingCreatureType,
-        PermanentSubject.Searched, PermanentSubject.Picked, PermanentSubject.ThisWay, PermanentSubject.NthChosenByEach,
+        PermanentSubject.ThisWay, PermanentSubject.NthChosenByEach,
         PermanentSubject.DepartedThisWay,
         PermanentSubject.TargetDeclaredElsewhere, PermanentSubject.PaidAsCost, PermanentSubject.Voted,
         PermanentSubject.Convoked, PermanentSubject.FlippedFor, PermanentSubject.CombatOpponentsOf {
@@ -706,42 +706,6 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
     }
 
     /**
-     * "That card" after "you may put a creature card from among them onto the battlefield, then ...": the card a look at
-     * the top of a library put onto the battlefield, which the entry records as its chosen permanent, or those a search
-     * of a library and other zones put there; those still there. After a library search alone the put step's permanents
-     * are {@link ReturnedThisResolution}.
-     */
-    record Searched() implements PermanentSubject {
-
-        @Override
-        public boolean needsStackEntry() {
-            return true;
-        }
-    }
-
-    /**
-     * "It", "those Equipment" after "put [a card] from among them onto the battlefield": the permanents the resolution
-     * last recorded as its picks ({@code StackEntry.recordPicks}: the permanents a look at the top of a library put onto
-     * the battlefield for its follow-up, the card "put an artifact card from your hand onto the battlefield" put), those
-     * still on the battlefield as the same objects (CR 400.7), narrowed to those matching {@code filter} as the reading
-     * effect is applied ("if it's an Equipment", "if it's a double-faced card"); {@code null} names every one. Inside a
-     * {@code MayEffect}, a picked subject that names nothing offers no choice: the "if it's a [filter]" isn't met. A step
-     * result.
-     */
-    record Picked(PermanentPredicate filter) implements PermanentSubject {
-
-        @Override
-        public boolean needsStackEntry() {
-            return true;
-        }
-
-        @Override
-        public boolean isSet() {
-            return true;
-        }
-    }
-
-    /**
      * "Those creatures", "each creature dealt damage this way": the permanents the most recent {@code kind} step of the
      * same resolution acted on, as the stack entry's resolution scratchpad recorded them, those still on the
      * battlefield as the same objects (CR 400.7). Only for the kinds whose objects stay on the battlefield
@@ -749,7 +713,8 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
      * {@link StepKind#MANIFEST}: "put a +1/+1 counter on it" after a manifest, {@link StepKind#CHOOSE}: "those
      * creatures" after {@code ChoosePermanentsEffect}, {@link StepKind#CHOOSE_APART}: the first of two choices, {@link StepKind#TAP}: "each of those Vampires" after a tap, {@link StepKind#GOAD}, {@link StepKind#TURN_FACE_UP},
      * {@link StepKind#ATTACH}: "unattach it" after "attach an Equipment you control to that creature";
-     * {@link StepKind#GAIN_CONTROL}: "those permanents" after an exchange of control);
+     * {@link StepKind#GAIN_CONTROL}: "those permanents" after an exchange of control;
+     * {@link StepKind#CONJURE}: "an Equipment enters this way" after a card was drafted onto the battlefield);
      * tokens created
      * this way are {@link CreatedThisResolution} and permanents returned this way {@link ReturnedThisResolution}. A step
      * result.
@@ -767,7 +732,7 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
             Objects.requireNonNull(kind, "kind");
             switch (kind) {
                 case PUT_COUNTERS, REMOVE_COUNTERS, DEAL_DAMAGE, MANIFEST, CHOOSE, CHOOSE_APART, TAP, GOAD, ATTACH,
-                     GAIN_CONTROL, TURN_FACE_UP -> {
+                     GAIN_CONTROL, TURN_FACE_UP, CONJURE -> {
                 }
                 case CREATE_TOKEN -> throw new IllegalArgumentException(
                         "Tokens created this way are Subjects.createdThisResolution()");

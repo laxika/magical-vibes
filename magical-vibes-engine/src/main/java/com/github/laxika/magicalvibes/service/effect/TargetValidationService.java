@@ -192,7 +192,9 @@ public class TargetValidationService {
             if (restriction.exiledWithSource()) {
                 UUID sourceId = sourcePermanentId(ctx);
                 if (sourceId == null || !exiled.exiledWithUnderScope(sourceId,
-                        LinkedCopyScope.readingScope(restriction.linkedScope(), ctx.sourceCard()))) {
+                        LinkedCopyScope.readingScope(restriction.linkedScope(), ctx.sourceCard()))
+                        || restriction.abilityLink() != null
+                        && !restriction.abilityLink().equals(exiled.abilityLink())) {
                     return Optional.of(GameText.plain("Target card is not exiled with this permanent"));
                 }
             }

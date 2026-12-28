@@ -278,6 +278,12 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         }
     }
 
+    /** This choice, among {@code others} instead: the choice of a gained ability is among the cards its link exiled. */
+    public ChooseCardEffect choosingAmong(CardSubject others) {
+        return new ChooseCardEffect(others, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
+                choosers, totalAtMost, revealed, minCardTypes, different, secret, asking, joined, atLeastOne, lifeForEach);
+    }
+
     /**
      * "Then choose [label]. Exile the chosen cards": this choice, "the chosen cards" of a later step being these and
      * those the choice before it chose.

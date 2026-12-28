@@ -260,11 +260,11 @@ class ChoosePermanentsEffectHandlerTest {
         Permanent firstEquipment = land("Sword");
         Permanent secondEquipment = land("Axe");
         ChoosePermanentsEffect choose = ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(),
-                "a Samurai you control").thatCanHostOneOf(Subjects.picked());
+                "a Samurai you control").thatCanHostOneOf(Subjects.returnedThisResolution());
         StackEntry entry = entry(choose);
         when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
                 .thenReturn(List.of(fitsOne, fitsNone));
-        when(subjectResolutionService.permanents(gd, entry, choose, Subjects.picked()))
+        when(subjectResolutionService.permanents(gd, entry, choose, Subjects.returnedThisResolution()))
                 .thenReturn(List.of(firstEquipment, secondEquipment));
         when(equipSupport.canAttach(gd, firstEquipment, fitsOne)).thenReturn(false);
         when(equipSupport.canAttach(gd, secondEquipment, fitsOne)).thenReturn(true);
@@ -286,11 +286,11 @@ class ChoosePermanentsEffectHandlerTest {
         Permanent firstEquipment = land("Sword");
         Permanent secondEquipment = land("Axe");
         ChoosePermanentsEffect choose = ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(),
-                "a creature you control").thatCanHost(Subjects.picked());
+                "a creature you control").thatCanHost(Subjects.returnedThisResolution());
         StackEntry entry = entry(choose);
         when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
                 .thenReturn(List.of(fitsOne));
-        when(subjectResolutionService.permanents(gd, entry, choose, Subjects.picked()))
+        when(subjectResolutionService.permanents(gd, entry, choose, Subjects.returnedThisResolution()))
                 .thenReturn(List.of(firstEquipment, secondEquipment));
         when(equipSupport.canAttach(gd, firstEquipment, fitsOne)).thenReturn(false);
         when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);

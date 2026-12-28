@@ -161,7 +161,7 @@ class PreEntryChoiceSupportTest {
 
         private BattlefieldEntryRequest request(Permanent permanent) {
             return new BattlefieldEntryRequest(controllerId, permanent, Set.of(), List.of(), 0, false, List.of(),
-                    0, null, null, null, null);
+                    0, null, null, null);
         }
 
         @Test
@@ -396,7 +396,7 @@ class PreEntryChoiceSupportTest {
 
         private boolean begin() {
             return support.begin(gameData, new BattlefieldEntryRequest(controllerId, entering, Set.of(), List.of(), 0,
-                    false, List.of(), 0, null, null, null, null));
+                    false, List.of(), 0, null, null, null));
         }
 
         @Test
@@ -481,7 +481,7 @@ class PreEntryChoiceSupportTest {
                     call.<Permanent>getArgument(2).getCounterCount(CounterType.LOYALTY) == 4);
 
             support.begin(gameData, new BattlefieldEntryRequest(controllerId, kaito, Set.of(), List.of(), 0,
-                    false, List.of(), 0, null, null, null, null));
+                    false, List.of(), 0, null, null, null));
 
             assertThat(kaito.getAttackTarget()).isEqualTo(opponentId);
             assertThat(kaito.getCounterCount(CounterType.LOYALTY)).isZero();

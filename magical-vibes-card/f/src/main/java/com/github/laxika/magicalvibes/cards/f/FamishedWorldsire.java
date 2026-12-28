@@ -20,7 +20,7 @@ public class FamishedWorldsire extends Card {
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(3));
         addStaticEffect(new SacrificePermanentsAsEntersForCountersEffect(new PermanentIsLandPredicate(), 3));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                LookAtTopCardsEffect.mayPutAnyNumberMatchingOntoBattlefieldTappedShuffleRest(
+                LookAtTopCardsEffect.putAnyNumberMatchingOntoBattlefieldTappedThenShuffle(
                         new SourcePower(), new CardTypePredicate(CardType.LAND)));
     }
 }

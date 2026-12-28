@@ -1557,8 +1557,9 @@ public class SubjectResolutionService {
         if (exiled == null || exiled.faceDown() || gameData.antedCardIds.contains(cardId)) {
             return List.of();
         }
-        if (target.exiledWithSource() && !exiled.exiledWithUnderScope(linkedSourceId(gameData, entry),
-                LinkedCopyScope.readingScope(target.linkedScope(), entry.getCard()))) {
+        if (target.exiledWithSource() && (!exiled.exiledWithUnderScope(linkedSourceId(gameData, entry),
+                LinkedCopyScope.readingScope(target.linkedScope(), entry.getCard()))
+                || target.abilityLink() != null && !target.abilityLink().equals(exiled.abilityLink()))) {
             return List.of();
         }
         boolean ownCard = entry.getControllerId().equals(exiled.ownerId());
@@ -2745,8 +2746,6 @@ public class SubjectResolutionService {
             case PermanentSubject.CreatedThisResolution created -> created.byEffectOnly()
                     ? ctx.entry().createdByEffectPermanentIds()
                     : List.copyOf(ctx.entry().getCreatedPermanentIds());
-            case PermanentSubject.Searched ignored -> searchedIds(ctx.entry());
-            case PermanentSubject.Picked picked -> pickedIds(ctx, picked);
             case PermanentSubject.AttachedAndSharingCreatureType ignored -> attachedAndSharingCreatureTypeIds(ctx);
             case PermanentSubject.ThisWay thisWay -> thisWayIds(ctx, thisWay);
             case PermanentSubject.NthChosenByEach nth -> ctx.entry().getResolutionResults().outcome(StepKind.CHOOSE)
@@ -2842,28 +2841,6 @@ public class SubjectResolutionService {
             Permanent permanent = gameQueryService.findPermanentById(ctx.gameData(), id);
             if (permanent != null
                     && predicateEvaluationService.matchesPermanentPredicate(permanent, thisWay.filter(), filterContext)) {
-                matching.add(id);
-            }
-        }
-        return matching;
-    }
-
-    /**
-     * {@link PermanentSubject.Picked}: the permanents the entry last recorded as its picks, each once, those on the
-     * battlefield matching the filter now (with no filter, every recorded id; a gone one names nothing when the
-     * permanents are looked up).
-     */
-    private List<UUID> pickedIds(Context ctx, PermanentSubject.Picked picked) {
-        List<UUID> recorded = ctx.entry().getResolutionResults().pickedIds().stream().distinct().toList();
-        if (picked.filter() == null) {
-            return recorded;
-        }
-        FilterContext filterContext = filterContext(ctx);
-        List<UUID> matching = new ArrayList<>();
-        for (UUID id : recorded) {
-            Permanent permanent = gameQueryService.findPermanentById(ctx.gameData(), id);
-            if (permanent != null
-                    && predicateEvaluationService.matchesPermanentPredicate(permanent, picked.filter(), filterContext)) {
                 matching.add(id);
             }
         }
@@ -2999,15 +2976,6 @@ public class SubjectResolutionService {
             }
         });
         return sharing;
-    }
-
-    /**
-     * {@link PermanentSubject.Searched}: every permanent the entry recorded a search as putting onto the battlefield,
-     * else the one it recorded as found.
-     */
-    private static List<UUID> searchedIds(StackEntry entry) {
-        return entry.getSearchedPermanentIds().isEmpty()
-                ? listOf(entry.getChosenPermanentId()) : List.copyOf(entry.getSearchedPermanentIds());
     }
 
     /**

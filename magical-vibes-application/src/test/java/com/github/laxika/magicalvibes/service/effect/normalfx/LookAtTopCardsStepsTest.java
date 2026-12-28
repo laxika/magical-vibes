@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.model.event.GameEventEnvelope;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -37,6 +43,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -44,7 +51,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("A look whose cards are chosen in the search window")
-@CardUsed({Forest.class, GrizzlyBears.class, Island.class, LlanowarElves.class, Shock.class})
+@CardUsed({Forest.class, GrizzlyBears.class, Island.class, LlanowarElves.class, Shock.class, GrafdiggersCage.class})
 class LookAtTopCardsStepsTest extends BaseCardTest {
 
     private static final CardPredicate CREATURE = new CardTypePredicate(CardType.CREATURE);
@@ -506,6 +513,110 @@ class LookAtTopCardsStepsTest extends BaseCardTest {
         pick(otherBears, elves);
 
         assertThat(hand()).containsExactly(otherBears, elves);
+    }
+
+    @Test
+    @DisplayName("Cards put onto the battlefield from a list are in the library with the rest until they enter")
+    void severalOntoBattlefield() {
+        resolve(LookAtTopCardsEffect.mayPutAnyNumberMatchingOntoBattlefieldRestOnBottomRandom(4, CREATURE),
+                new GainLifeEffect(new AmountThisWay(StepKind.RETURN)));
+
+        assertThat(list().allCards()).containsExactly(forest, bears, elves, shock);
+        assertThat(list().validCardIds()).containsExactly(bears.getId(), elves.getId());
+        assertThat(library()).containsExactly(forest, bears, elves, shock, unseen);
+        pick(bears, elves);
+
+        assertThat(battlefield()).containsExactlyInAnyOrder(bears, elves);
+        assertThat(library()).startsWith(unseen).containsExactlyInAnyOrder(unseen, forest, shock);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(22);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("The chosen cards enter as the look says")
+    void enteringWithCounters() {
+        resolve(LookAtTopCardsEffect.mayPutMatchingOntoBattlefieldRestOnBottomRandom(4, CREATURE)
+                .entering(put -> put.withCounters(CounterType.SHIELD, 1).enteringTapped()));
+
+        pick(elves);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(permanent -> {
+            assertThat(permanent.getCard()).isSameAs(elves);
+            assertThat(permanent.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
+            assertThat(permanent.isTapped()).isTrue();
+        });
+    }
+
+    @Test
+    @DisplayName("What the text does after the put and before the rest happens while the rest are on top of the library")
+    void stepsBeforeTheRest() {
+        resolve(LookAtTopCardsEffect.mayPutMatchingOntoBattlefieldRestOnBottomRandom(4, CREATURE)
+                .beforeTheRest(new DrawCardEffect(1)));
+
+        pick(bears);
+
+        assertThat(hand()).containsExactly(forest);
+        assertThat(library()).startsWith(unseen).containsExactlyInAnyOrder(unseen, elves, shock);
+    }
+
+    @Test
+    @DisplayName("\"Put all creature cards from among them onto the battlefield\" asks nothing")
+    void allOntoBattlefieldUnasked() {
+        resolve(allCreaturesOntoBattlefieldRestToHand());
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(battlefield()).containsExactlyInAnyOrder(bears, elves);
+        assertThat(hand()).containsExactlyInAnyOrder(forest, shock);
+        assertThat(library()).containsExactly(unseen);
+    }
+
+    @Test
+    @DisplayName("A card that can't enter the battlefield goes where the rest go")
+    void cardsThatCannotEnterAreAmongTheRest() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+
+        resolve(allCreaturesOntoBattlefieldRestToHand());
+
+        assertThat(battlefield()).isEmpty();
+        assertThat(hand()).containsExactlyInAnyOrder(forest, bears, elves, shock);
+    }
+
+    @Test
+    @DisplayName("Cards looked at with none to put onto the battlefield are shown before the library is shuffled")
+    void noneToPutThenShuffle() throws Exception {
+        harness.setLibrary(player1, List.of(forest, shock, unseen));
+        List<GameEventEnvelope> looks = new ArrayList<>();
+
+        try (AutoCloseable ignored = harness.subscribeToGameEvents(batch -> batch.events().stream()
+                .filter(event -> event.fact() instanceof GameEventFact.PrivateReveal)
+                .forEach(looks::add))) {
+            resolve(LookAtTopCardsEffect.putAnyNumberMatchingOntoBattlefieldTappedThenShuffle(new Fixed(2), CREATURE));
+        }
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(looks).singleElement().satisfies(look -> {
+            assertThat(((GameEventFact.PrivateReveal) look.fact()).cards())
+                    .extracting(GameEventFact.CardSnapshot::cardId).containsExactly(forest.getId(), shock.getId());
+            assertThat(look.audience().playerIds()).containsExactly(player1.getId());
+        });
+        assertThat(library()).containsExactlyInAnyOrder(forest, shock, unseen);
+        assertThat(log()).anyMatch(line -> line.contains("shuffle"));
+    }
+
+    @Test
+    @DisplayName("Only a look that puts cards onto the battlefield says how they enter")
+    void enteringNeedsTheBattlefield() {
+        assertThatThrownBy(() -> LookAtTopCardsEffect.chooseOneToHandRestOnTop(3)
+                .entering(PutCardsOntoBattlefieldEffect::enteringTapped)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static LookAtTopCardsEffect allCreaturesOntoBattlefieldRestToHand() {
+        return new LookAtTopCardsEffect(new Fixed(4), new Fixed(4), CREATURE, LookDestination.HAND, true,
+                LibrarySearchDestination.BATTLEFIELD, false);
+    }
+
+    private List<Card> battlefield() {
+        return gd.playerBattlefields.get(player1.getId()).stream().map(Permanent::getCard).toList();
     }
 
     private static ChooseCardEffect oneOfTheTwoAtLeast() {

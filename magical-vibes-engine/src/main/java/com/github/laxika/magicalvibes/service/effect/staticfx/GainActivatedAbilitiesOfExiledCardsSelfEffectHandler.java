@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfImprintedCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -12,8 +13,9 @@ import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTriggeringCreatureAndTrackWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardExiledWithSourceToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.Card;
@@ -188,6 +190,7 @@ public class GainActivatedAbilitiesOfExiledCardsSelfEffectHandler implements Sta
         return switch (cards) {
             case CardSubject.ExiledWithSource exiled when exiled.abilityLink() == null ->
                     new CardSubject.ExiledWithSource(exiled.owners(), exiled.filter(), link);
+            case CardSubject.TargetExiledCard target when target.abilityLink() == null -> target.exiledBy(link);
             case CardSubject.Except except -> new CardSubject.Except(relinkExiledWithSource(except.cards(), link),
                     relinkExiledWithSource(except.excluded(), link));
             case CardSubject.AllOf allOf -> new CardSubject.AllOf(allOf.subjects().stream()
@@ -227,8 +230,15 @@ public class GainActivatedAbilitiesOfExiledCardsSelfEffectHandler implements Sta
         if (effect instanceof ExileTargetPermanentEffect exile && exile.sourceLink() != null) {
             return exile.withSource(link);
         }
-        if (effect instanceof ReturnCardExiledWithSourceToBattlefieldEffect returnEffect) {
-            return returnEffect.withAbilityLink(link);
+        if (effect instanceof ChooseCardEffect choose) {
+            return choose.choosingAmong(relinkExiledWithSource(choose.cards(), link));
+        }
+        if (effect instanceof PutCardsOntoBattlefieldEffect put) {
+            return new PutCardsOntoBattlefieldEffect(relinkExiledWithSource(put.cards(), link), put.tapped(),
+                    put.controller(), put.entering(), put.youPutThem());
+        }
+        if (effect instanceof ExileTriggeringCreatureAndTrackWithSourceEffect) {
+            return new ExileTriggeringCreatureAndTrackWithSourceEffect(link);
         }
         if (effect instanceof ExileTargetCreatureCardFromGraveyardPutCounterOnSourceEffect exile) {
             return exile.withAbilityLink(link);

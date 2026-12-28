@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
@@ -368,7 +367,6 @@ class KillingRequestAndAuraContinuationsTest {
         private Card aura;
         private Permanent host;
         private ReturnCardFromGraveyardEffect graveyardReturn;
-        private EnterWithCountersEffect entryReplacement;
         private Card original;
 
         @BeforeEach
@@ -384,11 +382,9 @@ class KillingRequestAndAuraContinuationsTest {
             host = new Permanent(card("Bear"));
             when(gameQueryService.findPermanentById(gameData, host.getId())).thenReturn(host);
             graveyardReturn = mock(ReturnCardFromGraveyardEffect.class);
-            entryReplacement = mock(EnterWithCountersEffect.class);
             gameData.interaction.setPendingAuraCard(aura);
             gameData.interaction.setPendingAuraOriginalCard(original);
             gameData.interaction.setPendingAuraOwnerId(bob.getId());
-            gameData.interaction.setPendingAuraEntryReplacement(entryReplacement);
             gameData.interaction.setPendingAuraGraveyardReturn(graveyardReturn);
         }
 
@@ -405,7 +401,6 @@ class KillingRequestAndAuraContinuationsTest {
             assertThat(gameData.interaction.pendingAuraCard()).isSameAs(aura);
             assertThat(gameData.interaction.pendingAuraOwnerId()).isEqualTo(bob.getId());
             assertThat(gameData.interaction.consumePendingAuraOriginalCard()).isSameAs(original);
-            assertThat(gameData.interaction.consumePendingAuraEntryReplacement()).isSameAs(entryReplacement);
             assertThat(gameData.interaction.consumePendingAuraGraveyardReturn()).isSameAs(graveyardReturn);
         }
 
@@ -454,12 +449,11 @@ class KillingRequestAndAuraContinuationsTest {
 
             ArgumentCaptor<Permanent> entered = ArgumentCaptor.forClass(Permanent.class);
             verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gameData), eq(bob.getId()),
-                    entered.capture(), any(), eq(List.of()), eq(entryReplacement));
+                    entered.capture());
             assertThat(entered.getValue().getAttachedTo()).isEqualTo(host.getId());
             assertThat(gameData.interaction.pendingAuraCard()).isNull();
             assertThat(gameData.interaction.pendingAuraOwnerId()).isNull();
             assertThat(gameData.interaction.consumePendingAuraOriginalCard()).isNull();
-            assertThat(gameData.interaction.consumePendingAuraEntryReplacement()).isNull();
             assertThat(gameData.interaction.consumePendingAuraGraveyardReturn()).isNull();
             assertThat(ending).isEqualTo(Epilogue.FINISH);
         }

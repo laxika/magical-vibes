@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -98,7 +97,7 @@ public class BattlefieldEntryService {
         permanent.setPlayedAsLand(true);
         placementService.place(gameData, new BattlefieldEntryRequest(controllerId, permanent,
                 placementService.snapshotEnterTappedTypes(gameData), List.of(), 0, false, List.of(),
-                0, null, null, landPlayZone, null));
+                0, null, landPlayZone, null));
         if (!gameData.interaction.isAwaitingInput() && !permanent.isFaceDown()
                 && permanent.getCard() != null && permanent.getCard().isSaga()) {
             sagaChapterService.initializeSaga(gameData, permanent, permanent.getCard(), controllerId);
@@ -119,13 +118,6 @@ public class BattlefieldEntryService {
                                             Set<CardType> enterTappedTypes, List<Permanent> simultaneouslyEntered) {
         place(gameData, controllerId, permanent, enterTappedTypes, simultaneouslyEntered,
                 0, false, List.of());
-    }
-
-    public void putPermanentOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent,
-                                            Set<CardType> enterTappedTypes, List<Permanent> simultaneouslyEntered,
-                                            EnterWithCountersEffect enterWithCounters) {
-        placementService.place(gameData, new BattlefieldEntryRequest(controllerId, permanent,
-                enterTappedTypes, simultaneouslyEntered, 0, false, List.of(), null, enterWithCounters));
     }
 
     public void putPermanentOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent,
@@ -206,7 +198,7 @@ public class BattlefieldEntryService {
                        int convokeCreatureCount, StackEntry sourceStackEntry) {
         placementService.place(gameData, new BattlefieldEntryRequest(controllerId, permanent,
                 enterTappedTypes, simultaneouslyEntered, xValue, kicked, repeatedAdditionalCosts,
-                convokeCreatureCount, null, null, null, sourceStackEntry));
+                convokeCreatureCount, null, null, sourceStackEntry));
     }
 
     public UUID resolveEnteringController(GameData gameData, UUID controllerId, Permanent permanent) {

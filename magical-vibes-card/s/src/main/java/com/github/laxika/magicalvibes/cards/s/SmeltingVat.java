@@ -35,7 +35,8 @@ public class SmeltingVat extends Card {
                                 new PermanentIsArtifactPredicate(), "another artifact", true,
                                 false, true, false),
                         new LookAtTopCardsEffect(new Fixed(8), new Fixed(2), noncreatureArtifact,
-                                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
+                                LookDestination.BOTTOM_OF_LIBRARY_RANDOM,
+                                true,
                                 LibrarySearchDestination.BATTLEFIELD, true)
                                 .withTotalManaValueAtMost(new XValue())
                 ),

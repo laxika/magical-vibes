@@ -23,12 +23,12 @@ import java.util.Objects;
  * @param useEntryTargetAsTriggeringPermanent whether the resolving entry's target is "that creature" of the
  *                                            reflexive ability
  * @param aboutPickedPermanent whether the reflexive ability is about a permanent an earlier step of the resolution
- *                             picked ("when a creature is put onto the battlefield this way, it deals damage ...",
- *                             "create a token. When you do, ... that token"): the first of the resolving entry's picks
- *                             ({@code StackEntry.recordPicks}) is taken off them and is the triggering permanent of
- *                             the reflexive ability ("it", {@code Subjects.triggering()}), whose source stays the
- *                             object that made it (CR 113.7), so one such step per picked permanent puts one ability
- *                             on the stack for each, in order. With no pick left the ability is not put on the stack
+ *                             picked ("create a token. When you do, ... that token"): the first of the resolving
+ *                             entry's picks ({@code StackEntry.recordPicks}) is taken off them and is the triggering
+ *                             permanent of the reflexive ability ("it", {@code Subjects.triggering()}), whose source
+ *                             stays the object that made it (CR 113.7), so one such step per picked permanent puts
+ *                             one ability on the stack for each, in order. With no pick left the ability is not put on
+ *                             the stack
  * @param eventValue           "that much", "where X is the number of creatures tapped this way": the reflexive
  *                             ability's event value, evaluated against the resolving entry as the ability is made
  *                             (an {@code AmountThisWay} reads the steps before it, CR 608.2h), so its target
@@ -62,9 +62,9 @@ import java.util.Objects;
  *                             named, or every one's entering stopped from causing triggers (Torpor Orb, Hushbringer,
  *                             Doorkeeper Thrull, their rulings; Elesh Norn, Mother of Machines when the ability is a
  *                             permanent's that an opponent of hers controls) makes no ability. Its source stays the
- *                             resolving entry's: a spell's (CR 603.7d). With {@code aboutPickedPermanent} ("when an
- *                             Equipment enters this way, attach it ...") the picked permanent is judged alone and is
- *                             the ability's triggering permanent. {@code null} is no such condition
+ *                             resolving entry's: a spell's (CR 603.7d). When one permanent entered, it is the ability's
+ *                             triggering permanent ("it deals damage equal to its power ...",
+ *                             {@code Subjects.triggering()}). {@code null} is no such condition
  */
 public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTargetAsTriggeringPermanent,
                                            boolean aboutPickedPermanent, DynamicAmount eventValue,
@@ -137,17 +137,6 @@ public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTar
     }
 
     /**
-     * "When an Equipment enters this way, attach it to target creature you control", "when a creature is put onto the
-     * battlefield this way, it deals damage ...": {@link #aboutPickedPermanent} whose trigger event is that permanent
-     * entering, so a permanent whose entering doesn't cause abilities to trigger ({@link #whenEnters()}) makes no ability
-     * (Adaptive Armorer under Doorkeeper Thrull). For a picked permanent an earlier step put onto the battlefield, never
-     * one a player chose among those already there.
-     */
-    public static QueueReflexiveAbilityEffect whenPickedPermanentEnters(CardEffect effect) {
-        return new QueueReflexiveAbilityEffect(effect, false, true, null, null, null, null, Subjects.picked());
-    }
-
-    /**
      * The reflexive ability whose "that player" is the one {@code player} names in the resolution that makes it
      * ("choose a player at random. When you do, this creature fights another target creature that player controls",
      * Strax, Sontaran Nurse): its target restriction and its effect read it as the ability's triggering player.
@@ -176,7 +165,8 @@ public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTar
      * permanent enters, return up to one target permanent card with equal or lesser mana value from your graveyard",
      * Jailbreak): made only when their entering causes abilities to trigger ({@link #whenEnters()}), with
      * {@code eventValue}, if not {@code null}, as its event value ("equal or lesser mana value":
-     * {@code AmountThisWay.returnedManaValue()}).
+     * {@code AmountThisWay.returnedManaValue()}). "When an Equipment enters this way, attach it ..." is one about
+     * {@code Subjects.thisWay(StepKind.CONJURE, filter)}, "it" being its triggering permanent.
      */
     public static QueueReflexiveAbilityEffect whenEnters(CardEffect effect, PermanentSubject permanents,
                                                          DynamicAmount eventValue) {
@@ -191,7 +181,7 @@ public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTar
             throw new IllegalArgumentException("One ability for each of several permanents is about that permanent: "
                     + eachAbout);
         }
-        if (whenEnters != null && eachAbout != null) {
+        if (whenEnters != null && (eachAbout != null || aboutPickedPermanent)) {
             throw new IllegalArgumentException("An enters trigger is about the permanents that entered: "
                     + whenEnters);
         }

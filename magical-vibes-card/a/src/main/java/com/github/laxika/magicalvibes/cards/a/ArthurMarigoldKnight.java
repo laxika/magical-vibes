@@ -7,9 +7,9 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetPermanentToHandAtEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -23,9 +23,8 @@ public class ArthurMarigoldKnight extends Card {
         CardEffect ability = new LookAtTopCardsEffect(new Fixed(6), new Fixed(1),
                 new CardTypePredicate(CardType.CREATURE), LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
                 LibrarySearchDestination.BATTLEFIELD_TAPPED, true)
-                .withFollowUp(LibrarySelectionFollowUp.enteringAttacking(
-                        new ReturnTargetPermanentToHandAtEndOfCombatEffect(Subjects.searched())));
+                .entering(PutCardsOntoBattlefieldEffect::enteringAttacking);
         addTrigger(Triggers.attacks(), TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(2)),
-                ability);
+                ability, new ReturnTargetPermanentToHandAtEndOfCombatEffect(Subjects.returnedThisResolution()));
     }
 }

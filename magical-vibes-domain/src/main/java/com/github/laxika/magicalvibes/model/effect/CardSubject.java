@@ -715,16 +715,18 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * @param owner            whose card it has to be
      * @param linkedScope      for an ability a copy kept through "has this ability", the copy effect it was kept from,
      *                         whose exiles it reads instead (CR 607.1a); {@code null} otherwise
+     * @param abilityLink      for an ability gained with the exile ability it is linked to, the link that one records on
+     *                         what it exiles (CR 607.5); {@code null} otherwise
      */
     record TargetExiledCard(CardPredicate filter, boolean exiledWithSource, PlayerRelation owner,
-                            LinkedCopyScope linkedScope) implements CardSubject {
+                            LinkedCopyScope linkedScope, String abilityLink) implements CardSubject {
 
         public TargetExiledCard {
             Objects.requireNonNull(owner, "owner");
         }
 
         public TargetExiledCard(CardPredicate filter, boolean exiledWithSource, PlayerRelation owner) {
-            this(filter, exiledWithSource, owner, null);
+            this(filter, exiledWithSource, owner, null, null);
         }
 
         /**
@@ -733,7 +735,12 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
          */
         public TargetExiledCard keptFrom(LinkedCopyScope scope) {
             return !exiledWithSource || linkedScope != null ? this
-                    : new TargetExiledCard(filter, exiledWithSource, owner, scope);
+                    : new TargetExiledCard(filter, exiledWithSource, owner, scope, abilityLink);
+        }
+
+        /** This subject among only the cards the source's ability of {@code link} exiled. */
+        public TargetExiledCard exiledBy(String link) {
+            return exiledWithSource ? new TargetExiledCard(filter, true, owner, linkedScope, link) : this;
         }
 
         @Override
@@ -744,7 +751,8 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         @Override
         public TargetSpec targetSpec() {
             return TargetSpec.benign(new TargetPredicate.ExiledCards(
-                    filter == null ? new CardTruePredicate() : filter, exiledWithSource, owner, false, linkedScope));
+                    filter == null ? new CardTruePredicate() : filter, exiledWithSource, owner, false, linkedScope,
+                    abilityLink));
         }
     }
 

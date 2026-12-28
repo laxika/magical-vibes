@@ -32,6 +32,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -306,8 +307,8 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean, As
     }
 
     /**
-     * The cards the search window or the whole list shows: all those of the step {@code choose} chooses among, whatever may be chosen
-     * (CR 701.20e), but the ones already {@code picked}.
+     * The cards the search window or the whole list shows: all those of the step {@code choose} chooses among,
+     * whatever may be chosen (CR 701.20e), but the ones already {@code picked}.
      */
     private List<Card> shownWith(GameData gameData, StackEntry entry, ChooseCardEffect choose, List<UUID> picked) {
         CardSubject among = choose.cards() instanceof CardSubject.CardsThisWay thisWay
@@ -317,9 +318,10 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean, As
     }
 
     /**
-     * Shows {@code chooserId} the cards they looked at when no window or list showing them opened, as none of them could be chosen
-     * or the only one had to be, and a later step puts them back into the library without asking for their order, or
-     * exiles the one face down (CR 701.20e). A prompt for the order, a public zone or the player's hand shows them anyway.
+     * Shows {@code chooserId} the cards they looked at when no window or list showing them opened, as none of them
+     * could be chosen or those that could had to be, and a later step puts them back into the library without asking
+     * for their order, shuffles it, or exiles the one face down (CR 701.20e). A prompt for the order, a public zone or
+     * the player's hand shows them anyway.
      */
     private void showWhatNoPromptShows(GameData gameData, StackEntry entry, ChooseCardEffect choose, UUID chooserId) {
         List<LocatedCard> looked = subjectResolutionService.locatedCards(gameData, entry, choose,
@@ -332,7 +334,8 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean, As
             if (later instanceof ChooseCardEffect) {
                 return;
             }
-            if (later instanceof ExileCardsEffect exile && exile.faceDown() != null) {
+            if (later instanceof ShuffleLibraryEffect
+                    || later instanceof ExileCardsEffect exile && exile.faceDown() != null) {
                 cardRevealService.revealToPlayer(gameData, looked.getFirst().ownerId(),
                         GameEventFact.RevealZone.LIBRARY, looked.stream().map(LocatedCard::card).toList(), chooserId);
                 return;
@@ -554,8 +557,8 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean, As
 
     /**
      * A choice among cards in a hand or library that nothing revealed (CR 400.2), or among cards outside the game: one
-     * line for each hand, library or owner chosen from, which names no card and counts none but as the instruction does ("a card", "cards"); the step that
-     * moves the cards says what everybody sees.
+     * line for each hand, library or owner chosen from, which names no card and counts none but as the instruction
+     * does ("a card", "cards"); the step that moves the cards says what everybody sees.
      */
     private void logHiddenChoice(GameData gameData, ChooseCardEffect choose, List<LocatedCard> chosen) {
         boolean one = choose.each().isEmpty()

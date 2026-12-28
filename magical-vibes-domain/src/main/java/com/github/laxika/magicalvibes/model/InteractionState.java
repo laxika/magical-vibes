@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.model;
 
-import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 
 import java.util.ArrayDeque;
@@ -35,7 +34,6 @@ public class InteractionState {
     private Card pendingAuraOriginalCard;
     private BattlefieldEntryRequest pendingAuraEntryRequest;
     private UUID pendingAuraOwnerId;
-    private EnterWithCountersEffect pendingAuraEntryReplacement;
     private ReturnCardFromGraveyardEffect pendingAuraGraveyardReturn;
     private StackEntry pendingAuraResolutionEntry;
     private UUID pendingEquipmentAttachEquipmentId;
@@ -224,20 +222,6 @@ public class InteractionState {
         UUID ownerId = this.pendingAuraOwnerId;
         this.pendingAuraOwnerId = null;
         return ownerId;
-    }
-
-    /**
-     * Entry replacement (e.g. a shield counter) the pending Aura enters with when it was put onto the
-     * battlefield by an effect that also specifies one; {@code null} when none applies.
-     */
-    public void setPendingAuraEntryReplacement(EnterWithCountersEffect replacement) {
-        this.pendingAuraEntryReplacement = replacement;
-    }
-
-    public EnterWithCountersEffect consumePendingAuraEntryReplacement() {
-        EnterWithCountersEffect replacement = this.pendingAuraEntryReplacement;
-        this.pendingAuraEntryReplacement = null;
-        return replacement;
     }
 
     /**

@@ -66,9 +66,7 @@ class KaylasReconstructionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class)).isNotNull();
-        harness.handleMultipleCardsChosen(player1, List.of());
-
+        assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Mind Stone");
         assertThat(gd.playerDecks.get(player1.getId()))

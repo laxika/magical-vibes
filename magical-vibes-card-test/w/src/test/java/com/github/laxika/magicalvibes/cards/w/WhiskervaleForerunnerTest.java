@@ -253,7 +253,7 @@ class WhiskervaleForerunnerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(5).endsWith(image);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, giant.getId());
         harness.passBothPriorities();

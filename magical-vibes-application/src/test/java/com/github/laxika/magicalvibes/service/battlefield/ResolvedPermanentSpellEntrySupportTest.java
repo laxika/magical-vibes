@@ -194,7 +194,7 @@ class ResolvedPermanentSpellEntrySupportTest {
 
         private BattlefieldEntryRequest request(Permanent permanent, StackEntry spell) {
             return new BattlefieldEntryRequest(player1Id, permanent, Set.of(), List.of(), 0, false, List.of(),
-                    0, null, null, null, spell);
+                    0, null, null, spell);
         }
 
         @Test

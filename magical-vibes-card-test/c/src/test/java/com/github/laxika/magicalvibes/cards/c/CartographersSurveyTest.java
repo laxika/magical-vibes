@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.a.Abrade;
 import com.github.laxika.magicalvibes.model.Card;
@@ -32,8 +31,6 @@ class CartographersSurveyTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice.validCardIds()).containsExactly(forest1.getId(), forest2.getId());
         assertThat(choice.maxCount()).isEqualTo(2);
-        assertThat(choice.onto().rest()).isEqualTo(LookDestination.BOTTOM_OF_LIBRARY_RANDOM);
-        assertThat(choice.onto().tapped()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, List.of(forest1.getId(), forest2.getId()));
 

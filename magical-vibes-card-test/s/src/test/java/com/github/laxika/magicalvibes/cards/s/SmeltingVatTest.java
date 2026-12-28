@@ -84,6 +84,19 @@ class SmeltingVatTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    @Test
+    @DisplayName("The top eight cards are revealed to every player")
+    void revealsTheTopEightCards() {
+        harness.addToBattlefield(player1, new SmeltingVat());
+        Permanent powerstone = harness.addToBattlefieldAndReturn(player1, new WornPowerstone());
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Shock()));
+
+        activateWithSacrifice(powerstone);
+
+        assertThat(gd.gameLog.stream().map(entry -> entry.plainText()))
+                .anyMatch(line -> line.contains("reveals Grizzly Bears, Shock"));
+    }
+
     private void activateWithSacrifice(Permanent sacrificed) {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

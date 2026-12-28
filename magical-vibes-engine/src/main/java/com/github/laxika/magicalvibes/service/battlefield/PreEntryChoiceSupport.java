@@ -503,11 +503,10 @@ public class PreEntryChoiceSupport {
      */
     public static UnlessPaysEffect asEntersPayment(Card card) {
         for (var effect : card.getStaticEffects()) {
-            if (effect instanceof UnlessPaysEffect unless && unless.ifPaid() instanceof EnterWithCountersEffect counters) {
+            if (effect instanceof UnlessPaysEffect unless && unless.ifPaid() instanceof EnterWithCountersEffect) {
                 if (!(unless.payer() instanceof PlayerSubject.You) || unless.ifNotPaid() != null
                         || !(unless.ransom() instanceof ReturnPermanentToHandCost toHand)
-                        || toHand.anyController() || toHand.anyNumber()
-                        || counters.cardPredicate() != null) {
+                        || toHand.anyController() || toHand.anyNumber()) {
                     throw new IllegalStateException("No as-enters payment asks " + unless);
                 }
                 return unless;

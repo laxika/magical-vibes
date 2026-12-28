@@ -297,7 +297,7 @@ class GameSimulatorTest {
         Card eligible = new GrizzlyBears();
         gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
                 player2.getId(), List.of(eligible), List.of(eligible.getId()), 0, 0, "Choose up to zero cards.",
-                PendingInteraction.LibraryRevealChoice.OntoBattlefield.andRest(
+                PendingInteraction.LibraryRevealChoice.OntoBattlefield.cloaking(
                         com.github.laxika.magicalvibes.model.effect.LookDestination.BOTTOM_OF_LIBRARY_RANDOM)));
 
         simulator.applyAction(gd, player1.getId(), new SimulationAction.PassPriority());
@@ -366,7 +366,7 @@ class GameSimulatorTest {
             Card eligible = new GrizzlyBears();
             gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
                     player1.getId(), List.of(eligible), List.of(eligible.getId()), 0, 0, "Choose up to zero cards.",
-                    PendingInteraction.LibraryRevealChoice.OntoBattlefield.andRest(
+                    PendingInteraction.LibraryRevealChoice.OntoBattlefield.cloaking(
                             com.github.laxika.magicalvibes.model.effect.LookDestination.BOTTOM_OF_LIBRARY_RANDOM)));
 
             simulator.applyAction(gd, player2.getId(), new SimulationAction.PassPriority());

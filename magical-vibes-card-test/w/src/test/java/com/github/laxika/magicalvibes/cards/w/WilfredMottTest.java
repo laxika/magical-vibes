@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.w;
 
-import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.c.CommandersSphere;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -44,7 +43,6 @@ class WilfredMottTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.allCards()).containsExactly(eligible, tooExpensive);
         assertThat(choice.validCardIds()).containsExactly(eligible.getId());
-        assertThat(choice.onto().rest()).isEqualTo(LookDestination.BOTTOM_OF_LIBRARY_RANDOM);
     }
 
     @Test

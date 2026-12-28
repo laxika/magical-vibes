@@ -28,7 +28,8 @@ import java.util.function.UnaryOperator;
  * <p>An effect that says neither "under its owner's control" nor "under your control" puts them under yours
  * (CR 110.2a): that is {@code underControlOf(you())} unless the cards are necessarily your own.
  *
- * @param cards      the cards put onto the battlefield
+ * @param cards      the cards put onto the battlefield; "put target creature card exiled with this onto the
+ *                   battlefield" is {@code Subjects.targetCardExiledWithSource}
  * @param tapped     whether they enter tapped
  * @param controller under whose control they enter; {@code null} for each its owner's. {@code Subjects.itsChooser()}: each
  *                   under that of the player who chose it ("each player may put a creature card from their hand onto
@@ -228,9 +229,9 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
 
     public PutCardsOntoBattlefieldEffect {
         Objects.requireNonNull(cards, "cards");
-        if (cards.declaresTarget()) {
-            throw new IllegalArgumentException("The step names the cards an earlier step moved or revealed, the "
-                    + "trigger event's or the source: " + cards);
+        if (cards.declaresTarget() && !(cards instanceof CardSubject.TargetExiledCard)) {
+            throw new IllegalArgumentException("The step names a target card in exile, the cards an earlier step moved "
+                    + "or revealed, the trigger event's or the source: " + cards);
         }
         if (controller != null && controller.declaresTarget()) {
             throw new IllegalArgumentException("Whose control they enter under is no target: " + controller);
@@ -312,6 +313,23 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         return chosen(ChooseCardEffect.upTo(
                 Subjects.allOf(Subjects.cardsInYourHand(filter), Subjects.cardsInYourGraveyard(filter)), max,
                 what + " from your hand or graveyard to put onto the battlefield"), how);
+    }
+
+    /**
+     * "Put a creature card exiled with this onto the battlefield under your control": you choose one of {@code cards},
+     * which are in a public zone ({@code Subjects.exiledWithSourceMatching(...)}), from a list of them, unasked when
+     * there is only one, and it enters under your control as {@code how} says. "It gains haste until end of turn" is a
+     * later step about {@code Subjects.returnedThisResolution()}.
+     */
+    public static SequenceEffect oneOf(CardSubject cards, UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
+        String prompt = "Choose one of these cards to put onto the battlefield.";
+        return chosen(ChooseCardEffect.oneOf(cards, "one of those cards").pickingInWholeList(prompt, prompt),
+                put -> how.apply(put.underControlOf(Subjects.you())));
+    }
+
+    /** {@link #oneOf}, the card entering as it is. */
+    public static SequenceEffect oneOf(CardSubject cards) {
+        return oneOf(cards, UnaryOperator.identity());
     }
 
     private static SequenceEffect chosen(ChooseCardEffect choice, UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
@@ -606,5 +624,15 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
 
     private PutCardsOntoBattlefieldEffect withEntering(EnteringAs enteringAs) {
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller, enteringAs, youPutThem);
+    }
+
+    @Override
+    public TargetSpec targetSpec() {
+        return cards.targetSpec();
+    }
+
+    @Override
+    public boolean targetsAllExiledCardsInAbility() {
+        return cards instanceof CardSubject.TargetExiledCard target && !target.exiledWithSource();
     }
 }

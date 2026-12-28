@@ -46,8 +46,6 @@ public class InputCompletionService {
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.CloneService cloneService;
     @Autowired @Lazy
-    private LibraryChoiceHandlerService libraryChoiceHandlerService;
-    @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
 
     private final PlayerInputService playerInputService;
@@ -220,8 +218,6 @@ public class InputCompletionService {
         if (battlefieldEntryBatchSupport != null && battlefieldEntryBatchSupport.continueAsEntersChoices(gameData)) {
             return;
         }
-        if (libraryChoiceHandlerService != null && gameData.pendingEntryCopyChoices.isEmpty()
-                && libraryChoiceHandlerService.resumeLibraryRevealRemainder(gameData)) return;
         var queuedMergedOrder = gameData.pendingInteractions.stream()
                 .filter(pending -> pending instanceof PendingInteraction.LibraryReorder order
                         && order.destinationZone() != null)

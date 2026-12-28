@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SiegeGangCommander;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -41,13 +40,6 @@ class MuxusGoblinGrandeeTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-
-        PendingInteraction.LibraryRevealChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(goblin1.getId(), goblin2.getId());
-        assertThat(choice.minCount()).isEqualTo(2);
-        assertThat(choice.maxCount()).isEqualTo(2);
-        harness.handleMultipleCardsChosen(player1, List.of(goblin1.getId(), goblin2.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -88,7 +80,6 @@ class MuxusGoblinGrandeeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(commander, land));
         castMuxusAndResolveTriggers();
 
-        harness.handleMultipleCardsChosen(player1, List.of(commander.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -107,8 +98,6 @@ class MuxusGoblinGrandeeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(goblin, rest.get(0), rest.get(1), rest.get(2),
                 rest.get(3), rest.get(4), seventhCard));
         castMuxusAndResolveTriggers();
-
-        harness.handleMultipleCardsChosen(player1, List.of(goblin.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == goblin)

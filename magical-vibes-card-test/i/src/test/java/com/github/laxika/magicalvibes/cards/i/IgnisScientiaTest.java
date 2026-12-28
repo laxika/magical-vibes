@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.i;
 
-import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
@@ -36,7 +35,6 @@ class IgnisScientiaTest extends BaseCardTest {
         assertThat(choice.allCards()).containsExactlyElementsOf(topCards);
         assertThat(choice.validCardIds()).containsExactly(land.getId());
         assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.onto().rest()).isEqualTo(LookDestination.BOTTOM_OF_LIBRARY_RANDOM);
 
         harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 

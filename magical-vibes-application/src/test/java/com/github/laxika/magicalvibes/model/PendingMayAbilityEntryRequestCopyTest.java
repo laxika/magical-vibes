@@ -19,7 +19,7 @@ class PendingMayAbilityEntryRequestCopyTest {
 
     private final Permanent entering = new Permanent(new Card());
     private final BattlefieldEntryRequest request = new BattlefieldEntryRequest(UUID.randomUUID(), entering,
-            Set.of(), List.of(), 0, false, List.of(), 0, null, null, null, null);
+            Set.of(), List.of(), 0, false, List.of(), 0, null, null, null);
 
     @Test
     @DisplayName("A copied tribute question pauses a copy of the entering permanent, with its counters")

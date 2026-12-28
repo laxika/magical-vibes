@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.p.PhantasmalImage;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
@@ -19,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TurntimberSymbiosis.class, TurntimberSerpentineWood.class,
-        GrizzlyBears.class, ColossalDreadmaw.class, Shock.class, KazanduMammoth.class})
+        GrizzlyBears.class, ColossalDreadmaw.class, Shock.class, KazanduMammoth.class, PhantasmalImage.class})
 class TurntimberSymbiosisTest extends BaseCardTest {
 
     @Test
@@ -185,5 +187,23 @@ class TurntimberSymbiosisTest extends BaseCardTest {
 
     private void setLibrary(Card... cards) {
         harness.setLibrary(player1, List.of(cards));
+    }
+
+    @Test
+    @DisplayName("The counters go by the chosen card's mana value in the library, not by what it enters as a copy of")
+    void copyingCreatureIsJudgedAsItIsInTheLibrary() {
+        Permanent dreadmaw = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
+        Card image = new PhantasmalImage();
+        setLibrary(image);
+        castSymbiosis();
+
+        harness.handleMultipleCardsChosen(player1, List.of(image.getId()));
+        harness.handleMayAbilityChosen(player1, true);
+        if (gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null) {
+            harness.handlePermanentChosen(player1, dreadmaw.getId());
+        }
+
+        Permanent entered = findPermanent(player1, "Colossal Dreadmaw");
+        assertThat(entered.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
     }
 }

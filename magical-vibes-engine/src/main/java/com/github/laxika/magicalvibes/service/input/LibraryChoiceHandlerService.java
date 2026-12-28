@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -16,22 +14,13 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
-import com.github.laxika.magicalvibes.model.PendingGuildFeud;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PendingLibraryRevealRemainder;
-import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.PendingReturnExiledWithSourceCard;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.LibraryNinjutsuEffect;
-import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
-import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayPutMatchingOntoBattlefieldElseToHandEffect;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsUnblockedAttackingPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
@@ -41,16 +30,13 @@ import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
-import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -78,15 +64,11 @@ public class LibraryChoiceHandlerService {
 
     private final BattlefieldEntryService battlefieldEntryService;
 
-    private final LegendRuleService legendRuleService;
-
     private final GameLogService gameLogService;
 
     private final InputCompletionService inputCompletionService;
 
     private final PlayerInputService playerInputService;
-
-    private final ExileService exileService;
 
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
 
@@ -95,10 +77,6 @@ public class LibraryChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport librarySearchSupport;
 
     private final LibrarySelectionService librarySelectionService;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.GuildFeudSupport guildFeudSupport;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.ReturnCardExiledWithSourceToBattlefieldEffectHandler returnCardExiledWithSourceToBattlefieldEffectHandler;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.ManifestService manifestService;
 
@@ -239,8 +217,7 @@ public class LibraryChoiceHandlerService {
         }
         Permanent entering = new Permanent(chosenCard, zone);
         entering.setAttachedTo(params.attachToPermanentId());
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, entering,
-                battlefieldEntryService.snapshotEnterTappedTypes(gameData), List.of(), null);
+        battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, entering);
         entering.setAttachedTo(params.attachToPermanentId());
         attachmentTriggers.equipmentBecameAttached(gameData, entering, params.attachToPermanentId());
         battlefieldEntryService.handleCreatureEnteredBattlefield(
@@ -516,94 +493,6 @@ public class LibraryChoiceHandlerService {
         inputCompletionService.finish(gameData);
     }
 
-    /**
-     * Places multiple cards onto the battlefield simultaneously per CR 608.2f.
-     * All permanents are added first, then ETB triggers are processed after all are on the battlefield.
-     */
-    private List<Permanent> placeCardsOnBattlefieldSimultaneously(GameData gameData, List<Card> cards, UUID ownerId,
-                                                                  boolean tapped,
-                                                                  EnterWithCountersEffect enterWithCounters,
-                                                                  boolean cloaked) {
-        List<Permanent> permanents = new ArrayList<>();
-        List<Card> placedCards = new ArrayList<>();
-        String ownerName = gameData.playerIdToName.get(ownerId);
-
-        // Snapshot enter-tapped types ONCE before any permanent enters (CR 608.2f)
-        Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
-
-        // Grafdigger's Cage etc.: matching cards (e.g. creature cards) in libraries can't enter the
-        // battlefield. Any blocked card stays in the library, which is then shuffled.
-        boolean anyBlocked = false;
-
-        // Phase 1: Place all permanents on the battlefield simultaneously. Carrying the batch keeps
-        // them from applying their own replacement/static abilities to each other (CR 614.12), the
-        // same way the enter-tapped snapshot above is frozen before any of them enters.
-        List<Permanent> batch = new ArrayList<>();
-        for (Card card : cards) {
-            // Xenagos, the Reveler exiles the looked-at cards first: those enter from exile.
-            boolean fromExile = gameData.findExiledCard(card.getId()) != null;
-            if (!fromExile && gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY)) {
-                gameData.playerDecks.computeIfAbsent(ownerId, k -> new ArrayList<>()).add(card);
-                anyBlocked = true;
-                gameLogService.append(gameData, GameLog.cardThen(card,
-                        " can't enter the battlefield from a library; it stays in the library."));
-                continue;
-            }
-            if (fromExile) {
-                gameData.removeFromExile(card.getId());
-            }
-            Permanent perm = new Permanent(card, fromExile ? Zone.EXILE : Zone.LIBRARY);
-            if (fromExile) {
-                perm.setEnteredFromExile(true);
-            }
-            if (cloaked) {
-                perm.setFaceDownAsCloaked();
-            }
-            if (tapped) perm.tap();
-            perm.setPutOntoBattlefieldBy(ownerId);
-            battlefieldEntryService.putPermanentOntoBattlefield(
-                    gameData, ownerId, perm, enterTappedTypes, batch, enterWithCounters);
-            batch.add(perm);
-            permanents.add(perm);
-            placedCards.add(card);
-
-            if (cloaked) {
-                gameLogService.append(gameData, GameLog.text(
-                        ownerName + " puts a card onto the battlefield face down."));
-            } else if (tapped) {
-                gameLogService.append(gameData, GameLog.entersBattlefieldTappedUnder(card, ownerName));
-            } else {
-                gameLogService.append(gameData, GameLog.entersBattlefieldUnder(card, ownerName));
-            }
-        }
-
-        if (cards.size() == 1 && permanents.size() == 1 && gameData.pendingEffectResolutionEntry != null) {
-            gameData.pendingEffectResolutionEntry.setChosenPermanentId(permanents.getFirst().getId());
-        }
-        if (!permanents.isEmpty() && gameData.pendingEffectResolutionEntry != null) {
-            gameData.pendingEffectResolutionEntry.setSearchedPermanentIds(
-                    permanents.stream().map(Permanent::getId).toList());
-        }
-
-        if (anyBlocked) {
-            java.util.Collections.shuffle(gameData.playerDecks.get(ownerId));
-        }
-
-        // Phase 2: Process ETB triggers after all permanents are on the battlefield (CR 608.2f)
-        battlefieldEntryBatchSupport.processEntries(gameData, permanents);
-        for (int i = 0; !cloaked && i < placedCards.size(); i++) {
-            Card card = placedCards.get(i);
-            if (card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
-                permanents.get(i).setSummoningSick(false);
-            }
-        }
-
-        if (!gameData.interaction.isAwaitingInput()) {
-            legendRuleService.checkLegendRule(gameData, ownerId);
-        }
-        return permanents;
-    }
-
     public void handleLibraryRevealChoice(GameData gameData, Player player, List<UUID> cardIds) {
         PendingInteraction.LibraryRevealChoice libraryRevealChoice =
                 gameData.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
@@ -661,450 +550,56 @@ public class LibraryChoiceHandlerService {
 
     /**
      * Completes a validated library reveal choice ({@link #handleLibraryRevealChoice}): hands the answer to the step that
-     * waits for it, or puts the picked cards onto the battlefield.
+     * waits for it, or puts the picked cards onto the battlefield face down.
      */
     private void completeLibraryRevealChoice(GameData gameData,
                                              PendingInteraction.LibraryRevealChoice libraryRevealChoice,
                                              List<UUID> cardIds) {
-        UUID controllerId = libraryRevealChoice.playerId();
-        List<Card> allRevealedCards = libraryRevealChoice.allCards();
-        String playerName = gameData.playerIdToName.get(controllerId);
-
-        if (gameData.hasPendingInteraction(PendingReturnExiledWithSourceCard.class)) {
-            handleReturnExiledWithSourceCard(gameData, allRevealedCards, cardIds, controllerId);
-            return;
-        }
-
         PendingInteraction.LibraryRevealChoice.OntoBattlefield onto = libraryRevealChoice.onto();
         if (onto == null) {
             gameData.answerCardPicks(cardIds);
             inputCompletionService.finish(gameData);
             return;
         }
-
-        // Separate selected cards from the rest
-        Set<UUID> selectedIds = new HashSet<>(cardIds);
-        List<Card> selectedCards = new ArrayList<>();
-        List<Card> remainingCards = new ArrayList<>();
-        for (Card card : allRevealedCards) {
-            if (selectedIds.contains(card.getId())) {
-                selectedCards.add(card);
-            } else {
-                remainingCards.add(card);
-            }
-        }
-
-        if (onto.recordsCount() && gameData.pendingEffectResolutionEntry != null) {
-            gameData.pendingEffectResolutionEntry.setEventValue(selectedCards.size());
-        }
-
+        UUID controllerId = libraryRevealChoice.playerId();
+        List<Card> selectedCards = allCardsMatchingIds(libraryRevealChoice.allCards(), cardIds);
+        List<Card> remainingCards = new ArrayList<>(libraryRevealChoice.allCards());
+        remainingCards.removeAll(selectedCards);
         if (onto.manifested()) {
             resolveManifestChoice(gameData, controllerId, selectedCards, remainingCards,
                     onto.rest() == LookDestination.GRAVEYARD);
             return;
         }
-
-        if (onto.elseToHand()) {
-            resolveMayPutSelectedCardOntoBattlefieldElseToHand(
-                    gameData, libraryRevealChoice, controllerId, selectedCards, remainingCards);
-            return;
-        }
-
-        // Put selected cards onto the battlefield
-        // A cloaked card is a 2/2 face-down creature card as it enters (CR 701.58a), so creature-only
-        // prohibitions such as Grafdigger's Cage stop it even when the card itself is not a creature.
-        // Cards exiled before the choice (Xenagos, the Reveler) enter from exile, so library-only
-        // restrictions such as Grafdigger's Cage don't apply to them.
-        List<Card> blockedCards = selectedCards.stream()
-                .filter(card -> gameData.findExiledCard(card.getId()) == null)
-                .filter(card -> onto.cloaked()
-                        ? gameQueryService.isManifestBlockedFromZone(gameData, card, Zone.LIBRARY)
-                        : gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY))
-                .toList();
-        selectedCards.removeAll(blockedCards);
-        remainingCards.addAll(blockedCards);
-        if (!onto.cloaked()) {
-            // An Aura that could enchant nothing doesn't enter (CR 303.4g): it is one of the cards that weren't put.
-            List<Card> hostlessAuras = selectedCards.stream()
-                    .filter(card -> auraAttachmentService.hasNothingToEnchant(gameData, card, controllerId)).toList();
-            selectedCards.removeAll(hostlessAuras);
-            remainingCards.addAll(hostlessAuras);
-        }
-        Set<CardType> enterTappedTypesSnapshot = EnumSet.noneOf(CardType.class);
-        enterTappedTypesSnapshot.addAll(battlefieldEntryService.snapshotEnterTappedTypes(gameData));
-        List<UUID> selectedPermanentIds = new ArrayList<>();
-        if (!onto.cloaked()
-                && onto.entryReplacement() == null
-                && onto.followUp() == null
-                && selectedCards.stream().allMatch(card -> isTakenFromEveryZone(gameData, card))) {
-            // The chosen cards enter in one event (CR 603.6a); each Aura's host is chosen as it enters
-            // (CR 303.4f) among objects already on the battlefield. They go back into the library they
-            // were revealed from so one that can't enter stays there.
-            List<Card> library = gameData.playerDecks.get(controllerId);
-            library.addAll(selectedCards);
-            battlefieldEntryBatchSupport.begin(gameData, selectedCards.stream()
-                    .map(card -> new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(
-                            controllerId, controllerId, card, Zone.LIBRARY, null)
-                            .withTapped(onto.tapped()))
-                    .toList());
-            if (!gameData.interaction.isAwaitingInput()) {
-                List<UUID> enteredIds = gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
-                        .filter(permanent -> selectedIds.contains(permanent.getOriginalCard().getId()))
-                        .map(Permanent::getId)
-                        .toList();
-                StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-                if (pendingEntry != null && selectedCards.size() == 1 && enteredIds.size() == 1) {
-                    pendingEntry.setChosenPermanentId(enteredIds.getFirst());
-                }
-                if (pendingEntry != null && !enteredIds.isEmpty()
-                        && onto.simultaneously()) {
-                    pendingEntry.setSearchedPermanentIds(enteredIds);
-                }
-                selectedCards.removeIf(library::contains);
-            }
-        } else if (selectedCards.size() == 1 && selectedCards.getFirst().isAura()
-                && !onto.cloaked()
-                && !onto.tapped()
-                && onto.entryReplacement() == null) {
-            Card aura = selectedCards.getFirst();
-            List<Card> library = gameData.playerDecks.get(controllerId);
-            library.add(aura);
-            battlefieldEntryBatchSupport.begin(gameData, List.of(
-                    new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(
-                            controllerId, controllerId, aura, Zone.LIBRARY, null)));
-        } else if (selectedCards.size() == 1 && selectedCards.getFirst().isAura()
-                && !onto.cloaked()
-                && !onto.tapped()
-                && onto.entryReplacement() != null) {
-            Card aura = selectedCards.getFirst();
-            if (!battlefieldEntryBatchSupport.beginSingleAuraHostChoice(
-                    gameData, aura, controllerId, onto.entryReplacement())) {
-                remainingCards.add(aura);
-            }
-        } else if (onto.simultaneously()) {
-            List<Permanent> entered = placeCardsOnBattlefieldSimultaneously(gameData, selectedCards, controllerId,
-                    onto.tapped(),
-                    onto.entryReplacement(),
-                    onto.cloaked());
-            entered.stream().map(Permanent::getId).forEach(selectedPermanentIds::add);
-        } else {
-            List<Permanent> simultaneouslyEntered = new ArrayList<>();
-            for (Card card : selectedCards) {
-                Permanent perm = new Permanent(card, Zone.LIBRARY);
-                if (onto.cloaked()) {
-                    perm.setFaceDownAsCloaked();
-                }
-                if (onto.tapped()) {
-                    perm.tap();
-                }
-                if (onto.followUp() != null
-                        && onto.followUp().entersAttacking()) {
-                    // Its controller chooses what it attacks as it enters (CR 508.4).
-                    perm.enterAttacking(true);
-                }
-                battlefieldEntryService.putPermanentOntoBattlefield(
-                        gameData, controllerId, perm, enterTappedTypesSnapshot, simultaneouslyEntered,
-                        onto.entryReplacement());
-                simultaneouslyEntered.add(perm);
-                selectedPermanentIds.add(perm.getId());
-                if (selectedCards.size() == 1 && gameData.pendingEffectResolutionEntry != null) {
-                    gameData.pendingEffectResolutionEntry.setChosenPermanentId(perm.getId());
-                }
-
-                if (onto.cloaked()) {
-                    gameLogService.append(gameData, GameLog.text(
-                            playerName + " puts a card onto the battlefield face down."));
-                } else {
-                    gameLogService.append(gameData, GameLog.entersBattlefieldUnder(card, playerName));
-                }
-
-                if (!onto.cloaked()
-                        && card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
-                    perm.setSummoningSick(false);
-                }
-            }
-            battlefieldEntryBatchSupport.processEntries(gameData, simultaneouslyEntered);
-            if (!gameData.interaction.isAwaitingInput()) {
-                legendRuleService.checkLegendRule(gameData, controllerId);
-            }
-        }
-
-        queueLibrarySelectionFollowUp(gameData, onto.followUp(),
-                selectedPermanentIds);
-
-        // A placed card's "enter as a copy" choice is part of its entering (CR 614.1c), so the rest of
-        // the revealed cards wait until it is answered.
-        if (gameData.cloneOperation.card != null || !gameData.pendingEntryCopyChoices.isEmpty()) {
-            gameData.queueInteraction(new PendingLibraryRevealRemainder(
-                    libraryRevealChoice, selectedCards, remainingCards));
-            return;
-        }
-
-        finishRevealedCards(gameData, libraryRevealChoice, selectedCards, remainingCards);
-    }
-
-    /** Whether a revealed card has been taken out of its library and sits in no other zone either. */
-    private boolean isTakenFromEveryZone(GameData gameData, Card card) {
-        UUID cardId = card.getId();
-        return gameData.findExiledCard(cardId) == null
-                && gameQueryService.findGraveyardOwnerById(gameData, cardId) == null
-                && gameData.playerHands.values().stream().flatMap(List::stream).noneMatch(c -> c.getId().equals(cardId))
-                && gameData.playerDecks.values().stream().flatMap(List::stream).noneMatch(c -> c.getId().equals(cardId));
-    }
-
-    /**
-     * Handles the unchosen cards of a reveal choice once its chosen cards have finished entering
-     * (their copy choices, or Whiskervale Forerunner's battlefield-or-hand choice, are answered).
-     * Returns {@code false} when none is parked.
-     */
-    public boolean resumeLibraryRevealRemainder(GameData gameData) {
-        PendingLibraryRevealRemainder remainder = gameData.pollPendingInteraction(PendingLibraryRevealRemainder.class);
-        if (remainder == null) {
-            return false;
-        }
-        if (remainder.choice().onto().elseToHand()) {
-            putUnchosenOnBottomInRandomOrder(gameData, remainder.choice().playerId(),
-                    new ArrayList<>(remainder.remainingCards()));
-            finishSearchAndResume(gameData);
-            return true;
-        }
-        finishRevealedCards(gameData, remainder.choice(), new ArrayList<>(remainder.selectedCards()),
-                new ArrayList<>(remainder.remainingCards()));
-        return true;
-    }
-
-    private void finishRevealedCards(GameData gameData, PendingInteraction.LibraryRevealChoice libraryRevealChoice,
-                                     List<Card> selectedCards, List<Card> remainingCards) {
-        UUID controllerId = libraryRevealChoice.playerId();
-        String playerName = gameData.playerIdToName.get(controllerId);
-        LookDestination rest = libraryRevealChoice.onto().rest();
-
-        if (rest == LookDestination.GRAVEYARD) {
-            gameData.rulesEvents.together(() -> {
-                for (Card card : remainingCards) {
-                    graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.LIBRARY);
-                }
-            });
-
-            if (selectedCards.isEmpty()) {
-                String logEntry = playerName + " puts no cards onto the battlefield. The rest are put into their graveyard.";
-                gameLogService.append(gameData, GameLog.text(logEntry));
-            } else {
-                gameLogService.append(gameData,
-                        placedRevealedCardsLog(libraryRevealChoice, playerName, selectedCards)
-                                .text(" onto the battlefield. The rest are put into their graveyard.").build());
-            }
-        } else if (rest == LookDestination.EXILE) {
-            gameData.runAsSingleCardExileBatch(() -> {
-                for (Card card : remainingCards) {
-                    if (gameData.findExiledCard(card.getId()) == null) {
-                        exileService.exileCard(gameData, controllerId, card);
-                    }
-                }
-            });
-
-            if (selectedCards.isEmpty()) {
-                gameLogService.append(gameData, GameLog.text(playerName + " puts no cards onto the battlefield. The rest are exiled."));
-            } else {
-                gameLogService.append(gameData,
-                        placedRevealedCardsLog(libraryRevealChoice, playerName, selectedCards)
-                                .text(" onto the battlefield. The rest are exiled.").build());
-            }
-        } else if (rest == LookDestination.HAND) {
-            for (Card card : remainingCards) {
-                gameData.addCardToHand(controllerId, card);
-            }
-
-            if (selectedCards.isEmpty()) {
-                gameLogService.append(gameData, GameLog.text(
-                        playerName + " puts the cards into their hand."));
-            } else {
-                gameLogService.append(gameData,
-                        placedRevealedCardsLog(libraryRevealChoice, playerName, selectedCards)
-                                .text(" onto the battlefield and the rest into their hand.").build());
-            }
-        } else if (rest == LookDestination.BOTTOM_OF_LIBRARY_RANDOM) {
-            // Shuffle remaining cards and put them on the bottom of the library (Gishath, etc.)
-            Collections.shuffle(remainingCards);
-            List<Card> deck = gameData.playerDecks.get(controllerId);
-            deck.addAll(remainingCards);
-
-            if (selectedCards.isEmpty()) {
-                String logEntry = playerName + " puts no cards onto the battlefield. The rest are put on the bottom of their library in a random order.";
-                gameLogService.append(gameData, GameLog.text(logEntry));
-            } else {
-                gameLogService.append(gameData,
-                        placedRevealedCardsLog(libraryRevealChoice, playerName, selectedCards)
-                                .text(" onto the battlefield. The rest are put on the bottom of their library in a random order.").build());
-            }
-        } else if (rest == LookDestination.BOTTOM_OF_LIBRARY) {
-            List<Card> deck = gameData.playerDecks.get(controllerId);
-            if (remainingCards.size() > 1) {
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryReorder(
-                        controllerId, remainingCards, true, controllerId,
-                        "Put these cards on the bottom of your library in any order (first chosen will be closest to the top)."));
-                log.info("Game {} - {} puts {} card(s) onto the battlefield, reordering {} remaining",
-                        gameData.id, playerName, selectedCards.size(), remainingCards.size());
-                return;
-            }
-            deck.addAll(remainingCards);
-            gameLogService.append(gameData,
-                    placedRevealedCardsLog(libraryRevealChoice, playerName, selectedCards)
-                            .text(" onto the battlefield. The rest are put on the bottom of their library.").build());
-        } else {
-            List<Card> deck = gameData.playerDecks.get(controllerId);
-            deck.addAll(remainingCards);
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-
-            if (selectedCards.isEmpty()) {
-                String logEntry = playerName + " puts no cards onto the battlefield. Library is shuffled.";
-                gameLogService.append(gameData, GameLog.text(logEntry));
-            } else {
-                gameLogService.append(gameData,
-                        placedRevealedCardsLog(libraryRevealChoice, playerName, selectedCards)
-                                .text(" onto the battlefield. Library is shuffled.").build());
-            }
-        }
-
-        log.info("Game {} - {} resolves library reveal choice, {} cards to battlefield", gameData.id, playerName, selectedCards.size());
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        // Guild Feud: this was one of the two sequential reveals — hand back to the flow before state-based
-        // actions, so a legend rule check waits until both reveals and the fight have resolved.
-        if (gameData.hasPendingInteraction(PendingGuildFeud.class)
-                && guildFeudSupport.onRevealAnswered(gameData, selectedCards)) {
-            return;
-        }
-
-        finishSearchAndResume(gameData);
-    }
-
-    /**
-     * Opening of the "puts … onto the battlefield" log line. A cloaked selection enters face down, so the
-     * cards' identities stay out of the public log.
-     */
-    private GameLog.Builder placedRevealedCardsLog(PendingInteraction.LibraryRevealChoice libraryRevealChoice,
-                                                   String playerName, List<Card> selectedCards) {
-        if (libraryRevealChoice.onto().cloaked()) {
-            return GameLog.builder().text(playerName + " puts "
-                    + LibraryRevealSupport.pluralCards(selectedCards.size()) + " face down");
-        }
-        return appendCards(GameLog.builder().text(playerName + " puts "), selectedCards);
-    }
-
-    private void putUnchosenOnBottomInRandomOrder(GameData gameData, UUID controllerId, List<Card> remainingCards) {
-        if (remainingCards.isEmpty()) {
-            return;
-        }
+        cloak(gameData, controllerId, selectedCards);
         Collections.shuffle(remainingCards);
         gameData.playerDecks.get(controllerId).addAll(remainingCards);
-        gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(controllerId)
-                + " puts the unchosen cards on the bottom of their library in a random order."));
+        gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(controllerId) + " puts "
+                + LibraryRevealSupport.pluralCards(selectedCards.size()) + " face down onto the battlefield. The rest "
+                + "are put on the bottom of their library in a random order."));
+        if (!gameData.interaction.isAwaitingInput()) {
+            finishSearchAndResume(gameData);
+        }
+    }
+
+    /** The cards, already out of the library, enter together face down as cloaked creatures (CR 701.58a). */
+    private void cloak(GameData gameData, UUID controllerId, List<Card> cards) {
+        Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
+        List<Permanent> entered = new ArrayList<>();
+        for (Card card : cards) {
+            Permanent permanent = new Permanent(card, Zone.LIBRARY);
+            permanent.setFaceDownAsCloaked();
+            permanent.setPutOntoBattlefieldBy(controllerId);
+            battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent, enterTappedTypes,
+                    entered);
+            entered.add(permanent);
+            gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(controllerId)
+                    + " puts a card onto the battlefield face down."));
+        }
+        battlefieldEntryBatchSupport.processEntries(gameData, entered);
     }
 
     private static List<Card> allCardsMatchingIds(List<Card> cards, List<UUID> ids) {
         Set<UUID> selectedIds = new HashSet<>(ids);
         return cards.stream().filter(card -> selectedIds.contains(card.getId())).toList();
-    }
-
-    private void resolveMayPutSelectedCardOntoBattlefieldElseToHand(
-            GameData gameData, PendingInteraction.LibraryRevealChoice choice, UUID controllerId,
-            List<Card> selectedCards, List<Card> remainingCards) {
-        if (!selectedCards.isEmpty()) {
-            gameLogService.append(gameData, appendCards(GameLog.builder()
-                    .text(gameData.playerIdToName.get(controllerId) + " reveals "), selectedCards).text(".").build());
-        }
-        // "If you don't put it onto the battlefield, put it into your hand": a card that can't enter
-        // (Grafdigger's Cage) goes to hand the same way as on another player's turn.
-        if (selectedCards.isEmpty() || !controllerId.equals(gameData.activePlayerId)
-                || gameQueryService.isCardBlockedFromEnteringFromZone(gameData, selectedCards.getFirst(), Zone.LIBRARY)) {
-            selectedCards.forEach(card -> gameData.addCardToHand(controllerId, card));
-            putUnchosenOnBottomInRandomOrder(gameData, controllerId, remainingCards);
-            finishSearchAndResume(gameData);
-            return;
-        }
-
-        // The rest go to the bottom only after the revealed card has been put onto the battlefield,
-        // including its "enter as a copy" choice (CR 614.1c), or into its owner's hand.
-        gameData.queueInteraction(new PendingLibraryRevealRemainder(choice, selectedCards, remainingCards));
-        Card selectedCard = selectedCards.getFirst();
-        gameData.playerDecks.get(controllerId).addFirst(selectedCard);
-        StackEntry pending = gameData.pendingEffectResolutionEntry;
-        Card sourceCard = pending != null ? pending.getCard() : selectedCard;
-        UUID sourcePermanentId = pending != null ? pending.getSourcePermanentId() : null;
-        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                sourceCard,
-                controllerId,
-                List.of(new LookAtTopCardMayPutMatchingOntoBattlefieldElseToHandEffect(
-                        new CardTruePredicate(), false)),
-                GameText.builder()
-                        .text("Put ")
-                        .ref(FaceDownVisibility.ref(gameData, selectedCard))
-                        .text(" onto the battlefield?")
-                        .build(),
-                selectedCard.getId(), null, sourcePermanentId));
-        playerInputService.processNextMayAbility(gameData);
-    }
-
-    /**
-     * Queues what a library-to-battlefield effect, or a draft onto the battlefield, does next with the permanents it put
-     * onto the battlefield: an optional follow-up is a reflexive ability of its own, put on the stack; any other is the
-     * next step of the resolving entry, which records the permanents as its picks.
-     */
-    public void queueLibrarySelectionFollowUp(GameData gameData,
-                                               LibrarySelectionFollowUp followUp,
-                                               List<UUID> selectedPermanentIds) {
-        if (followUp == null || followUp.effect() == null || selectedPermanentIds.isEmpty()
-                || !followUp.shouldOffer(gameData, selectedPermanentIds)
-                || gameData.pendingEffectResolutionEntry == null) {
-            return;
-        }
-
-        StackEntry sourceEntry = gameData.pendingEffectResolutionEntry;
-        CardEffect followUpEffect = followUp.effect();
-        recordSelectedPermanents(sourceEntry, selectedPermanentIds);
-        sourceEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(followUpEffect));
-    }
-
-    /**
-     * The permanents a library-to-battlefield effect put onto the battlefield, on the entry its follow-up resolves
-     * in: its picks and, when there is one, its chosen permanent, which the follow-up's effect reads.
-     */
-    private static void recordSelectedPermanents(StackEntry entry, List<UUID> selectedPermanentIds) {
-        entry.recordPicks(selectedPermanentIds);
-        if (selectedPermanentIds.size() == 1) {
-            entry.setChosenPermanentId(selectedPermanentIds.getFirst());
-        }
-    }
-
-    private void handleReturnExiledWithSourceCard(GameData gameData, List<Card> allRevealedCards,
-                                                  List<UUID> selectedCardIds, UUID controllerId) {
-        PendingReturnExiledWithSourceCard pending =
-                gameData.peekPendingInteraction(PendingReturnExiledWithSourceCard.class);
-        gameData.clearPendingInteractions(PendingReturnExiledWithSourceCard.class);
-
-        UUID returnControllerId = pending.controllerId() != null ? pending.controllerId() : controllerId;
-        for (Card card : allCardsMatchingIds(allRevealedCards, selectedCardIds)) {
-            returnCardExiledWithSourceToBattlefieldEffectHandler.returnToBattlefield(
-                    gameData, returnControllerId, card, "exile", pending.grantedSubtype(),
-                    pending.enterTapped(), pending.enterAttacking(), pending.grantHaste(),
-                    pending.battlefieldEntryReplacement());
-        }
-
-        finishSearchAndResume(gameData);
-    }
-
-    /** Appends {@code cards} as comma-separated card segments (each hoverable) to {@code builder}. */
-    private static GameLog.Builder appendCards(GameLog.Builder builder, List<Card> cards) {
-        for (int i = 0; i < cards.size(); i++) {
-            if (i > 0) {
-                builder.text(", ");
-            }
-            builder.card(cards.get(i));
-        }
-        return builder;
     }
 }

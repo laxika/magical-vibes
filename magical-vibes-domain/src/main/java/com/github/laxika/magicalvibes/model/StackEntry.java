@@ -1052,8 +1052,6 @@ public class StackEntry {
     @Setter private Integer returnedGraveyardCardToughnessAtLastKnown;
     /** Card chosen from exile for a creature-or-warped-card cost or a library-search follow-up. */
     @Setter private Card chosenObjectCard;
-    /** Permanents placed onto the battlefield by the preceding library search. */
-    @Setter private List<UUID> searchedPermanentIds = List.of();
     /**
      * The library searches this entry has begun as it resolves, one per searcher and library: the cards each fixed as it
      * began, for a later part of the same search to keep to (CR 701.23h). Immutable, so copies share it.

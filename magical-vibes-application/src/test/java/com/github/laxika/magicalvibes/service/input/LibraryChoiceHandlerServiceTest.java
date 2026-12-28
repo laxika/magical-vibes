@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.networking.SessionManager;
 import com.github.laxika.magicalvibes.networking.model.CardView;
@@ -28,7 +27,6 @@ import com.github.laxika.magicalvibes.service.library.LibraryBottomOrderService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -39,7 +37,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -51,10 +48,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -65,7 +60,6 @@ class LibraryChoiceHandlerServiceTest {
     @Mock private GraveyardService graveyardService;
     @Mock private BattlefieldEntryService battlefieldEntryService;
     @Mock private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
-    @Mock private LegendRuleService legendRuleService;
     @Mock private GameLogService gameLogService;
     @Mock private CardViewFactory cardViewFactory;
     @Mock private InputCompletionService inputCompletionService;
@@ -92,15 +86,13 @@ class LibraryChoiceHandlerServiceTest {
         service = new LibraryChoiceHandlerService(battlefieldEntryBatchSupport,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.aura.AuraAttachmentService.class), gameQueryService,
                 predicateEvaluationService,
-                graveyardService, battlefieldEntryService, legendRuleService,
+                graveyardService, battlefieldEntryService,
                 gameLogService, inputCompletionService,
-                playerInputService, exileService, registry,
+                playerInputService, registry,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers.class),
                 librarySearchSupport,
                 new LibrarySelectionService(librarySearchSupport, registry, inputCompletionService, gameLogService,
                         graveyardService, exileService),
-                mock(com.github.laxika.magicalvibes.service.effect.normalfx.GuildFeudSupport.class),
-                mock(com.github.laxika.magicalvibes.service.effect.normalfx.ReturnCardExiledWithSourceToBattlefieldEffectHandler.class),
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.ManifestService.class));
         registry.register(new LibraryRevealChoiceInteractionHandler(service));
         registry.register(new LibraryReorderInteractionHandler(
@@ -158,49 +150,29 @@ class LibraryChoiceHandlerServiceTest {
     }
 
     @Test
+    @DisplayName("Two cloaked cards enter together face down, and the rest go to the bottom")
     void simultaneousCloakingUsesFaceDownEntryAndTriggers() {
         Card creature = createCard("Creature", CardType.CREATURE);
         Card land = createCard("Land", CardType.LAND);
+        Card rest = createCard("Rest", CardType.LAND);
         List<Card> cards = List.of(creature, land);
         List<UUID> ids = cards.stream().map(Card::getId).toList();
         gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
-                player1Id, cards, ids, 2, 2, "Choose.",
-                new PendingInteraction.LibraryRevealChoice.OntoBattlefield(
-                        LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, true, false, true, false, false, null, null)));
+                player1Id, List.of(creature, rest, land), ids, 2, 2, "Choose.",
+                PendingInteraction.LibraryRevealChoice.OntoBattlefield.cloaking(
+                        LookDestination.BOTTOM_OF_LIBRARY_RANDOM)));
 
         service.handleLibraryRevealChoice(gd, player1, ids);
 
         verify(battlefieldEntryService, times(2)).putPermanentOntoBattlefield(
                 eq(gd), eq(player1Id), argThat(perm -> perm.isCloaked() && perm.isFaceDown()),
-                any(Set.class), any(List.class), isNull());
+                any(Set.class), any(List.class));
+        assertThat(gd.playerDecks.get(player1Id)).containsExactly(rest);
         verify(battlefieldEntryBatchSupport).processEntries(eq(gd), argThat(placed -> placed.size() == 2
                 && placed.stream().allMatch(perm -> perm.isCloaked() && perm.isFaceDown())
                 && placed.stream().map(Permanent::getCard).toList().containsAll(cards)));
         verify(battlefieldEntryService, never()).handleCreatureEnteredBattlefield(
                 any(), any(), any(), any(), anyBoolean());
-    }
-
-    @Test
-    @DisplayName("A follow-up is the next step of the resolution and reads the entered permanents as the picks")
-    void simultaneousSelectionPassesEnteredPermanentsToFollowUp() {
-        CardEffect attach = new DrawCardEffect(1);
-        Card equipment = createCard("Equipment", CardType.ARTIFACT);
-        List<UUID> ids = List.of(equipment.getId());
-        gd.pendingEffectResolutionEntry = TestStackDoor.triggered(createCard("Source", CardType.CREATURE), player1Id, "Search", List.of());
-        gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
-                player1Id, List.of(equipment), ids, 0, 1, "Choose.",
-                new PendingInteraction.LibraryRevealChoice.OntoBattlefield(
-                        LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, true, false, false, false, false,
-                        LibrarySelectionFollowUp.inResolution(attach), null)));
-
-        service.handleLibraryRevealChoice(gd, player1, ids);
-
-        ArgumentCaptor<Permanent> entered = ArgumentCaptor.forClass(Permanent.class);
-        verify(battlefieldEntryService).putPermanentOntoBattlefield(
-                eq(gd), eq(player1Id), entered.capture(), any(Set.class), any(List.class), isNull());
-        assertThat(gd.pendingEffectResolutionEntry.getEffectsToResolve()).containsExactly(attach);
-        assertThat(gd.pendingEffectResolutionEntry.getResolutionResults().pickedIds())
-                .containsExactly(entered.getValue().getId());
     }
 
     private static Card createCard(String name) {
@@ -223,22 +195,6 @@ class LibraryChoiceHandlerServiceTest {
 
     private void stubCardViewFactory() {
         lenient().when(cardViewFactory.create(any(Card.class))).thenReturn(mock(CardView.class));
-    }
-
-    /** Simulates the batched entry moving each entering card out of the library it was revealed from. */
-    private void stubBatchEntryLeavesLibrary() {
-        doAnswer(invocation -> {
-            List<com.github.laxika.magicalvibes.model.BattlefieldEntryCard> entering = invocation.getArgument(1);
-            entering.forEach(entry -> gd.playerDecks.get(entry.zoneOwnerId()).remove(entry.card()));
-            return null;
-        }).when(battlefieldEntryBatchSupport).begin(eq(gd), anyList());
-    }
-
-    private void verifyBatchEntered(Card... cards) {
-        verify(battlefieldEntryBatchSupport).begin(eq(gd),
-                argThat((List<com.github.laxika.magicalvibes.model.BattlefieldEntryCard> entering) ->
-                        entering.stream().map(com.github.laxika.magicalvibes.model.BattlefieldEntryCard::card)
-                                .toList().equals(List.of(cards))));
     }
 
     /** Sets up a search that puts the card it finds onto the battlefield attached to a permanent: it moves that card itself. */
@@ -278,7 +234,7 @@ class LibraryChoiceHandlerServiceTest {
             service.handleLibraryCardChosen(gd, player1, 0);
 
             verify(battlefieldEntryService).putPermanentOntoBattlefield(
-                    eq(gd), eq(player1Id), any(Permanent.class), any(), any(List.class), isNull());
+                    eq(gd), eq(player1Id), any(Permanent.class));
             assertThat(gd.playerDecks.get(player1Id)).doesNotContain(plains);
             verify(inputCompletionService).finish(gd);
         }
@@ -299,112 +255,5 @@ class LibraryChoiceHandlerServiceTest {
 
             verify(inputCompletionService).finish(gd);
         }
-    }
-
-    @Nested
-    @DisplayName("handleLibraryRevealChoice and the rest going to the bottom in a random order")
-    class HandleLibraryRevealChoiceRandomBottom {
-
-        @Test
-        @DisplayName("Selected cards go to battlefield, rest go to bottom of library (not graveyard)")
-        void selectedToBattlefieldRestToBottom() {
-            Card dino = createCard("Colossal Dreadmaw", CardType.CREATURE);
-            Card land = createCard("Forest", CardType.LAND);
-            Card instant = createCard("Shock", CardType.INSTANT);
-
-            List<Card> allCards = List.of(dino, land, instant);
-            Set<UUID> validIds = Set.of(dino.getId());
-
-            gd.interaction.beginInteraction(new com.github.laxika.magicalvibes.model.PendingInteraction.LibraryRevealChoice(
-                    player1Id, new ArrayList<>(allCards), new ArrayList<>(validIds), 0, validIds.size(), "Choose.",
-                    PendingInteraction.LibraryRevealChoice.OntoBattlefield.andRest(LookDestination.BOTTOM_OF_LIBRARY_RANDOM)));
-            when(battlefieldEntryService.snapshotEnterTappedTypes(gd)).thenReturn(Set.of());
-            stubBatchEntryLeavesLibrary();
-
-            service.handleLibraryRevealChoice(gd, player1, List.of(dino.getId()));
-
-            // Dino should have been put onto battlefield
-            verifyBatchEntered(dino);
-
-            // Remaining cards should be on bottom of library (not in graveyard)
-            assertThat(gd.playerDecks.get(player1Id)).hasSize(2);
-            verify(graveyardService, never()).addCardToGraveyard(any(), any(), any());
-        }
-
-        @Test
-        @DisplayName("Choosing zero puts all cards on bottom of library")
-        void choosingZeroPutsAllOnBottom() {
-            Card dino = createCard("Colossal Dreadmaw", CardType.CREATURE);
-            Card land = createCard("Forest", CardType.LAND);
-
-            List<Card> allCards = List.of(dino, land);
-            Set<UUID> validIds = Set.of(dino.getId());
-
-            gd.interaction.beginInteraction(new com.github.laxika.magicalvibes.model.PendingInteraction.LibraryRevealChoice(
-                    player1Id, new ArrayList<>(allCards), new ArrayList<>(validIds), 0, validIds.size(), "Choose.",
-                    PendingInteraction.LibraryRevealChoice.OntoBattlefield.andRest(LookDestination.BOTTOM_OF_LIBRARY_RANDOM)));
-
-            service.handleLibraryRevealChoice(gd, player1, List.of());
-
-            // Nothing put onto battlefield
-            verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(any(), any(), any());
-
-            // All cards on bottom of library
-            assertThat(gd.playerDecks.get(player1Id)).hasSize(2);
-            verify(graveyardService, never()).addCardToGraveyard(any(), any(), any());
-            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
-                    logEntry.plainText().contains("bottom of their library") && logEntry.plainText().contains("random order")));
-        }
-
-        @Test
-        @DisplayName("Selected cards go to battlefield and remaining cards are exiled")
-        void selectedToBattlefieldRestToExile() {
-            Card dino = createCard("Colossal Dreadmaw", CardType.CREATURE);
-            Card land = createCard("Forest", CardType.LAND);
-            Card instant = createCard("Shock", CardType.INSTANT);
-
-            List<Card> allCards = List.of(dino, land, instant);
-            Set<UUID> validIds = Set.of(dino.getId());
-
-            gd.interaction.beginInteraction(new com.github.laxika.magicalvibes.model.PendingInteraction.LibraryRevealChoice(
-                    player1Id, new ArrayList<>(allCards), new ArrayList<>(validIds), 0, validIds.size(), "Choose.",
-                    PendingInteraction.LibraryRevealChoice.OntoBattlefield.andRest(LookDestination.EXILE)));
-            when(battlefieldEntryService.snapshotEnterTappedTypes(gd)).thenReturn(Set.of());
-            stubBatchEntryLeavesLibrary();
-
-            service.handleLibraryRevealChoice(gd, player1, List.of(dino.getId()));
-
-            verifyBatchEntered(dino);
-            verify(exileService).exileCard(gd, player1Id, land);
-            verify(exileService).exileCard(gd, player1Id, instant);
-            verify(graveyardService, never()).addCardToGraveyard(any(), any(), any());
-        }
-    }
-
-    @Test
-    @DisplayName("handleLibraryRevealChoice orders non-random battlefield leftovers on the bottom")
-    void selectedToBattlefieldRestToOrderedBottom() {
-        Card dino = createCard("Colossal Dreadmaw", CardType.CREATURE);
-        Card land = createCard("Forest", CardType.LAND);
-        Card instant = createCard("Shock", CardType.INSTANT);
-        List<Card> allCards = List.of(dino, land, instant);
-
-        gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
-                player1Id, new ArrayList<>(allCards), List.of(dino.getId()), 0, 1, "Choose.",
-                PendingInteraction.LibraryRevealChoice.OntoBattlefield.andRest(LookDestination.BOTTOM_OF_LIBRARY)));
-        when(battlefieldEntryService.snapshotEnterTappedTypes(gd)).thenReturn(Set.of());
-        stubBatchEntryLeavesLibrary();
-
-        service.handleLibraryRevealChoice(gd, player1, List.of(dino.getId()));
-
-        verifyBatchEntered(dino);
-        PendingInteraction.LibraryReorder reorder =
-                gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
-        assertThat(reorder).isNotNull();
-        assertThat(reorder.cards()).containsExactly(land, instant);
-        assertThat(reorder.toBottom()).isTrue();
-        assertThat(gd.playerDecks.get(player1Id)).isEmpty();
-        verify(gameLogService, never()).append(eq(gd), argThat((GameLogEntry logEntry) ->
-                logEntry.plainText().contains("Library is shuffled")));
     }
 }

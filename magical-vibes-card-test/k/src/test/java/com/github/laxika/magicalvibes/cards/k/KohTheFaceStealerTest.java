@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.p.PentarchPaladin;
 import com.github.laxika.magicalvibes.cards.p.PhenomenonInvestigators;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.cards.r.Riftsweeper;
+import com.github.laxika.magicalvibes.cards.s.ShelobDreadWeaver;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SistersOfStoneDeath;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
@@ -18,6 +19,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({KohTheFaceStealer.class, GrizzlyBears.class, ProdigalSorcerer.class,
         Shock.class, SoulWarden.class, DayOfJudgment.class, Riftsweeper.class,
         SistersOfStoneDeath.class, TalionTheKindlyLord.class, DiamondKnight.class,
-        PhenomenonInvestigators.class, PentarchPaladin.class})
+        PhenomenonInvestigators.class, PentarchPaladin.class, ShelobDreadWeaver.class})
 class KohTheFaceStealerTest extends BaseCardTest {
 
     @Test
@@ -233,6 +235,52 @@ class KohTheFaceStealerTest extends BaseCardTest {
         assertThat(gd.findExiledCard(sisters.getId())).isNotNull();
         harness.assertNotOnBattlefield(player1, "Sisters of Stone Death");
         harness.assertNotOnBattlefield(player2, "Sisters of Stone Death");
+    }
+
+    @Test
+    @DisplayName("A copied linked return ability can't target a card exiled by Koh's own abilities")
+    void copiedTargetedReturnAbilityCannotTargetCardsExiledByKohsOwnAbilities() {
+        Permanent koh = addCreatureReady(player1, new KohTheFaceStealer());
+        Card shelob = new ShelobDreadWeaver();
+        gd.addToExile(player2.getId(), shelob, koh.getId());
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 7);
+
+        int manaValue = shelob.getManaValue();
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 2, manaValue, shelob.getId(), Zone.EXILE))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(shelob.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("A copied linked return ability returns a creature the exile ability copied with it exiled")
+    void copiedTargetedReturnAbilityReturnsCardsExiledByTheAbilityCopiedWithIt() {
+        Permanent koh = addCreatureReady(player1, new KohTheFaceStealer());
+        gd.addToExile(player2.getId(), new ShelobDreadWeaver(), koh.getId());
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castInstant(player1, 0, bears.getId());
+        harness.passBothPriorities();
+        while (gd.interaction.activeInteraction() != null || !gd.stack.isEmpty()) {
+            if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
+                harness.handleMayAbilityChosen(player1, false);
+            } else {
+                harness.passBothPriorities();
+            }
+        }
+        assertThat(gd.findExiledCard(bears.getCard().getId())).isNotNull();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateAbility(player1, 0, 2, 2, bears.getCard().getId(), Zone.EXILE);
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Grizzly Bears").isTapped()).isTrue();
     }
 
     @Test

@@ -1,30 +1,20 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.LookDestination;
-import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithAPermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.networking.SessionManager;
-import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +24,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -59,14 +48,10 @@ class LookAtTopCardsEffectHandlerTest {
     @Mock private SessionManager sessionManager;
     @Mock private CardViewFactory cardViewFactory;
     @Mock private GameQueryService gameQueryService;
-    @Mock private PredicateEvaluationService predicateEvaluationService;
     @Mock private AmountEvaluationService amountEvaluationService;
-    @Mock private GraveyardService graveyardService;
     @Mock private CardRevealService cardRevealService;
 
     private LibraryRevealSupport libraryRevealSupport;
-    private final com.github.laxika.magicalvibes.service.aura.AuraAttachmentService auraAttachmentService =
-            mock(com.github.laxika.magicalvibes.service.aura.AuraAttachmentService.class);
     private LookAtTopCardsEffectHandler handler;
     private GameData gd;
     private UUID player1Id;
@@ -98,20 +83,6 @@ class LookAtTopCardsEffectHandlerTest {
             DynamicAmount a = inv.getArgument(1);
             return a instanceof Fixed f ? f.value() : 0;
         });
-        lenient().doAnswer(inv -> {
-            UUID playerId = inv.getArgument(1);
-            Card card = inv.getArgument(2);
-            gd.playerGraveyards.get(playerId).add(card);
-            return null;
-        }).when(graveyardService).addCardToGraveyard(
-                eq(gd), any(UUID.class), any(Card.class), any(Zone.class));
-        lenient().when(graveyardService.addCardsFromLibraryToGraveyard(eq(gd), any(UUID.class), any()))
-                .thenAnswer(inv -> {
-                    UUID playerId = inv.getArgument(1);
-                    List<Card> cards = List.copyOf(inv.getArgument(2));
-                    gd.playerGraveyards.get(playerId).addAll(cards);
-                    return cards;
-                });
 
         libraryRevealSupport = new LibraryRevealSupport(gameLogService,
                 InteractionRegistryTestSupport.registryFor(sessionManager, cardViewFactory, gameLogService));
@@ -122,20 +93,15 @@ class LookAtTopCardsEffectHandlerTest {
         lenient().when(subjectResolutionService.bindCardSubjects(any(), any(), any(),
                         any(com.github.laxika.magicalvibes.model.filter.CardPredicate.class)))
                 .thenAnswer(inv -> inv.getArgument(3));
-        handler = new LookAtTopCardsEffectHandler(gameLogService, libraryRevealSupport, auraAttachmentService, gameQueryService,
-                predicateEvaluationService, amountEvaluationService, interactionHandlerRegistry,
+        handler = new LookAtTopCardsEffectHandler(gameLogService, libraryRevealSupport, gameQueryService,
+                amountEvaluationService, interactionHandlerRegistry,
                 subjectResolutionService, cardRevealService);
-        ReflectionTestUtils.setField(handler, "graveyardService", graveyardService);
     }
 
     private static Card createCard(String name) {
         Card card = new Card();
         card.setName(name);
         return card;
-    }
-
-    private void stubCardViewFactory() {
-        lenient().when(cardViewFactory.create(any(Card.class))).thenReturn(mock(CardView.class));
     }
 
     private StackEntry entryFor(String cardName, LookAtTopCardsEffect effect) {
@@ -199,113 +165,5 @@ class LookAtTopCardsEffectHandlerTest {
         handler.resolve(gd, entry, effect);
 
         assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).amount()).isZero();
-    }
-
-    @Nested
-    @DisplayName("Cards put from a list onto the battlefield")
-    class MayPutOntoBattlefield {
-
-        @Test
-        @DisplayName("Empty library logs")
-        void emptyLibraryLogs() {
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayPutMatchingOntoBattlefield(
-                    7, new CardSharesNameWithAPermanentPredicate());
-            handler.resolve(gd, entryFor("Mitotic Manipulation", effect), effect);
-
-            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
-                    logEntry.plainText().contains("library is empty")));
-        }
-
-        @Test
-        @DisplayName("Dynamic mana-value cap filters battlefield candidates")
-        void dynamicManaValueCapFiltersCandidates() {
-            stubCardViewFactory();
-            Card eligible = createCard("Grizzly Bears");
-            eligible.setManaCost("{2}");
-            Card tooExpensive = createCard("Hill Giant");
-            tooExpensive.setManaCost("{3}");
-            gd.playerDecks.get(player1Id).add(eligible);
-            gd.playerDecks.get(player1Id).add(tooExpensive);
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenReturn(true);
-
-            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayPutMatchingOntoBattlefieldRestOnBottomRandom(
-                    2, new CardTypePredicate(CardType.CREATURE), new Fixed(2));
-            handler.resolve(gd, entryFor("Loot, Exuberant Explorer", effect), effect);
-
-            PendingInteraction.LibraryRevealChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-            assertThat(choice).isNotNull();
-            assertThat(choice.validCardIds()).containsExactly(eligible.getId());
-            assertThat(choice.maxCount()).isEqualTo(1);
-            assertThat(choice.onto().rest()).isEqualTo(LookDestination.BOTTOM_OF_LIBRARY_RANDOM);
-        }
-
-        @Test
-        @DisplayName("An Aura that could enchant nothing isn't offered for the battlefield")
-        void auraWithNothingToEnchantIsNotOffered() {
-            stubCardViewFactory();
-            Card aura = createCard("Pacifism");
-            Card creature = createCard("Grizzly Bears");
-            gd.playerDecks.get(player1Id).add(aura);
-            gd.playerDecks.get(player1Id).add(creature);
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenReturn(true);
-            when(auraAttachmentService.hasNothingToEnchant(gd, aura, player1Id)).thenReturn(true);
-
-            LookAtTopCardsEffect effect = new LookAtTopCardsEffect(
-                    new Fixed(2), new Fixed(2), new CardTypePredicate(CardType.CREATURE),
-                    LookDestination.EXILE, true, LibrarySearchDestination.BATTLEFIELD, true);
-            handler.resolve(gd, entryFor("Look", effect), effect);
-
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class).validCardIds())
-                    .containsExactly(creature.getId());
-        }
-
-        @Test
-        @DisplayName("Any-number battlefield choice can exile the remaining revealed cards")
-        void anyNumberBattlefieldChoiceExilesRemainingCards() {
-            stubCardViewFactory();
-            gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
-            gd.playerDecks.get(player1Id).add(createCard("Forest"));
-            gd.playerDecks.get(player1Id).add(createCard("Lightning Bolt"));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenAnswer(inv -> !((Card) inv.getArgument(0)).getName().equals("Lightning Bolt"));
-
-            LookAtTopCardsEffect effect = new LookAtTopCardsEffect(
-                    new Fixed(3), new Fixed(3), new CardTypePredicate(CardType.CREATURE),
-                    LookDestination.EXILE, true, LibrarySearchDestination.BATTLEFIELD, true);
-            handler.resolve(gd, entryFor("Xenagos, the Reveler", effect), effect);
-
-            PendingInteraction.LibraryRevealChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-            assertThat(choice).isNotNull();
-            assertThat(choice.onto().rest()).isEqualTo(LookDestination.EXILE);
-        }
-
-        @Test
-        @DisplayName("Shuffle-rest battlefield flow remains any-number when only one card is looked at")
-        void shuffleRestFlowAllowsChoosingZeroOrOne() {
-            stubCardViewFactory();
-            Card land = createCard("Forest");
-            Card spell = createCard("Lightning Bolt");
-            gd.playerDecks.get(player1Id).add(land);
-            gd.playerDecks.get(player1Id).add(spell);
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
-                    .thenAnswer(inv -> inv.getArgument(0) == land);
-
-            LookAtTopCardsEffect effect =
-                    LookAtTopCardsEffect.mayPutAnyNumberMatchingOntoBattlefieldTappedShuffleRest(
-                            new Fixed(1), new CardTypePredicate(CardType.LAND));
-            handler.resolve(gd, entryFor("Famished Worldsire", effect), effect);
-
-            PendingInteraction.LibraryRevealChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-            assertThat(choice).isNotNull();
-            assertThat(choice.maxCount()).isEqualTo(1);
-            assertThat(choice.minCount()).isZero();
-            assertThat(choice.onto().tapped()).isTrue();
-            assertThat(choice.onto().rest()).isEqualTo(LookDestination.SHUFFLE_INTO_LIBRARY);
-        }
     }
 }

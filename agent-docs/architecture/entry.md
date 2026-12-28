@@ -87,9 +87,9 @@ An entry reaching `BattlefieldPlacementService.place` unasked pauses for its "en
 Owner: `CloneService` (`beginEntryCopyChoice`, `beginNextQueuedEntryCopyChoice`), `CloneOperationState`.
 Why: a Clone put onto the battlefield by a search still copies, but never a permanent entering with it.
 
-### Unchosen revealed cards wait for the copy choice
-A reveal-and-put choice (Collected Company) parks its remainder in `PendingLibraryRevealRemainder` until no copy choice is open or queued.
-Owner: `LibraryChoiceHandlerService.resumeLibraryRevealRemainder`.
+### Unchosen looked-at cards wait for the copy choice
+The step that puts "the rest" away follows the put (Collected Company), and the resolution goes on only once no copy choice is open or queued; until then the rest, and the cards about to enter, are in the library.
+Owner: `LookAtTopCardsEffect.followingSteps`, `BattlefieldEntryBatchSupport`.
 Why: the copy choice is made as the card enters, before the rest moves.
 
 ### As-enters choices pause the request (CR 614.12a)

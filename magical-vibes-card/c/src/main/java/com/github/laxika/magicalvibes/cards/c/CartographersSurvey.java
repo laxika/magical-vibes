@@ -12,6 +12,6 @@ public class CartographersSurvey extends Card {
 
     public CartographersSurvey() {
         addSpellEffect(LookAtTopCardsEffect.mayPutUpToMatchingOntoBattlefieldTappedRestOnBottomRandom(
-                        7, new CardTypePredicate(CardType.LAND), 2, false));
+                        7, new CardTypePredicate(CardType.LAND), 2));
     }
 }

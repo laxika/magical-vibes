@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -48,9 +47,7 @@ public class ElspethResplendent extends Card {
                                 new CardIsPermanentPredicate(),
                                 new CardMaxManaValuePredicate(3)
                         )),
-                        new Fixed(3),
-                        new EnterWithCountersEffect(CounterType.SHIELD, new Fixed(1))
-                )),
+                        new Fixed(3)).entering(put -> put.withCounters(CounterType.SHIELD, 1))),
                 "−3: Look at the top seven cards of your library. You may put a permanent card with mana value 3 or less from among them onto the battlefield with a shield counter on it. Put the rest on the bottom of your library in a random order."
         ));
 

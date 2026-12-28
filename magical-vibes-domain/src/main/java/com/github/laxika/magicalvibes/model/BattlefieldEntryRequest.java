@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -20,7 +19,6 @@ public record BattlefieldEntryRequest(UUID controllerId,
                                       List<String> repeatedAdditionalCosts,
                                       int convokeCreatureCount,
                                       EnterBattlefieldOnDiscardEffect discardReplacement,
-                                      EnterWithCountersEffect enterWithCounters,
                                       Zone landPlayZone,
                                       StackEntry sourceStackEntry,
                                       Boolean unleashChoice,
@@ -31,23 +29,21 @@ public record BattlefieldEntryRequest(UUID controllerId,
     public BattlefieldEntryRequest(UUID controllerId, Permanent permanent, Set<CardType> enterTappedTypes,
                                    List<Permanent> simultaneouslyEntered, int xValue, boolean kicked,
                                    List<String> repeatedAdditionalCosts, int convokeCreatureCount,
-                                   EnterBattlefieldOnDiscardEffect discardReplacement,
-                                   EnterWithCountersEffect enterWithCounters, Zone landPlayZone,
+                                   EnterBattlefieldOnDiscardEffect discardReplacement, Zone landPlayZone,
                                    StackEntry sourceStackEntry, Boolean unleashChoice) {
         this(controllerId, permanent, enterTappedTypes, simultaneouslyEntered, xValue, kicked,
-                repeatedAdditionalCosts, convokeCreatureCount, discardReplacement, enterWithCounters,
-                landPlayZone, sourceStackEntry, unleashChoice, null, false, null);
+                repeatedAdditionalCosts, convokeCreatureCount, discardReplacement, landPlayZone,
+                sourceStackEntry, unleashChoice, null, false, null);
     }
 
     public BattlefieldEntryRequest(UUID controllerId, Permanent permanent, Set<CardType> enterTappedTypes,
                                    List<Permanent> simultaneouslyEntered, int xValue, boolean kicked,
                                    List<String> repeatedAdditionalCosts, int convokeCreatureCount,
-                                   EnterBattlefieldOnDiscardEffect discardReplacement,
-                                   EnterWithCountersEffect enterWithCounters, Zone landPlayZone,
+                                   EnterBattlefieldOnDiscardEffect discardReplacement, Zone landPlayZone,
                                    StackEntry sourceStackEntry) {
         this(controllerId, permanent, enterTappedTypes, simultaneouslyEntered, xValue, kicked,
-                repeatedAdditionalCosts, convokeCreatureCount, discardReplacement, enterWithCounters,
-                landPlayZone, sourceStackEntry, null);
+                repeatedAdditionalCosts, convokeCreatureCount, discardReplacement, landPlayZone,
+                sourceStackEntry, null);
     }
 
     /** Uses the answered prepared object and the other members of its simultaneous entry batch. */
@@ -60,21 +56,21 @@ public record BattlefieldEntryRequest(UUID controllerId,
                                                    List<Permanent> enteredTogether) {
         return new BattlefieldEntryRequest(controllerId, prepared, tappedTypes, enteredTogether,
                 xValue, kicked, repeatedAdditionalCosts, convokeCreatureCount, discardReplacement,
-                enterWithCounters, landPlayZone, sourceStackEntry, unleashChoice, riotCounters, riotHaste, puttingPlayerId);
+                landPlayZone, sourceStackEntry, unleashChoice, riotCounters, riotHaste, puttingPlayerId);
     }
 
     /** Same entry with the controller it will enter under, after control-changing replacements. */
     public BattlefieldEntryRequest withControllerId(UUID enteringControllerId) {
         return new BattlefieldEntryRequest(enteringControllerId, permanent, enterTappedTypes, simultaneouslyEntered,
                 xValue, kicked, repeatedAdditionalCosts, convokeCreatureCount, discardReplacement,
-                enterWithCounters, landPlayZone, sourceStackEntry, unleashChoice, riotCounters, riotHaste, puttingPlayerId);
+                landPlayZone, sourceStackEntry, unleashChoice, riotCounters, riotHaste, puttingPlayerId);
     }
 
     /** Same entry with {@code value} as the X its enters abilities and replacements read. */
     public BattlefieldEntryRequest withXValue(int value) {
         return new BattlefieldEntryRequest(controllerId, permanent, enterTappedTypes, simultaneouslyEntered,
                 value, kicked, repeatedAdditionalCosts, convokeCreatureCount, discardReplacement,
-                enterWithCounters, landPlayZone, sourceStackEntry, unleashChoice, riotCounters, riotHaste,
+                landPlayZone, sourceStackEntry, unleashChoice, riotCounters, riotHaste,
                 puttingPlayerId);
     }
 
@@ -82,42 +78,22 @@ public record BattlefieldEntryRequest(UUID controllerId,
     public BattlefieldEntryRequest withUnleashChoice(boolean accepted) {
         return new BattlefieldEntryRequest(controllerId, permanent, enterTappedTypes, simultaneouslyEntered,
                 xValue, kicked, repeatedAdditionalCosts, convokeCreatureCount, discardReplacement,
-                enterWithCounters, landPlayZone, sourceStackEntry, accepted, riotCounters, riotHaste, puttingPlayerId);
+                landPlayZone, sourceStackEntry, accepted, riotCounters, riotHaste, puttingPlayerId);
     }
 
     /** Resumes entry after all separate riot choices have been answered. */
     public BattlefieldEntryRequest withRiotChoices(int counters, boolean haste) {
         return new BattlefieldEntryRequest(controllerId, permanent, enterTappedTypes, simultaneouslyEntered,
                 xValue, kicked, repeatedAdditionalCosts, convokeCreatureCount, discardReplacement,
-                enterWithCounters, landPlayZone, sourceStackEntry, unleashChoice, counters, haste, puttingPlayerId);
+                landPlayZone, sourceStackEntry, unleashChoice, counters, haste, puttingPlayerId);
     }
 
     public BattlefieldEntryRequest(UUID controllerId, Permanent permanent, Set<CardType> enterTappedTypes,
                                    List<Permanent> simultaneouslyEntered, int xValue, boolean kicked,
                                    List<String> repeatedAdditionalCosts, int convokeCreatureCount,
-                                   EnterBattlefieldOnDiscardEffect discardReplacement,
-                                   EnterWithCountersEffect enterWithCounters, Zone landPlayZone) {
+                                   EnterBattlefieldOnDiscardEffect discardReplacement, Zone landPlayZone) {
         this(controllerId, permanent, enterTappedTypes, simultaneouslyEntered, xValue, kicked,
-                repeatedAdditionalCosts, convokeCreatureCount, discardReplacement, enterWithCounters,
-                landPlayZone, null);
-    }
-
-    public BattlefieldEntryRequest(UUID controllerId, Permanent permanent, Set<CardType> enterTappedTypes,
-                                   List<Permanent> simultaneouslyEntered, int xValue, boolean kicked,
-                                   List<String> repeatedAdditionalCosts, int convokeCreatureCount,
-                                   EnterBattlefieldOnDiscardEffect discardReplacement,
-                                   EnterWithCountersEffect enterWithCounters) {
-        this(controllerId, permanent, enterTappedTypes, simultaneouslyEntered, xValue, kicked,
-                repeatedAdditionalCosts, convokeCreatureCount, discardReplacement, enterWithCounters, null, null);
-    }
-
-    public BattlefieldEntryRequest(UUID controllerId, Permanent permanent, Set<CardType> enterTappedTypes,
-                                   List<Permanent> simultaneouslyEntered, int xValue, boolean kicked,
-                                   List<String> repeatedAdditionalCosts,
-                                   EnterBattlefieldOnDiscardEffect discardReplacement,
-                                   EnterWithCountersEffect enterWithCounters) {
-        this(controllerId, permanent, enterTappedTypes, simultaneouslyEntered, xValue, kicked,
-                repeatedAdditionalCosts, 0, discardReplacement, enterWithCounters, null, null);
+                repeatedAdditionalCosts, convokeCreatureCount, discardReplacement, landPlayZone, null);
     }
 
     public BattlefieldEntryRequest(UUID controllerId, Permanent permanent, Set<CardType> enterTappedTypes,
@@ -125,14 +101,14 @@ public record BattlefieldEntryRequest(UUID controllerId,
                                    List<String> repeatedAdditionalCosts,
                                    EnterBattlefieldOnDiscardEffect discardReplacement) {
         this(controllerId, permanent, enterTappedTypes, simultaneouslyEntered, xValue, kicked,
-                repeatedAdditionalCosts, 0, discardReplacement, null, null, null);
+                repeatedAdditionalCosts, 0, discardReplacement, null, null);
     }
 
     public BattlefieldEntryRequest(UUID controllerId, Permanent permanent, Set<CardType> enterTappedTypes,
                                    List<Permanent> simultaneouslyEntered, int xValue, boolean kicked,
                                    List<String> repeatedAdditionalCosts) {
         this(controllerId, permanent, enterTappedTypes, simultaneouslyEntered, xValue, kicked,
-                repeatedAdditionalCosts, 0, null, null, null, null);
+                repeatedAdditionalCosts, 0, null, null, null);
     }
 
     public BattlefieldEntryRequest {

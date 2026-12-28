@@ -37,7 +37,7 @@ public class DragonTyphoon extends Card {
                         .withFilter(new CardAnyOfPredicate(List.of(
                                 new CardSubtypePredicate(CardSubtype.DRAGON),
                                 new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))))),
-                DraftCardFromSpellbookEffect.toBattlefield(SPELLBOOK, null));
+                DraftCardFromSpellbookEffect.toBattlefield(SPELLBOOK));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,

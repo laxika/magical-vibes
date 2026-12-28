@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExertAsItAttacksEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -150,9 +149,11 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
                 "Exile a creature card?")),
         MAY_THEN(effect -> new MayEffect(new QueueReflexiveAbilityEffect(effect), "Do it?")),
         PAID_COST_THEN(effect -> UnlessPaysEffect.youMayPayLife(1, new QueueReflexiveAbilityEffect(effect))),
-        LIBRARY_FOLLOW_UP(effect -> LookAtTopCardsEffect.mayPutMatchingOntoBattlefieldRestOnBottomRandom(3,
-                new CardTypePredicate(CardType.CREATURE),
-                LibrarySelectionFollowUp.reflexive(effect, "Follow up?"))),
+        WHEN_IT_ENTERS(effect -> SequenceEffect.of(
+                LookAtTopCardsEffect.mayPutMatchingOntoBattlefieldRestOnBottomRandom(3,
+                        new CardTypePredicate(CardType.CREATURE)),
+                QueueReflexiveAbilityEffect.whenEnters(new MayEffect(effect, "Follow up?"),
+                        Subjects.returnedThisResolution(), null))),
         AFTER_CAST(effect -> CastCardEffect.of(Subjects.targetCard(new CardAllOfPredicate(List.of(CardPredicateUtils.instantOrSorcery(), new CardTypePredicate(CardType.SORCERY))), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).withoutPayingItsManaCost().ifCast(new QueueReflexiveAbilityEffect(effect)));
 
         private final Function<CardEffect, CardEffect> wrap;
@@ -211,8 +212,8 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
                 Arguments.of(Continuation.PAID_COST_THEN, Route.PLAIN),
                 Arguments.of(Continuation.PAID_COST_THEN, Route.TARGET),
                 Arguments.of(Continuation.PAID_COST_THEN, Route.GRAVEYARD_CARD),
-                Arguments.of(Continuation.LIBRARY_FOLLOW_UP, Route.PLAIN),
-                Arguments.of(Continuation.LIBRARY_FOLLOW_UP, Route.TARGET),
+                Arguments.of(Continuation.WHEN_IT_ENTERS, Route.PLAIN),
+                Arguments.of(Continuation.WHEN_IT_ENTERS, Route.TARGET),
                 Arguments.of(Continuation.AFTER_CAST, Route.PLAIN),
                 Arguments.of(Continuation.AFTER_CAST, Route.TARGET));
     }
@@ -247,7 +248,7 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
             graveyard.add(new Divination());
         }
         harness.setGraveyard(player1, graveyard);
-        if (continuation == Continuation.LIBRARY_FOLLOW_UP) {
+        if (continuation == Continuation.WHEN_IT_ENTERS) {
             harness.setLibrary(player1, new ArrayList<>(List.of(new GrizzlyBears(), new GrizzlyBears(),
                     new GrizzlyBears(), new GrizzlyBears())));
         }
@@ -298,13 +299,18 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
             assertThat(entry.getResolutionResults().outcome(StepKind.DISCARD).objectIds()).as("the card discarded")
                     .containsExactly(inHand.getId());
         }
-        if (continuation == Continuation.CREATE_TOKEN_ABOUT_THAT_TOKEN) {
-            // "That token" is the reflexive ability's triggering permanent, with nothing left of the one the maker's
-            // event was about; everything else, the source included, is the maker's record.
-            Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
-                    .filter(permanent -> permanent.getCard().isToken()).findFirst().orElseThrow();
-            assertThat(entry.getTriggeringPermanentId()).as("the created token").isEqualTo(token.getId());
-            assertThat(entry.getTriggeringPermanentSnapshot().getId()).isEqualTo(token.getId());
+        if (continuation == Continuation.CREATE_TOKEN_ABOUT_THAT_TOKEN || continuation == Continuation.WHEN_IT_ENTERS) {
+            // "That token", or the permanent that entered this way, is the reflexive ability's triggering permanent, with
+            // nothing left of the one the maker's event was about; everything else, the source included, is the maker's
+            // record.
+            Permanent about = gd.playerBattlefields.get(player1.getId()).stream()
+                    .filter(permanent -> continuation == Continuation.CREATE_TOKEN_ABOUT_THAT_TOKEN
+                            ? permanent.getCard().isToken()
+                            : entry.getResolutionResults().outcome(StepKind.RETURN).objectIds()
+                                    .contains(permanent.getId()))
+                    .findFirst().orElseThrow();
+            assertThat(entry.getTriggeringPermanentId()).as("the permanent it is about").isEqualTo(about.getId());
+            assertThat(entry.getTriggeringPermanentSnapshot().getId()).isEqualTo(about.getId());
             assertThat(entry.getTriggeringPermanentPowerAtTrigger()).isNull();
             assertThat(entry.getTriggeringPermanentControllerId()).isNull();
             assertThat(entry.getSourcePermanentId()).as("the object whose ability made it")

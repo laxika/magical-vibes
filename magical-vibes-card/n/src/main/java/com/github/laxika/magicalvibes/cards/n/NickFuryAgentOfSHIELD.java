@@ -5,7 +5,9 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -31,9 +33,11 @@ public class NickFuryAgentOfSHIELD extends Card {
                 List.of(
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 2),
                         LookAtTopCardsEffect.mayPutMatchingOntoBattlefieldRestOnBottomRandom(
-                                7, heroEquipmentOrVehicle, LibrarySelectionFollowUp.inResolution(new MayEffect(
-                                        new TransformSelfEffect(Subjects.picked(new PermanentIsDoubleFacedPredicate())),
-                                        "Transform that permanent?")))
+                                7, heroEquipmentOrVehicle)
+                                .beforeTheRest(new ConditionalEffect(
+                                        HappenedThisWay.toA(StepKind.RETURN, new PermanentIsDoubleFacedPredicate()),
+                                        new MayEffect(new TransformSelfEffect(Subjects.returnedThisResolution()),
+                                                "Transform that permanent?")))
                 ),
                 "Power-up — {W}{U}{B}{R}{G}: Put two +1/+1 counters on Nick Fury, then look at the top "
                         + "seven cards of your library. You may put a Hero, Equipment, or Vehicle card "

@@ -50,7 +50,6 @@ class FamishedWorldsireTest extends BaseCardTest {
         assertThat(choice.allCards()).hasSize(6);
         assertThat(choice.validCardIds()).containsExactly(
                 library.get(0).getId(), library.get(4).getId());
-        assertThat(choice.onto().tapped()).isTrue();
 
         harness.handleMultipleCardsChosen(player1, choice.validCardIds());
 
@@ -75,6 +74,23 @@ class FamishedWorldsireTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Famished Worldsire")).isZero();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(
                 mountain);
+    }
+
+    @Test
+    @DisplayName("The cards are looked at, not revealed: the log names only the land that enters")
+    void looksAtTheCardsWithoutRevealingThem() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Card found = new Mountain();
+        harness.setLibrary(player1, List.of(found, new FrenziedBaloth(), new FrenziedBaloth()));
+        castWorldsire();
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(found.getId()));
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(permanent -> permanent.getCard() == found);
+        assertThat(gd.gameLog.stream().map(entry -> entry.plainText()))
+                .noneMatch(line -> line.contains("Frenzied Baloth"));
     }
 
     @Test

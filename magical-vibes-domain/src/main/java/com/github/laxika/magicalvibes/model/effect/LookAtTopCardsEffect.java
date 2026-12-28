@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 /**
  * Look at (or reveal) the top {@code lookCount} cards of your library, choose up to
@@ -60,14 +61,20 @@ import java.util.List;
  *
  * <p>A look is no search (CR 701.23a), and it leaves the cards in the library (CR 701.20b, 701.20e). The effect is a
  * shorthand: {@link #followingSteps}, the choice and the moves, are resolved after the look. The cards are picked in the
- * window a library search uses or in a list of every looked-at card ({@link #choosesInSearchWindow}). Only the forms that put cards from that list onto the battlefield still move the
- * cards themselves ({@link #movesTheCards}).
+ * window a library search uses or in a list of every looked-at card ({@link #choosesInSearchWindow}). Only the look that
+ * cloaks the chosen cards still moves the cards itself ({@code cloakChosenPermanents}).
+ *
+ * <p>Cards put onto the battlefield enter together ({@link PutCardsOntoBattlefieldEffect}), what they enter as or with
+ * being {@link #entering}; that step is {@code StepKind.RETURN}, so "that creature", "if an Equipment is put onto the
+ * battlefield this way" are {@code Subjects.returnedThisResolution()}, {@code HappenedThisWay.toA(StepKind.RETURN, ...)}
+ * in a step after the look, or, where the text says it ahead of "put the rest", in
+ * {@link #beforeTheRest(CardEffect...)}. A chosen card that couldn't enter is one of the rest.
  *
  * <p>The effect is a {@code StepKind.CHOOSE} step: it begins as nothing and records the chosen cards, unasked or as its
  * pick is answered, so "if you didn't put a card into your hand this way" is a following
  * {@code ConditionalEffect(new NotCondition(new HappenedThisWay(StepKind.CHOOSE)), …)}, "if it's legendary"
  * {@code HappenedThisWay.toACard(StepKind.CHOOSE, filter)} and "life equal to that card's mana value"
- * {@code AmountThisWay.chosenManaValue()}; the forms that move the cards themselves record nothing. The cards put into the
+ * {@code AmountThisWay.chosenManaValue()}. The cards put into the
  * graveyard are its {@code StepKind.PUT_INTO_GRAVEYARD} step, those exiled its {@code StepKind.EXILE} step.
  *
  * <p>A look with something of its own to do is written as steps after {@link LookAtTopCardsOfTargetLibraryEffect}:
@@ -80,7 +87,8 @@ import java.util.List;
  * @param choosePredicate   when non-null, only matching cards are eligible to be chosen
  * @param restDestination   where the not-chosen cards go ({@code BOTTOM_OF_LIBRARY},
  *                          {@code BOTTOM_OF_LIBRARY_RANDOM}, {@code TOP_OF_LIBRARY},
- *                          {@code HAND}, {@code GRAVEYARD} or {@code EXILE})
+ *                          {@code HAND}, {@code GRAVEYARD}, {@code EXILE} or {@code SHUFFLE_INTO_LIBRARY}, "then
+ *                          shuffle")
  * @param reveal            when true the whole look is public (the looked-at cards are logged) —
  *                          distinct from the may-reveal flows, which reveal only the chosen cards
  * @param chosenDestination where the chosen cards go ({@code HAND}, {@code BATTLEFIELD} or
@@ -89,16 +97,12 @@ import java.util.List;
  *                          otherwise they pick {@code chooseCount} cards, or all there are when there are no more
  * @param chooseManaValueAtMost when non-null, only cards with mana value at most this
  *                              resolution-time amount are eligible for selection
- * @param recordChosenCount when true, records the number of selected cards as the stack entry's
- *                          event value for a following effect
- * @param cloakChosenPermanents when true, chosen permanents enter the battlefield cloaked
- * @param battlefieldSelectionFollowUp optional follow-up after battlefield selections
- * @param selectedCardMayGoToHandIfBattlefieldDeclined when true, a declined battlefield pick may
- *                                                     instead be put into hand
  * @param chooseTotalManaValueAtMost when non-null, the selected cards' combined mana value may not
  *                                  exceed this resolution-time amount
- * @param battlefieldEntryReplacement optional replacement applied as a selected permanent enters
- * @param exileBeforeChoosing when true, the whole top-card group is exiled before the choice (Xenagos, the Reveler)
+ * @param cloakChosenPermanents when true, chosen permanents enter the battlefield cloaked
+ * @param putting           the step that puts the chosen cards onto the battlefield, where they enter with or as something
+ *                          ({@link #entering}); {@code null} for what {@code chosenDestination} says
+ * @param beforeTheRest     what is done with the permanents before the rest are put away ({@link #beforeTheRest(CardEffect...)})
  */
 public record LookAtTopCardsEffect(
         DynamicAmount lookCount,
@@ -109,20 +113,21 @@ public record LookAtTopCardsEffect(
         LibrarySearchDestination chosenDestination,
         boolean optional,
         DynamicAmount chooseManaValueAtMost,
-        boolean recordChosenCount,
-        boolean cloakChosenPermanents,
-        LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-        boolean selectedCardMayGoToHandIfBattlefieldDeclined,
-        EnterWithCountersEffect battlefieldEntryReplacement,
         DynamicAmount chooseTotalManaValueAtMost,
-        boolean exileBeforeChoosing) implements CardEffect {
+        boolean cloakChosenPermanents,
+        PutCardsOntoBattlefieldEffect putting,
+        List<CardEffect> beforeTheRest) implements CardEffect {
+
+    public LookAtTopCardsEffect {
+        beforeTheRest = List.copyOf(beforeTheRest);
+    }
 
     /** A look with nothing more to say about the chosen cards than where they go. */
     public LookAtTopCardsEffect(DynamicAmount lookCount, DynamicAmount chooseCount,
             CardPredicate choosePredicate, LookDestination restDestination, boolean reveal,
             LibrarySearchDestination chosenDestination, boolean optional) {
         this(lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
-                null, false, false, null, false, null, null, false);
+                null, null, false, null, List.of());
     }
 
     /** Mandatory choose-to-hand shape. */
@@ -134,63 +139,42 @@ public record LookAtTopCardsEffect(
 
     /** Publicly reveals the looked-at cards ("reveal the top six cards of your library") rather than only looking. */
     public LookAtTopCardsEffect withRevealedTopCards() {
-        return new LookAtTopCardsEffect(
-                lookCount, chooseCount, choosePredicate, restDestination, true, chosenDestination, optional,
-                chooseManaValueAtMost, recordChosenCount, cloakChosenPermanents, battlefieldSelectionFollowUp,
-                selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, chooseTotalManaValueAtMost,
-                exileBeforeChoosing);
+        return new LookAtTopCardsEffect(lookCount, chooseCount, choosePredicate, restDestination, true,
+                chosenDestination, optional, chooseManaValueAtMost, chooseTotalManaValueAtMost, cloakChosenPermanents,
+                putting, beforeTheRest);
     }
 
     /** Lets only cards with mana value {@code max} or less be chosen, worked out as the effect resolves. */
     public LookAtTopCardsEffect withManaValueAtMost(DynamicAmount max) {
-        return new LookAtTopCardsEffect(
-                lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
-                max, recordChosenCount, cloakChosenPermanents, battlefieldSelectionFollowUp,
-                selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, chooseTotalManaValueAtMost,
-                exileBeforeChoosing);
-    }
-
-    /** Exiles the entire top-card group before the battlefield cards are chosen. */
-    public LookAtTopCardsEffect withExileBeforeChoosing() {
-        return new LookAtTopCardsEffect(
-                lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
-                chooseManaValueAtMost, recordChosenCount, cloakChosenPermanents, battlefieldSelectionFollowUp,
-                selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, chooseTotalManaValueAtMost,
-                true);
-    }
-
-    /** Does {@code followUp} with the permanents the choice put onto the battlefield. */
-    public LookAtTopCardsEffect withFollowUp(LibrarySelectionFollowUp followUp) {
-        return new LookAtTopCardsEffect(
-                lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
-                chooseManaValueAtMost, recordChosenCount, cloakChosenPermanents, followUp,
-                selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, chooseTotalManaValueAtMost,
-                exileBeforeChoosing);
-    }
-
-    /** Puts the chosen permanents onto the battlefield with the counters {@code replacement} says. */
-    public LookAtTopCardsEffect withEntryReplacement(EnterWithCountersEffect replacement) {
-        return new LookAtTopCardsEffect(
-                lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
-                chooseManaValueAtMost, recordChosenCount, cloakChosenPermanents, battlefieldSelectionFollowUp,
-                selectedCardMayGoToHandIfBattlefieldDeclined, replacement, chooseTotalManaValueAtMost,
-                exileBeforeChoosing);
+        return new LookAtTopCardsEffect(lookCount, chooseCount, choosePredicate, restDestination, reveal,
+                chosenDestination, optional, max, chooseTotalManaValueAtMost, cloakChosenPermanents, putting,
+                beforeTheRest);
     }
 
     /** Holds the combined mana value of the chosen cards to {@code max}, worked out as the effect resolves. */
     public LookAtTopCardsEffect withTotalManaValueAtMost(DynamicAmount max) {
-        return new LookAtTopCardsEffect(
-                lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
-                chooseManaValueAtMost, recordChosenCount, cloakChosenPermanents, battlefieldSelectionFollowUp,
-                selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, max,
-                exileBeforeChoosing);
+        return new LookAtTopCardsEffect(lookCount, chooseCount, choosePredicate, restDestination, reveal,
+                chosenDestination, optional, chooseManaValueAtMost, max, cloakChosenPermanents, putting, beforeTheRest);
     }
 
-    public static LookAtTopCardsEffect mayPutMatchingOntoBattlefieldElseToHandRestOnBottomRandom(
-            int lookCount, CardPredicate choosePredicate, DynamicAmount chooseManaValueAtMost) {
-        return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(1), choosePredicate,
-                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.BATTLEFIELD, true,
-                chooseManaValueAtMost, false, false, null, true, null, null, false);
+    /**
+     * The chosen cards enter the battlefield as {@code how} says: "with a shield counter on it", "attacking"
+     * ({@code PutCardsOntoBattlefieldEffect::enteringAttacking}, tapped by the destination).
+     */
+    public LookAtTopCardsEffect entering(UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
+        return new LookAtTopCardsEffect(lookCount, chooseCount, choosePredicate, restDestination, reveal,
+                chosenDestination, optional, chooseManaValueAtMost, chooseTotalManaValueAtMost, cloakChosenPermanents,
+                how.apply(putStep()), beforeTheRest);
+    }
+
+    /**
+     * Does {@code steps} once the chosen cards were put where they go and before the rest are: "it gains indestructible
+     * until end of turn. Put the rest ...", the permanents being {@code Subjects.returnedThisResolution()}.
+     */
+    public LookAtTopCardsEffect beforeTheRest(CardEffect... steps) {
+        return new LookAtTopCardsEffect(lookCount, chooseCount, choosePredicate, restDestination, reveal,
+                chosenDestination, optional, chooseManaValueAtMost, chooseTotalManaValueAtMost, cloakChosenPermanents,
+                putting, List.of(steps));
     }
 
     /** One card to hand, the rest on the bottom of the library. */
@@ -382,30 +366,12 @@ public record LookAtTopCardsEffect(
                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.BATTLEFIELD, true);
     }
 
-    /** You may put one matching card onto the battlefield; the rest go to the bottom randomly. */
-    public static LookAtTopCardsEffect mayPutMatchingOntoBattlefieldRestOnBottomRandom(
-            int lookCount, CardPredicate choosePredicate, LibrarySelectionFollowUp followUp) {
-        return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(1), choosePredicate,
-                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.BATTLEFIELD, true)
-                .withFollowUp(followUp);
-    }
-
     /** You may put one matching card within a dynamic mana-value cap onto the battlefield. */
     public static LookAtTopCardsEffect mayPutMatchingOntoBattlefieldRestOnBottomRandom(
             int lookCount, CardPredicate choosePredicate, DynamicAmount chooseManaValueAtMost) {
         return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(1), choosePredicate,
                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
                 LibrarySearchDestination.BATTLEFIELD, true).withManaValueAtMost(chooseManaValueAtMost);
-    }
-
-    /** You may put one matching card within a mana-value cap onto the battlefield with a replacement. */
-    public static LookAtTopCardsEffect mayPutMatchingOntoBattlefieldRestOnBottomRandom(
-            int lookCount, CardPredicate choosePredicate, DynamicAmount chooseManaValueAtMost,
-            EnterWithCountersEffect battlefieldEntryReplacement) {
-        return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(1), choosePredicate,
-                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.BATTLEFIELD, true)
-                .withManaValueAtMost(chooseManaValueAtMost)
-                .withEntryReplacement(battlefieldEntryReplacement);
     }
 
     /** You may put one matching card onto the battlefield tapped; the rest go to the bottom randomly. */
@@ -422,15 +388,8 @@ public record LookAtTopCardsEffect(
      */
     public static LookAtTopCardsEffect mayPutAnyNumberMatchingOntoBattlefieldRestOnBottomRandom(
             int lookCount, CardPredicate choosePredicate) {
-        return mayPutAnyNumberMatchingOntoBattlefieldRestOnBottomRandom(
-                lookCount, choosePredicate, null);
-    }
-
-    public static LookAtTopCardsEffect mayPutAnyNumberMatchingOntoBattlefieldRestOnBottomRandom(
-            int lookCount, CardPredicate choosePredicate, LibrarySelectionFollowUp followUp) {
         return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(lookCount), choosePredicate,
-                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.BATTLEFIELD, true)
-                .withFollowUp(followUp);
+                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.BATTLEFIELD, true);
     }
 
     /** Put any number of matching cards onto the battlefield and the rest into your hand. */
@@ -440,28 +399,26 @@ public record LookAtTopCardsEffect(
                 LookDestination.HAND, false, LibrarySearchDestination.BATTLEFIELD, true);
     }
 
-    /** You may put any number of matching cards onto the battlefield tapped; the rest are shuffled into the library. */
-    public static LookAtTopCardsEffect mayPutAnyNumberMatchingOntoBattlefieldTappedShuffleRest(
+    /** "Look at the top X cards. Put any number of [matching] cards from among them onto the battlefield tapped, then shuffle." */
+    public static LookAtTopCardsEffect putAnyNumberMatchingOntoBattlefieldTappedThenShuffle(
             DynamicAmount lookCount, CardPredicate choosePredicate) {
         return new LookAtTopCardsEffect(lookCount, lookCount, choosePredicate,
-                LookDestination.SHUFFLE_INTO_LIBRARY, true,
+                LookDestination.SHUFFLE_INTO_LIBRARY, false,
                 LibrarySearchDestination.BATTLEFIELD_TAPPED, true);
     }
 
     /** Choose exactly two of the top five cards to enter the battlefield cloaked. */
     public static LookAtTopCardsEffect cloakTwoFromTopFive() {
         return new LookAtTopCardsEffect(new Fixed(5), new Fixed(2), null, LookDestination.BOTTOM_OF_LIBRARY_RANDOM,
-                false, LibrarySearchDestination.BATTLEFIELD, false, null, false, true, null, false, null, null, false);
+                false, LibrarySearchDestination.BATTLEFIELD, false, null, null, true, null, List.of());
     }
 
-    /** You may put up to {@code maxCount} matching cards onto the battlefield tapped; the rest go
-     * to the bottom randomly, optionally recording the selected count for a following effect. */
+    /** You may put up to {@code maxCount} matching cards onto the battlefield tapped; the rest go to the bottom randomly. */
     public static LookAtTopCardsEffect mayPutUpToMatchingOntoBattlefieldTappedRestOnBottomRandom(
-            int lookCount, CardPredicate choosePredicate, int maxCount, boolean recordChosenCount) {
+            int lookCount, CardPredicate choosePredicate, int maxCount) {
         return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(maxCount), choosePredicate,
                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
-                LibrarySearchDestination.BATTLEFIELD_TAPPED, true, null, recordChosenCount, false, null, false, null,
-                null, false);
+                LibrarySearchDestination.BATTLEFIELD_TAPPED, true);
     }
 
     /** You may put up to {@code maxCount} matching cards onto the battlefield within a total mana-value cap. */
@@ -533,9 +490,7 @@ public record LookAtTopCardsEffect(
                 || restDestination == LookDestination.GRAVEYARD;
         return switch (chosenDestination) {
             case BATTLEFIELD, BATTLEFIELD_TAPPED -> count == 1 && restInOrderOrGraveyard && chooseManaValueAtMost == null
-                    && chooseTotalManaValueAtMost == null && !recordChosenCount && battlefieldSelectionFollowUp == null
-                    && battlefieldEntryReplacement == null && !selectedCardMayGoToHandIfBattlefieldDeclined
-                    && !cloakChosenPermanents;
+                    && chooseTotalManaValueAtMost == null && putting == null && beforeTheRest.isEmpty();
             case TOP_OF_LIBRARY -> restDestination != LookDestination.BOTTOM_OF_LIBRARY || choosePredicate == null
                     || !optional || count <= 1;
             case HAND -> optional ? count == 1 && restInOrderOrGraveyard
@@ -544,17 +499,23 @@ public record LookAtTopCardsEffect(
         };
     }
 
-    /**
-     * Whether the effect takes the looked-at cards out of the library and moves them itself as up to {@code count} of them
-     * are chosen in a list: only where that puts them onto the battlefield. Every other look is {@link #followingSteps}.
-     */
-    public boolean movesTheCards(int count) {
-        return (chosenDestination == LibrarySearchDestination.BATTLEFIELD
-                || chosenDestination == LibrarySearchDestination.BATTLEFIELD_TAPPED) && !choosesInSearchWindow(count);
+    /** Whether the chosen cards enter the battlefield. */
+    public boolean ontoBattlefield() {
+        return chosenDestination == LibrarySearchDestination.BATTLEFIELD
+                || chosenDestination == LibrarySearchDestination.BATTLEFIELD_TAPPED;
+    }
+
+    /** The step that puts the chosen cards onto the battlefield. */
+    private PutCardsOntoBattlefieldEffect putStep() {
+        if (!ontoBattlefield()) {
+            throw new IllegalArgumentException("The chosen cards don't enter the battlefield: " + chosenDestination);
+        }
+        return putting != null ? putting : new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE),
+                chosenDestination == LibrarySearchDestination.BATTLEFIELD_TAPPED);
     }
 
     /**
-     * What a look that doesn't {@link #movesTheCards move the cards itself} does behind the look, which leaves the
+     * What a look, but for the one that cloaks cards, does behind the look, which leaves the
      * {@code seenCount} cards in the library as its {@code StepKind.LOOK} step ({@code StepKind.REVEAL} when it reveals
      * them): up to {@code maxCount} cards matching {@code eligible}, {@link #choosePredicate()} as it is bound, are chosen
      * among them, the chosen ones are moved, and then the rest.
@@ -573,8 +534,7 @@ public record LookAtTopCardsEffect(
             steps.add(new RevealCardsEffect(chosen));
         }
         steps.add(switch (chosenDestination) {
-            case BATTLEFIELD -> new PutCardsOntoBattlefieldEffect(chosen);
-            case BATTLEFIELD_TAPPED -> new PutCardsOntoBattlefieldEffect(chosen).enteringTapped();
+            case BATTLEFIELD, BATTLEFIELD_TAPPED -> putStep();
             case TOP_OF_LIBRARY -> choosesInSearchWindow(maxCount)
                     ? PutCardsIntoLibraryEffect.onTop(chosen).asTheyWerePicked() : PutCardsIntoLibraryEffect.onTop(chosen);
             case GRAVEYARD -> new PutCardsIntoGraveyardEffect(chosen);
@@ -584,7 +544,9 @@ public record LookAtTopCardsEffect(
             case HAND -> new PutCardsIntoHandEffect(chosen);
             default -> throw new IllegalStateException("No look puts the chosen card there: " + chosenDestination);
         });
-        CardSubject rest = Subjects.theRest(seen);
+        steps.addAll(beforeTheRest);
+        // A card chosen to enter the battlefield that couldn't is still in the library, one of the rest.
+        CardSubject rest = ontoBattlefield() ? Subjects.cardsThisWay(seen) : Subjects.theRest(seen);
         steps.add(switch (restDestination) {
             case BOTTOM_OF_LIBRARY -> PutCardsIntoLibraryEffect.onBottom(rest);
             case BOTTOM_OF_LIBRARY_RANDOM -> PutCardsIntoLibraryEffect.onBottomInRandomOrder(rest);
@@ -592,7 +554,7 @@ public record LookAtTopCardsEffect(
             case GRAVEYARD -> new PutCardsIntoGraveyardEffect(rest);
             case HAND -> new PutCardsIntoHandEffect(rest);
             case EXILE -> ExileCardsEffect.cards(rest);
-            case SHUFFLE_INTO_LIBRARY -> throw new IllegalStateException("No such look shuffles the rest in");
+            case SHUFFLE_INTO_LIBRARY -> new ShuffleLibraryEffect(false);
         });
         return steps;
     }
@@ -604,18 +566,26 @@ public record LookAtTopCardsEffect(
     private ChooseCardEffect choiceInWholeList(CardSubject cards, int count, boolean anyNumber) {
         ChooseCardEffect choice = optional ? ChooseCardEffect.upTo(cards, count, "those cards")
                 : ChooseCardEffect.exactly(cards, count, "those cards");
+        if (chooseTotalManaValueAtMost != null) {
+            choice = choice.withTotalManaValueAtMost(chooseTotalManaValueAtMost);
+        }
         String quality = choosePredicate == null ? "card" : CardPredicateUtils.describeFilter(choosePredicate);
         String what = (quality.matches("(?i)[aeiou].*") ? "an " : "a ") + quality;
         String several = (!optional ? "{max} " : anyNumber ? "any number of " : "up to {max} ") + quality + "s";
         boolean onTop = chosenDestination == LibrarySearchDestination.TOP_OF_LIBRARY;
-        String where = onTop ? " on top of your library in any order. " : " into your hand. ";
+        String where = onTop ? " on top of your library in any order. "
+                : chosenDestination == LibrarySearchDestination.BATTLEFIELD ? " onto the battlefield. "
+                : chosenDestination == LibrarySearchDestination.BATTLEFIELD_TAPPED ? " onto the battlefield tapped. "
+                : " into your hand. ";
         String rest = switch (restDestination) {
             case GRAVEYARD -> "Put the rest into your graveyard.";
+            case HAND -> "Put the rest into your hand.";
+            case SHUFFLE_INTO_LIBRARY -> "Then shuffle.";
             case EXILE -> "Exile the rest.";
             case BOTTOM_OF_LIBRARY_RANDOM -> "Put the rest on the bottom of your library in a random order.";
             default -> "Put the rest on the bottom of your library in any order.";
         };
-        boolean shown = !reveal && optional && choosePredicate != null;
+        boolean shown = !reveal && optional && choosePredicate != null && !ontoBattlefield();
         String verb = shown ? "You may reveal " : optional ? "You may put " : "Put ";
         return choice.pickingInWholeList(
                 verb + what + " from among them" + (shown ? " and put it" : "") + where + rest,

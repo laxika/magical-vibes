@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
-import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 @CardRegistration(set = "WOE", collectorNumber = "190")
@@ -23,14 +22,13 @@ public class ThunderousDebut extends Card {
         CardTypePredicate creature = new CardTypePredicate(CardType.CREATURE);
         LookAtTopCardsEffect toHand = new LookAtTopCardsEffect(
                 new Fixed(20), new Fixed(2), creature,
-                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
+                LookDestination.SHUFFLE_INTO_LIBRARY, false,
                 LibrarySearchDestination.HAND, true);
         LookAtTopCardsEffect toBattlefield = new LookAtTopCardsEffect(
                 new Fixed(20), new Fixed(2), creature,
-                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
+                LookDestination.SHUFFLE_INTO_LIBRARY, false,
                 LibrarySearchDestination.BATTLEFIELD, true);
         addSpellEffect(new ConditionalReplacementEffect(
                 new Kicked(), toHand, toBattlefield));
-        addSpellEffect(new ShuffleLibraryEffect(false));
     }
 }

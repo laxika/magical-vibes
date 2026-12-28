@@ -83,7 +83,7 @@ class SaheelisDirectiveTest extends BaseCardTest {
         castAndResolve(2);
 
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(line -> line.contains("reveals the top 2 cards"))
+                .anyMatch(line -> line.contains("reveals Flight Spellbomb, Grizzly Bears"))
                 .noneMatch(line -> line.contains("looks at the top"));
     }
 

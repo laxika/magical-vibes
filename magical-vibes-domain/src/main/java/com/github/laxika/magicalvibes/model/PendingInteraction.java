@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.model;
 import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -22,12 +21,10 @@ import java.util.UUID;
  */
 public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.LandManaDrainContinuation,
-        PendingReturnExiledWithSourceCard,
         PendingKarnRestart, PendingPileSeparation, PendingPileStep, PendingRagingRiver, PendingBendOrBreak,
         PendingTruthOrTaleCardChoice,
         PendingWhimsOfTheFates,
         PendingHostileNegotiations,
-        PendingGuildFeud, PendingLibraryRevealRemainder,
         PendingInteraction.XValueChoice, PendingInteraction.DrawFromLibraryPositionChoice,
         PendingInteraction.TurnFaceUpXValueChoice,
         PendingInteraction.Scry,
@@ -1866,7 +1863,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * Pick some of a list of cards, all at once: every card looked at or revealed is shown, {@code validCardIds} (in the
      * order they are shown) are the ones that may be picked. The answer is handed to the step that waits for it
      * ({@link CardPicks}, {@code ChooseCardEffect}), and the steps behind that one move the cards. Only the looks whose
-     * cards enter the battlefield still hold the cards out of the library and say in {@code onto} what is done with them.
+     * cards enter face down still hold the cards out of the library and say in {@code onto} what is done with them.
      *
      * @param minCount             how few may be picked
      * @param maxCount             how many may be picked
@@ -1874,7 +1871,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * @param requireDistinctPowers whether no two picked cards may have the same power
      * @param lifeCostPerSelection the life each picked card makes the player who picks pay or lose, which an AI weighs;
      *                             0 for none. {@code maxCount} is already no more than they can pay for
-     * @param onto                 how the picked cards enter the battlefield; {@code null} where steps move them
+     * @param onto                 how the picked cards enter face down; {@code null} where steps move them
      */
     record LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards, java.util.List<UUID> validCardIds,
                                int minCount, int maxCount, String prompt, Integer totalManaValueBound,
@@ -1882,35 +1879,26 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             implements PendingInteraction {
 
         /**
-         * What the answer puts onto the battlefield, and where the cards that weren't picked go.
+         * How the answer puts the picked cards onto the battlefield, and where the cards that weren't picked go.
          *
-         * @param rest              where the others go; {@code null} where the player is asked that next
-         * @param tapped            whether the picked cards enter tapped
-         * @param simultaneously    whether they are one event that a later effect reads as the found permanents
-         * @param recordsCount      whether the entry's event value becomes how many were picked
-         * @param cloaked           whether they enter cloaked
-         * @param manifested        whether they are manifested
-         * @param elseToHand        whether a picked card may go to the hand instead
-         * @param followUp          what is done with the permanents; {@code null} for nothing
-         * @param entryReplacement  the counters they enter with; {@code null} for none
+         * @param rest       where the others go; {@code null} where the player is asked that next
+         * @param manifested whether the picked cards are manifested rather than cloaked
          */
-        public record OntoBattlefield(com.github.laxika.magicalvibes.model.effect.LookDestination rest, boolean tapped,
-                                      boolean simultaneously, boolean recordsCount, boolean cloaked,
-                                      boolean manifested, boolean elseToHand, LibrarySelectionFollowUp followUp,
-                                      com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect entryReplacement) {
+        public record OntoBattlefield(com.github.laxika.magicalvibes.model.effect.LookDestination rest,
+                                      boolean manifested) {
 
-            /** The picked cards enter as they are, the others go to {@code rest}. */
-            public static OntoBattlefield andRest(com.github.laxika.magicalvibes.model.effect.LookDestination rest) {
-                return new OntoBattlefield(rest, false, false, false, false, false, false, null, null);
+            /** The picked cards are cloaked, the others go to {@code rest}. */
+            public static OntoBattlefield cloaking(com.github.laxika.magicalvibes.model.effect.LookDestination rest) {
+                return new OntoBattlefield(rest, false);
             }
 
             /** The picked card is manifested, the other goes to {@code rest} ({@code null}: the player says where). */
             public static OntoBattlefield manifesting(com.github.laxika.magicalvibes.model.effect.LookDestination rest) {
-                return new OntoBattlefield(rest, false, false, false, false, true, false, null, null);
+                return new OntoBattlefield(rest, true);
             }
         }
 
-        /** A pick that puts the cards onto the battlefield. */
+        /** A pick that puts the cards onto the battlefield face down. */
         public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards, java.util.List<UUID> validCardIds,
                                    int minCount, int maxCount, String prompt, OntoBattlefield onto) {
             this(playerId, allCards, validCardIds, minCount, maxCount, prompt, null, false, 0, onto);

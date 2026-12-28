@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -32,7 +31,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -110,7 +108,6 @@ public class PendingAuraPlacementContinuation
         UUID auraOwnerId = gameData.interaction.consumePendingAuraOwnerId();
         // If an explicit aura owner was set (e.g. Necrotic Plague), use it instead of the chooser
         UUID auraControllerId = auraOwnerId != null ? auraOwnerId : player.getId();
-        EnterWithCountersEffect auraEntryReplacement = gameData.interaction.consumePendingAuraEntryReplacement();
         ReturnCardFromGraveyardEffect auraGraveyardReturn = gameData.interaction.consumePendingAuraGraveyardReturn();
         Permanent enchantTarget = gameQueryService.findPermanentById(gameData, permanentId);
 
@@ -136,9 +133,6 @@ public class PendingAuraPlacementContinuation
         }
         if (pausedEntry != null) {
             battlefieldEntryService.resumeEntry(gameData, pausedEntry);
-        } else if (auraEntryReplacement != null) {
-            battlefieldEntryService.putPermanentOntoBattlefield(gameData, auraControllerId, auraPerm,
-                    battlefieldEntryService.snapshotEnterTappedTypes(gameData), List.of(), auraEntryReplacement);
         } else {
             battlefieldEntryService.putPermanentOntoBattlefield(gameData, auraControllerId, auraPerm);
         }

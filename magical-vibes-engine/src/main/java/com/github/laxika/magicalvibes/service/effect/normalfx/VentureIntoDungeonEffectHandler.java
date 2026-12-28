@@ -17,9 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CompleteDungeonEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -289,12 +287,11 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
      * +1/+1 counters on it. It gains hexproof until your next turn. Then shuffle."
      */
     private static CardEffect throneOfTheDeadThree() {
-        LibrarySelectionFollowUp gainsHexproof = LibrarySelectionFollowUp.inResolution(
-                new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.picked(), Duration.UNTIL_YOUR_NEXT_TURN));
         return new LookAtTopCardsEffect(new Fixed(10), new Fixed(1), new CardTypePredicate(CardType.CREATURE),
                 LookDestination.SHUFFLE_INTO_LIBRARY, true, LibrarySearchDestination.BATTLEFIELD, false)
-                .withFollowUp(gainsHexproof)
-                .withEntryReplacement(new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(3)));
+                .entering(put -> put.withCounters(CounterType.PLUS_ONE_PLUS_ONE, 3))
+                .beforeTheRest(new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.returnedThisResolution(),
+                        Duration.UNTIL_YOUR_NEXT_TURN));
     }
 
     private CreateTokenEffect creatureToken(String name, int count, int power, int toughness,

@@ -2,11 +2,14 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
-import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -32,12 +35,12 @@ public class AdaptiveArmorer extends Card {
             new DraftFromSpellbookEffect.SpellbookCard("BRO", "253"),
             new DraftFromSpellbookEffect.SpellbookCard("OTJ", "35"));
 
-    private static final LibrarySelectionFollowUp ATTACHMENT_FOLLOW_UP = LibrarySelectionFollowUp.inResolution(
-            QueueReflexiveAbilityEffect.whenPickedPermanentEnters(
-                AttachSourceEquipmentToTargetCreatureEffect.triggeringToCreatureYouControl()));
-
     public AdaptiveArmorer() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                DraftCardFromSpellbookEffect.toBattlefield(SPELLBOOK, ATTACHMENT_FOLLOW_UP));
+                DraftCardFromSpellbookEffect.toBattlefield(SPELLBOOK),
+                QueueReflexiveAbilityEffect.whenEnters(
+                        AttachSourceEquipmentToTargetCreatureEffect.triggeringToCreatureYouControl(),
+                        Subjects.thisWay(StepKind.CONJURE, new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT)),
+                        null));
     }
 }
