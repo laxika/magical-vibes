@@ -558,6 +558,17 @@ same apart from ids and times. Show that it fails when hand lands are refused ag
 
 ---
 
+## 152. Injected services and record components nothing reads
+**Found:** 2026-12-28, deleting the methods nothing calls.
+About 90 private fields of main classes are written but never read, mostly services a constructor still takes
+(`AbilityActivationService` has six, `CombatService` five, `GraveyardChoiceHandlerService` five), and 67 `@Slf4j` loggers are never used. The
+component `heldCard` of `PendingMayAbility` is passed on by every constructor and `with…` method and read by nobody. About 350 constructors
+outside the card classes have no caller in main or test code (mostly shorter constructors of effect records). `scratch/R150/Fields.java` lists
+the fields and `scratch/R150/out/constructors.tsv` the constructors. Likely fix: delete them; for the services also in the tests that build
+the classes with mocks.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
