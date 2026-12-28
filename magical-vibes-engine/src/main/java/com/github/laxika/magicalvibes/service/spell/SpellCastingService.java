@@ -7185,21 +7185,6 @@ public class SpellCastingService {
             gameData.graveyardTargetOperation.independentTargetCardIds.clear();
             gameData.graveyardTargetOperation.independentTargetGroupSizes.clear();
             return new HandCastGraveyardTargets(spellEntry);
-        } else if (oneOfEachFilterGraveyardEffect != null) {
-            long matchingCount = gameQueryService.targetableGraveyardCards(gameData, playerId, playerId).stream()
-                    .filter(c -> oneOfEachFilterGraveyardEffect.filters().stream().anyMatch(filter ->
-                            predicateEvaluationService.matchesCardPredicate(c, filter, card.getId(), gameData)))
-                    .count();
-            if (matchingCount > 0) {
-                graveyardTargetingService.handleUpToOneOfEachFilterGraveyardSpellTargeting(
-                        gameData, playerId, card, entryType, oneOfEachFilterGraveyardEffect, filteredSpellEffects);
-                return HandCastGraveyardTargets.CHOICE_BEGUN;
-            }
-            return new HandCastGraveyardTargets(new StackEntry(
-                    entryType, card, playerId, card.getName(),
-                    filteredSpellEffects, 0, null,
-                    null, Map.of(), null, List.of(), List.of()
-            ));
         } else if (chosenTypeGraveyardToHandEffect != null) {
             CardPredicate targetFilter = chosenTypeGraveyardToHandEffect.filter(chosenCreatureType);
             long matchingCount = gameQueryService.targetableGraveyardCards(gameData, playerId, playerId).stream()
