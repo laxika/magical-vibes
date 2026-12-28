@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.TalismanOfConviction;
+import com.github.laxika.magicalvibes.cards.s.SolRing;
+import com.github.laxika.magicalvibes.cards.h.HullbreakerHorror;
 import com.github.laxika.magicalvibes.cards.s.SylvanScrying;
 import com.github.laxika.magicalvibes.cards.f.Fabricate;
 import com.github.laxika.magicalvibes.cards.s.SpellweaverHelix;
@@ -5542,5 +5545,66 @@ class RandomAiDecisionEngineTest {
 
         assertThat(game.stack).isEmpty();
         assertThat(game.playerHands.get(caster.getId())).containsExactly(ulalek);
+    }
+
+    @Test
+    @CardUsed({HullbreakerHorror.class, SolRing.class, TalismanOfConviction.class, Forest.class})
+    @DisplayName("Random AI chooses no mode for Hullbreaker Horror when it could only return its own permanents")
+    void declinesHullbreakerHorrorModeThatOnlyHitsItself() {
+        GameTestHarness harness = new GameTestHarness();
+        Player opponent = harness.getPlayer1();
+        Player caster = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        harness.skipMulligan();
+        harness.clearMessages();
+        RandomAiDecisionEngine engine = createEngine(harness, caster, new Random(1));
+        harness.addToBattlefield(caster, new HullbreakerHorror());
+        Permanent talisman = harness.addToBattlefieldAndReturn(caster, new TalismanOfConviction());
+        harness.addToBattlefield(opponent, new Forest());
+        castSolRing(harness, caster);
+
+        engine.handleEvent(AiDecisionKind.INTERACTION);
+
+        assertThat(game.interaction.activeInteraction()).isNull();
+        assertThat(game.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard()).isInstanceOf(SolRing.class));
+        assertThat(game.playerBattlefields.get(caster.getId())).contains(talisman);
+    }
+
+    @Test
+    @CardUsed({HullbreakerHorror.class, SolRing.class, TalismanOfConviction.class, GrizzlyBears.class})
+    @DisplayName("Random AI returns an opponent's permanent with Hullbreaker Horror, not its own")
+    void returnsOpponentsPermanentWithHullbreakerHorror() {
+        GameTestHarness harness = new GameTestHarness();
+        Player opponent = harness.getPlayer1();
+        Player caster = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        harness.skipMulligan();
+        harness.clearMessages();
+        RandomAiDecisionEngine engine = createEngine(harness, caster, new Random(1));
+        harness.addToBattlefield(caster, new HullbreakerHorror());
+        Permanent talisman = harness.addToBattlefieldAndReturn(caster, new TalismanOfConviction());
+        Permanent bears = harness.addToBattlefieldAndReturn(opponent, new GrizzlyBears());
+        castSolRing(harness, caster);
+
+        engine.handleEvent(AiDecisionKind.INTERACTION);
+        engine.handleEvent(AiDecisionKind.INTERACTION);
+        harness.passBothPriorities();
+
+        assertThat(game.playerBattlefields.get(opponent.getId())).doesNotContain(bears);
+        assertThat(game.playerHands.get(opponent.getId())).contains(bears.getCard());
+        assertThat(game.playerBattlefields.get(caster.getId())).contains(talisman);
+    }
+
+    /** Has {@code caster} cast Sol Ring in its main phase, so that its Hullbreaker Horror asks for a mode. */
+    private static void castSolRing(GameTestHarness harness, Player caster) {
+        harness.setHand(caster, List.of(new SolRing()));
+        harness.addMana(caster, ManaColor.COLORLESS, 1);
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castArtifact(caster, 0);
+        assertThat(harness.getGameData().interaction.activeInteraction())
+                .isInstanceOf(PendingInteraction.ColorChoice.class);
     }
 }

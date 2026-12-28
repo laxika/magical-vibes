@@ -725,6 +725,14 @@ public abstract class AiDecisionEngine {
             answerRansomChoice(gameData, ransom);
             return;
         }
+        if (choice != null && choice.context() instanceof ChoiceContext.TriggeredModalChoice modal
+                && aiPlayer.getId().equals(choice.playerId())) {
+            String mode = targetSelector.chooseTriggeredMode(gameData, modal.triggerRecord(), choice.keys(),
+                    aiPlayer.getId());
+            log.info("AI: Choosing mode \"{}\" of a triggered ability in game {}", mode, gameId);
+            send(() -> gameActions.answerInteraction(new InteractionAnswer.ListOptionChosen(mode)));
+            return;
+        }
         choiceHandler.handleColorChoice(gameData);
     }
 

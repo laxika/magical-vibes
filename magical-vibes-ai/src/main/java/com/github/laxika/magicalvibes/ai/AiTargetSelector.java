@@ -50,6 +50,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.KeywordGrantingEffect;
@@ -417,6 +418,43 @@ class AiTargetSelector {
         UUID preferred = pickTriggeredTarget(gameData, validIds, aiPlayerId, !harmful, true);
         // Forced onto the other side: the least valuable permanent there.
         return preferred != null ? preferred : pickTriggeredTarget(gameData, validIds, aiPlayerId, harmful, false);
+    }
+
+    /**
+     * The answer to a triggered ability's choice of a mode among {@code options}: the first one that need not be aimed
+     * at the wrong side, which may be to choose no mode or no more modes. The first option when each is a mode that must
+     * be aimed there. Taking an optional mode that can only hurt the AI's own side isn't just a bad play: returning its
+     * own mana rock each time it casts another one (Hullbreaker Horror) would go on forever, and a loop with an optional
+     * action doesn't end the game (CR 104.4b).
+     */
+    String chooseTriggeredMode(GameData gameData, StackEntry trigger, List<String> options, UUID aiPlayerId) {
+        List<ChooseOneEffect.ChooseOneOption> modes = TriggerChoices.of(trigger).modal().options();
+        return options.stream()
+                .filter(option -> modes.stream().noneMatch(mode -> mode.label().equals(option)
+                        && targetsOnlyTheWrongSide(gameData, trigger, mode, aiPlayerId)))
+                .findFirst().orElseGet(options::getFirst);
+    }
+
+    /**
+     * Whether {@code mode} of {@code trigger} must target, and can only target the AI or its permanents though it is
+     * harmful, or only other players or their permanents though it is beneficial. A mode with a filter for each of its
+     * targets may aim them at different sides, so it never counts as one.
+     */
+    private boolean targetsOnlyTheWrongSide(GameData gameData, StackEntry trigger,
+                                            ChooseOneEffect.ChooseOneOption mode, UUID aiPlayerId) {
+        if (mode.targetFilters() != null || mode.minTargets() == 0) {
+            return false;
+        }
+        List<CardEffect> effects = mode.effectsForSelection();
+        TargetPolarity polarity = polarityClassifier.classifyGroup(gameData, effects, aiPlayerId);
+        if (polarity == null || polarity == TargetPolarity.NEUTRAL) {
+            return false;
+        }
+        List<UUID> candidates = triggerTargetLegality.candidates(gameData, trigger, effects, mode.targetFilter()).ids();
+        return !candidates.isEmpty() && candidates.stream()
+                .allMatch(id -> (gameData.playerIds.contains(id)
+                        || gameQueryService.findPermanentController(gameData, id) != null)
+                        && isOnSideOf(gameData, id, aiPlayerId) == polarity.isHarmful());
     }
 
     /**
