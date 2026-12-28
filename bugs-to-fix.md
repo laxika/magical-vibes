@@ -663,3 +663,37 @@ Fix: judge the modes as a free cast does (`FreeCastChecks.legalNextModeIndices` 
 `CastLegality` already asks for the front face of a modal double-faced card through `frontFaceHasLegalTargets`), with
 the kicker, entwine, escalate and X the caster could pay. Test it through `PlayLandFromHandMessageTest`'s
 offered/accepted pattern.
+
+---
+
+## 735. Six more places take a permanent away without asking which of two replacement effects applies
+**Found:** 2026-12-28, checking who can still reach the engine error for a removal nobody was asked about. Each path was run in a
+test with Rest in Peace on the battlefield and Wheel of Sun and Moon on the owner of the permanent that leaves ("exile it instead"
+against "put it on the bottom of its owner's library instead"); each ended in the `IllegalStateException` of
+`DepartureService.onlyOutcome`.
+
+The rule: when two replacement effects would change the same event, the affected object's controller chooses which applies (CR 616.1).
+The engine asks before anything leaves. These paths don't ask, so the action fails with an error and, for a resolving ability or a
+state-based check, the game can't go on:
+
+- **Umbra armor and "sacrifice this Aura instead"** (Bear Umbra, Harmonious Emergence): `GraveyardService.departAuraForReplacement`
+  closes the window for questions and destroys or sacrifices the Aura at once (CR 702.89a). The question about the Aura has to be asked
+  with the ones about the creature it protects, in `DepartureService.gather`, once umbra armor is the replacement that applies.
+- **Coin flips** (Viashino Sandswimmer, Frenetic Efreet, Planar Chaos, Mogg Assassin, Crooked Scales): the branch's effect is resolved inside
+  `FlipCoinWinEffectHandler.dispatch` / `FlipCoinDestroyTargetOrRepeatEffectHandler`, where a step can't stop. Insert the branch's
+  effects as steps of the resolution (`StackEntry.insertEffectsToResolve`) instead of calling their handlers.
+- **"Destroy each nonland permanent with mana value X"** (Engineered Explosives, Ratchet Bomb, Steel Hellkite):
+  `DestroyNonlandPermanentsWithManaValueEqualToChargeCountersEffectHandler` and `...WithManaValueXDealtCombatDamageEffectHandler` are not
+  marked `AsksDeathReplacementsFirst` and don't use `DepartureService.departAsStep`. They change nothing before, so either is enough.
+- **Dralnu, Lich Lord**: `DamageSupport.applyDralnuReplacement` sacrifices in the middle of dealing damage, from a spell and in combat, when
+  every permanent goes and no choice of permanents comes first.
+- **"You may pay {3} and sacrifice it. If you do, ..."** (Canoptek Wraith, Preferred Selection): the payment made once the player said yes
+  (`MayAbilityHandlerService.handleResolutionTimeMayChoice` -> `UnlessPaysEffectHandler.payParts` -> `ResolutionCostPaymentService.pay`,
+  the `SacrificeSelfCost` case) calls `askDeathReplacementsBeforeSacrifice` with the window for questions closed, so it asks nothing. Open
+  the window for the answer, as `PermanentChoiceHandlerService.runAskingDeathReplacementsFirst` does for a chosen permanent, and ask before
+  the mana part is paid.
+- **"If this land would enter, instead sacrifice each other ..., then put it onto the battlefield"** (Sheltered Valley): `SacrificeAllPermanentsAsEntersEffectHandler`
+  sacrifices while the land is being placed, both when it is played and when it enters with other cards.
+
+Not tried, same shape by reading: `TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffectHandler` (Speedbrood Stalker) and the
+life losses with Lich's Duel Mastery that leave-battlefield-redesign.md lists in its later findings.
