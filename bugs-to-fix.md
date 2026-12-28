@@ -647,3 +647,19 @@ colors, so a white-black creature may count as white only and Hogaak isn't offer
 It also counts a creature that can't become tapped unless it's attacking, which the cast then refuses to tap.
 
 **Likely fix:** use `CastingCostService.convokeColors` and `ConvokePaymentSupport.choose` with an empty pool, as other convoke spells do.
+
+---
+
+## 734. A modal spell whose every mode needs a target is offered when none has one
+
+**Found:** 2026-12-28, while making the cast session the only way a client casts
+
+`CastLegality.targetsAvailable` asks `EffectResolution.needsSpellCastTarget`, which is false for any `ChooseOneEffect`,
+so a modal spell counts as castable whatever its modes target (CR 601.2c). Hull Breach with {G}{R} floating and no
+artifact or enchantment on the battlefield is marked playable in the hand, and beginning it is refused with an error.
+The same listing feeds the AI and the exile, library-top, graveyard and command-zone offers.
+
+Fix: judge the modes as a free cast does (`FreeCastChecks.legalNextModeIndices` non-empty, which
+`CastLegality` already asks for the front face of a modal double-faced card through `frontFaceHasLegalTargets`), with
+the kicker, entwine, escalate and X the caster could pay. Test it through `PlayLandFromHandMessageTest`'s
+offered/accepted pattern.
