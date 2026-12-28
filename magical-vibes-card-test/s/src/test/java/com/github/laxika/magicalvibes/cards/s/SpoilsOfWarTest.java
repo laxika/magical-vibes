@@ -5,7 +5,9 @@ import com.github.laxika.magicalvibes.cards.o.OrderOfTheWhiteShield;
 import com.github.laxika.magicalvibes.cards.z.ZuranOrb;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -225,6 +227,20 @@ class SpoilsOfWarTest extends BaseCardTest {
 
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         harness.assertInGraveyard(player1, "Spoils of War");
+    }
+
+    @Test
+    @DisplayName("The caster is not asked to choose X, which the graveyard count defines")
+    void doesNotAskForX() {
+        harness.setGraveyard(player2, List.of(new BalduvianBears(), new ZuranOrb()));
+        harness.addToBattlefield(player1, new BalduvianBears());
+        harness.setHand(player1, List.of(new SpoilsOfWar()));
+        harness.addMana(player1, ManaColor.BLACK, 6);
+
+        harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+
+        assertThat(gd.interaction.activeInteraction()).isNotNull()
+                .isNotInstanceOf(PendingInteraction.XValueChoice.class);
     }
 
     @Test

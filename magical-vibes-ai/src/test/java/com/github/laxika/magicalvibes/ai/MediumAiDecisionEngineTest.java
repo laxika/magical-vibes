@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.SpoilsOfWar;
 import com.github.laxika.magicalvibes.cards.n.NilsDisciplineEnforcer;
 import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
 import com.github.laxika.magicalvibes.cards.k.KayasGuile;
@@ -4693,5 +4694,78 @@ class MediumAiDecisionEngineTest {
         assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), attacker.getId())).isTrue();
         assertThat(gd.playerBattlefields.get(aiPlayer.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof Forest && permanent.isTapped())).hasSize(2);
+    }
+
+    @Test
+    @CardUsed({SpoilsOfWar.class, GrizzlyBears.class, Swamp.class})
+    @DisplayName("Medium AI holds Spoils of War when it can't pay for the X its text defines")
+    void holdsSpoilsOfWarWhenDefinedXIsUnaffordable() {
+        Player caster = aiPlayer;
+        GameData game = gd;
+        MediumAiDecisionEngine engine = ai;
+        harness.setHand(human, List.of());
+        harness.setGraveyard(human, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        Permanent bears = harness.addToBattlefieldAndReturn(caster, new GrizzlyBears());
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(caster, new Swamp());
+        }
+        SpoilsOfWar spoils = new SpoilsOfWar();
+        harness.setHand(caster, List.of(spoils));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThat(engine.buildSpellCastingPlan(game, 0, null, false)).isNull();
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).isEmpty();
+        assertThat(game.playerHands.get(caster.getId())).containsExactly(spoils);
+        assertThat(game.playerBattlefields.get(caster.getId())).noneMatch(Permanent::isTapped);
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed({SpoilsOfWar.class, GrizzlyBears.class, Swamp.class})
+    @DisplayName("Medium AI plans and casts Spoils of War for exactly the X its text defines, whatever more it could pay")
+    void castsSpoilsOfWarForDefinedX() {
+        Player caster = aiPlayer;
+        GameData game = gd;
+        MediumAiDecisionEngine engine = ai;
+        harness.setHand(human, List.of());
+        harness.setGraveyard(human, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        Permanent bears = harness.addToBattlefieldAndReturn(caster, new GrizzlyBears());
+        for (int i = 0; i < 6; i++) {
+            harness.addToBattlefield(caster, new Swamp());
+        }
+        SpoilsOfWar spoils = new SpoilsOfWar();
+        harness.setHand(caster, List.of(spoils));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            // Medium gives the counters no score of their own, so the plan is made and cast directly.
+            var plan = engine.buildSpellCastingPlan(game, 0, null, false);
+            assertThat(plan).isNotNull();
+            assertThat(plan.xValue()).isEqualTo(3);
+            assertThat(engine.executeSpellCast(game, plan, "AI (Medium)")).isTrue();
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(spoils);
+            assertThat(entry.getXValue()).isEqualTo(3);
+            assertThat(entry.getDamageAssignments()).isEqualTo(java.util.Map.of(bears.getId(), 3));
+        });
+        assertThat(game.playerBattlefields.get(caster.getId()).stream().filter(Permanent::isTapped)).hasSize(4);
     }
 }

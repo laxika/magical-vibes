@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.SpoilsOfWar;
 import com.github.laxika.magicalvibes.cards.n.NilsDisciplineEnforcer;
 import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
 import com.github.laxika.magicalvibes.cards.k.KayasGuile;
@@ -5292,5 +5293,93 @@ class EasyAiDecisionEngineTest {
         assertThat(AttackHistory.creatureAttacked(testGameData.turnHistory(), attacker.getId())).isTrue();
         assertThat(testGameData.playerBattlefields.get(testAiPlayer.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof Forest && permanent.isTapped())).hasSize(2);
+    }
+
+    @Test
+    @CardUsed({SpoilsOfWar.class, GrizzlyBears.class, Swamp.class})
+    @DisplayName("Easy AI holds Spoils of War when it can't pay for the X its text defines")
+    void holdsSpoilsOfWarWhenDefinedXIsUnaffordable() {
+        GameTestHarness harness = new GameTestHarness();
+        Player human = harness.getPlayer1();
+        Player caster = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        harness.skipMulligan();
+        harness.clearMessages();
+        EasyAiDecisionEngine engine = new EasyAiDecisionEngine(
+                game.id, caster, harness.getGameRegistry(),
+                harness.getGameService(), harness.getGameQueryService(),
+                harness.getBlockLegalityService(), harness.getCombatAttackService(),
+                harness.getGameActionAvailabilityService(), harness.getCastingCostService(),
+                harness.getCastingPermissionService(), harness.getTargetValidationService(),
+                harness.getTargetLegalityService());
+        harness.setHand(human, List.of());
+        harness.setGraveyard(human, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        Permanent bears = harness.addToBattlefieldAndReturn(caster, new GrizzlyBears());
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(caster, new Swamp());
+        }
+        SpoilsOfWar spoils = new SpoilsOfWar();
+        harness.setHand(caster, List.of(spoils));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).isEmpty();
+        assertThat(game.playerHands.get(caster.getId())).containsExactly(spoils);
+        assertThat(game.playerBattlefields.get(caster.getId())).noneMatch(Permanent::isTapped);
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed({SpoilsOfWar.class, GrizzlyBears.class, Swamp.class})
+    @DisplayName("Easy AI casts Spoils of War for exactly the X its text defines, whatever more it could pay")
+    void castsSpoilsOfWarForDefinedX() {
+        GameTestHarness harness = new GameTestHarness();
+        Player human = harness.getPlayer1();
+        Player caster = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        harness.skipMulligan();
+        harness.clearMessages();
+        EasyAiDecisionEngine engine = new EasyAiDecisionEngine(
+                game.id, caster, harness.getGameRegistry(),
+                harness.getGameService(), harness.getGameQueryService(),
+                harness.getBlockLegalityService(), harness.getCombatAttackService(),
+                harness.getGameActionAvailabilityService(), harness.getCastingCostService(),
+                harness.getCastingPermissionService(), harness.getTargetValidationService(),
+                harness.getTargetLegalityService());
+        harness.setHand(human, List.of());
+        harness.setGraveyard(human, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        Permanent bears = harness.addToBattlefieldAndReturn(caster, new GrizzlyBears());
+        for (int i = 0; i < 6; i++) {
+            harness.addToBattlefield(caster, new Swamp());
+        }
+        SpoilsOfWar spoils = new SpoilsOfWar();
+        harness.setHand(caster, List.of(spoils));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(spoils);
+            assertThat(entry.getXValue()).isEqualTo(3);
+            assertThat(entry.getDamageAssignments()).isEqualTo(java.util.Map.of(bears.getId(), 3));
+        });
+        assertThat(game.playerBattlefields.get(caster.getId()).stream().filter(Permanent::isTapped)).hasSize(4);
     }
 }

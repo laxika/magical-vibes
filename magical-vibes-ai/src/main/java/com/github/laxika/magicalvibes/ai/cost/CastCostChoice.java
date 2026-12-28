@@ -154,6 +154,11 @@ public class CastCostChoice {
                 : choices.toBuilder().xValue(x)).build(), null, 0, pool)) {
             x--;
         }
+        if (x < greatest.getAsInt()
+                && castingCostService.definedX(gameData, candidate.playerId(), candidate.face()).isPresent()) {
+            // An X the spell's text defines can't be lowered to what is payable (CR 107.3c).
+            return OptionalInt.of(-1);
+        }
         return OptionalInt.of(x);
     }
 

@@ -2593,8 +2593,8 @@ public class CastAnnouncer {
 
     /**
      * The X {@code cast} announces, its mana paid from {@code pool} or whatever its price when that is {@code null};
-     * {@code null} when it announces none. As announced so far: a player named as its target before X is announced
-     * bounds it too.
+     * {@code null} when it announces none; only the value its text defines for one that isn't chosen. As announced so
+     * far: a player named as its target before X is announced bounds it too.
      */
     private XQuestion xQuestion(GameData gameData, UUID playerId, CastCostQuestions.Cast cast,
                                 List<CastCosts.PayableCost> permissionCosts, ManaPool pool) {
@@ -2622,6 +2622,12 @@ public class CastAnnouncer {
         KickerEffect xKicker = xCost == null && request.kicked() ? kickerWithX(gameData, face) : null;
         if (xCost == null && !asksCostX && xKicker == null && permissionX == null) {
             return null;
+        }
+        OptionalInt definedX = xCost == null ? OptionalInt.empty()
+                : spellCastingService.definedX(gameData, face, playerId);
+        if (definedX.isPresent()) {
+            // An X its text defines isn't its caster's to choose (CR 107.3c).
+            return new XQuestion(definedX.getAsInt(), definedX.getAsInt(), modalX, xCost, false);
         }
         int minimum = Math.max(0, Math.max(face.getMinimumXValue(),
                 xCost == null || paysOwnX ? 0 : priceMinimumX(gameData)));
@@ -2671,6 +2677,11 @@ public class CastAnnouncer {
             x = question.mana() == null ? -1 : x - 1;
         }
         return OptionalInt.of(x < question.least() ? -1 : x);
+    }
+
+    /** The X {@code face}'s text defines for its mana cost ({@link SpellCastingService#definedX}). */
+    public OptionalInt definedX(GameData gameData, UUID playerId, Card face) {
+        return spellCastingService.definedX(gameData, face, playerId);
     }
 
     /**

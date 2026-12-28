@@ -3850,6 +3850,14 @@ public class CastingCostService {
     }
 
     /**
+     * The X {@code card}'s text defines for {@code playerId}'s cast of it, which they don't choose (CR 107.3c); empty
+     * for any other spell ({@link CastAnnouncer#definedX}). A pure read.
+     */
+    public OptionalInt definedX(GameData gameData, UUID playerId, Card card) {
+        return gameQueryService.withQueryScope(gameData, () -> castAnnouncer.definedX(gameData, playerId, card));
+    }
+
+    /**
      * The cast {@link CastCostQuestions} judges for {@code playerId}'s cast of the card {@code castCardId} with
      * {@code choices} and X {@code xValue}: from the hand the card is in, else from their graveyard or command zone,
      * as itself, paying its mana cost unless {@code choices} names an alternative cost.

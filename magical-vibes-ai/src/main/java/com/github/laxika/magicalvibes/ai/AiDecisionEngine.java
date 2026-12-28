@@ -2427,6 +2427,14 @@ public abstract class AiDecisionEngine {
                 manaManager.buildVirtualManaPoolForCast(gameData, aiPlayer.getId())).orElse(0));
     }
 
+    /**
+     * Whether {@code card}'s text defines its X, so {@link #greatestX} is the only X it can be cast with (CR 107.3c):
+     * Spoils of War.
+     */
+    protected boolean hasDefinedX(GameData gameData, Card card) {
+        return castingCostService.definedX(gameData, aiPlayer.getId(), card).isPresent();
+    }
+
     /** {@link #buildSpellCastingPlan(GameData, UUID, int, UUID, boolean)} for a card in the AI's own hand. */
     protected SpellCastingPlan buildSpellCastingPlan(GameData gameData, int handIndex,
                                                      UUID initialTargetId, boolean checkSpellTarget) {
@@ -2533,6 +2541,9 @@ public abstract class AiDecisionEngine {
                 targetId = chosen.getId();
                 xValue = Math.max(1, AiUtils.xForTargetManaValue(card,
                         gameQueryService.getPermanentManaValue(gameData, chosen)));
+            } else if (hasDefinedX(gameData, card)) {
+                if (isCastingRestrictedAtX(gameData, card, maxX)) return null;
+                xValue = maxX;
             } else {
                 int smartX = fitXToCastingRestrictions(gameData, card,
                         manaManager.calculateSmartX(gameData, card, targetId, maxX));

@@ -100,6 +100,7 @@ import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.TargetType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
@@ -1148,27 +1149,11 @@ public class SpellCastingService {
      * the caster's permanents change it.
      */
     public int resolveCastTimeXValue(GameData gameData, Card card, UUID controllerId, int announcedXValue) {
-        var declaredCastTimeAmount = card.getSpellEffects().stream()
-                .filter(CastTimeXValueEffect.class::isInstance)
-                .map(CastTimeXValueEffect.class::cast)
-                .map(CastTimeXValueEffect::castTimeXValue)
-                .filter(amount -> amount != null)
-                .findFirst().orElse(null);
-        int effectiveXValue = announcedXValue;
-        if (declaredCastTimeAmount != null) {
-            effectiveXValue = amountEvaluationService.evaluate(gameData, declaredCastTimeAmount,
-                    com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(
-                            controllerId, announcedXValue, card));
-        } else {
-            DistributeCountersAmongTargetsEffect distribution =
-                    findChosenCounterDistribution(card.getCastingCostsAndSpellEffects());
-            if (gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()
-                    && distribution != null && !(distribution.total() instanceof Fixed)) {
-                effectiveXValue = amountEvaluationService.evaluate(gameData, distribution.total(),
+        DynamicAmount castTimeAmount = castTimeXAmount(gameData, card);
+        int effectiveXValue = castTimeAmount == null ? announcedXValue
+                : amountEvaluationService.evaluate(gameData, castTimeAmount,
                         com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(
                                 controllerId, announcedXValue, card));
-            }
-        }
 
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
             for (CardEffect effect : permanent.getCard().getStaticEffects()) {
@@ -1179,6 +1164,38 @@ public class SpellCastingService {
             }
         }
         return effectiveXValue;
+    }
+
+    /**
+     * The value {@code card}'s text defines for the {X} in its mana cost, which {@code controllerId} doesn't get to
+     * choose as they cast it (CR 107.3c, Spoils of War); empty for a spell whose X is announced (Grove's Bounty) or
+     * that has none.
+     */
+    public OptionalInt definedX(GameData gameData, Card card, UUID controllerId) {
+        ManaCost cost = gameData.manaCostOf(card);
+        DynamicAmount defined = cost == null || !cost.hasX() ? null : castTimeXAmount(gameData, card);
+        return defined == null || amountEvaluationService.referencesXValue(defined) ? OptionalInt.empty()
+                : OptionalInt.of(amountEvaluationService.evaluate(gameData, defined,
+                        com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(
+                                controllerId, 0, card)));
+    }
+
+    /** The amount {@code card}'s X is worked out from as it is cast, or {@code null} when it is just the X announced. */
+    private DynamicAmount castTimeXAmount(GameData gameData, Card card) {
+        DynamicAmount declared = card.getSpellEffects().stream()
+                .filter(CastTimeXValueEffect.class::isInstance)
+                .map(CastTimeXValueEffect.class::cast)
+                .map(CastTimeXValueEffect::castTimeXValue)
+                .filter(amount -> amount != null)
+                .findFirst().orElse(null);
+        if (declared != null) {
+            return declared;
+        }
+        DistributeCountersAmongTargetsEffect distribution =
+                findChosenCounterDistribution(card.getCastingCostsAndSpellEffects());
+        ManaCost cost = gameData.manaCostOf(card);
+        return cost != null && cost.hasX() && distribution != null && !(distribution.total() instanceof Fixed)
+                ? distribution.total() : null;
     }
 
     private void validateXValueCap(GameData gameData, Card card, UUID controllerId, int xValue) {

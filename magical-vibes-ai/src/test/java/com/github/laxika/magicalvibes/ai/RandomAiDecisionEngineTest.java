@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.SpoilsOfWar;
 import com.github.laxika.magicalvibes.cards.h.HogaakArisenNecropolis;
 import com.github.laxika.magicalvibes.cards.l.LodestoneGolem;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
@@ -4895,5 +4896,79 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard()).isSameAs(panharmonicon));
         assertThat(gameData.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({SpoilsOfWar.class, GrizzlyBears.class, Swamp.class})
+    @DisplayName("Random AI holds Spoils of War when it can't pay for the X its text defines")
+    void holdsSpoilsOfWarWhenDefinedXIsUnaffordable() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        Player human = harness.getPlayer1();
+        Player caster = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, caster);
+        harness.setHand(human, List.of());
+        harness.setGraveyard(human, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        Permanent bears = harness.addToBattlefieldAndReturn(caster, new GrizzlyBears());
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(caster, new Swamp());
+        }
+        SpoilsOfWar spoils = new SpoilsOfWar();
+        harness.setHand(caster, List.of(spoils));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).isEmpty();
+        assertThat(game.playerHands.get(caster.getId())).containsExactly(spoils);
+        assertThat(game.playerBattlefields.get(caster.getId())).noneMatch(Permanent::isTapped);
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed({SpoilsOfWar.class, GrizzlyBears.class, Swamp.class})
+    @DisplayName("Random AI casts Spoils of War for exactly the X its text defines, whatever more it could pay")
+    void castsSpoilsOfWarForDefinedX() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        Player human = harness.getPlayer1();
+        Player caster = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, caster);
+        harness.setHand(human, List.of());
+        harness.setGraveyard(human, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        Permanent bears = harness.addToBattlefieldAndReturn(caster, new GrizzlyBears());
+        for (int i = 0; i < 6; i++) {
+            harness.addToBattlefield(caster, new Swamp());
+        }
+        SpoilsOfWar spoils = new SpoilsOfWar();
+        harness.setHand(caster, List.of(spoils));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(spoils);
+            assertThat(entry.getXValue()).isEqualTo(3);
+            assertThat(entry.getDamageAssignments()).isEqualTo(java.util.Map.of(bears.getId(), 3));
+        });
+        assertThat(game.playerBattlefields.get(caster.getId()).stream().filter(Permanent::isTapped)).hasSize(4);
     }
 }
