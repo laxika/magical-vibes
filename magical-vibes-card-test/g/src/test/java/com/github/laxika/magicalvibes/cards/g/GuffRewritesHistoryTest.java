@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({GuffRewritesHistory.class, ActOfTreason.class, Forest.class, GrizzlyBears.class, OblivionRing.class,
-        KitesailLarcenist.class, Thragtusk.class})
+        KitesailLarcenist.class, Thragtusk.class, Galvanoth.class})
 class GuffRewritesHistoryTest extends BaseCardTest {
 
     @Test
@@ -250,6 +250,34 @@ class GuffRewritesHistoryTest extends BaseCardTest {
         assertThat(gd.findExiledCard(firstLand.getId())).isNull();
         assertThat(gd.findExiledCard(secondLand.getId())).isNull();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+    }
+
+    @Test
+    @DisplayName("A free cast refuses targets that leave out a player with an eligible permanent and asks again (CR 601.2c)")
+    void freeCastRefusesTargetsLeavingAPlayerOut() {
+        Permanent galvanoth = harness.addToBattlefieldAndReturn(player1, new Galvanoth());
+        Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent opponentOther = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        GuffRewritesHistory guff = new GuffRewritesHistory();
+        harness.setLibrary(player1, List.of(guff, new Forest()));
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        for (List<java.util.UUID> refused : List.of(List.<java.util.UUID>of(), List.of(galvanoth.getId()),
+                List.of(opponentCreature.getId()), List.of(opponentCreature.getId(), opponentOther.getId()))) {
+            assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, refused))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        }
+
+        harness.handleMultiplePermanentsChosen(player1, List.of(galvanoth.getId(), opponentCreature.getId()));
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(guff);
+            assertThat(entry.getTargetIds()).containsExactly(galvanoth.getId(), opponentCreature.getId());
+        });
     }
 
     private void castGuff(List<java.util.UUID> targetIds) {

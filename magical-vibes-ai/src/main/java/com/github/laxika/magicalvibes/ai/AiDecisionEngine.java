@@ -835,7 +835,8 @@ public abstract class AiDecisionEngine {
                     handlePaidPermanentChoice(gameData, choice);
             case null -> { }
             default -> {
-                if (!answerEtbTargetPrompt(gameData, gameData.interaction.activeInteraction())) {
+                PendingInteraction active = gameData.interaction.activeInteraction();
+                if (!answerEtbTargetPrompt(gameData, active) && !answerCastTargetGroup(gameData, active)) {
                     choiceHandler.handleActiveInteraction(gameData);
                 }
             }
@@ -928,6 +929,36 @@ public abstract class AiDecisionEngine {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Answers a cast's choice of a variable number of targets, for a spell that restricts which of them may be chosen
+     * together ("for each player, choose target permanent that player controls"): the engine refuses a set that breaks
+     * the restriction, and nothing would answer it again. Returns {@code false} to leave any other prompt to the
+     * generic permanent-choice strategy, which itself takes one card from each graveyard where a spell is limited to
+     * that.
+     */
+    private boolean answerCastTargetGroup(GameData gameData, PendingInteraction active) {
+        if (!(active instanceof PendingInteraction.MultiPermanentChoice choice)
+                || !isAuthorizedFor(gameData, active)
+                || !(choice.context() instanceof MultiPermanentChoiceContext.FreeCastTargetGroup group)
+                || group.progress().card().getMultiTargetConstraint() == null) {
+            return false;
+        }
+        if (choice.validIds().isEmpty() && choice.validPlayerIds().isEmpty()
+                && group.progress().card().getMultiTargetConstraint().tiesTargetsToPlayers()) {
+            return false;
+        }
+        List<UUID> validIds = Stream.of(choice.validIds(), choice.validPlayerIds(), choice.validCardIds())
+                .flatMap(List::stream).toList();
+        List<UUID> chosen = targetSelector.chooseCastTargetGroup(gameData, group, validIds, choice.maxCount(),
+                choice.playerId());
+        if (chosen == null) {
+            return false;
+        }
+        log.info("AI: Choosing {} targets for {} in game {}", chosen.size(), group.progress().card().getName(), gameId);
+        send(() -> gameActions.answerInteraction(new InteractionAnswer.PermanentsChosen(chosen)));
+        return true;
     }
 
     // ===== Mulligan =====

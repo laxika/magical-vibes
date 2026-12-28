@@ -111,6 +111,8 @@ import com.github.laxika.magicalvibes.cards.d.DreamHalls;
 import com.github.laxika.magicalvibes.cards.g.GideonJura;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.cards.g.GhostlyPrison;
+import com.github.laxika.magicalvibes.cards.g.Galvanoth;
+import com.github.laxika.magicalvibes.cards.g.GuffRewritesHistory;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -5576,6 +5578,57 @@ class EasyAiDecisionEngineTest {
         assertThat(game.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard()).isSameAs(soulBurn);
             assertThat(entry.getXValue()).isEqualTo(3);
+        });
+    }
+
+    @Test
+    @CardUsed({GuffRewritesHistory.class, Galvanoth.class, GrizzlyBears.class, Forest.class})
+    @DisplayName("Easy AI casting a one-target-per-player spell for free targets one permanent of each player")
+    void freeCastTargetsOnePermanentOfEachPlayer() {
+        GameTestHarness harness = new GameTestHarness();
+        Player human = harness.getPlayer1();
+        Player caster = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        harness.skipMulligan();
+        harness.clearMessages();
+        EasyAiDecisionEngine engine = new EasyAiDecisionEngine(
+                game.id, caster, harness.getGameRegistry(),
+                harness.getGameService(), harness.getGameQueryService(),
+                harness.getBlockLegalityService(), harness.getCombatAttackService(),
+                harness.getGameActionAvailabilityService(), harness.getCastingCostService(),
+                harness.getCastingPermissionService(), harness.getTargetValidationService(),
+                harness.getTargetLegalityService());
+        for (Card card : List.of(new GrizzlyBears(), new Galvanoth(), new GrizzlyBears())) {
+            harness.addToBattlefield(human, card);
+        }
+        Permanent ownGalvanoth = harness.addToBattlefieldAndReturn(caster, new Galvanoth());
+        GuffRewritesHistory guff = new GuffRewritesHistory();
+        harness.setHand(human, List.of());
+        harness.setHand(caster, List.of());
+        harness.setLibrary(caster, List.of(guff, new Forest(), new Forest()));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.UNTAP);
+        harness.clearPriorityPassed();
+        harness.passUntilWithNoAttackers(caster, TurnStep.UPKEEP);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(caster, true);
+        harness.handleCardChosen(caster, 0);
+        assertThat(game.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.INTERACTION);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(game.stack).filteredOn(entry -> entry.getCard() == guff).singleElement().satisfies(entry -> {
+            assertThat(entry.getTargetIds()).hasSize(2).contains(ownGalvanoth.getId());
+            assertThat(entry.getTargetIds()).filteredOn(id -> !id.equals(ownGalvanoth.getId())).singleElement()
+                    .satisfies(id -> assertThat(harness.getGameQueryService().findPermanentController(game, id))
+                            .isEqualTo(human.getId()));
         });
     }
 }

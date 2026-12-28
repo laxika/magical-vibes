@@ -13,8 +13,10 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -75,6 +77,7 @@ import com.github.laxika.magicalvibes.service.target.TargetSource;
 import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
+import com.github.laxika.magicalvibes.service.spell.CastTargetSupport;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import java.util.ArrayList;
@@ -130,6 +133,7 @@ class AiTargetSelector {
     private final ValidTargetService validTargetService;
     private final AmountEvaluationService amountEvaluationService;
     private final TriggerTargetLegality triggerTargetLegality;
+    private final CastTargetSupport castTargetSupport;
     private final TargetPolarityClassifier polarityClassifier;
     private final BoardEvaluator boardEvaluator;
     private final SizeGatedRemovalPump sizeGatedRemovalPump;
@@ -154,6 +158,8 @@ class AiTargetSelector {
                 predicateEvaluationService, targetLegalityService, targetabilityService, targetValidationService),
                 gameQueryService, predicateEvaluationService, validTargetService, targetLegalityService,
                 amountEvaluationService);
+        this.castTargetSupport = new CastTargetSupport(gameQueryService, targetLegalityService,
+                predicateEvaluationService, validTargetService);
         this.polarityClassifier = new TargetPolarityClassifier(amountEvaluationService);
         this.boardEvaluator = boardEvaluator;
         this.sizeGatedRemovalPump = new SizeGatedRemovalPump(gameQueryService, amountEvaluationService);
@@ -453,16 +459,49 @@ class AiTargetSelector {
         return chosen.size() < minTargets ? null : chosen;
     }
 
+    /**
+     * The answer to a cast's choice of the targets of {@code group} among {@code validIds}, for a spell that restricts
+     * which targets may be chosen together: those it would plan for the whole spell, then others, opposing permanents
+     * first, while {@code group}'s least number isn't reached or, when the spell takes a target for each player, while
+     * a player has none. It takes as many cards in graveyards as it may. {@code null} when these make no legal answer.
+     */
+    List<UUID> chooseCastTargetGroup(GameData gameData, MultiPermanentChoiceContext.FreeCastTargetGroup group,
+                                     Collection<UUID> validIds, int maxTargets, UUID aiPlayerId) {
+        PermanentChoiceContext.FreeCastTargets progress = group.progress();
+        Card card = progress.card();
+        Predicate<List<UUID>> legal = ids -> castTargetSupport.canChooseTogether(gameData, group, ids);
+        List<UUID> plan = choosePreferredMultiTargets(gameData, card, aiPlayerId, progress.xValue(), null);
+        List<UUID> chosen = new ArrayList<>();
+        if (plan != null) {
+            List<UUID> left = new ArrayList<>(plan);
+            progress.chosenTargets().forEach(left::remove);
+            addLegalTargets(left.stream().filter(validIds::contains).toList(), maxTargets, chosen, legal);
+        }
+        boolean cards = validIds.stream().allMatch(id -> gameQueryService.findGraveyardOwnerById(gameData, id) != null);
+        boolean asManyAsLegal = cards || requiresTargetFromEachBoard(card.getMultiTargetConstraint());
+        addLegalTargets(cards ? largestGraveyardFirst(gameData, validIds)
+                        : opposingFirst(gameData, validIds, aiPlayerId),
+                asManyAsLegal ? maxTargets : group.minTargets(), chosen, legal);
+        return chosen.size() < group.minTargets() ? null : chosen;
+    }
+
     /** Adds each of {@code targetIds} the ability may have beside {@code chosen}, up to {@code limit} in all. */
     private void addLegalTargets(GameData gameData, StackEntry trigger, List<UUID> targetIds, int limit,
                                  List<UUID> chosen) {
+        addLegalTargets(targetIds, limit, chosen,
+                ids -> triggerTargetLegality.refusal(gameData, trigger, ids).isEmpty());
+    }
+
+    /** Adds each of {@code targetIds} that is {@code legal} beside {@code chosen}, up to {@code limit} in all. */
+    private static void addLegalTargets(List<UUID> targetIds, int limit, List<UUID> chosen,
+                                        Predicate<List<UUID>> legal) {
         for (UUID id : targetIds) {
             if (chosen.size() >= limit) {
                 return;
             }
             if (!chosen.contains(id)) {
                 chosen.add(id);
-                if (triggerTargetLegality.refusal(gameData, trigger, chosen).isPresent()) {
+                if (!legal.test(chosen)) {
                     chosen.removeLast();
                 }
             }
@@ -1308,10 +1347,7 @@ class AiTargetSelector {
      * group filter keeps an opponents-only group off the AI's own board.
      */
     private static boolean requiresTargetFromEachBoard(MultiTargetConstraint constraint) {
-        return constraint == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE
-                || constraint == MultiTargetConstraint.ONE_PER_OPPONENT
-                || constraint == MultiTargetConstraint.ONE_PER_OPPONENT_IF_ABLE
-                || constraint == MultiTargetConstraint.ONE_PER_PLAYER;
+        return constraint != null && constraint.requiresTargetForEachPlayer();
     }
 
     /**

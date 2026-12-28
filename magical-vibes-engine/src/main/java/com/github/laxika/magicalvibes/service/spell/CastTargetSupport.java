@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -225,7 +226,8 @@ public class CastTargetSupport {
     }
 
     /**
-     * Rejects an answer to a group's choice that is too short or not legal as a whole, before the choice is closed,
+     * Rejects an answer to a group's choice that is too short, not legal as a whole or without a target for a player the
+     * spell takes one for, before the choice is closed,
      * so the player answers again.
      */
     public void validateGroupAnswer(GameData gameData, MultiPermanentChoiceContext.FreeCastTargetGroup group,
@@ -238,11 +240,50 @@ public class CastTargetSupport {
         if (!loneTarget && !allows(gameData, group.progress().withTargets(targetIds))) {
             throw new IllegalStateException("Those targets can't be chosen together");
         }
-        PermanentChoiceContext.FreeCastTargets chosen = group.progress().withTargets(targetIds);
-        if (!loneTarget && !leavesLegalTargetSet(gameData, chosen.withGroupFinished(chosen.chosenInGroup()),
-                bounds(gameData, chosen))) {
+        if (!loneTarget && !leavesLegalTargetSet(gameData, group, targetIds)) {
             throw new IllegalStateException("Those targets leave no legal target for the rest of the spell");
         }
+        if (leavesOutPlayer(gameData, group.progress(), targetIds)) {
+            throw new IllegalStateException("Must choose a target for each player who controls one");
+        }
+    }
+
+    /**
+     * Whether {@code targetIds}, each of them offered for {@code group}, can be chosen together and leave the rest of
+     * the spell its targets. Their number isn't judged: more of the group's targets may follow.
+     */
+    public boolean canChooseTogether(GameData gameData, MultiPermanentChoiceContext.FreeCastTargetGroup group,
+                                     List<UUID> targetIds) {
+        return allows(gameData, group.progress().withTargets(targetIds))
+                && leavesLegalTargetSet(gameData, group, targetIds);
+    }
+
+    private boolean leavesLegalTargetSet(GameData gameData, MultiPermanentChoiceContext.FreeCastTargetGroup group,
+                                         List<UUID> targetIds) {
+        PermanentChoiceContext.FreeCastTargets chosen = group.progress().withTargets(targetIds);
+        return leavesLegalTargetSet(gameData, chosen.withGroupFinished(chosen.chosenInGroup()),
+                bounds(gameData, chosen));
+    }
+
+    /**
+     * Whether {@code targetIds}, chosen for the spell's last group, leave out a player the spell takes a target for
+     * ("for each player, choose target permanent that player controls") though that player controls one it could take
+     * (CR 601.2c).
+     */
+    private boolean leavesOutPlayer(GameData gameData, PermanentChoiceContext.FreeCastTargets progress,
+                                    List<UUID> targetIds) {
+        MultiTargetConstraint constraint = progress.card().getMultiTargetConstraint();
+        List<TargetGroupBounds> bounds = bounds(gameData, progress);
+        if (constraint == null || !constraint.requiresTargetForEachPlayer()
+                || progress.groupSizes().size() + 1 < bounds.size()) {
+            return false;
+        }
+        Set<UUID> targeted = new HashSet<>();
+        progress.withTargets(targetIds).chosenTargets()
+                .forEach(id -> targeted.add(targetLegalityService.controllerOfTarget(gameData, id)));
+        return completableCandidates(gameData, progress, bounds).stream()
+                .map(id -> targetLegalityService.controllerOfTarget(gameData, id))
+                .anyMatch(controllerId -> !targeted.contains(controllerId));
     }
 
     /** Takes every target chosen for a group whose number may vary, and asks for the next group. */

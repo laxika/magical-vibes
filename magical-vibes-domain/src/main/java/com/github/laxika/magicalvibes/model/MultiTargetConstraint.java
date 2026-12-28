@@ -122,4 +122,9 @@ public enum MultiTargetConstraint {
             default -> false;
         };
     }
+
+    /** Whether a target must be chosen for each player, or each opponent, who controls one that can be chosen. */
+    public boolean requiresTargetForEachPlayer() {
+        return tiesTargetsToPlayers() && this != AT_MOST_ONE_PER_CONTROLLER;
+    }
 }

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -32,6 +33,7 @@ import java.util.function.Supplier;
 
 import static com.github.laxika.magicalvibes.testutil.AskedChoices.lastPermanentChoiceContext;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -307,6 +309,20 @@ class CastTargetSupportTest {
             assertThatThrownBy(() -> support.validateGroupAnswer(gd, group,
                     List.of(firstCreature.getId(), PLAYER2_ID)))
                     .isInstanceOf(IllegalStateException.class);
+        }
+
+        @Test
+        @DisplayName("refuses targets that leave out a player the spell takes a target for (CR 601.2c)")
+        void refusesTargetsLeavingAPlayerOut() {
+            MultiPermanentChoiceContext.FreeCastTargetGroup group = group(1);
+            group.progress().card().setMultiTargetConstraint(MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE);
+            when(targetLegalityService.controllerOfTarget(gd, firstCreature.getId())).thenReturn(PLAYER1_ID);
+            when(targetLegalityService.controllerOfTarget(gd, secondCreature.getId())).thenReturn(PLAYER2_ID);
+
+            assertThatThrownBy(() -> support.validateGroupAnswer(gd, group, List.of(firstCreature.getId())))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThatCode(() -> support.validateGroupAnswer(gd, group,
+                    List.of(firstCreature.getId(), secondCreature.getId()))).doesNotThrowAnyException();
         }
 
         @Test
