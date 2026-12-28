@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
-import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
+import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEffect;
 import com.github.laxika.magicalvibes.model.Card;
@@ -1177,7 +1177,7 @@ public class CastAnnouncer {
                 if ((targetsOnlyInGraveyards(prepared)
                         || !candidates.isEmpty() && candidates.stream().allMatch(id -> inAGraveyard(gameData, id)))
                         && graveyardTargetGroups.asks(gameData,
-                        SpellGraveyardTargets.of(prepared, playerId, effects, targetX, null))) {
+                        GraveyardTargets.of(prepared, playerId, effects, targetX, null))) {
                     // Graveyard cards whose number is chosen as it is cast ("X target creature cards") are asked
                     // together by the cast itself before it is paid for (CR 601.2c, 601.2h).
                     throw new CastStepStop(request.answering(CastStep.TARGETS), null);
@@ -1284,7 +1284,7 @@ public class CastAnnouncer {
             boolean anyTarget;
             boolean enoughTargets = true;
             if (fromGraveyard) {
-                anyTarget = graveyardTargetGroups.asks(gameData, SpellGraveyardTargets.of(face, playerId, effects, xValue,
+                anyTarget = graveyardTargetGroups.asks(gameData, GraveyardTargets.of(face, playerId, effects, xValue,
                         null, request.kicked(), request.giftPromised(), type));
             } else {
                 Card ofType = prepared.createRuntimeCopy();
@@ -3314,7 +3314,7 @@ public class CastAnnouncer {
         if (face.getTargetGroups().size() == 1 && face.getTargetGroups().getFirst().isExactlyXScaled()) {
             return legalTargetCount(gameData, playerId, face, 1, request.kicked());
         }
-        return graveyardTargetGroups.greatestX(gameData, SpellGraveyardTargets.of(face, playerId,
+        return graveyardTargetGroups.greatestX(gameData, GraveyardTargets.of(face, playerId,
                 face.getCastingCostsAndSpellEffects(), 0, request.targetId())).orElse(Integer.MAX_VALUE);
     }
 

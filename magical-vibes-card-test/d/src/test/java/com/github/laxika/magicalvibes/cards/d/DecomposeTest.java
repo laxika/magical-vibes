@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.r.Reverberate;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.a.AegisOfHonor;
 import com.github.laxika.magicalvibes.cards.a.AngelicWall;
 import com.github.laxika.magicalvibes.cards.c.CoffinPurge;
@@ -179,5 +181,63 @@ class DecomposeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(mine.getId(), theirs.getId())))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("New targets for a copy have to be in the same graveyard as the target kept")
+    void copyKeepsToASingleGraveyard() {
+        Card first = new GrizzlyBears();
+        Card second = new GrizzlyBears();
+        Card third = new GrizzlyBears();
+        Card elsewhere = new GrizzlyBears();
+        castCopied(List.of(first, second, third), List.of(elsewhere), first, second);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validPermanentIds()).contains(third.getId()).doesNotContain(elsewhere.getId());
+        harness.handlePermanentChosen(player1, third.getId());
+
+        assertThat(copyTargets(second)).containsExactly(third.getId(), second.getId());
+    }
+
+    @Test
+    @DisplayName("A copy keeps a target that has become illegal while its other target changes")
+    void copyKeepsAnIllegalTargetUnchanged() {
+        Card first = new GrizzlyBears();
+        Card second = new GrizzlyBears();
+        Card third = new GrizzlyBears();
+        castCopied(List.of(first, second, third), List.of(), first, second);
+        gd.playerGraveyards.get(player1.getId()).remove(second);
+        harness.setExile(player1, List.of(second));
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, third.getId());
+
+        assertThat(copyTargets(second)).containsExactly(third.getId(), second.getId());
+    }
+
+    /** Casts the spell with the two targets and Reverberate on it. */
+    private void castCopied(List<Card> own, List<Card> opponents, Card first, Card second) {
+        harness.setGraveyard(player1, own);
+        harness.setGraveyard(player2, opponents);
+        harness.setHand(player1, List.of(new Decompose(), new Reverberate()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+        harness.addMana(player1, ManaColor.RED, 4);
+        harness.castSorcery(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+        harness.castInstant(player1, 0, gd.stack.getLast().getCard().getId());
+    }
+
+    /** Leaves the copy's other target as it is, {@code kept}, and reads its targets. */
+    private List<UUID> copyTargets(Card kept) {
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
+            harness.handleMayAbilityChosen(player1, false);
+        } else if (gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice) {
+            harness.handlePermanentChosen(player1, kept.getId());
+        }
+        return gd.stack.getLast().getTargetCardIds();
     }
 }

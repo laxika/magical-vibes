@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -1703,6 +1704,26 @@ class SpellCastingServiceTest {
             assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).xValue(5).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Invalid mode index: 5");
+        }
+
+        @Test
+        @DisplayName("Refuses a mode that needs more target cards than any one graveyard holds")
+        void refusesModeWithoutEnoughGraveyardTargets() {
+            Card modal = createSorcery("Test Modal", "{B}");
+            modal.addSpellEffect(new ChooseOneEffect(List.of(
+                    new ChooseOneEffect.ChooseOneOption("Exile two target cards from a single graveyard",
+                            ExileCardsFromGraveyardEffect.exactFromSingleGraveyard(2, null, false)),
+                    new ChooseOneEffect.ChooseOneOption("Draw a card", new DrawCardEffect(1)))));
+            Card own = createCreature("Own", "{1}");
+            Card theirs = createCreature("Theirs", "{1}");
+            when(gameQueryService.targetableGraveyardCards(gd, player1Id, player1Id)).thenReturn(List.of(own));
+            when(gameQueryService.targetableGraveyardCards(gd, player2Id, player1Id)).thenReturn(List.of(theirs));
+            gd.playerGraveyards.put(player1Id, new ArrayList<>(List.of(own)));
+            gd.playerGraveyards.put(player2Id, new ArrayList<>(List.of(theirs)));
+
+            assertThat(svc.checkModalSelection(gd, player1Id, modal, modal.getSpellEffects(), 0, true, false)).map(GameText::renderPublic)
+                    .hasValue("Not enough matching cards in a single graveyard (need 2, have 1)");
+            assertThat(svc.checkModalSelection(gd, player1Id, modal, modal.getSpellEffects(), 1, true, false)).isEmpty();
         }
 
         @Test

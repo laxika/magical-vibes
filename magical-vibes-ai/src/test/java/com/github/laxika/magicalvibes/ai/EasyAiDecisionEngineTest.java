@@ -312,7 +312,10 @@ class EasyAiDecisionEngineTest {
                         Mockito.mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class),
                         new com.github.laxika.magicalvibes.service.target.TargetGroupAssignmentService(gameQueryService,
                                 new com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService(gameQueryService)),
-                        new com.github.laxika.magicalvibes.service.target.TargetabilityService(gameQueryService)));
+                        new com.github.laxika.magicalvibes.service.target.TargetabilityService(gameQueryService),
+                        new com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups(gameQueryService,
+                                new com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService(gameQueryService),
+                                Mockito.mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class))));
         return engine;
     }
 
@@ -2609,7 +2612,10 @@ class EasyAiDecisionEngineTest {
                         Mockito.mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class),
                         new com.github.laxika.magicalvibes.service.target.TargetGroupAssignmentService(gameQueryService,
                                 new com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService(gameQueryService)),
-                        new com.github.laxika.magicalvibes.service.target.TargetabilityService(gameQueryService)));
+                        new com.github.laxika.magicalvibes.service.target.TargetabilityService(gameQueryService),
+                        new com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups(gameQueryService,
+                                new com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService(gameQueryService),
+                                Mockito.mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class))));
         engine.handleEvent(AiDecisionKind.GAME_STATE);
 
         // Should NOT attempt to cast — spell casting restricted

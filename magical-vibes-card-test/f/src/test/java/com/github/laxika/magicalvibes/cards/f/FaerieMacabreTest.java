@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.cards.c.Cinderbones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -181,5 +182,23 @@ class FaerieMacabreTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(first.getId(), second.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(source);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(response);
+    }
+
+    @Test
+    @DisplayName("Offers the cards in every graveyard as targets, up to two of them")
+    void offersCardsInGraveyards() {
+        Card own = new Cinderbones();
+        Card theirs = new Cinderbones();
+        harness.setGraveyard(player1, List.of(own));
+        harness.setGraveyard(player2, List.of(theirs));
+        Card macabre = new FaerieMacabre();
+        harness.setHand(player1, List.of(macabre));
+
+        var valid = harness.getValidTargetService().computeValidTargetsForAbility(gd, macabre,
+                macabre.getActivatedAbilities(Zone.HAND).getFirst(), player1.getId(), -1, List.of(), null);
+
+        assertThat(valid.validGraveyardCardIds()).containsExactlyInAnyOrder(own.getId(), theirs.getId());
+        assertThat(valid.minTargets()).isZero();
+        assertThat(valid.maxTargets()).isEqualTo(2);
     }
 }

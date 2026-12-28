@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.TargetQuestion;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
+import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
@@ -81,13 +81,17 @@ class GraveyardTargetGroupsTest {
         lenient().when(gameQueryService.findGraveyardOwnerById(any(), any()))
                 .thenAnswer(call -> gd.orderedPlayerIds.stream().filter(player -> gd.playerGraveyards.get(player).stream()
                         .anyMatch(card -> card.getId().equals(call.getArgument(1)))).findFirst().orElse(null));
+        lenient().when(gameQueryService.findCardInGraveyardById(any(), any()))
+                .thenAnswer(call -> gd.playerGraveyards.values().stream().flatMap(List::stream)
+                        .filter(card -> card.getId().equals(call.getArgument(1))).findFirst().orElse(null));
+        lenient().when(gameQueryService.canGraveyardCardsBeTargeted(any())).thenReturn(true);
         PrintedCharacteristics.stubCardTypes(gameQueryService);
     }
 
     @Test
     @DisplayName("A spell without a target group in graveyards is judged without looking at the game")
     void noGroupsAskNothingOfTheGame() {
-        SpellGraveyardTargets targets = SpellGraveyardTargets.of(spell, caster, List.of(new DrawCardEffect()), 0, null);
+        GraveyardTargets targets = GraveyardTargets.of(spell, caster, List.of(new DrawCardEffect()), 0, null);
 
         clearInvocations(gameQueryService);
         assertThat(groups.refusal(gd, targets)).isEmpty();
@@ -169,9 +173,9 @@ class GraveyardTargetGroupsTest {
         List<CardEffect> effects = List.of(new PutCardsIntoHandEffect(
                 TargetGraveyardCards.xFromTargetPlayersGraveyard(CREATURE)));
 
-        assertThat(groups.greatestX(gd, SpellGraveyardTargets.of(spell, caster, effects, 0, caster))).hasValue(0);
-        assertThat(groups.greatestX(gd, SpellGraveyardTargets.of(spell, caster, effects, 0, opponent))).hasValue(2);
-        assertThat(groups.greatestX(gd, SpellGraveyardTargets.of(spell, caster, effects, 0, null))).hasValue(2);
+        assertThat(groups.greatestX(gd, GraveyardTargets.of(spell, caster, effects, 0, caster))).hasValue(0);
+        assertThat(groups.greatestX(gd, GraveyardTargets.of(spell, caster, effects, 0, opponent))).hasValue(2);
+        assertThat(groups.greatestX(gd, GraveyardTargets.of(spell, caster, effects, 0, null))).hasValue(2);
     }
 
     @Test
@@ -283,7 +287,7 @@ class GraveyardTargetGroupsTest {
         Card a = card("A", CardType.CREATURE);
         put(caster, a);
         TargetGraveyardCards one = TargetGraveyardCards.upTo(null, OWN, new Fixed(1));
-        SpellGraveyardTargets targets = spell(one, one.otherThanEarlierTargets());
+        GraveyardTargets targets = spell(one, one.otherThanEarlierTargets());
         List<TargetQuestion> questions = groups.questions(gd, targets);
 
         assertThat(groups.refusal(gd, targets, questions.get(1), List.of(List.of(a.getId())), List.of(a.getId())))
@@ -300,9 +304,9 @@ class GraveyardTargetGroupsTest {
                 TargetGraveyardCards.upTo(CREATURE, OWN, new Fixed(2))));
         put(caster, card("A", CardType.CREATURE));
 
-        assertThat(groups.refusal(gd, SpellGraveyardTargets.of(spell, caster, effects, 0, null, false, false, null)))
+        assertThat(groups.refusal(gd, GraveyardTargets.of(spell, caster, effects, 0, null, false, false, null)))
                 .isEmpty();
-        assertThat(groups.refusal(gd, SpellGraveyardTargets.of(spell, caster, effects, 0, null, true, false, null)))
+        assertThat(groups.refusal(gd, GraveyardTargets.of(spell, caster, effects, 0, null, true, false, null)))
                 .isPresent();
     }
 
@@ -317,9 +321,9 @@ class GraveyardTargetGroupsTest {
                 new ConditionalEffect(new NotCondition(new GiftPromised()), new PutCardsIntoHandEffect(
                         TargetGraveyardCards.upTo(CREATURE, OWN, new Fixed(2)))));
 
-        assertThat(groups.questions(gd, SpellGraveyardTargets.of(spell, caster, effects, 0, null, false, true, null)))
+        assertThat(groups.questions(gd, GraveyardTargets.of(spell, caster, effects, 0, null, false, true, null)))
                 .extracting(TargetQuestion::max).containsExactly(3);
-        assertThat(groups.questions(gd, SpellGraveyardTargets.of(spell, caster, effects, 0, null, false, false, null)))
+        assertThat(groups.questions(gd, GraveyardTargets.of(spell, caster, effects, 0, null, false, false, null)))
                 .extracting(TargetQuestion::max).containsExactly(2);
     }
 
@@ -334,7 +338,7 @@ class GraveyardTargetGroupsTest {
         List<CardEffect> effects = List.of(new PutCardsIntoHandEffect(
                 TargetGraveyardCards.upTo(CREATURE, OWN, new Fixed(3))));
 
-        assertThat(groups.questions(gd, SpellGraveyardTargets.of(spell, caster, effects, 0, null, false, false,
+        assertThat(groups.questions(gd, GraveyardTargets.of(spell, caster, effects, 0, null, false, false,
                 CardSubtype.ELF)).getFirst().cards()).containsExactly(elf);
     }
 
@@ -356,9 +360,71 @@ class GraveyardTargetGroupsTest {
                 .isEqualTo("Choose up to 1 target card from Opponent's graveyard.");
     }
 
+    @Test
+    @DisplayName("An ability's targets are refused with what is wrong with them")
+    void abilityTargets() {
+        Card creature = card("Bear", CardType.CREATURE);
+        Card sorcery = card("Ritual", CardType.SORCERY);
+        Card theirs = card("Giant", CardType.CREATURE);
+        put(caster, creature, sorcery);
+        put(opponent, theirs);
+        GraveyardTargets ability = ability(TargetGraveyardCards.upTo(CREATURE, OWN, new Fixed(1)).exactly());
+
+        assertThat(groups.refusal(gd, ability, List.of(creature.getId()))).isEmpty();
+        assertThat(refusal(ability)).hasValue("Must choose exactly 1 targets, but chose 0");
+        assertThat(refusal(ability, creature, theirs)).hasValue("Too many cards selected: 2 > 1");
+        assertThat(refusal(ability, sorcery)).hasValue("Target card must be a creature card");
+        assertThat(refusal(ability, theirs)).hasValue("Target must be in your graveyard");
+        assertThat(refusal(ability, card("Gone", CardType.CREATURE))).hasValue("Target card not found in any graveyard");
+        assertThat(refusal(ability(TargetGraveyardCards.upTo(null, OWN, new Fixed(2))), creature, creature))
+                .hasValue("Cannot target the same graveyard card twice");
+    }
+
+    @Test
+    @DisplayName("New targets are judged together, without those that left their graveyard")
+    void newTargets() {
+        Card own = card("Bear", CardType.CREATURE);
+        Card theirs = card("Giant", CardType.CREATURE);
+        put(caster, own);
+        put(opponent, theirs);
+        GraveyardTargets single = ability(TargetGraveyardCards.upTo(null, ALL, new Fixed(3)).fromASingleGraveyard());
+
+        assertThat(groups.refusalOfNewTargets(gd, single, List.of(own.getId(), theirs.getId()))
+                .map(GameText::renderPublic)).hasValue("All targets must be in a single graveyard");
+        assertThat(groups.refusalOfNewTargets(gd, single, List.of(own.getId(), UUID.randomUUID()))).isEmpty();
+        assertThat(groups.refusalOfNewTargets(gd, ability(TargetGraveyardCards.upToOfTargetPlayer(null, new Fixed(3)))
+                .ofPlayer(opponent), List.of(own.getId())).map(GameText::renderPublic))
+                .hasValue("Target cards must be in the target player's graveyard");
+    }
+
+    @Test
+    @DisplayName("A card is a legal target while it is in a graveyard its group reads and still matches")
+    void takes() {
+        Card own = card("Bear", CardType.CREATURE);
+        Card sorcery = card("Ritual", CardType.SORCERY);
+        put(caster, own, sorcery);
+        GraveyardTargets targets = ability(TargetGraveyardCards.upTo(CREATURE, OWN, new Fixed(1)));
+
+        assertThat(groups.takes(gd, targets, own.getId())).isTrue();
+        assertThat(groups.takes(gd, targets, sorcery.getId())).isFalse();
+        assertThat(groups.takes(gd, targets, UUID.randomUUID())).isFalse();
+        assertThat(groups.takes(gd, ability(TargetGraveyardCards.upTo(CREATURE, GraveyardSearchScope.OPPONENT_GRAVEYARD,
+                new Fixed(1))), own.getId())).isFalse();
+    }
+
+    private Optional<String> refusal(GraveyardTargets ability, Card... cards) {
+        return groups.refusal(gd, ability, List.of(cards).stream().map(Card::getId).toList())
+                .map(GameText::renderPublic);
+    }
+
+    private GraveyardTargets ability(TargetGraveyardCards group) {
+        return new GraveyardTargets(null, caster, List.of(group), 0, null, false, false, null,
+                new GraveyardTargets.Source(spell.getId(), null, null));
+    }
+
     private String prompt(TargetGraveyardCards group) {
-        SpellGraveyardTargets targets = new SpellGraveyardTargets(spell, caster, List.of(group), 0, opponent, false, false,
-                null);
+        GraveyardTargets targets = new GraveyardTargets(spell, caster, List.of(group), 0, opponent, false, false,
+                null, null);
         return groups.prompt(gd, targets, groups.questions(gd, targets).getFirst());
     }
 
@@ -371,8 +437,8 @@ class GraveyardTargetGroupsTest {
                 .toList()).map(GameText::renderPublic);
     }
 
-    private SpellGraveyardTargets spell(TargetGraveyardCards... of) {
-        return new SpellGraveyardTargets(spell, caster, List.of(of), 0, null, false, false, null);
+    private GraveyardTargets spell(TargetGraveyardCards... of) {
+        return new GraveyardTargets(spell, caster, List.of(of), 0, null, false, false, null, null);
     }
 
     private void put(UUID player, Card... cards) {

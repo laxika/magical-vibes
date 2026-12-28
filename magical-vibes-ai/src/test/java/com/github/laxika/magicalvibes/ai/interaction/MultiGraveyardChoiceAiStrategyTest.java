@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
-import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
+import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.Card;
@@ -475,7 +475,7 @@ class MultiGraveyardChoiceAiStrategyTest {
     /** The AI's stopped cast of {@code spell} is asking for the cards of {@code group}. */
     private void askingForTargetsOf(Card spell, CardSubject.TargetGraveyardCards group) {
         gameData.graveyardTargetOperation.spellTargets = new GraveyardTargetOperationState.SpellTargetChoice(
-                new SpellGraveyardTargets(spell, aiPlayerId, List.of(group), 0, null, false, false, null),
+                new GraveyardTargets(spell, aiPlayerId, List.of(group), 0, null, false, false, null, null),
                 List.of(new GraveyardTargetOperationState.TargetQuestion(group, List.of(), 0, 4, null)), null, List.of());
     }
 

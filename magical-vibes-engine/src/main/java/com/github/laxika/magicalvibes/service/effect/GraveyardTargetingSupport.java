@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.effect.CardSubject.TargetGraveyardCards.Together;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -8,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantUnearthToTargetCreatureCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
@@ -16,11 +16,8 @@ import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetGraveyardCardCastEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 import java.util.List;
@@ -78,120 +75,71 @@ public final class GraveyardTargetingSupport {
     }
 
     private static Target targetOf(CardEffect effect) {
-        if (effect instanceof ExileCardsFromGraveyardEffect exile) {
-            return new Target(exile.filter(), exile.ownGraveyardOnly()
-                    ? GraveyardSearchScope.CONTROLLERS_GRAVEYARD : GraveyardSearchScope.ALL_GRAVEYARDS,
-                    "to exile", exile.maxTargets(), exile.graveyardChoiceMinTargets(), null,
-                    exile.singleGraveyard());
+        if (!effect.graveyardTargets().isEmpty()) {
+            CardSubject.TargetGraveyardCards group = effect.graveyardTargets().getFirst();
+            return group.ofTargetPlayer() ? null : new Target(group.filter(), group.scope(), group.minTargets(),
+                    group.maxTargets(), group.max() instanceof Fixed ? null : group.max(),
+                    group.together() instanceof Together.TotalManaValueAtMost(DynamicAmount most) ? most : null,
+                    group.maxTotalPower(), group.singleGraveyard());
         }
         if (effect instanceof ExileGraveyardCardWithConditionalBonusEffect exile) {
-            return new Target(exile.filter(), exile.graveyardScope(), "to exile", 1, 1);
+            return new Target(exile.filter(), exile.graveyardScope(), 1, 1, null);
         }
         if (effect instanceof ExileCardsEffect exile) {
             GraveyardSearchScope scope = effect.targetSpec().graveyardScope().orElse(null);
             if (scope != null) {
                 int minTargets = exile.allowZeroTargets() ? 0
                         : exile.exactTargetCount() ? exile.count() : Math.min(1, exile.count());
-                return new Target(exile.filter(), scope, "to exile", exile.count(), minTargets);
+                return new Target(exile.filter(), scope, minTargets, exile.count(), null);
             }
         }
         if (effect instanceof CastCardEffect cast
                 && cast.cards() instanceof CardSubject.TargetCard castTarget
                 && castTarget.declaresTarget()) {
-            return new Target(castTarget.filter(), castTarget.scope(), "to cast", 1, 1);
+            return new Target(castTarget.filter(), castTarget.scope(), 1, 1, null);
         }
         if (effect instanceof GrantTargetGraveyardCardCastEffect grantCast) {
-            return new Target(grantCast.filter(), grantCast.scope(), "to cast", 1, 1);
+            return new Target(grantCast.filter(), grantCast.scope(), 1, 1, null);
         }
         if (effect instanceof GrantAbilityToGraveyardCardsEffect grant
                 && grant.cards() instanceof CardSubject.TargetCard grantTarget
                 && grantTarget.declaresTarget()) {
-            return new Target(grantTarget.filter(), grantTarget.scope(), "to gain " + grant.abilityName(), 1, 1);
+            return new Target(grantTarget.filter(), grantTarget.scope(), 1, 1, null);
         }
         if (effect instanceof PerpetuallyGrantUnearthToTargetCreatureCardEffect) {
             return new Target(PerpetuallyGrantUnearthToTargetCreatureCardEffect.targetFilter(),
-                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD, "to gain unearth", 1, 1);
-        }
-        if (effect instanceof ReturnTargetCardsFromGraveyardToHandEffect returnTargets) {
-            return new Target(returnTargets.filter(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
-                    "to your hand", returnTargets.maxTargets(), returnTargets.minTargets(), null,
-                    false, returnTargets.dynamicMaxTargets());
-        }
-        if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnTargets) {
-            int maxTargets = returnTargets.xScaled() ? 1
-                    : returnTargets.maxTargets() == 0 && returnTargets.hasTotalManaValueCap() ? Integer.MAX_VALUE
-                    : returnTargets.maxTargets();
-            int minTargets = returnTargets.xScaled() ? 1 : returnTargets.minTargets();
-            // "Up to X target cards" (Rot Hulk, Marshal's Anthem): the count read as the ability goes on the stack.
-            return new Target(returnTargets.filter(), returnTargets.source(),
-                    "to the battlefield", maxTargets, minTargets,
-                    returnTargets.dynamicMaxTotalManaValue() != null
-                            ? returnTargets.dynamicMaxTotalManaValue()
-                            : returnTargets.hasTotalManaValueCap()
-                            ? new Fixed(returnTargets.maxTotalManaValue()) : null,
-                    false, returnTargets.dynamicMaxTargets());
-        }
-        if (effect instanceof TargetedGraveyardCardsEffect targetCards && !targetCards.targetPlayer()) {
-            int maxTargets = targetCards.maxTargets() == 0
-                    ? Integer.MAX_VALUE : targetCards.maxTargets();
-            return new Target(targetCards.filter(), targetCards.source(),
-                    "into its owner's library", maxTargets, 0);
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1, 1, null);
         }
         if (effect instanceof ReturnCardFromGraveyardEffect returnEffect && returnEffect.targetGraveyard()) {
-            String destination = switch (returnEffect.destination()) {
-                case HAND -> "to your hand";
-                case BATTLEFIELD -> "to the battlefield";
-                case TOP_OF_OWNERS_LIBRARY -> "on top of its owner's library";
-                case TOP_OF_CONTROLLERS_LIBRARY -> "on top of your library";
-                case BOTTOM_OF_OWNERS_LIBRARY -> "on the bottom of its owner's library";
-                case SHUFFLE_INTO_OWNERS_LIBRARY -> "into its owner's library";
-                case EXILE -> "to exile";
-                case DREDGE -> "with dredge";
-                case MAY_ABILITY_TARGET, ENCHANT_GRAVEYARD_CARD -> "as chosen";
-            };
-            return new Target(returnEffect.filter(), returnEffect.source(), destination, 1,
-                    returnEffect.upTo() ? 0 : 1, returnEffect.dynamicMaxManaValue());
+            return new Target(returnEffect.filter(), returnEffect.source(), returnEffect.upTo() ? 0 : 1, 1,
+                    returnEffect.dynamicMaxManaValue());
         }
         GraveyardSearchScope declaredScope = effect.targetSpec().graveyardScope().orElse(null);
         if (declaredScope != null) {
             return new Target(effect.targetSpec().graveyardCardPredicate().orElse(null), declaredScope,
-                    "to exile", 1, effect.hasOptionalTarget() ? 0 : 1);
+                    effect.hasOptionalTarget() ? 0 : 1, 1, null);
         }
         return null;
     }
 
     /**
-     * A graveyard-targeting step found on a trigger's effects.
+     * The target cards in graveyards found on a trigger's effects.
      *
-     * @param maxTargets how many graveyard cards the step may target — {@code 1} for the
-     *                   single-target effects, larger for "up to N"/"any number of target cards"
-     * @param minTargets how many graveyard targets the step requires
-     * @param dynamicMaxTargets optional dynamic upper bound evaluated when the reflexive target
-     *                           choice is created
+     * @param minTargets        how many it requires
+     * @param maxTargets        how many it may target
+     * @param dynamicMaxTargets how many it may target when that is counted as the ability goes on the stack, or
+     *                          {@code null}
+     * @param maximumManaValue  the most mana value the one target, or several together, may have; {@code null} for no limit
+     * @param maximumPower      the most power they may have together; {@code null} for no limit
+     * @param singleGraveyard   whether all of them come from one graveyard
      */
-    public record Target(CardPredicate filter, GraveyardSearchScope scope, String destination,
-                         int maxTargets, int minTargets, DynamicAmount maximumManaValue,
-                         boolean singleGraveyard, DynamicAmount dynamicMaxTargets) {
+    public record Target(CardPredicate filter, GraveyardSearchScope scope, int minTargets, int maxTargets,
+                         DynamicAmount dynamicMaxTargets, DynamicAmount maximumManaValue, Integer maximumPower,
+                         boolean singleGraveyard) {
 
-        public Target(CardPredicate filter, GraveyardSearchScope scope, String destination,
-                int maxTargets, int minTargets, DynamicAmount maximumManaValue,
-                boolean singleGraveyard) {
-            this(filter, scope, destination, maxTargets, minTargets, maximumManaValue,
-                    singleGraveyard, null);
-        }
-
-        public Target(CardPredicate filter, GraveyardSearchScope scope, String destination,
-                int maxTargets, int minTargets, DynamicAmount maximumManaValue) {
-            this(filter, scope, destination, maxTargets, minTargets, maximumManaValue, false);
-        }
-
-        public Target(CardPredicate filter, GraveyardSearchScope scope, String destination,
-                int maxTargets, int minTargets) {
-            this(filter, scope, destination, maxTargets, minTargets, null);
-        }
-
-        public Target(CardPredicate filter, GraveyardSearchScope scope, String destination, int maxTargets) {
-            this(filter, scope, destination, maxTargets, Math.min(1, maxTargets), null);
+        private Target(CardPredicate filter, GraveyardSearchScope scope, int minTargets, int maxTargets,
+                       DynamicAmount maximumManaValue) {
+            this(filter, scope, minTargets, maxTargets, null, maximumManaValue, null, false);
         }
     }
 }

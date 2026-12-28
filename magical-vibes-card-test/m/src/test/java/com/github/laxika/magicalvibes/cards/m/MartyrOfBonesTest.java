@@ -159,7 +159,7 @@ class MartyrOfBonesTest extends BaseCardTest {
         assertThatThrownBy(() -> activate(martyr, 1,
                 List.of(firstGraveyardCard.getId(), secondGraveyardCard.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot target more than 1 cards");
+                .hasMessageContaining("Too many cards selected: 2 > 1");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(martyr);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(blackCard);

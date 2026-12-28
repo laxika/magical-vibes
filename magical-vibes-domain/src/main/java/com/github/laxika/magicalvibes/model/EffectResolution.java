@@ -8,12 +8,8 @@ import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ChangeColorTextEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -100,32 +96,6 @@ public final class EffectResolution {
             collectConditionalTargetingEffects(effect, expanded);
         }
         return List.copyOf(expanded);
-    }
-
-    /**
-     * The "up to N target cards in graveyards" a spell's steps name ({@link CardSubject.TargetGraveyardCards}), which the
-     * cast path asks for as the spell is cast; {@code null} when no step names one. The steps looked into are those
-     * that can name it ({@link PutCardsIntoLibraryEffect}, {@link PutCardsIntoHandEffect},
-     * {@link PutCardsOntoBattlefieldEffect}, {@link ChooseCardEffect},
-     * {@link ExileCardsEffect#cards}),
-     * also as "the rest" ({@link CardSubject.Except}), inside a {@link SequenceEffect} or either branch of a condition.
-     */
-    public static CardSubject.TargetGraveyardCards targetGraveyardCards(List<CardEffect> rawEffects) {
-        for (CardEffect effect : expandConditionalTargetingEffects(rawEffects)) {
-            CardSubject.TargetGraveyardCards found = switch (effect) {
-                case SequenceEffect sequence -> targetGraveyardCards(sequence.steps());
-                case PutCardsIntoLibraryEffect put -> put.cards().targetGraveyardCards();
-                case PutCardsIntoHandEffect put -> put.cards().targetGraveyardCards();
-                case PutCardsOntoBattlefieldEffect put -> put.cards().targetGraveyardCards();
-                case ChooseCardEffect choose -> choose.cards().targetGraveyardCards();
-                case ExileCardsEffect exile when exile.cards() != null -> exile.cards().targetGraveyardCards();
-                default -> null;
-            };
-            if (found != null) {
-                return found;
-            }
-        }
-        return null;
     }
 
     /**

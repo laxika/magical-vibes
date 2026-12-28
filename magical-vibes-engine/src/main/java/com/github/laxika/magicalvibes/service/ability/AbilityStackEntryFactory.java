@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.ActivationSource;
@@ -13,7 +14,6 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GrantLandwalkOfSacrificedLandToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.HandCardCost;
@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyar
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
-import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
@@ -202,12 +201,12 @@ public class AbilityStackEntryFactory {
                 && (ability.isMultiTarget() || ability.isXScaledTargets() || ability.getMaxTargets() > 1);
     }
 
-    private static boolean targetsGraveyardCards(ActivatedAbility ability) {
-        return EffectResolution.targetGraveyardCards(ability.getEffects()) != null
+    /** Whether {@code ability} targets cards in graveyards rather than a player's whole graveyard. */
+    static boolean targetsGraveyardCards(ActivatedAbility ability) {
+        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(ability.getEffects());
+        return !groups.isEmpty() && groups.stream().noneMatch(CardSubject.TargetGraveyardCards::ofTargetPlayer)
                 || ability.getEffects().stream().anyMatch(effect ->
-                effect instanceof TargetedGraveyardCardsEffect targetCards && !targetCards.targetPlayer()
-                        || effect instanceof ReturnTargetCardsFromGraveyardToHandEffect
-                        || effect instanceof ExileCardsFromGraveyardEffect
+                effect instanceof ReturnTargetCardsFromGraveyardToHandEffect
                         || effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
     }
 

@@ -20,11 +20,11 @@ public class GraveyardTargetOperationState {
      * Immutable, so a simulation copy shares it.
      *
      * @param spell     what was known of the spell as the cast stopped
-     * @param questions its target groups, in the order of {@link SpellGraveyardTargets#groups()}
+     * @param questions its target groups, in the order of {@link GraveyardTargets#groups()}
      * @param cast      the cast to make again
      * @param chosen    the cards chosen for each group so far; the group after them is being asked for
      */
-    public record SpellTargetChoice(SpellGraveyardTargets spell, List<TargetQuestion> questions,
+    public record SpellTargetChoice(GraveyardTargets spell, List<TargetQuestion> questions,
                                     GameData.SpellCastReplay cast, List<List<UUID>> chosen) {
         public SpellTargetChoice {
             questions = List.copyOf(questions);

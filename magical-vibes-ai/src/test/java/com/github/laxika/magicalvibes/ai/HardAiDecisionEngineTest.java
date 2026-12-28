@@ -3099,7 +3099,10 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
                             org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class),
                             new com.github.laxika.magicalvibes.service.target.TargetGroupAssignmentService(mockGameQueryService,
                                     new com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService(mockGameQueryService)),
-                            new com.github.laxika.magicalvibes.service.target.TargetabilityService(mockGameQueryService)));
+                            new com.github.laxika.magicalvibes.service.target.TargetabilityService(mockGameQueryService),
+                            new com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups(mockGameQueryService,
+                                    new com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService(mockGameQueryService),
+                                    org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class))));
             return engine;
         }
 
@@ -3301,7 +3304,10 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
                             org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class),
                             new com.github.laxika.magicalvibes.service.target.TargetGroupAssignmentService(mockGameQueryService,
                                     new com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService(mockGameQueryService)),
-                            new com.github.laxika.magicalvibes.service.target.TargetabilityService(mockGameQueryService)));
+                            new com.github.laxika.magicalvibes.service.target.TargetabilityService(mockGameQueryService),
+                            new com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups(mockGameQueryService,
+                                    new com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService(mockGameQueryService),
+                                    org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class))));
             return engine;
         }
 

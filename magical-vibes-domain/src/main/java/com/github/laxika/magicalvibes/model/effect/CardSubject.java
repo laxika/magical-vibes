@@ -638,7 +638,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * {@code PutCardsOntoBattlefieldEffect}). So several steps of the spell can read the same targets: a put, a choice among
      * them, and "the rest" ({@link Except}). The steps that can name it are {@code PutCardsIntoLibraryEffect},
      * {@code PutCardsIntoHandEffect}, {@code PutCardsOntoBattlefieldEffect}, {@code ChooseCardEffect} and
-     * {@code ExileCardsEffect.cards} (found by {@code EffectResolution.targetGraveyardCards}).
+     * {@code ExileCardsEffect.cards} (found by {@code CardEffect.graveyardTargets}).
      *
      * <p>"X target cards from target player's graveyard" ({@link #xFromTargetPlayersGraveyard}) is exactly X of them,
      * all in the graveyard of the player the spell targets (another step's {@code Subjects.targetPlayer()} declares

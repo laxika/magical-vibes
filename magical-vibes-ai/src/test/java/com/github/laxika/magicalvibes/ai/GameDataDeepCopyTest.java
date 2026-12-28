@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
+import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryBatchPlace;
 import com.github.laxika.magicalvibes.cards.s.StealTheShow;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
@@ -2454,7 +2454,7 @@ class GameDataDeepCopyTest {
         GraveyardTargetOperationState.TargetQuestion question =
                 new GraveyardTargetOperationState.TargetQuestion(group, List.of(spell), 0, 1, null);
         gd.graveyardTargetOperation.spellTargets = new GraveyardTargetOperationState.SpellTargetChoice(
-                new SpellGraveyardTargets(spell, player1.getId(), List.of(group, group), 0, null, false, false, null),
+                new GraveyardTargets(spell, player1.getId(), List.of(group, group), 0, null, false, false, null, null),
                 List.of(question, question), null, List.of());
 
         GameData copy = gd.simulationCopy();

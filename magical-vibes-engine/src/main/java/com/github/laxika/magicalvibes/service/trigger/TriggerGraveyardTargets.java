@@ -1,10 +1,8 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
-import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -52,13 +50,11 @@ public record TriggerGraveyardTargets(List<CardPredicate> predicates, GraveyardS
         predicates.add(filter == null ? null : filter.predicate());
         predicates.add(described == null ? null : described.filter());
         predicates.removeIf(Objects::isNull);
-        CardSubject.TargetGraveyardCards named = EffectResolution.targetGraveyardCards(effects);
-        Integer maxTotalPower = named == null ? null : named.maxTotalPower();
         GraveyardSearchScope scope = filter != null ? filter.scope() : described.scope();
         return described == null
-                ? new TriggerGraveyardTargets(predicates, scope, 1, 1, null, null, maxTotalPower, false, false)
+                ? new TriggerGraveyardTargets(predicates, scope, 1, 1, null, null, null, false, false)
                 : new TriggerGraveyardTargets(predicates, scope, described.minTargets(), described.maxTargets(),
-                described.dynamicMaxTargets(), described.maximumManaValue(), maxTotalPower,
+                described.dynamicMaxTargets(), described.maximumManaValue(), described.maximumPower(),
                 described.singleGraveyard(), false);
     }
 

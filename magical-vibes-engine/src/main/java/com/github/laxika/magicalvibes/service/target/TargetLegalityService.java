@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.CardNames;
@@ -53,17 +54,13 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.AggregateManaValueTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -163,7 +160,6 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueParityMatc
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueAtMostAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueAtMostControlledCountPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueAtMostControllerGraveyardCountPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntrySharesColorOrManaValueWithImprintedCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryIsCopyPredicate;
@@ -221,6 +217,7 @@ public class TargetLegalityService {
     private final AmountEvaluationService amountEvaluationService;
     private final TargetGroupAssignmentService targetGroupAssignmentService;
     private final TargetabilityService targetabilityService;
+    private final GraveyardTargetGroups graveyardTargetGroups;
 
     public Optional<GameText> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter, UUID controllerId) {
         return checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, null, null, null);
@@ -442,61 +439,23 @@ public class TargetLegalityService {
         if (targetCardIds == null) {
             return Optional.of(GameText.plain("Must select graveyard targets"));
         }
+        GraveyardTargets groups = GraveyardTargets.ofAbility(sourceCardId, playerId, effects, xValue == null ? 0 : xValue,
+                gainLink);
+        if (!groups.groups().isEmpty()) {
+            return graveyardTargetGroups.refusal(gameData, groups, targetCardIds);
+        }
         for (UUID targetCardId : targetCardIds) {
             Optional<GameText> refusal = checkGraveyardCardTargetable(gameData, targetCardId, playerId);
             if (refusal.isPresent()) {
                 return refusal;
             }
         }
-        for (CardEffect effect : effects) {
-            if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnEffect
-                    && returnEffect.hasTotalManaValueCap()) {
-                return checkTotalManaValueGraveyardTargets(gameData, playerId, returnEffect, targetCardIds,
-                        sourceCardId, xValue, gainLink);
-            }
-        }
-        // "Up to N target cards in graveyards" named by the ability's steps (Bow of Nylea).
-        CardSubject.TargetGraveyardCards targetGraveyardCards = EffectResolution.targetGraveyardCards(effects);
-        if (targetCardIds.isEmpty()) {
-            boolean zeroTargetsAllowed = targetGraveyardCards != null && targetGraveyardCards.minTargets() == 0
-                    || effects.stream().anyMatch(effect ->
-                    effect instanceof TargetedGraveyardCardsEffect targetCards && !targetCards.targetPlayer()
-                            || effect instanceof ExileCardsFromGraveyardEffect
-                            || effect instanceof ExileCardsEffect graveyardEffect
-                            && graveyardEffect.allowZeroTargets()
-                            || effect instanceof ReturnTargetCardsFromGraveyardToHandEffect returnEffect
-                            && returnEffect.minTargets() == 0
-                            || effect instanceof ReturnCardFromGraveyardEffect returnEffect
-                            && returnEffect.upTo())
-                    || effects.stream().anyMatch(effect ->
-                    effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnEffect
-                            && (returnEffect.source() == GraveyardSearchScope.ALL_GRAVEYARDS
-                            || returnEffect.dynamicMaxTargets() != null && returnEffect.minTargets() == 0))
-                    || xValue != null && xValue == 0 && effects.stream()
-                    .anyMatch(effect -> effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect
-                            && ((ReturnTargetCardsFromGraveyardToBattlefieldEffect) effect).xScaled());
-            if (!zeroTargetsAllowed) {
-                return Optional.of(GameText.plain("Must select graveyard targets"));
-            }
-        }
-        if (targetGraveyardCards != null) {
-            if (targetCardIds.size() < targetGraveyardCards.minTargets()) {
-                return Optional.of(GameText.plain("Must target " + targetGraveyardCards.minTargets() + " cards"));
-            }
-            return checkTargetedGraveyardCards(gameData, playerId, targetGraveyardCards.maxTargets(),
-                    targetGraveyardCards.filter(), targetGraveyardCards.scope(),
-                    targetGraveyardCards.singleGraveyard(), targetCardIds, sourceCardId, gainLink);
+        if (targetCardIds.isEmpty() && effects.stream().noneMatch(effect ->
+                effect instanceof ExileCardsEffect exiled && exiled.allowZeroTargets()
+                        || effect instanceof ReturnCardFromGraveyardEffect returned && returned.upTo())) {
+            return Optional.of(GameText.plain("Must select graveyard targets"));
         }
         for (CardEffect effect : effects) {
-            if (effect instanceof TargetedGraveyardCardsEffect libraryEffect && !libraryEffect.targetPlayer()) {
-                Optional<GameText> refusal = checkTargetedGraveyardCards(gameData, playerId, libraryEffect.maxTargets(),
-                        libraryEffect.filter(), libraryEffect.source(), libraryEffect.fromOtherGraveyards(),
-                        targetCardIds, sourceCardId, gainLink);
-                if (refusal.isPresent()) {
-                    return refusal;
-                }
-                break;
-            }
             if (effect instanceof ReturnCardFromGraveyardEffect returnEffect && returnEffect.targetGraveyard()) {
                 if (targetCardIds.size() > 1 || targetCardIds.isEmpty() && !returnEffect.upTo()) {
                     return Optional.of(GameText.plain("Must select "
@@ -564,7 +523,7 @@ public class TargetLegalityService {
                     return Optional.of(GameText.plain("Cannot target more than " + anyGraveyardEffect.count() + " cards"));
                 }
                 if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-                    return Optional.of(GameText.plain("Cannot target the same card twice"));
+                    return Optional.of(GameText.plain("Cannot target the same graveyard card twice"));
                 }
                 UUID sharedGraveyardOwnerId = null;
                 for (UUID cardId : targetCardIds) {
@@ -595,7 +554,7 @@ public class TargetLegalityService {
                     return Optional.of(GameText.plain("Must select exactly " + graveyardEffect.count() + " target cards"));
                 }
                 if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-                    return Optional.of(GameText.plain("Cannot target the same card twice"));
+                    return Optional.of(GameText.plain("Cannot target the same graveyard card twice"));
                 }
                 UUID sharedGraveyardOwnerId = null;
                 for (UUID cardId : targetCardIds) {
@@ -624,7 +583,7 @@ public class TargetLegalityService {
                     return Optional.of(GameText.plain("Must select exactly " + graveyardEffect.count() + " target cards"));
                 }
                 if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-                    return Optional.of(GameText.plain("Cannot target the same card twice"));
+                    return Optional.of(GameText.plain("Cannot target the same graveyard card twice"));
                 }
                 for (UUID cardId : targetCardIds) {
                     Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
@@ -641,149 +600,6 @@ public class TargetLegalityService {
                             xValue, gainLink)) {
                         return Optional.of(GameText.plain("Target card must be a "
                                 + CardPredicateUtils.describeFilter(graveyardEffect.filter())));
-                    }
-                }
-                break;
-            }
-            if (effect instanceof ExileCardsFromGraveyardEffect exileEffect) {
-                // "Exile up to N target cards from graveyards" (e.g. Faerie Macabre) — any graveyard,
-                // no more than N distinct targets, each still present in a graveyard.
-                if (!exileEffect.xScaled() && targetCardIds.size() > exileEffect.maxTargets()) {
-                    return Optional.of(GameText.plain("Cannot target more than " + exileEffect.maxTargets() + " cards"));
-                }
-                if (exileEffect.xScaled() && xValue != null && targetCardIds.size() > xValue) {
-                    return Optional.of(GameText.plain("Cannot target more than " + xValue + " cards"));
-                }
-                if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-                    return Optional.of(GameText.plain("Cannot target the same card twice"));
-                }
-                UUID sharedGraveyardOwnerId = null;
-                for (UUID cardId : targetCardIds) {
-                    if (gameQueryService.findCardInGraveyardById(gameData, cardId) == null) {
-                        return Optional.of(GameText.plain("Target card not found in any graveyard"));
-                    }
-                    if (exileEffect.singleGraveyard()) {
-                        UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-                        if (sharedGraveyardOwnerId == null) {
-                            sharedGraveyardOwnerId = graveyardOwnerId;
-                        } else if (!sharedGraveyardOwnerId.equals(graveyardOwnerId)) {
-                            return Optional.of(GameText.plain("All targets must be in a single graveyard"));
-                        }
-                    }
-                }
-                break;
-            }
-            if (effect instanceof ReturnTargetCardsFromGraveyardToHandEffect returnCardsEffect) {
-                // "Return up to N target [type] cards from your graveyard to your hand" (Soul of
-                // Innistrad) — no more than N distinct cards, each in the controller's own graveyard
-                // and matching the filter.
-                // A dynamic cap (Reap) is computed and enforced at cast time by the multi-graveyard
-                // choice itself — there is no fixed number to check against here.
-                if (returnCardsEffect.xScaled()) {
-                    int effectiveXValue = xValue == null ? 0 : xValue;
-                    if (targetCardIds.size() != effectiveXValue) {
-                        return Optional.of(GameText.plain("Must target exactly " + effectiveXValue + " cards"));
-                    }
-                } else if (returnCardsEffect.dynamicMaxTargets() == null
-                        && targetCardIds.size() > returnCardsEffect.maxTargets()) {
-                    return Optional.of(GameText.plain("Cannot target more than "
-                            + returnCardsEffect.maxTargets() + " cards"));
-                }
-                if (returnCardsEffect.exactTargets()
-                        && targetCardIds.size() != returnCardsEffect.maxTargets()) {
-                    return Optional.of(GameText.plain("Must target exactly "
-                            + returnCardsEffect.maxTargets() + " cards"));
-                }
-                if (returnCardsEffect.maxOnePerCardType().isEmpty()
-                        && new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-                    return Optional.of(GameText.plain("Cannot target the same card twice"));
-                }
-                for (UUID cardId : targetCardIds) {
-                    Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-                    if (card == null) {
-                        return Optional.of(GameText.plain("Target card not found in any graveyard"));
-                    }
-                    if (returnCardsEffect.filter() != null
-                            && !predicateEvaluationService.matchesCardPredicateForAbility(
-                            card, returnCardsEffect.filter(), sourceCardId, gameData, card.getOwnerId(), null,
-                            gainLink)) {
-                        return Optional.of(GameText.plain("Target card must be a "
-                                + CardPredicateUtils.describeFilter(returnCardsEffect.filter())));
-                    }
-                }
-                if (!returnCardsEffect.maxOnePerCardType().isEmpty()) {
-                    List<Card> targetedCards = targetCardIds.stream()
-                            .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
-                            .filter(java.util.Objects::nonNull)
-                            .toList();
-                    if (!gameQueryService.canAssignDistinctCardTypes(gameData, targetedCards,
-                            returnCardsEffect.maxOnePerCardType())) {
-                        CardType conflict = returnCardsEffect.maxOnePerCardType().stream()
-                                .filter(cardType -> targetedCards.stream()
-                                        .filter(card -> gameQueryService.cardHasType(card, cardType, gameData)).count() > 1)
-                                .findFirst().orElse(null);
-                        return Optional.of(GameText.plain(conflict == null
-                                ? "Each targeted card must fill a different card type"
-                                : "Cannot target more than one " + conflict.name().toLowerCase() + " card"));
-                    }
-                }
-                for (UUID cardId : targetCardIds) {
-                    UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-                    if (graveyardOwnerId != null && !graveyardOwnerId.equals(playerId)) {
-                        return Optional.of(GameText.plain("Target must be in your graveyard"));
-                    }
-                }
-                break;
-            }
-            if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnCardsEffect) {
-                if (!returnCardsEffect.xScaled()
-                        && targetCardIds.size() < returnCardsEffect.minTargets()) {
-                    return Optional.of(GameText.plain("Must target at least "
-                            + returnCardsEffect.minTargets() + " cards"));
-                }
-                if (returnCardsEffect.dynamicMaxTargets() != null && xValue != null) {
-                    int dynamicMaxTargets = amountEvaluationService.evaluate(gameData,
-                            returnCardsEffect.dynamicMaxTargets(),
-                            new AmountContext(playerId, null, null, xValue, 0));
-                    if (targetCardIds.size() > dynamicMaxTargets) {
-                        return Optional.of(GameText.plain("Cannot target more than "
-                                + dynamicMaxTargets + " cards"));
-                    }
-                } else if (!returnCardsEffect.xScaled() && targetCardIds.size() > returnCardsEffect.maxTargets()) {
-                    return Optional.of(GameText.plain("Cannot target more than "
-                            + returnCardsEffect.maxTargets() + " cards"));
-                }
-                if (returnCardsEffect.xScaled() && xValue != null) {
-                    if (targetCardIds.size() > xValue) {
-                        return Optional.of(GameText.plain("Cannot target more than " + xValue + " cards"));
-                    }
-                    long matchingCards = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                            .filter(card -> predicateEvaluationService.matchesCardPredicateForAbility(
-                                    card, returnCardsEffect.filter(), sourceCardId, gameData, playerId,
-                                    xValue, gainLink))
-                            .count();
-                    int requiredTargets = Math.min(xValue, (int) matchingCards);
-                    if (targetCardIds.size() != requiredTargets) {
-                        return Optional.of(GameText.plain("Must target exactly " + requiredTargets + " cards"));
-                    }
-                }
-                if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-                    return Optional.of(GameText.plain("Cannot target the same card twice"));
-                }
-                for (UUID cardId : targetCardIds) {
-                    Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-                    if (card == null) {
-                        return Optional.of(GameText.plain("Target card not found in any graveyard"));
-                    }
-                    if (!predicateEvaluationService.matchesCardPredicateForAbility(
-                            card, returnCardsEffect.filter(), sourceCardId, gameData, playerId,
-                            xValue, gainLink)) {
-                        return Optional.of(GameText.plain("Target card must be a creature card"));
-                    }
-                    UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-                    if (returnCardsEffect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD
-                            && graveyardOwnerId != null && !graveyardOwnerId.equals(playerId)) {
-                        return Optional.of(GameText.plain("Target must be in your graveyard"));
                     }
                 }
                 break;
@@ -856,47 +672,6 @@ public class TargetLegalityService {
         return Optional.empty();
     }
 
-    private Optional<GameText> checkTotalManaValueGraveyardTargets(
-            GameData gameData, UUID playerId,
-            ReturnTargetCardsFromGraveyardToBattlefieldEffect effect,
-            List<UUID> targetCardIds, UUID sourceCardId, Integer xValue, String gainLink) {
-        if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-            return Optional.of(GameText.plain("Cannot target the same card twice"));
-        }
-        if (effect.maxTargets() > 0 && targetCardIds.size() > effect.maxTargets()) {
-            return Optional.of(GameText.plain("Too many target cards selected"));
-        }
-
-        int maxTotalManaValue = effect.dynamicMaxTotalManaValue() == null
-                ? effect.maxTotalManaValue()
-                : Math.max(0, amountEvaluationService.evaluate(gameData,
-                        effect.dynamicMaxTotalManaValue(),
-                        new AmountContext(playerId, null, null, xValue == null ? 0 : xValue, 0)));
-        int totalManaValue = 0;
-        for (UUID cardId : targetCardIds) {
-            Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-            if (card == null) {
-                return Optional.of(GameText.plain("Target card not found in any graveyard"));
-            }
-            UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-            if (effect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD
-                    && (graveyardOwnerId == null || !graveyardOwnerId.equals(playerId))) {
-                return Optional.of(GameText.plain("Target must be in your graveyard"));
-            }
-            if (effect.filter() != null && !predicateEvaluationService.matchesCardPredicateForAbility(card,
-                    effect.filter(), sourceCardId, gameData, card.getOwnerId(), null, gainLink)) {
-                return Optional.of(GameText.plain("Target card must be a "
-                        + CardPredicateUtils.describeFilter(effect.filter())));
-            }
-            totalManaValue += gameData.manaValueOf(card);
-            if (totalManaValue > maxTotalManaValue) {
-                return Optional.of(GameText.plain("Target cards' total mana value cannot exceed "
-                        + maxTotalManaValue));
-            }
-        }
-        return Optional.empty();
-    }
-
     private boolean matchesReturnCardFilter(GameData gameData, ReturnCardFromGraveyardEffect effect,
                                              Card card, UUID sourceCardId, String gainLink) {
         if (effect.sourceChosenSubtype()) {
@@ -929,52 +704,6 @@ public class TargetLegalityService {
             }
         }
         return null;
-    }
-
-    /**
-     * Validates up to {@code maxTargets} target cards in graveyards of {@code scope} ({@code 0}: any number): distinct
-     * cards, each still in a graveyard of that scope and matching {@code filter}, judged for the ability of
-     * {@code sourceCardId} gained through {@code gainLink} ({@code null}: one of its own), all in one graveyard where
-     * {@code singleGraveyard} says so.
-     */
-    private Optional<GameText> checkTargetedGraveyardCards(GameData gameData, UUID playerId, int maxTargets,
-                                                           CardPredicate filter, GraveyardSearchScope scope,
-                                                           boolean singleGraveyard, List<UUID> targetCardIds,
-                                                           UUID sourceCardId, String gainLink) {
-        if (maxTargets != 0 && targetCardIds.size() > maxTargets) {
-            return Optional.of(GameText.plain("Cannot target more than " + maxTargets + " cards"));
-        }
-        if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-            return Optional.of(GameText.plain("Cannot target the same card twice"));
-        }
-
-        UUID sharedOwnerId = null;
-        for (UUID cardId : targetCardIds) {
-            Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-            if (card == null) {
-                return Optional.of(GameText.plain("Target card not found in any graveyard"));
-            }
-            if (filter != null && !predicateEvaluationService.matchesCardPredicateForAbility(card, filter, sourceCardId,
-                    gameData, card.getOwnerId(), null, gainLink)) {
-                return Optional.of(GameText.plain("Target card must be a " + CardPredicateUtils.describeFilter(filter)));
-            }
-            UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-            if (scope == GraveyardSearchScope.CONTROLLERS_GRAVEYARD && ownerId != null && !ownerId.equals(playerId)) {
-                return Optional.of(GameText.plain("Target must be in your graveyard"));
-            }
-            if (scope == GraveyardSearchScope.OPPONENT_GRAVEYARD && ownerId != null && ownerId.equals(playerId)) {
-                return Optional.of(GameText.plain("Target must be in an opponent's graveyard"));
-            }
-            if (!singleGraveyard) {
-                continue;
-            }
-            if (sharedOwnerId == null) {
-                sharedOwnerId = ownerId;
-            } else if (!sharedOwnerId.equals(ownerId)) {
-                return Optional.of(GameText.plain("All targets must be in a single graveyard"));
-            }
-        }
-        return Optional.empty();
     }
 
     /** Returns an activated ability's target cap, including any amount evaluated at activation. */
@@ -2214,7 +1943,9 @@ public class TargetLegalityService {
             if (slots.get(i).store() == StackEntry.TargetStore.FLAT) {
                 flatTargetIds.add(targetIds.get(i));
             }
-            if (gameQueryService.findCardInGraveyardById(gameData, targetIds.get(i)) != null) {
+            if (entry.getTargetCardIds().isEmpty()
+                    ? gameQueryService.findCardInGraveyardById(gameData, targetIds.get(i)) != null
+                    : slots.get(i).store() == StackEntry.TargetStore.CARD) {
                 graveyardCardIds.add(targetIds.get(i));
             }
         }
@@ -2248,7 +1979,12 @@ public class TargetLegalityService {
                 return refusal;
             }
         }
-        return checkNewGraveyardTargetsTogether(gameData, entry, targetIds, graveyardCardIds);
+        if (graveyardCardIds.isEmpty()) {
+            return Optional.empty();
+        }
+        UUID targetPlayerId = targetIds.stream().filter(gameData.playerIds::contains).findFirst().orElse(null);
+        return graveyardTargetGroups.refusalOfNewTargets(gameData, GraveyardTargets.of(entry,
+                entry.getEffectsToResolve()).ofPlayer(targetPlayerId), graveyardCardIds);
     }
 
     private static boolean isAbility(StackEntry entry) {
@@ -2267,40 +2003,6 @@ public class TargetLegalityService {
         Card card = entry.getTargetingCard();
         return entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY && card != null
                 && entry.getEffectsToResolve().stream().anyMatch(effect -> card.getEffectTargetIndex(effect) >= 0);
-    }
-
-    private Optional<GameText> checkNewGraveyardTargetsTogether(GameData gameData, StackEntry entry, List<UUID> targetIds,
-                                                                List<UUID> graveyardCardIds) {
-        if (graveyardCardIds.isEmpty()) {
-            return Optional.empty();
-        }
-        CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(entry.getEffectsToResolve());
-        if (targets != null && targets.maxTotalPower() != null
-                && totalGraveyardCardPower(gameData, graveyardCardIds) > targets.maxTotalPower()) {
-            return Optional.of(GameText.plain("Target cards' total power cannot exceed " + targets.maxTotalPower()));
-        }
-        boolean singleGraveyard = targets != null && targets.singleGraveyard();
-        for (CardEffect effect : entry.getEffectsToResolve()) {
-            if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnTargets) {
-                singleGraveyard |= returnTargets.singleGraveyard();
-                if (returnTargets.hasTotalManaValueCap() && graveyardCardIds.stream()
-                        .map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
-                        .mapToInt(gameData::manaValueOf).sum() > returnTargets.maxTotalManaValue()) {
-                    return Optional.of(GameText.plain("The total mana value of the targets cannot exceed "
-                            + returnTargets.maxTotalManaValue()));
-                }
-            }
-            // "Target player shuffles up to three target cards from their graveyard": the cards are that player's.
-            if (effect instanceof TargetedGraveyardCardsEffect fromPlayer && fromPlayer.targetPlayer()
-                    && graveyardCardIds.stream().anyMatch(id -> !targetIds.contains(
-                    gameQueryService.findGraveyardOwnerById(gameData, id)))) {
-                return Optional.of(GameText.plain("Target cards must be in the target player's graveyard"));
-            }
-        }
-        if (singleGraveyard) {
-            return checkMultiTargetConstraint(gameData, MultiTargetConstraint.SINGLE_GRAVEYARD, graveyardCardIds);
-        }
-        return Optional.empty();
     }
 
     /**
@@ -2553,7 +2255,22 @@ public class TargetLegalityService {
         Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
         return card != null && gameQueryService.canGraveyardCardsBeTargeted(gameData)
                 && !gameQueryService.isLandCardTargetRestricted(gameData, card, entry.getControllerId())
-                && matchesUndeclaredGraveyardTarget(gameData, entry, card, effects);
+                && isTakenByGraveyardGroup(gameData, entry, cardId, effects);
+    }
+
+    /**
+     * Whether the target groups of cards in graveyards of {@code effects} may take {@code cardId}, or they say nothing
+     * about it: they have none, or another of the effects targets a card in a graveyard on its own.
+     */
+    private boolean isTakenByGraveyardGroup(GameData gameData, StackEntry entry, UUID cardId, List<CardEffect> effects) {
+        GraveyardTargets groups = GraveyardTargets.of(entry, effects);
+        return groups.groups().isEmpty() || effects.stream().anyMatch(TargetLegalityService::targetsGraveyardCardAlone)
+                || graveyardTargetGroups.takes(gameData, groups, cardId);
+    }
+
+    /** Whether {@code effect} declares a card in a graveyard as its target, not as one of a group of them. */
+    private static boolean targetsGraveyardCardAlone(CardEffect effect) {
+        return effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD) && effect.graveyardTargets().isEmpty();
     }
 
     private boolean isLegalNewCardTarget(GameData gameData, StackEntry entry, int index, UUID candidateId) {
@@ -2931,26 +2648,8 @@ public class TargetLegalityService {
                     .filter(effect -> !effects.contains(effect))
                     .forEach(effects::add);
         }
-        CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(effects);
-        if (targets == null || targets.maxTotalPower() == null) {
-            return Optional.empty();
-        }
-        if (totalGraveyardCardPower(gameData, targetIds) > targets.maxTotalPower()) {
-            return Optional.of(GameText.plain("Target cards' total power cannot exceed " + targets.maxTotalPower()));
-        }
-        return Optional.empty();
-    }
-
-    /** The powers of the cards {@code cardIds} names that are in a graveyard, as they are there, added up. */
-    private int totalGraveyardCardPower(GameData gameData, List<UUID> cardIds) {
-        return cardIds.stream()
-                .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
-                .filter(Objects::nonNull)
-                .mapToInt(targetCard -> {
-                    Integer power = gameQueryService.getEffectiveCardPower(gameData, targetCard);
-                    return power == null ? 0 : power;
-                })
-                .sum();
+        return graveyardTargetGroups.refusalOfPower(gameData, GraveyardTargets.of(card, null, effects, 0, null),
+                targetIds);
     }
 
     private Optional<GameText> checkMultiSpellTargetPosition(GameData gameData, TargetSource source, UUID targetId,
@@ -3947,10 +3646,8 @@ public class TargetLegalityService {
                     .toList();
             // "With total power 10 or less" is a relation between the targets: once the powers of those still legal
             // add up to more, every one of them is illegal (Nethroi's and Reunion of the House's rulings).
-            CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(
-                    entry.getEffectsToResolve());
-            return legalCardIds.isEmpty() || targets != null && targets.maxTotalPower() != null
-                    && totalGraveyardCardPower(gameData, legalCardIds) > targets.maxTotalPower();
+            return legalCardIds.isEmpty() || graveyardTargetGroups.refusalOfPower(gameData,
+                    GraveyardTargets.of(entry, entry.getEffectsToResolve()), legalCardIds).isPresent();
         }
 
         // CR 608.2b requires every target occurrence to be checked again. Keep illegal flat-list
@@ -4424,32 +4121,23 @@ public class TargetLegalityService {
                     }
                 }
             }
-            List<ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect> chosenTypeEffects =
-                    effects.stream()
-                            .filter(ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect.class::isInstance)
-                            .map(ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect.class::cast)
-                            .toList();
-            if (!chosenTypeEffects.isEmpty()) {
-                CardSubtype chosenCreatureType = entry.getChosenSubtype();
-                UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-                return chosenCreatureType != null
-                        && entry.getControllerId().equals(graveyardOwnerId)
-                        && chosenTypeEffects.stream().anyMatch(effect -> predicateEvaluationService.matchesCardPredicate(
-                        card, effect.filter(chosenCreatureType), entry.getSourceObjectCardId(), gameData, graveyardOwnerId));
+            GraveyardTargets groups = GraveyardTargets.of(entry, effects);
+            if (graveyardTargetGroups.takes(gameData, groups, cardId)) {
+                return true;
             }
 
             // "Target card with the same name as that spell" (Harness the Storm) is checked against the entry's
             // triggering spell, the live spell or as it last existed on the stack (CR 608.2h).
             List<CardEffect> declarativeGraveyardEffects = effects.stream()
-                    .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
+                    .filter(TargetLegalityService::targetsGraveyardCardAlone)
                     .map(effect -> effect instanceof CastCardEffect cast
                             && cast.cards() instanceof CardSubject.TargetCard target && target.filter() != null
                             ? CastCardEffect.of(Subjects.targetCard(AmountEvaluationService.bindTriggeringSpellName(
                                     gameData, target.filter(), entry), target.scope()))
                             : effect)
                     .toList();
-            if (!declarativeGraveyardEffects.isEmpty()) {
-                return declarativeGraveyardEffects.stream().anyMatch(effect ->
+            return declarativeGraveyardEffects.isEmpty() ? groups.groups().isEmpty()
+                    : declarativeGraveyardEffects.stream().anyMatch(effect ->
                         targetValidationService.checkEffectTargets(
                                 List.of(effect),
                                 new TargetValidationContext(gameData, cardId, Zone.GRAVEYARD,
@@ -4459,55 +4147,9 @@ public class TargetLegalityService {
                                         .withEventValue(eventValueOf(entry))
                                         .withGainLink(entry.getGainLink()), entry.isTeamworkCostPaid())
                                 .isEmpty());
-            }
-
-            // "Target cards in graveyards" named by the spell's steps: still in a graveyard of the subject's scope and
-            // still matching its filter.
-            CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(
-                    effects);
-            if (targets == null) {
-                return true;
-            }
-            UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-            return ownerId != null
-                    && targets.scope().graveyardOwners(gameData.orderedPlayerIds, entry.getControllerId()).contains(ownerId)
-                    && (targets.filter() == null || predicateEvaluationService.matchesCardPredicate(card,
-                    targets.filter(), entry.getSourceObjectCardId(), gameData, ownerId, null, null, entry.getXValue(),
-                    entry.getSourcePermanentSnapshot(), null, entry.getGainLink()));
         }
 
         return false;
-    }
-
-    /**
-     * Whether {@code card} fits those of {@code effects} that choose their target cards without declaring them in their
-     * target spec: cards of the target player's graveyard, or of the controller's returned to their hand.
-     */
-    private boolean matchesUndeclaredGraveyardTarget(GameData gameData, StackEntry entry, Card card,
-                                                     List<CardEffect> effects) {
-        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
-        for (CardEffect effect : effects) {
-            if (effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)) {
-                continue;
-            }
-            CardPredicate filter;
-            if (effect instanceof TargetedGraveyardCardsEffect targets) {
-                filter = targets.filter();
-            } else if (effect instanceof ReturnTargetCardsFromGraveyardToHandEffect returnTargets) {
-                if (!returnTargets.returnToOwnersHand() && !entry.getControllerId().equals(ownerId)) {
-                    return false;
-                }
-                filter = returnTargets.filter();
-            } else {
-                continue;
-            }
-            if (filter != null && !predicateEvaluationService.matchesCardPredicate(card, filter,
-                    entry.getSourceObjectCardId(), gameData, ownerId, null, null, entry.getXValue(),
-                    entry.getSourcePermanentSnapshot(), null, entry.getGainLink())) {
-                return false;
-            }
-        }
-        return true;
     }
 
     public boolean isPrimaryTargetLegalOnResolution(GameData gameData, StackEntry entry, UUID targetId) {

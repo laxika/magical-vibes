@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
-import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -16,13 +15,9 @@ import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.DivisionMode;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.HandCardCost;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
-import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentFromSourceCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
@@ -236,8 +231,7 @@ public class ActivationTargets {
 
     /**
      * Checks the targets a permanent's ability announces before any cost is paid (CR 601.2c via 602.2b): an Equipment
-     * can't equip itself, cards in graveyards (no card twice unless the ability targets a group or one card per type,
-     * exactly X when it says so), X targets, a group of targets, or its one target.
+     * can't equip itself, cards in graveyards (exactly X when it says so), X targets, a group of targets, or its one target.
      *
      * @param activationEffects the effects of the mode chosen, or the ability's effects
      * @param xValue            the X the targets are judged with (the largest an exile-artifacts cost allows)
@@ -253,18 +247,12 @@ public class ActivationTargets {
             throw new IllegalStateException("An Equipment can't equip itself");
         }
         Card card = permanent.getCard();
-        boolean targetsGraveyard = targetZone == Zone.GRAVEYARD && targetsGraveyardCards(ability);
+        boolean targetsGraveyard = targetZone == Zone.GRAVEYARD
+                && AbilityStackEntryFactory.targetsGraveyardCards(ability);
         boolean usesTargetCardGroups = activationEffects.stream()
                 .anyMatch(effect -> effect instanceof TargetCardGroupEffect groupedEffect
                         && !groupedEffect.targetGroups().isEmpty());
-        boolean separateTypeSlots = activationEffects.stream()
-                .anyMatch(effect -> effect instanceof ReturnTargetCardsFromGraveyardToHandEffect returnEffect
-                        && !returnEffect.maxOnePerCardType().isEmpty());
         boolean namesTargetIds = targetIds != null && !targetIds.isEmpty();
-        if (targetsGraveyard && !usesTargetCardGroups && !separateTypeSlots && targetIds != null
-                && new HashSet<>(targetIds).size() != targetIds.size()) {
-            throw new IllegalStateException("Cannot target the same graveyard card twice");
-        }
         if (targetsGraveyard && ability.isExactXTargets() && (targetIds == null ? 0 : targetIds.size()) != xValue) {
             throw new IllegalStateException("Ability requires exactly X graveyard targets");
         }
@@ -306,16 +294,6 @@ public class ActivationTargets {
         }
     }
 
-    /** Whether {@code ability} targets cards in graveyards rather than a player's whole graveyard. */
-    private static boolean targetsGraveyardCards(ActivatedAbility ability) {
-        return EffectResolution.targetGraveyardCards(ability.getEffects()) != null
-                || ability.getEffects().stream().anyMatch(effect ->
-                effect instanceof TargetedGraveyardCardsEffect targetCards && !targetCards.targetPlayer()
-                        || effect instanceof ReturnTargetCardsFromGraveyardToHandEffect
-                        || effect instanceof ExileCardsFromGraveyardEffect
-                        || effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
-    }
-
     /**
      * Why the targets {@code request} announces aren't legal for {@code ability} of {@code card}, a card in a graveyard,
      * in exile or in the command zone (CR 601.2c via 602.2b); empty when they are. The targets are a group of permanents
@@ -332,7 +310,7 @@ public class ActivationTargets {
         }
         if (request.targetZone() == Zone.GRAVEYARD) {
             return targetLegalityService.checkMultiTargetGraveyardAbility(gameData, playerId, effects,
-                    request.targetIds(), card.getId(), null, ability.getGainLink());
+                    request.targetIds(), card.getId(), request.x(), ability.getGainLink());
         }
         if (ability.targetsSpellOnStack(null)) {
             Optional<GameText> refusal = targetLegalityService.checkSpellTargetOnStack(gameData, request.targetId(),
@@ -368,7 +346,7 @@ public class ActivationTargets {
         if (valid.validExiledCardIds() != null) {
             candidates.addAll(valid.validExiledCardIds());
         }
-        if (AbilityStackEntryFactory.announcesTargetGroup(ability) || targetsGraveyardCards(ability)) {
+        if (AbilityStackEntryFactory.announcesTargetGroup(ability) || AbilityStackEntryFactory.targetsGraveyardCards(ability)) {
             return !candidates.isEmpty() && candidates.size() >= valid.minTargets();
         }
         return candidates.stream().anyMatch(candidate ->

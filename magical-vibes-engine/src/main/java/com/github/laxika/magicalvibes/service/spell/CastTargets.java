@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
-import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
+import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 
@@ -98,7 +98,7 @@ final class CastTargets {
      * What the spell's target groups of cards in graveyards are chosen by, when it is an instant or sorcery cast face up,
      * else null.
      */
-    SpellGraveyardTargets graveyardSpell;
+    GraveyardTargets graveyardSpell;
 
     /** The cards chosen for each of those groups. */
     List<List<UUID>> graveyardCardIds = List.of();

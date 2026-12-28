@@ -158,7 +158,8 @@ class ValidTargetServiceTest {
         TargetLegalityService targetLegalityService = new TargetLegalityService(
                 gameQueryService, predicateEvaluationService, targetValidationService,
                 amountEvaluationService, new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
-                targetabilityService);
+                targetabilityService, new GraveyardTargetGroups(gameQueryService, predicateEvaluationService,
+                amountEvaluationService));
         // The "any target" narrowing evaluates TargetPredicates.anyTarget() for real, so it gets a
         // real PredicateEvaluationService over the same mocked GameQueryService the rest of the
         // structural core uses — the mocked one would reject every candidate.

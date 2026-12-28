@@ -427,7 +427,7 @@ class MidnightRitualTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
                 List.of(bears1.getId(), bears1.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Duplicate");
+                .hasMessageContaining("same graveyard card twice");
     }
 
     @Test

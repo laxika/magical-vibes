@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.service.spell;
 import java.util.Collections;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.service.input.SpellGraveyardTargetChoices;
-import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
+import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.Destination;
@@ -1153,7 +1153,7 @@ public class SpellCastingService {
         if (gameData == null) {
             return Optional.empty();
         }
-        return chosenModes.stream().map(mode -> graveyardTargetGroups.refusal(gameData, SpellGraveyardTargets.of(card,
+        return chosenModes.stream().map(mode -> graveyardTargetGroups.refusal(gameData, GraveyardTargets.of(card,
                 controllerId, mode.effectsForSelection(), 0, null))).flatMap(Optional::stream).findFirst();
     }
 
@@ -4348,7 +4348,7 @@ public class SpellCastingService {
                 || castFace.hasType(CardType.EMBLEM))) {
             UUID targetPlayerId = targetIds.stream().filter(gameData.playerIds::contains).findFirst()
                     .orElse(targetId != null && gameData.playerIds.contains(targetId) ? targetId : null);
-            targets.graveyardSpell = SpellGraveyardTargets.of(card, playerId, filteredSpellEffects, effectiveXValue,
+            targets.graveyardSpell = GraveyardTargets.of(card, playerId, filteredSpellEffects, effectiveXValue,
                     targetPlayerId, kicked && findKickerEffect(gameData, card) != null, giftPromised,
                     chosenCreatureType);
             chooseGraveyardTargets(gameData, targets, targetIds);
@@ -6434,7 +6434,7 @@ public class SpellCastingService {
      * @throws IllegalStateException when it needs a target player it lacks, or can't choose as many cards as it needs
      */
     private void chooseGraveyardTargets(GameData gameData, CastTargets targets, List<UUID> targetIds) {
-        SpellGraveyardTargets spell = targets.graveyardSpell;
+        GraveyardTargets spell = targets.graveyardSpell;
         if (spell.groups().isEmpty()) {
             return;
         }
@@ -6466,7 +6466,7 @@ public class SpellCastingService {
      */
     private StackEntry spellTargetingGraveyardCards(GameData gameData, CastTargets targets, StackEntryType entryType,
                                                     List<CardEffect> effects, int xValue) {
-        SpellGraveyardTargets spell = targets.graveyardSpell;
+        GraveyardTargets spell = targets.graveyardSpell;
         List<UUID> cardIds = targets.graveyardCardIds.stream().flatMap(List::stream).toList();
         List<UUID> otherTargetIds = spell.boundGroup() == null ? targets.targetIds
                 : targets.targetIds.stream().filter(id -> !cardIds.contains(id)).toList();
@@ -7097,10 +7097,10 @@ public class SpellCastingService {
      * ({@link #chooseGraveyardTargets}).
      */
     private static final class CastStoppedForGraveyardTargets extends RuntimeException {
-        private final transient SpellGraveyardTargets spell;
+        private final transient GraveyardTargets spell;
         private final transient List<GraveyardTargetOperationState.TargetQuestion> questions;
 
-        CastStoppedForGraveyardTargets(SpellGraveyardTargets spell,
+        CastStoppedForGraveyardTargets(GraveyardTargets spell,
                                        List<GraveyardTargetOperationState.TargetQuestion> questions) {
             super(null, null, false, false);
             this.spell = spell;

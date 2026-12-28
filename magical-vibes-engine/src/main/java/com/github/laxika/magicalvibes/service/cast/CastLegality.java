@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
-import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
+import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.*;
@@ -576,7 +576,7 @@ public class CastLegality {
 
         // MTG rule 601.2c: "two target creature cards in your graveyard" can't be cast without two there to target.
         return graveyardTargetGroups.refusal(gameData,
-                SpellGraveyardTargets.of(card, playerId, targetingSpellEffects, 0, null)).isEmpty();
+                GraveyardTargets.of(card, playerId, targetingSpellEffects, 0, null)).isEmpty();
     }
 
     /**

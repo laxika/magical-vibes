@@ -28,8 +28,8 @@ public class ProclamationOfRebirth extends Card {
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,
                 "{5}{W}",
-                List.of(new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                        creatureWithManaValueOneOrLess, 1, false, false)),
+                List.of(ReturnTargetCardsFromGraveyardToBattlefieldEffect.withTargetBounds(
+                        creatureWithManaValueOneOrLess, 1, 1)),
                 "Forecast \u2014 {5}{W}, Reveal this card from your hand: Return target creature card with mana value 1 or less "
                         + "from your graveyard to the battlefield. Activate only during your upkeep and only once each turn.",
                 null,

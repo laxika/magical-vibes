@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import java.util.Objects;
+import java.util.Iterator;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -7,7 +11,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.TargetQuestion;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
+import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -36,9 +40,11 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Which cards in graveyards a spell's target groups may take and how many (CR 601.2c), read from the description its
- * effects give of them ({@link CardEffect#graveyardTargets()}): whether the spell can be cast, whether its caster is
- * asked for them, and how great its X can be. A spell without such groups costs a look at its effects and nothing more.
+ * Which cards in graveyards the target groups of a spell or ability may take and how many (CR 601.2c, 602.2b), read from
+ * the description its effects give of them ({@link CardEffect#graveyardTargets()}): whether a spell can be cast, whether
+ * its caster is asked for them, how great its X can be, and whether cards can be its targets as they are chosen, as new
+ * ones are (CR 115.7d) and as it resolves (CR 608.2b). One without such groups costs a look at its effects and nothing
+ * more.
  */
 @Service
 @RequiredArgsConstructor
@@ -55,7 +61,7 @@ public class GraveyardTargetGroups {
      * Why {@code spell} can't choose as many cards as its groups need at least, so it can't be cast (CR 601.2c); empty
      * when it can. While no target player is chosen, a group of theirs is judged by the player who has the most.
      */
-    public Optional<GameText> refusal(GameData gameData, SpellGraveyardTargets spell) {
+    public Optional<GameText> refusal(GameData gameData, GraveyardTargets spell) {
         for (TargetGraveyardCards group : spell.groups()) {
             int needed = fewest(gameData, spell, group);
             if (needed <= 0) {
@@ -84,7 +90,7 @@ public class GraveyardTargetGroups {
      * Whether {@code spell}'s caster is asked for cards of one of its groups: it can be cast and one may take a card. One
      * that takes none ("up to two target cards" with no such card, X cards with X 0) is chosen without asking.
      */
-    public boolean asks(GameData gameData, SpellGraveyardTargets spell) {
+    public boolean asks(GameData gameData, GraveyardTargets spell) {
         if (spell.groups().isEmpty() || refusal(gameData, spell).isPresent()) {
             return false;
         }
@@ -97,11 +103,16 @@ public class GraveyardTargetGroups {
     }
 
     /** What {@code spell}'s caster is asked for each of its groups, none of them asked yet. */
-    public List<TargetQuestion> questions(GameData gameData, SpellGraveyardTargets spell) {
+    public List<TargetQuestion> questions(GameData gameData, GraveyardTargets spell) {
         return spell.groups().stream().map(group -> new TargetQuestion(group, candidates(gameData, spell, group),
                 fewest(gameData, spell, group), most(gameData, spell, group),
-                group.together() instanceof Together.TotalManaValueAtMost(DynamicAmount cap)
-                        ? (Integer) amount(gameData, spell, cap, spell.xValue()) : null)).toList();
+                mostManaValue(gameData, spell, group))).toList();
+    }
+
+    /** The most mana value the cards {@code group} takes may have together, or {@code null} for no such limit. */
+    private Integer mostManaValue(GameData gameData, GraveyardTargets spell, TargetGraveyardCards group) {
+        return group.together() instanceof Together.TotalManaValueAtMost(DynamicAmount cap)
+                ? (Integer) amount(gameData, spell, cap, spell.xValue()) : null;
     }
 
     /**
@@ -109,7 +120,7 @@ public class GraveyardTargetGroups {
      * having taken {@code earlier}: the wrong number of them, a card the group may not take, or cards that can't be chosen
      * together (CR 601.2c). Empty when they can.
      */
-    public Optional<GameText> refusal(GameData gameData, SpellGraveyardTargets spell, TargetQuestion asked,
+    public Optional<GameText> refusal(GameData gameData, GraveyardTargets spell, TargetQuestion asked,
                                       List<List<UUID>> earlier, List<UUID> cardIds) {
         if (cardIds.size() > asked.max()) {
             return refused("Too many cards selected: " + cardIds.size() + " > " + asked.max());
@@ -118,24 +129,154 @@ public class GraveyardTargetGroups {
             return refused("Must choose " + (asked.min() == asked.max() ? "exactly " : "at least ") + asked.min()
                     + " targets, but chose " + cardIds.size());
         }
-        if (cardIds.stream().distinct().count() < cardIds.size()) {
-            return refused("Duplicate card IDs in selection");
+        // Cards named one for each of several descriptions are targets of their own, so one card can be two (CR 115.3).
+        boolean apart = asked.group().together() instanceof Together.OneForEach
+                || asked.group().together() instanceof Together.CoveringEach;
+        if (!apart && cardIds.stream().distinct().count() < cardIds.size()) {
+            return refused("Cannot target the same graveyard card twice");
         }
         List<Card> chosen = new ArrayList<>();
         for (UUID cardId : cardIds) {
             Card card = asked.cards().stream().filter(candidate -> candidate.getId().equals(cardId)).findFirst()
                     .orElse(null);
             if (card == null || asked.group().other() && earlier.stream().anyMatch(ids -> ids.contains(cardId))) {
-                return refused("Invalid card: " + cardId);
+                return refused(spell.card() == null ? whyNot(gameData, spell, asked.group(), cardId)
+                        : "Invalid card: " + cardId);
             }
             chosen.add(card);
         }
-        long graveyards = cardIds.stream().map(cardId -> gameQueryService.findGraveyardOwnerById(gameData, cardId))
+        return refusalTogether(gameData, spell, asked.group(), asked.mostManaValue(), chosen, true);
+    }
+
+    /**
+     * Why {@code cardIds} can't be the cards an ability takes for its groups, given in the order of the groups: too few or
+     * too many of them, a card its group may not take, or cards that can't be chosen together. Empty when they can.
+     */
+    public Optional<GameText> refusal(GameData gameData, GraveyardTargets ability, List<UUID> cardIds) {
+        List<List<UUID>> taken = new ArrayList<>();
+        int from = 0;
+        for (Iterator<TargetQuestion> groups = questions(gameData, ability).iterator(); groups.hasNext(); ) {
+            TargetQuestion asked = groups.next();
+            int to = groups.hasNext() ? Math.min(cardIds.size(), from + asked.max()) : cardIds.size();
+            List<UUID> ids = cardIds.subList(from, to);
+            Optional<GameText> refusal = refusal(gameData, ability, asked, taken, ids);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
+            taken.add(ids);
+            from = to;
+        }
+        return Optional.empty();
+    }
+
+    /** What keeps {@code cardId} out of the cards {@code group} may take. */
+    private String whyNot(GameData gameData, GraveyardTargets ability, TargetGraveyardCards group, UUID cardId) {
+        Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
+        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
+        return !gameQueryService.canGraveyardCardsBeTargeted(gameData)
+                ? "Cards in graveyards can't be the targets of spells or abilities"
+                : card == null ? "Target card not found in any graveyard"
+                : gameQueryService.isLandCardTargetRestricted(gameData, card, ability.controllerId())
+                ? "Land cards in graveyards can't be the targets of spells or abilities opponents control"
+                : !owners(gameData, ability, group).contains(ownerId) ? group.scope() == GraveyardSearchScope.OPPONENT_GRAVEYARD
+                ? "Target must be in an opponent's graveyard" : "Target must be in your graveyard"
+                : "Target card must be a " + label(group.filter(), false);
+    }
+
+    /**
+     * Why {@code cardIds}, the targets a spell or ability on the stack has with some of them changed, can't be its targets
+     * together (CR 115.7d, 707.10c). Each new one is judged by {@link #takes}. A target that left its graveyard may stay,
+     * and the others are judged without it.
+     */
+    public Optional<GameText> refusalOfNewTargets(GameData gameData, GraveyardTargets targets, List<UUID> cardIds) {
+        for (TargetGraveyardCards group : targets.groups()) {
+            List<UUID> ids = targets.groups().size() == 1 ? cardIds : targets.source().onStack() == null ? List.of()
+                    : idsOf(targets, group, cardIds);
+            List<Card> cards = ids.stream().map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
+                    .filter(Objects::nonNull).toList();
+            if (cards.isEmpty()) {
+                continue;
+            }
+            if (group.ofTargetPlayer() && targets.targetPlayerId() != null && cards.stream().anyMatch(card ->
+                    !targets.targetPlayerId().equals(gameQueryService.findGraveyardOwnerById(gameData, card.getId())))) {
+                return refused("Target cards must be in the target player's graveyard");
+            }
+            Optional<GameText> refusal = refusalTogether(gameData, targets, group,
+                    mostManaValue(gameData, targets, group), cards, cards.size() == ids.size());
+            if (refusal.isPresent()) {
+                return refusal;
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Those of {@code cardIds}, the target cards of a spell or ability on the stack with some changed, that stand where it
+     * has the cards of {@code group}.
+     */
+    private static List<UUID> idsOf(GraveyardTargets targets, TargetGraveyardCards group, List<UUID> cardIds) {
+        StackEntry entry = targets.source().onStack();
+        List<UUID> current = entry.getTargetCardIds();
+        List<UUID> ofGroup = entry.getEffectsToResolve().stream()
+                .filter(effect -> effect.graveyardTargets().equals(List.of(group)))
+                .map(entry::getTargetCardIdsForEffect).findFirst().orElse(List.of());
+        List<UUID> ids = new ArrayList<>();
+        for (int i = 0; i < Math.min(current.size(), cardIds.size()); i++) {
+            if (ofGroup.contains(current.get(i))) {
+                ids.add(cardIds.get(i));
+            }
+        }
+        return ids;
+    }
+
+    /** Whether one of the groups of {@code targets} may take the card {@code cardId}, whatever else they take. */
+    public boolean takes(GameData gameData, GraveyardTargets targets, UUID cardId) {
+        Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
+        if (card == null || !gameQueryService.canGraveyardCardsBeTargeted(gameData)
+                || gameQueryService.isLandCardTargetRestricted(gameData, card, targets.controllerId())) {
+            return false;
+        }
+        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
+        for (TargetGraveyardCards group : targets.groups()) {
+            if (owners(gameData, targets, group).contains(ownerId) && matches(gameData, targets, group, card, ownerId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Why {@code cardIds} have too much power together for a group of {@code targets}; empty when they don't. As the spell
+     * or ability resolves that makes each of them an illegal target (CR 608.2b).
+     */
+    public Optional<GameText> refusalOfPower(GameData gameData, GraveyardTargets targets, List<UUID> cardIds) {
+        for (TargetGraveyardCards group : targets.groups()) {
+            if (group.together() instanceof Together.TotalPowerAtMost(int most)
+                    && power(gameData, cardIds.stream().map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
+                    .filter(Objects::nonNull).toList()) > most) {
+                return refused("Target cards' total power cannot exceed " + most);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private int power(GameData gameData, List<Card> cards) {
+        return cards.stream().map(card -> gameQueryService.getEffectiveCardPower(gameData, card))
+                .mapToInt(power -> power == null ? 0 : power).sum();
+    }
+
+    /**
+     * Why {@code chosen} can't be taken for {@code group} together. {@code all}: whether they are all it takes, not only
+     * those that are still there.
+     */
+    private Optional<GameText> refusalTogether(GameData gameData, GraveyardTargets spell, TargetGraveyardCards group,
+                                               Integer mostManaValue, List<Card> chosen, boolean all) {
+        long graveyards = chosen.stream().map(card -> gameQueryService.findGraveyardOwnerById(gameData, card.getId()))
                 .distinct().count();
-        if (asked.group().singleGraveyard() && graveyards > 1) {
+        if (group.singleGraveyard() && graveyards > 1) {
             return refused("All targets must be in a single graveyard");
         }
-        String constraint = switch (spell.card().getMultiTargetConstraint()) {
+        String constraint = switch (spell.card() == null ? null : spell.card().getMultiTargetConstraint()) {
             case AT_MOST_ONE_PER_CONTROLLER, ONE_PER_CONTROLLER_IF_ABLE -> graveyards < chosen.size()
                     ? "May target at most one card per graveyard" : null;
             case DIFFERENT_MANA_VALUES -> chosen.stream().map(gameData::manaValueOf).distinct().count() < chosen.size()
@@ -144,46 +285,42 @@ public class GraveyardTargetGroups {
                     ? null : "Chosen cards must have different names";
             case null, default -> null;
         };
-        return constraint != null ? refused(constraint) : refusalTogether(gameData, spell, asked, chosen);
-    }
-
-    private Optional<GameText> refusalTogether(GameData gameData, SpellGraveyardTargets spell, TargetQuestion asked,
-                                               List<Card> chosen) {
-        return switch (asked.group().together()) {
+        if (constraint != null) {
+            return refused(constraint);
+        }
+        return switch (group.together()) {
             case Together.SharingACreatureType ignored -> chosen.stream().allMatch(card -> chosen.stream()
                     .allMatch(other -> other == card || gameQueryService.shareCreatureType(gameData, card, other)))
                     ? Optional.empty() : refused("The selected creature cards must share a creature type");
             case Together.OneForEach(List<CardPredicate> filters) ->
                     fillsOneEach(gameData, spell, chosen, filters, new boolean[filters.size()])
                             ? Optional.empty() : filters.stream().filter(filter -> chosen.stream().filter(card ->
-                                    predicateEvaluationService.matchesCardPredicate(card, filter, spell.card().getId(),
-                                            gameData)).count() > 1).findFirst()
+                                    matches(gameData, spell, filter, card,
+                                            card.getOwnerId())).count() > 1).findFirst()
                                     .map(filter -> "Cannot choose more than one " + label(filter, false))
                                     .or(() -> Optional.of("Each selected card must match a different target group"))
                                     .map(GameText::plain);
             case Together.CoveringEach(Set<CardType> types) ->
-                    covers(gameData, spell, chosen, List.copyOf(types), new int[chosen.size()])
+                    covers(gameData, spell, chosen, List.copyOf(types), new int[chosen.size()], all)
                             ? Optional.empty() : refused("Choose a target card for each of: " + types);
-            case Together.TotalPowerAtMost(int most) -> chosen.stream()
-                    .map(card -> gameQueryService.getEffectiveCardPower(gameData, card))
-                    .mapToInt(power -> power == null ? 0 : power).sum() <= most
+            case Together.TotalPowerAtMost(int most) -> power(gameData, chosen) <= most
                     ? Optional.empty() : refused("Selected cards exceed the total power " + most + " limit");
             case Together.TotalManaValueAtMost ignored -> chosen.stream().mapToInt(gameData::manaValueOf).sum()
-                    <= asked.mostManaValue() ? Optional.empty()
-                    : refused("Selected cards exceed the total mana value " + asked.mostManaValue() + " limit");
+                    <= mostManaValue ? Optional.empty()
+                    : refused("Selected cards exceed the total mana value " + mostManaValue + " limit");
             case null -> Optional.empty();
         };
     }
 
     /** Whether each of {@code cards} can be chosen for a filter of its own, {@code taken} those already given one. */
-    private boolean fillsOneEach(GameData gameData, SpellGraveyardTargets spell, List<Card> cards,
+    private boolean fillsOneEach(GameData gameData, GraveyardTargets spell, List<Card> cards,
                                  List<CardPredicate> filters, boolean[] taken) {
         if (cards.isEmpty()) {
             return true;
         }
         for (int i = 0; i < filters.size(); i++) {
-            if (!taken[i] && predicateEvaluationService.matchesCardPredicate(cards.getFirst(), filters.get(i),
-                    spell.card().getId(), gameData)) {
+            if (!taken[i] && matches(gameData, spell, filters.get(i), cards.getFirst(),
+                    cards.getFirst().getOwnerId())) {
                 taken[i] = true;
                 if (fillsOneEach(gameData, spell, cards.subList(1, cards.size()), filters, taken)) {
                     return true;
@@ -194,22 +331,25 @@ public class GraveyardTargetGroups {
         return false;
     }
 
-    /** Whether each of {@code types} can be given one of {@code cards} so that every card is given to one of them. */
-    private boolean covers(GameData gameData, SpellGraveyardTargets spell, List<Card> cards, List<CardType> types,
-                           int[] uses) {
+    /**
+     * Whether each of {@code types} ({@code all}, else any of them) can be given one of {@code cards} so that every card is
+     * given to one of them.
+     */
+    private boolean covers(GameData gameData, GraveyardTargets spell, List<Card> cards, List<CardType> types,
+                           int[] uses, boolean all) {
         if (types.isEmpty()) {
             return Arrays.stream(uses).allMatch(use -> use > 0);
         }
         for (int i = 0; i < uses.length; i++) {
             if (gameQueryService.cardHasType(cards.get(i), types.getFirst(), gameData, spell.controllerId())) {
                 uses[i]++;
-                if (covers(gameData, spell, cards, types.subList(1, types.size()), uses)) {
+                if (covers(gameData, spell, cards, types.subList(1, types.size()), uses, all)) {
                     return true;
                 }
                 uses[i]--;
             }
         }
-        return false;
+        return !all && covers(gameData, spell, cards, types.subList(1, types.size()), uses, false);
     }
 
     private static Optional<GameText> refused(String why) {
@@ -224,7 +364,7 @@ public class GraveyardTargetGroups {
     }
 
     /** What the caster of {@code spell} reads as they are asked for {@code asked}. */
-    public String prompt(GameData gameData, SpellGraveyardTargets spell, TargetQuestion asked) {
+    public String prompt(GameData gameData, GraveyardTargets spell, TargetQuestion asked) {
         TargetGraveyardCards group = asked.group();
         String howMany = asked.min() == asked.max() ? "" + asked.min()
                 : asked.min() == 0 ? asked.max() >= ANY_NUMBER_PRINTED ? "any number of" : "up to " + asked.max()
@@ -251,7 +391,7 @@ public class GraveyardTargetGroups {
      * The greatest X for which {@code spell} can choose the target cards whose number X sets ("X target creature cards from
      * your graveyard", CR 601.2c); empty when no group needs X of them. Its own X is not read.
      */
-    public OptionalInt greatestX(GameData gameData, SpellGraveyardTargets spell) {
+    public OptionalInt greatestX(GameData gameData, GraveyardTargets spell) {
         OptionalInt greatest = OptionalInt.empty();
         for (TargetGraveyardCards group : spell.groups()) {
             if (group.min() instanceof Fixed) {
@@ -268,30 +408,22 @@ public class GraveyardTargetGroups {
     }
 
     /** The cards {@code group} of {@code spell} may take, whatever its other groups take. */
-    private List<Card> candidates(GameData gameData, SpellGraveyardTargets spell, TargetGraveyardCards group) {
+    private List<Card> candidates(GameData gameData, GraveyardTargets spell, TargetGraveyardCards group) {
         UUID controllerId = spell.controllerId();
-        List<UUID> owners = group.ofTargetPlayer() && spell.targetPlayerId() != null
-                ? List.of(spell.targetPlayerId())
-                : group.scope().graveyardOwners(gameData.orderedPlayerIds, controllerId);
         Integer leastPoison = spell.boundGroup() == null ? null
                 : ((GraveyardCardPredicateTargetFilter) spell.boundGroup().getFilter()).minimumPoisonCounters();
-        int mostManaValue = group.together() instanceof Together.TotalManaValueAtMost(DynamicAmount cap)
-                ? amount(gameData, spell, cap, spell.xValue()) : Integer.MAX_VALUE;
-        CardSubtypePredicate ofType = spell.creatureType() == null ? null : new CardSubtypePredicate(spell.creatureType());
+        Integer mostManaValue = mostManaValue(gameData, spell, group);
         List<Card> candidates = new ArrayList<>();
-        for (UUID ownerId : owners) {
+        for (UUID ownerId : owners(gameData, spell, group)) {
             if (leastPoison != null && !ownerId.equals(controllerId)
                     && gameData.playerPoisonCounters.getOrDefault(ownerId, 0) < leastPoison) {
                 continue;
             }
             for (Card card : gameQueryService.targetableGraveyardCards(gameData, ownerId, controllerId)) {
-                // A card on the stack is no target of itself, whether or not it has left its graveyard yet (CR 115.5).
-                if (card.getId().equals(spell.card().getId())
-                        || mostManaValue != Integer.MAX_VALUE && gameData.manaValueOf(card) > mostManaValue
-                        || group.filter() != null && !predicateEvaluationService.matchesCardPredicate(card,
-                        group.filter(), spell.card().getId(), gameData, ownerId, null, null, spell.xValue())
-                        || ofType != null && !predicateEvaluationService.matchesCardPredicate(card, ofType,
-                        spell.card().getId(), gameData, ownerId)) {
+                // A spell is no target of itself, whether or not it has left its graveyard yet (CR 115.5).
+                if (spell.card() != null && card.getId().equals(spell.card().getId())
+                        || mostManaValue != null && gameData.manaValueOf(card) > mostManaValue
+                        || !matches(gameData, spell, group, card, ownerId)) {
                     continue;
                 }
                 candidates.add(card);
@@ -305,8 +437,35 @@ public class GraveyardTargetGroups {
         return candidates;
     }
 
+    /** The players whose graveyards {@code group} may take cards from. */
+    private List<UUID> owners(GameData gameData, GraveyardTargets spell, TargetGraveyardCards group) {
+        return group.ofTargetPlayer() && spell.targetPlayerId() != null ? List.of(spell.targetPlayerId())
+                : group.scope().graveyardOwners(gameData.orderedPlayerIds, spell.controllerId());
+    }
+
+    /** Whether {@code card} in {@code ownerId}'s graveyard is what {@code group} takes. */
+    private boolean matches(GameData gameData, GraveyardTargets spell, TargetGraveyardCards group, Card card,
+                            UUID ownerId) {
+        return (group.filter() == null || matches(gameData, spell, group.filter(), card, ownerId))
+                && (spell.creatureType() == null
+                || matches(gameData, spell, new CardSubtypePredicate(spell.creatureType()), card, ownerId));
+    }
+
+    private boolean matches(GameData gameData, GraveyardTargets spell, CardPredicate filter, Card card, UUID ownerId) {
+        GraveyardTargets.Source source = spell.source();
+        if (source == null) {
+            return predicateEvaluationService.matchesCardPredicate(card, filter, spell.card().getId(), gameData, ownerId,
+                    null, null, spell.xValue());
+        }
+        StackEntry entry = source.onStack();
+        return predicateEvaluationService.matchesCardPredicate(card, filter, source.cardId(), gameData, ownerId, null,
+                null, spell.xValue(), entry == null ? null : entry.getSourcePermanentSnapshot(),
+                entry != null && entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null,
+                source.gainLink());
+    }
+
     /** The fewest cards {@code group} of {@code spell} takes. */
-    private int fewest(GameData gameData, SpellGraveyardTargets spell, TargetGraveyardCards group) {
+    private int fewest(GameData gameData, GraveyardTargets spell, TargetGraveyardCards group) {
         TargetGroup bound = spell.boundGroup();
         int own = amount(gameData, spell, group.min(), spell.xValue());
         return bound == null ? own : Math.max(own, spell.giftPromised() ? bound.getGiftPromisedMinTargets()
@@ -314,7 +473,7 @@ public class GraveyardTargetGroups {
     }
 
     /** The most cards {@code group} of {@code spell} may take, however many there are. */
-    private int most(GameData gameData, SpellGraveyardTargets spell, TargetGraveyardCards group) {
+    private int most(GameData gameData, GraveyardTargets spell, TargetGraveyardCards group) {
         TargetGroup bound = spell.boundGroup();
         int own = amount(gameData, spell, group.max(), spell.xValue());
         if (bound == null) {
@@ -335,7 +494,7 @@ public class GraveyardTargetGroups {
      * How many of {@code candidates} can be chosen for {@code group} at once: from one graveyard where they have to be, and
      * of as many different mana values as there are where the spell wants its targets to differ in them.
      */
-    private int mostTogether(GameData gameData, SpellGraveyardTargets spell, TargetGraveyardCards group,
+    private int mostTogether(GameData gameData, GraveyardTargets spell, TargetGraveyardCards group,
                              List<Card> candidates) {
         if (spell.card().getMultiTargetConstraint() == MultiTargetConstraint.DIFFERENT_MANA_VALUES) {
             return (int) candidates.stream().map(gameData::manaValueOf).distinct().count();
@@ -356,8 +515,17 @@ public class GraveyardTargetGroups {
         return most;
     }
 
-    private int amount(GameData gameData, SpellGraveyardTargets spell, DynamicAmount amount, int xValue) {
-        return amount instanceof Fixed(int value) ? value : Math.max(0, amountEvaluationService.evaluate(gameData, amount,
-                new AmountContext(spell.controllerId(), null, spell.targetPlayerId(), xValue, 0)));
+    private int amount(GameData gameData, GraveyardTargets spell, DynamicAmount amount, int xValue) {
+        if (amount instanceof Fixed(int value)) {
+            return value;
+        }
+        GraveyardTargets.Source source = spell.source();
+        return Math.max(0, amountEvaluationService.evaluate(gameData, amount, source != null && source.onStack() != null
+                ? AmountContext.forStackEntry(source.onStack(),
+                gameQueryService.findPermanentById(gameData, source.onStack().getSourcePermanentId()))
+                : new AmountContext(spell.controllerId(), source == null ? null : gameData.playerBattlefields
+                .getOrDefault(spell.controllerId(), List.of()).stream()
+                .filter(permanent -> permanent.getCard().getId().equals(source.cardId())).findFirst().orElse(null),
+                spell.targetPlayerId(), xValue, 0)));
     }
 }

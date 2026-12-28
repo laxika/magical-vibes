@@ -229,7 +229,8 @@ class TargetLegalityServiceTest {
                 .thenReturn(GameQueryService.StaticBonus.NONE);
         PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
         sut = new TargetLegalityService(gameQueryService, predicateEvaluationService, targetValidationService, null, null,
-                new TargetabilityService(gameQueryService));
+                new TargetabilityService(gameQueryService),
+                new GraveyardTargetGroups(gameQueryService, predicateEvaluationService, null));
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");
@@ -349,10 +350,8 @@ class TargetLegalityServiceTest {
         Card ownCard = createCreature("Own card", CardColor.GREEN);
         Card opponentCard = createCreature("Opponent card", CardColor.RED);
         ExileCardsFromGraveyardEffect effect = new ExileCardsFromGraveyardEffect(3, 0, true);
-        when(gameQueryService.findCardInGraveyardById(gd, ownCard.getId())).thenReturn(ownCard);
-        when(gameQueryService.findCardInGraveyardById(gd, opponentCard.getId())).thenReturn(opponentCard);
-        when(gameQueryService.findGraveyardOwnerById(gd, ownCard.getId())).thenReturn(player1Id);
-        when(gameQueryService.findGraveyardOwnerById(gd, opponentCard.getId())).thenReturn(player2Id);
+        putInGraveyard(player1Id, ownCard);
+        putInGraveyard(player2Id, opponentCard);
 
         assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
                 List.of(ownCard.getId(), opponentCard.getId()), null, null, null).map(GameText::renderPublic))
@@ -436,10 +435,9 @@ class TargetLegalityServiceTest {
         Card target = createCreature("Target", CardColor.WHITE);
         ReturnTargetCardsFromGraveyardToHandEffect effect =
                 ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(new CardIsSelfPredicate());
-        when(gameQueryService.findCardInGraveyardById(gd, target.getId())).thenReturn(target);
-        when(predicateEvaluationService.matchesCardPredicateForAbility(target, effect.filter(), source.getId(), gd,
-                target.getOwnerId(), null, null))
-                .thenReturn(false);
+        putInGraveyard(player1Id, target);
+        when(predicateEvaluationService.matchesCardPredicate(target, effect.filter(), source.getId(), gd, player1Id, null,
+                null, 0, null, null, null)).thenReturn(false);
 
         assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
                 source.getId(), null, null).map(GameText::renderPublic))
@@ -454,16 +452,12 @@ class TargetLegalityServiceTest {
         String gainLink = LinkedScope.gainLink(UUID.randomUUID());
         ReturnTargetCardsFromGraveyardToHandEffect effect =
                 ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(new CardIsSelfPredicate());
-        when(gameQueryService.findCardInGraveyardById(gd, target.getId())).thenReturn(target);
-        when(predicateEvaluationService.matchesCardPredicateForAbility(target, effect.filter(), source.getId(), gd,
-                target.getOwnerId(), null, gainLink))
-                .thenReturn(true);
+        putInGraveyard(player1Id, target);
+        when(predicateEvaluationService.matchesCardPredicate(target, effect.filter(), source.getId(), gd, player1Id, null,
+                null, 0, null, null, gainLink)).thenReturn(true);
 
         assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
                 source.getId(), null, gainLink)).isEmpty();
-
-        verify(predicateEvaluationService).matchesCardPredicateForAbility(target, effect.filter(), source.getId(), gd,
-                target.getOwnerId(), null, gainLink);
     }
 
     @Test
@@ -514,6 +508,18 @@ class TargetLegalityServiceTest {
                 .hasValueSatisfying(reason -> assertThat(reason).contains("chosen type"));
     }
 
+    /** Puts {@code card} in {@code ownerId}'s graveyard, where a spell or ability may target it. */
+    private Card putInGraveyard(UUID ownerId, Card card) {
+        List<Card> graveyard = gd.playerGraveyards.computeIfAbsent(ownerId, id -> new ArrayList<>());
+        graveyard.add(card);
+        lenient().when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
+        lenient().when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+        lenient().when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(ownerId);
+        lenient().when(gameQueryService.targetableGraveyardCards(gd, ownerId, player1Id))
+                .thenAnswer(call -> List.copyOf(graveyard));
+        return card;
+    }
+
     @Nested
     @DisplayName("Up to N target cards in graveyards named by a step")
     class TargetGraveyardCardsSubject {
@@ -523,10 +529,7 @@ class TargetLegalityServiceTest {
         }
 
         private Card inGraveyard(UUID ownerId) {
-            Card card = createCreature("Graveyard card", CardColor.GREEN);
-            lenient().when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            lenient().when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(ownerId);
-            return card;
+            return putInGraveyard(ownerId, createCreature("Graveyard card", CardColor.GREEN));
         }
 
         @Test
@@ -553,10 +556,10 @@ class TargetLegalityServiceTest {
             assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
                     List.of(first.getId(), second.getId(), third.getId()), null, null, null)
                     .map(GameText::renderPublic))
-                    .contains("Cannot target more than 2 cards");
+                    .contains("Too many cards selected: 3 > 2");
             assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
                     List.of(first.getId(), first.getId()), null, null, null).map(GameText::renderPublic))
-                    .contains("Cannot target the same card twice");
+                    .contains("Cannot target the same graveyard card twice");
             assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(foreign.getId()),
                     null, null, null).map(GameText::renderPublic))
                     .contains("Target must be in your graveyard");
@@ -584,10 +587,10 @@ class TargetLegalityServiceTest {
             Card second = inGraveyard(player1Id);
 
             assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(), null, null, null).map(GameText::renderPublic))
-                    .contains("Must select graveyard targets");
+                    .contains("Must choose exactly 2 targets, but chose 0");
             assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(first.getId()),
                     null, null, null).map(GameText::renderPublic))
-                    .contains("Must target 2 cards");
+                    .contains("Must choose exactly 2 targets, but chose 1");
             assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
                     List.of(first.getId(), second.getId()), null, null, null)).isEmpty();
         }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GroundSeal;
@@ -238,5 +240,31 @@ class AfterlifeFromTheLoamTest extends BaseCardTest {
     private void addMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.BLACK, 3);
+    }
+
+    @Test
+    @DisplayName("A cast that delves and targets no creature card asks for its targets once")
+    void asksForNoTargetsOnlyOnce() {
+        Card ownCreature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(ownCreature, new HolyDay(), new HolyDay()));
+        harness.setHand(player1, List.of(new AfterlifeFromTheLoam()));
+        addMana();
+
+        harness.beginCast(player1, CastStart.fromHand(0));
+        int asked = 0;
+        for (int step = 0; step < 6 && gd.interaction.isAwaitingInput(); step++) {
+            if (gd.interaction.activeInteraction() instanceof PendingInteraction.MultiGraveyardChoice choice) {
+                if (choice.prompt().renderPublic().contains("target")) {
+                    asked++;
+                }
+                harness.handleMultipleCardsChosen(player1, List.of());
+            } else {
+                harness.handleMultiplePermanentsChosen(player1, List.of());
+            }
+        }
+
+        assertThat(asked).isEqualTo(1);
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getTargetCardIds()).isEmpty());
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(ownCreature);
     }
 }
