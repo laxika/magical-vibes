@@ -201,7 +201,8 @@ class CastCostChoiceTest extends BaseCardTest {
 
     @Test
     @DisplayName("Is the mana cost of a modal spell whose modes aren't chosen, though more modes would tap or sacrifice")
-    @CardUsed({CollectiveEffort.class, BetrayalOfFlesh.class, LotusPetal.class, Plains.class, Swamp.class})
+    @CardUsed({CollectiveEffort.class, BetrayalOfFlesh.class, GrizzlyBears.class, LotusPetal.class, Plains.class,
+            Swamp.class})
     void modesNotChosenOweNoEscalateOrEntwine() {
         for (int land = 0; land < 3; land++) {
             harness.addToBattlefield(player1, new Plains());
@@ -212,6 +213,7 @@ class CastCostChoiceTest extends BaseCardTest {
         for (int land = 0; land < 3; land++) {
             harness.addToBattlefield(player1, new Swamp());
         }
+        harness.addToBattlefield(player2, new GrizzlyBears());
         assertThat(costOf(new BetrayalOfFlesh(), ownMana())).contains(new CastCostChoice.PaidCost(null));
     }
 

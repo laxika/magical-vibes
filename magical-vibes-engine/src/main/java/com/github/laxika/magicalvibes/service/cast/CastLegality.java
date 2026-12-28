@@ -540,6 +540,14 @@ public class CastLegality {
                 && !hasValidFlashCastTarget(gameData, card, playerId, maxXValue)) {
             return false;
         }
+        ChooseOneEffect modal = castersModal(card);
+        if (modal != null) {
+            String printedMana = gameData.baseManaCostOf(card);
+            String paidMana = printedMana == null ? "" : printedMana;
+            return freeCastChecks.hasLegalModes(gameData, playerId, card, modal, false, candidate.zone(), paidMana)
+                    || canAffordKickerCost(gameData, candidate, pool, additionalGenericCost)
+                    && freeCastChecks.hasLegalModes(gameData, playerId, card, modal, true, candidate.zone(), paidMana);
+        }
         boolean externalXCanBeZero = maxXValue == null
                 && card.hasXScaledTargets()
                 && card.getEffectiveMinTargets(0) == 0;
@@ -763,6 +771,14 @@ public class CastLegality {
         return totalCost.canPay(pool, kickedContext, kickerXValue, change);
     }
 
+    /** The modal of {@code card}'s spell whose modes its caster announces (CR 601.2b), or {@code null}. */
+    private static ChooseOneEffect castersModal(Card card) {
+        return card.getSpellEffects().stream()
+                .filter(ChooseOneEffect::isCastersModal)
+                .map(ChooseOneEffect.class::cast)
+                .findFirst().orElse(null);
+    }
+
     /**
      * The mana costs this card could actually be cast for. Normally just its printed cost; a modal
      * spell whose modes declare their own totals (a split card with fuse — CR 709.3, CR 702.102c)
@@ -772,10 +788,7 @@ public class CastLegality {
     private static List<ManaCost> castableCosts(GameData gameData, Card card, Set<String> forbiddenCardNames) {
         String baseManaCost = gameData.baseManaCostOf(card);
         ManaCost printed = baseManaCost == null ? null : new ManaCost(baseManaCost);
-        ChooseOneEffect modal = card.getSpellEffects().stream()
-                .filter(ChooseOneEffect::isCastersModal)
-                .map(ChooseOneEffect.class::cast)
-                .findFirst().orElse(null);
+        ChooseOneEffect modal = castersModal(card);
         if (modal == null || modal.options().stream().allMatch(o -> o.manaCost() == null)) {
             return List.of(printed);
         }

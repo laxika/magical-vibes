@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
 
+import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
@@ -79,6 +80,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -1139,6 +1141,11 @@ class GameActionAvailabilityServiceTest {
             when(gameQueryService.canPlayerCastSpellsFromZone(gd, player1Id, Zone.GRAVEYARD)).thenReturn(true);
             when(gameQueryService.canCastSpellFromZone(eq(gd), any(), eq(Zone.GRAVEYARD), eq(player1Id)))
                     .thenReturn(true);
+            FreeCastChecks freeCastChecks = mock(FreeCastChecks.class);
+            lenient().when(freeCastChecks.hasLegalModes(any(), any(), any(), any(), anyBoolean(), any(), any()))
+                    .thenReturn(true);
+            org.springframework.test.util.ReflectionTestUtils.setField(svc.castLegality(), "freeCastChecks",
+                    freeCastChecks);
             Card split = new Card();
             split.setName("Red Half // Blue Half");
             split.setType(CardType.INSTANT);

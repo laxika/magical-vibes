@@ -56,6 +56,19 @@ public final class SplitCards {
         return isSplitCard(card) && modeIndex >= card.getSplitHalves().size();
     }
 
+    /**
+     * Whether {@code card}, a card or one half of a split card about to be cast ({@link #castableHalves}), may choose
+     * {@code modeIndex} of its modal spell from any zone: of a half only the mode that casts it, never a fused one.
+     */
+    public static boolean mayCastMode(Card card, int modeIndex) {
+        if (!isSplitCard(card)) {
+            return true;
+        }
+        List<OracleData> halves = card.getSplitHalves();
+        return modeIndex < halves.size() && (halves.get(modeIndex).name().equals(card.getName())
+                || halves.stream().noneMatch(half -> half.name().equals(card.getName())));
+    }
+
     /** The modal spell of {@code card} whose modes are its halves, or {@code null} for a card with none. */
     public static ChooseOneEffect splitModal(Card card) {
         return card.getSpellEffects().stream()

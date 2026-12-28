@@ -121,7 +121,7 @@ public class GameActionAvailabilityService {
                 new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService),
                 compatibilityLandPlayLegality(gameQueryService, castingPermissionService, predicateEvaluationService),
                 new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService),
-                // The tests this serves judge no modal double-faced instant or sorcery.
+                // The tests this serves set one when they judge a modal spell.
                 null);
     }
 

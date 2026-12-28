@@ -478,6 +478,42 @@ public class FreeCastChecks {
     }
 
     /**
+     * Whether the modes of the modal {@code card}, cast from {@code zone} {@code kicked} or not, leave its caster a
+     * legal choice: as many as {@code modal} requires, each with a legal target if it needs one, as the cast itself
+     * offers them ({@link #legalNextModeIndices}, CR 601.2c, 700.2a); a split card's half only as itself. An escalate, entwine or other cost only adds modes
+     * to such a choice, so it never makes one legal. {@code paidMana} is the mana the cast pays beside its modes' own.
+     */
+    public boolean hasLegalModes(GameData gameData, UUID playerId, Card card, ChooseOneEffect modal, boolean kicked,
+                                 Zone zone, String paidMana) {
+        if (modal.choicesRequired() == 0
+                || modal.anyNumberWhenConditionMet() && additionalModesAllowed(gameData, playerId, modal, kicked)) {
+            return true;
+        }
+        return completesModes(gameData, playerId, card, modal, List.of(), kicked, zone, paidMana);
+    }
+
+    /** Whether modes after the last of {@code chosen} complete it to a legal choice. */
+    private boolean completesModes(GameData gameData, UUID playerId, Card card, ChooseOneEffect modal,
+                                   List<Integer> chosen, boolean kicked, Zone zone, String paidMana) {
+        int first = chosen.isEmpty() ? 0 : chosen.getLast() + (modal.modesMayRepeat() ? 0 : 1);
+        for (int modeIndex = first; modeIndex < modal.options().size(); modeIndex++) {
+            int next = modeIndex;
+            // One mode at a time: the first legal choice is enough.
+            if (!SplitCards.mayCastMode(card, next) || legalNextModeIndices(gameData, card, playerId, modal, chosen,
+                    modal.choicesMax(), kicked, candidate -> candidate == next, zone, paidMana).isEmpty()) {
+                continue;
+            }
+            List<Integer> longer = new ArrayList<>(chosen);
+            longer.add(next);
+            if (longer.size() >= modal.choicesRequired()
+                    || completesModes(gameData, playerId, card, modal, longer, kicked, zone, paidMana)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Whether {@code card} has a mode it may be cast with, and a legal target for a spell that needs one, the graveyard
      * cards it must target among them.
      */
