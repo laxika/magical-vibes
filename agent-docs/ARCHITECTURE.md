@@ -88,7 +88,9 @@ application → engine, websocket, ai (config @Imports)
   answers the rest, and all of it when the cast is given up along the line. Its costs are answered by `answerCastCost`, its payment by
   `answerCastPayment`, any other step by the interaction strategies. `settleCast` alone decides whether a cast was made,
   is still being asked (also of an opponent) or was given up; one given up isn't begun again in the same step while the
-  battlefield is the same (`wasGivenUp`), and neither is an activation the engine refused (`giveUpAbility`). An action
+  battlefield is the same (`wasGivenUp`), and neither is an activation the engine refused (`giveUpAbility`);
+  Hard doesn't activate an ability twice from the same position in a step either, as its first activation then changed
+  nothing (`ActivationMemory`, asked for the live decision only, not in the search). An action
   the engine refuses is followed by no event, so nothing asks the AI again: `handleInteractionPrompt` then gives the cast
   up or answers with the first of `LastResortAnswers` the engine accepts, with a warning that `FuzzLogWatcher` reports.
   That is no way to answer a prompt: a strategy whose answer was refused is wrong. The X of an activated ability is

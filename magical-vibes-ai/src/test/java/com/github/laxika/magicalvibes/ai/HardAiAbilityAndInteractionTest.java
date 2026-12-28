@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.ai.simulation.MCTSEngine;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
+import com.github.laxika.magicalvibes.cards.i.IllusionaryMask;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.t.TragedyFeaster;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.a.ArrogantWurm;
@@ -55,6 +57,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
@@ -2010,5 +2013,35 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
             assertThat(entry.getCard()).isSameAs(lair.getCard());
             assertThat(entry.getXValue()).isEqualTo(1);
         });
+    }
+
+    @Test
+    @DisplayName("Hard AI doesn't activate again an ability that resolved without changing anything")
+    void doesNotRepeatAnActivationThatChangedNothing() {
+        pinLibrariesAndHands();
+        harness.setHand(player1, List.of(new HillGiant()));
+        harness.addToBattlefield(player1, new IllusionaryMask());
+        HardAiDecisionEngine ai = createHardAi(player1);
+        // A search that finds nothing better than activating, as one of equally good moves can come out.
+        MCTSEngine search = Mockito.mock(MCTSEngine.class);
+        Mockito.when(search.search(any(), any(), anyInt(), any())).thenAnswer(call -> {
+            List<SimulationAction> actions = call.getArgument(3);
+            return actions.stream().filter(SimulationAction.ActivateAbility.class::isInstance).findFirst().orElseThrow();
+        });
+        ai.setMctsEngine(search);
+        giveAiPriority(player1);
+
+        int activations = 0;
+        for (int i = 0; i < 6 && !gd.priorityPassedBy.contains(player1.getId()); i++) {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+            if (!gd.stack.isEmpty()) {
+                activations++;
+                harness.passBothPriorities();
+                harness.clearPriorityPassed();
+            }
+        }
+
+        assertThat(activations).isEqualTo(1);
+        assertThat(gd.priorityPassedBy).contains(player1.getId());
     }
 }

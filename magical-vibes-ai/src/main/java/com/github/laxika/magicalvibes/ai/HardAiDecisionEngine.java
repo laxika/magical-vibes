@@ -90,6 +90,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
     private static final int MCTS_BUDGET = 50000;
 
+    private final ActivationMemory activationMemory = new ActivationMemory();
     private final SpellEvaluator spellEvaluator;
     private final BoardEvaluator boardEvaluator;
     private final CombatSimulator combatSimulator;
@@ -1812,11 +1813,13 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(aiPlayer.getId(), List.of());
         if (battlefield.isEmpty()) return false;
 
+        ActivationMemory.Position position = activationMemory.isEmpty(gameData) ? null
+                : ActivationMemory.Position.of(gameData, gameQueryService);
         List<SimulationAction> abilityRootActions = gameSimulator.getLegalActions(
                         gameData, aiPlayer.getId()).stream()
                 .filter(action -> action instanceof SimulationAction.PassPriority
                         || action instanceof SimulationAction.ActivateAbility activateAbility
-                        && !wasGivenUp(gameData, activateAbility.permanentId(), activateAbility.abilityIndex())
+                        && !isSpent(gameData, activateAbility.permanentId(), activateAbility.abilityIndex(), position)
                         && isMctsAbilityActionEligible(gameData, activateAbility))
                 .toList();
         boolean hasMctsAbility = abilityRootActions.stream()
@@ -1864,7 +1867,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 // Skip multi-target abilities (rare for activated abilities)
                 if (ability.isMultiTarget()) continue;
 
-                if (wasGivenUp(gameData, permanent.getId(), abilIdx)) continue;
+                if (isSpent(gameData, permanent.getId(), abilIdx, position)) continue;
 
                 // Basic activation checks
                 if (!canActivateAbility(gameData, permanent, ability, abilIdx, virtualPool)) continue;
@@ -1894,6 +1897,16 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         return false;
     }
 
+    /**
+     * Whether activating the ability at {@code abilityIndex} of a permanent is no use in this step: the engine refused it,
+     * or it was activated from {@code position}, the game as it is now ({@code null} with nothing activated yet), and
+     * everything is as it was.
+     */
+    private boolean isSpent(GameData gameData, UUID permanentId, int abilityIndex, ActivationMemory.Position position) {
+        return wasGivenUp(gameData, permanentId, abilityIndex)
+                || position != null && activationMemory.wasActivatedFrom(permanentId, abilityIndex, position);
+    }
+
     private record AbilityCandidate(int abilityIndex, ActivatedAbility ability, Integer mode,
                                     Permanent permanent, double value, UUID targetId) {}
 
@@ -1904,6 +1917,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
      * @return whether this decision is over: the ability was activated, or a mana ability asks a question first
      */
     private boolean payAndActivate(GameData gameData, AiCostPayment.AbilityPlan plan, Integer mode) {
+        ActivationMemory.Position before = ActivationMemory.Position.of(gameData, gameQueryService);
         PaymentResult payment = costPayment.pay(plan, manaTapAction());
         if (payment != PaymentResult.PAID) {
             return payment == PaymentResult.ASKED;
@@ -1918,6 +1932,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             giveUpAbility(gameData, plan.source().getId(), plan.abilityIndex(), refusal);
             return false;
         }
+        activationMemory.remember(plan.source().getId(), plan.abilityIndex(), before);
         return true;
     }
 
