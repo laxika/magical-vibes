@@ -567,3 +567,17 @@ Humility) still makes a player sacrifice a land. The other entry replacements as
 
 **Likely fix:** count a source only if `!gameQueryService.hasLostPrintedAbilities(gameData, source)`, asked after the effect was
 found so that boards without the card pay nothing; test in `LandEquilibriumTest`.
+
+---
+
+## 729. The simulator answers "within a total mana value" and "with different powers" picks with cards the engine refuses
+
+**Found:** 2026-12-28, reading who answers `PendingInteraction.LibraryRevealChoice` (R134s2). From the code, not from a game. AI search
+quality; no rule of the live game is broken.
+
+`GameSimulator`'s automatic answer to a `LibraryRevealChoice` picks the first `maxCount` of `validCardIds`. Where the prompt also has a
+`totalManaValueBound` (Ao, the Dawn Sky; Michelangelo's Technique) or `requireDistinctPowers` (Rip, Spawn Hunter), those cards can be over
+the bound or share a power, and `LibraryChoiceHandlerService.handleLibraryRevealChoice` throws and leaves the prompt open, so the
+simulated game stops there.
+
+**Likely fix:** pick as the live AI does: `LibraryRevealChoiceAiStrategy.chooseWithinLimits` keeps to both bounds, so share it.
