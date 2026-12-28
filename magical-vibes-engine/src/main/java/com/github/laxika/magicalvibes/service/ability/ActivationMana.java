@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
-import com.github.laxika.magicalvibes.model.VirtualManaPool;
 
 import java.util.List;
 import java.util.Optional;
@@ -87,7 +86,7 @@ public record ActivationMana(List<ManaCost> costs, Payment payment, int mostLife
                 return Optional.of(GameText.plain(
                         "One mana must come from a source that could produce two or more colors"));
             }
-            paying = paying instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(paying);
+            paying = paying.copy();
             paying.removeMulticoloredSourceMana();
         }
         GameText reason = notEnoughMana;

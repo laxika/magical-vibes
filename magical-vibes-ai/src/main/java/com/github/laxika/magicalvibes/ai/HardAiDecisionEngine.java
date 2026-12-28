@@ -234,7 +234,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             }
 
             // Build hypothetical pool with this land's mana added
-            VirtualManaPool hypotheticalPool = new VirtualManaPool(basePool);
+            VirtualManaPool hypotheticalPool = basePool.copy();
             manaManager.addCardManaToPool(gameData, landCard, hypotheticalPool);
 
             // Primary score: total value of castable spells

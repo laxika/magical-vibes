@@ -264,7 +264,7 @@ final class ManaPaymentPlanner {
         }
 
         private ManaPool paidFrom(ManaPool pool) {
-            ManaPool left = new ManaPool(pool);
+            ManaPool left = pool.copy();
             cost.pay(left, context, 0, moreGeneric);
             return left;
         }
@@ -514,7 +514,7 @@ final class ManaPaymentPlanner {
         }
 
         private static ManaPool with(ManaPool pool, ManaUse use) {
-            ManaPool next = new ManaPool(pool);
+            ManaPool next = pool.copy();
             use.output().forEach(next::add);
             return next;
         }
@@ -638,7 +638,7 @@ final class ManaPaymentPlanner {
      * as only the mana a payment is judged with may be spent on it, and leaves out the uses that make none for either.
      */
     private void judgeWithManaOf(List<List<ManaUse>> uses, List<Conversion> conversions, Payment payment, Search search) {
-        ManaPool kinds = new ManaPool(payment.pool());
+        ManaPool kinds = payment.pool().copy();
         Stream.concat(uses.stream(), conversions.stream().map(Conversion::uses)).flatMap(List::stream)
                 .forEach(use -> use.output().forEach((unit, amount) -> {
                     if (!unit.isUnrestricted() || !unit.riders().isEmpty()) {

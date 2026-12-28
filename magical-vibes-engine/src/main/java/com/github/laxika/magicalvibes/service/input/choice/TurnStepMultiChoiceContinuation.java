@@ -171,7 +171,7 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
         ManaCost cost = new ManaCost(context.manaCost());
         ManaPool pool = gameData.playerManaPools.get(actingPlayerId);
         boolean canPay = pool != null;
-        ManaPool remaining = canPay ? new ManaPool(pool) : null;
+        ManaPool remaining = canPay ? pool.copy() : null;
         ManaSpendContext spendContext = canPay
                 ? ManaSpendRules.contextFor(manaSpendRules.getObject(), gameData, actingPlayerId, pool,
                 new ManaPaidFor.ResolutionCost()) : null;

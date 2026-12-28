@@ -44,12 +44,12 @@ public class VirtualManaPool extends ManaPool {
         this.perColorOvercount = new EnumMap<>(ManaColor.class);
     }
 
-    /**
-     * A pool of its own with what is in {@code source} (e.g. hypothetical land evaluation).
-     */
-    public VirtualManaPool(VirtualManaPool source) {
-        this();
-        StateCopier.fill(VirtualManaPool.class, source, this);
+    /** {@inheritDoc} The over-counts are copied too, so it promises no more than this pool does. */
+    @Override
+    public VirtualManaPool copy() {
+        VirtualManaPool copy = new VirtualManaPool();
+        StateCopier.fill(VirtualManaPool.class, this, copy);
+        return copy;
     }
 
     /**

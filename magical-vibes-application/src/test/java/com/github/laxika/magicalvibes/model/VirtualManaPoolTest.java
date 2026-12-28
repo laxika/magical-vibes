@@ -25,7 +25,7 @@ class VirtualManaPoolTest {
 
         assertThat(pool.getSourceManaTotal(ManaSourceTrait.CREATURE)).isEqualTo(1);
         assertThat(pool.getSourceManaTotal(ManaSourceTrait.SNOW)).isEqualTo(5);
-        assertThat(new VirtualManaPool(pool).getSourceManaTotal(ManaSourceTrait.CREATURE)).isEqualTo(1);
+        assertThat(pool.copy().getSourceManaTotal(ManaSourceTrait.CREATURE)).isEqualTo(1);
     }
 
     @Test
@@ -77,11 +77,23 @@ class VirtualManaPoolTest {
         VirtualManaPool pool = new VirtualManaPool();
         pool.addOneOf(colorlessOrTwoForCreatures());
 
-        VirtualManaPool copy = new VirtualManaPool(pool);
+        VirtualManaPool copy = pool.copy();
 
         assertThat(copy.getMostMana()).isEqualTo(2);
         assertThat(copy.isUpperBound()).isTrue();
         assertThat(new ManaCost("{3}").canPay(copy, creatureSpell(), 0)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Trying Phyrexian symbols on a copy pays only one of them from a source of either color, the other with life")
+    void copyPaysOnePhyrexianSymbolFromOneSource() {
+        VirtualManaPool potential = new VirtualManaPool();
+        potential.addOneOf(List.of(Map.of(ManaUnit.plain(ManaColor.WHITE), 1),
+                Map.of(ManaUnit.plain(ManaColor.BLACK), 1)));
+        ManaPool pool = potential;
+
+        assertThat(new ManaCost("{W/P}{B/P}").payPhyrexianManaAuto(pool.copy(), 0)).isEqualTo(2);
+        assertThat(pool.getTotal()).isEqualTo(1);
     }
 
     @Test

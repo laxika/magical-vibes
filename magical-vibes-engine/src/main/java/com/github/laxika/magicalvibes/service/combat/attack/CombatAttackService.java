@@ -552,7 +552,7 @@ public class CombatAttackService {
         // its generic mana or life may already have been spent (CR 508.1j / 119.4).
         int phyrexianLifeCost = 0;
         if (!phyrexianPayments.isEmpty()) {
-            ManaPool simulatedPool = new ManaPool(gameData.playerManaPools.get(playerId));
+            ManaPool simulatedPool = gameData.playerManaPools.get(playerId).copy();
             phyrexianLifeCost = 2 * payCombatMana(gameData, playerId, simulatedPool, totalTax,
                     phyrexianPaymentsByDefender).values().stream().mapToInt(Integer::intValue).sum();
             // A player who can't lose life can't pay life (CR 119.8).

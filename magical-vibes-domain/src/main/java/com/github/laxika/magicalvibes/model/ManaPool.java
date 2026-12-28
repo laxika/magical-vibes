@@ -55,10 +55,14 @@ public class ManaPool {
         units = new ManaUnitStore();
     }
 
-    /** A pool of its own with the mana that is in {@code source}. */
-    public ManaPool(ManaPool source) {
-        this();
-        StateCopier.fill(ManaPool.class, source, this);
+    /**
+     * A pool of its own with what is in this one, to try a payment on. A {@link VirtualManaPool}'s keeps what that pool
+     * knows of its mana.
+     */
+    public ManaPool copy() {
+        ManaPool copy = new ManaPool();
+        StateCopier.fill(ManaPool.class, this, copy);
+        return copy;
     }
 
     /** Merges mana with its restrictions, original sources and associated effects (CR 106.13). */

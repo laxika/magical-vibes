@@ -149,7 +149,7 @@ final class ChosenPermanentsAiChoice {
         if (pool == null) {
             return 0;
         }
-        ManaPool left = new ManaPool(pool);
+        ManaPool left = pool.copy();
         ManaCost each = new ManaCost(manaCost);
         int times = 0;
         while (times < most && each.canPayResolutionCost(left)) {

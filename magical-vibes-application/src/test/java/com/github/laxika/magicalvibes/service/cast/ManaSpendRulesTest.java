@@ -777,7 +777,7 @@ class ManaSpendRulesTest {
         @DisplayName("A spell's payment context spends first the mana whose riders fire for it, read from the pool given")
         void spellContextCarriesFiringRiders() {
             ManaRider riot = new ManaRider.Riot();
-            ManaPool copy = new ManaPool(pool);
+            ManaPool copy = pool.copy();
             copy.add(ManaUnit.plain(ManaColor.GREEN).withRider(riot), 1);
             spellHasTypes(CardType.CREATURE);
 
@@ -1128,7 +1128,7 @@ class ManaSpendRulesTest {
         void contextForCopyKeepsPermissions() {
             when(gameQueryService.canSpendManaAsAnyColor(gd, playerId)).thenReturn(true);
 
-            ManaSpendContext context = rules.contextFor(gd, playerId, new ManaPool(pool),
+            ManaSpendContext context = rules.contextFor(gd, playerId, pool.copy(),
                     new ManaPaidFor.ResolutionCost());
 
             assertThat(context.permissions()).isEqualTo(AS_THOUGH_ANY_COLOR);

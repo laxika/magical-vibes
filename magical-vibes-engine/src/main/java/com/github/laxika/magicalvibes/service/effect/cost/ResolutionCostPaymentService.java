@@ -1996,7 +1996,7 @@ public class ResolutionCostPaymentService {
             return -1;
         }
         int lifeForPhyrexian = cost != null && cost.hasPhyrexianMana()
-                ? cost.payPhyrexianManaAuto(new ManaPool(gameData.playerManaPools.get(payerId)),
+                ? cost.payPhyrexianManaAuto(gameData.playerManaPools.get(payerId).copy(),
                 resolutionCost(gameData, payerId), 0) : 0;
         int life = mana.lifeAmount() + lifeForPhyrexian;
         return canPayLife(gameData, payerId, life) ? life : -1;

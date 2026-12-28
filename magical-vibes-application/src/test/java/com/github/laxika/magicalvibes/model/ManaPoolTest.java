@@ -270,7 +270,7 @@ class ManaPoolTest {
             pool.add(ManaColor.WHITE, 2);
             pool.addPersistentMana(ManaColor.WHITE, 1);
 
-            ManaPool copy = new ManaPool(pool);
+            ManaPool copy = pool.copy();
             copy.remove(ManaColor.WHITE);
             copy.clearPersistentMana();
             copy.drainNonPersistent();
@@ -421,7 +421,7 @@ class ManaPoolTest {
             Card spell = new Card();
 
             new ManaCost("{R}").pay(pool, ManaSpendContext.spell(spell), 0);
-            ManaPool copy = new ManaPool(pool);
+            ManaPool copy = pool.copy();
 
             assertThat(pool.takeSpentSpellRiderMana(UUID.randomUUID()).units()).isEmpty();
             assertThat(pool.takeSpentSpellRiderMana(spell.getId()).units()).containsExactly(Map.entry(riderUnit, 1));
@@ -700,7 +700,7 @@ class ManaPoolTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.WHITE, 1, treasure);
 
-            ManaPool copy = new ManaPool(pool);
+            ManaPool copy = pool.copy();
             copy.remove(ManaColor.WHITE);
 
             assertThat(pool.getSourceManaTotal(ManaSourceTrait.TREASURE)).isEqualTo(1);
@@ -891,7 +891,7 @@ class ManaPoolTest {
             assertThat(pool.getRestrictedMana(ManaRestriction.ColoredCosts.class::isInstance, ManaColor.WHITE)).isEqualTo(1);
             assertThat(pool.getTotalAllMana()).isEqualTo(10);
 
-            ManaPool copy = new ManaPool(pool);
+            ManaPool copy = pool.copy();
             pool.clear();
 
             assertThat(copy.getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isEqualTo(4);
@@ -930,7 +930,7 @@ class ManaPoolTest {
             assertThat(pool.getRestrictedMana(ManaRestriction.RoomSpellsOrUnlocks.class::isInstance, ManaColor.RED)).isEqualTo(2);
             assertThat(pool.getRestrictedManaTotal(ManaRestriction.TurnPermanentsFaceUp.class::isInstance)).isEqualTo(2);
             assertThat(pool.getTotalAllMana()).isEqualTo(7);
-            assertThat(new ManaPool(pool).getRestrictedManaTotal(ManaRestriction.RoomSpellsOrUnlocks.class::isInstance)).isEqualTo(2);
+            assertThat(pool.copy().getRestrictedManaTotal(ManaRestriction.RoomSpellsOrUnlocks.class::isInstance)).isEqualTo(2);
         }
 
         @Test
@@ -1026,7 +1026,7 @@ class ManaPoolTest {
             ManaPool pool = new ManaPool();
             new ManaRestriction.GraveyardSpells().applyTo(pool, ManaColor.RED, 2);
 
-            ManaPool copy = new ManaPool(pool);
+            ManaPool copy = pool.copy();
             new ManaRestriction.GraveyardSpells().applyTo(copy, ManaColor.RED, 1);
 
             assertThat(pool.getRestrictedMana(ManaRestriction.GraveyardSpells.class::isInstance, ManaColor.RED)).isEqualTo(2);
@@ -1040,7 +1040,7 @@ class ManaPoolTest {
             new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.GREEN, 2,
                     ManaProvenance.of(ManaSourceTrait.CREATURE));
 
-            ManaPool copy = new ManaPool(pool);
+            ManaPool copy = pool.copy();
 
             assertThat(copy.getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
             assertThat(copy.getUnits().keySet()).allMatch(unit -> unit.has(ManaSourceTrait.CREATURE));
@@ -1057,7 +1057,7 @@ class ManaPoolTest {
             ManaPool pool = new ManaPool();
             new ManaRestriction.SubtypeSpellsOrAbilities(Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD), false).applyTo(pool, ManaColor.BLUE, 1);
 
-            ManaPool copy = new ManaPool(pool);
+            ManaPool copy = pool.copy();
 
             assertThat(copy.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.WIZARD), ManaColor.BLUE))
                     .isEqualTo(1);
@@ -1189,7 +1189,7 @@ class ManaPoolTest {
             new ManaRestriction.Powerstone(true).applyTo(pool, ManaColor.COLORLESS, 1);
             new ManaRestriction.ArtifactSpells(true).applyTo(pool, ManaColor.BLUE, 1);
 
-            ManaPool copy = new ManaPool(pool);
+            ManaPool copy = pool.copy();
             ManaPool merged = new ManaPool();
             merged.addManaFrom(pool);
 

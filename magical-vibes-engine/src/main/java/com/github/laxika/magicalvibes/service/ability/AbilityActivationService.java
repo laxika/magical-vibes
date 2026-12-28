@@ -1432,7 +1432,7 @@ public class AbilityActivationService {
             return false;
         }
         int restDemand = Math.max(0, (payable.hasX() ? xValue : 0) + additionalGenericCost);
-        return payable.payPhyrexianManaAuto(new ManaPool(pool), abilityContext(gameData, playerId, paidFor),
+        return payable.payPhyrexianManaAuto(pool.copy(), abilityContext(gameData, playerId, paidFor),
                 restDemand) > 0;
     }
 
@@ -2660,12 +2660,11 @@ public class AbilityActivationService {
 
     /**
      * As {@link #checkManaCostFor(GameData, UUID, ManaPaidFor, ActivatedAbility, String, int, int)}, judged
-     * against a copy of {@code manaPool}, which may be hypothetical; the pool itself is left as it is.
+     * against {@code pool}, which may be hypothetical and is left as it is.
      */
     Optional<GameText> checkManaCostFor(GameData gameData, UUID playerId, ManaPaidFor paidFor, ActivatedAbility ability,
-                                        String abilityCost, int effectiveXValue, int additionalCost, ManaPool manaPool) {
+                                        String abilityCost, int effectiveXValue, int additionalCost, ManaPool pool) {
         ManaCost cost = costToPay(gameData, playerId, abilityCost);
-        ManaPool pool = new ManaPool(manaPool);
         ManaSpendContext context = manaSpendRules.contextFor(gameData, playerId, pool, paidFor);
         if (cost.hasX() && effectiveXValue < 0) {
             return Optional.of(GameText.plain("X value cannot be negative"));

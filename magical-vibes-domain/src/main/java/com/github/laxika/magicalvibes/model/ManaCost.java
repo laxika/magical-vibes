@@ -1802,9 +1802,7 @@ public class ManaCost {
                                      List<ManaColor> convokeContributions) {
         if (canTreatConvokeAsRegularMana(pool, context)
                 && hybridCosts.stream().allMatch(hybrid -> hybrid.genericAlternative() < 0)) {
-            ManaPool augmentedPool = pool instanceof VirtualManaPool virtualPool
-                    ? new VirtualManaPool(virtualPool)
-                    : new ManaPool(pool);
+            ManaPool augmentedPool = pool.copy();
             int genericOnlyContributions = 0;
             for (ManaColor contribution : convokeContributions != null
                     ? convokeContributions : List.<ManaColor>of()) {

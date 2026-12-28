@@ -31,6 +31,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -38,6 +39,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfChosenNameCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
@@ -316,6 +318,20 @@ class AbilityActivationServiceTest {
                     hypothetical)).isEmpty();
             assertThat(hypothetical.getTotal()).isEqualTo(3);
             assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isZero();
+        }
+
+        @Test
+        @DisplayName("A source that makes one mana of either color doesn't pay for two mana")
+        void oneSourceOfTwoColorsPaysForOneMana() {
+            VirtualManaPool potential = new VirtualManaPool();
+            potential.addOneOf(List.of(Map.of(ManaUnit.plain(ManaColor.GREEN), 1),
+                    Map.of(ManaUnit.plain(ManaColor.WHITE), 1)));
+            ManaPaidFor paidFor = new ManaPaidFor.Ability(new Card(), null, ManaPaidFor.AbilityKind.ACTIVATED);
+
+            assertThat(service.checkManaCostFor(gameData, player1Id, paidFor, costing("{G}"), "{G}", 0, 0, potential))
+                    .isEmpty();
+            assertThat(service.checkManaCostFor(gameData, player1Id, paidFor, costing("{1}{G}"), "{1}{G}", 0, 0,
+                    potential)).isPresent();
         }
 
         @Test

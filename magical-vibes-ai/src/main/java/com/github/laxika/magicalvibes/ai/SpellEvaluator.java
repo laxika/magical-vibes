@@ -2176,7 +2176,7 @@ public class SpellEvaluator {
      */
     private ManaPool virtualManaPool(GameData gameData, UUID playerId) {
         ManaPool currentPool = gameData.playerManaPools.get(playerId);
-        ManaPool virtualPool = currentPool == null ? new ManaPool() : new ManaPool(currentPool);
+        ManaPool virtualPool = currentPool == null ? new ManaPool() : currentPool.copy();
 
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
         for (Permanent perm : battlefield) {

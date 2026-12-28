@@ -136,7 +136,7 @@ public class PayManaAnyNumberOfTimesPutCountersOnSelfEffectHandler implements No
             return 0;
         }
 
-        ManaPool remaining = pool instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(pool);
+        ManaPool remaining = pool.copy();
         com.github.laxika.magicalvibes.model.ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules,
                 gameData, playerId, pool, new ManaPaidFor.ResolutionCost());
         ManaCost payment = new ManaCost(manaCost);

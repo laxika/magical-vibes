@@ -2190,7 +2190,7 @@ public class SpellCastingService {
         if (!plotCost.canPay(pool, context, modifier)) {
             throw new NotEnoughManaException("Not enough mana to pay plot cost");
         }
-        if (plotCost.hasPhyrexianMana() && plotCost.payPhyrexianManaAuto(new ManaPool(pool), context, modifier) > 0
+        if (plotCost.hasPhyrexianMana() && plotCost.payPhyrexianManaAuto(pool.copy(), context, modifier) > 0
                 && askCostSacrificesFirst(gameData, player,
                 withLifePaymentSacrifice(gameData, player, Set.of(), 1))) {
             gameData.pendingDeathReplacementChoiceReplay = new GameData.PlotReplay(player, card.getId());
@@ -2865,7 +2865,7 @@ public class SpellCastingService {
         Card face = castFace(gameData, player.getId(), request, attempted);
         checkAssist(gameData, face, assist);
         ManaPool unpaid = gameData.playerManaPools.get(assist.playerId());
-        ManaPool pool = new ManaPool(unpaid);
+        ManaPool pool = unpaid.copy();
         gameData.playerManaPools.put(assist.playerId(), pool);
         new ManaCost("{" + assist.mana() + "}").pay(pool, spellContext(gameData, assist.playerId(),
                 ManaPaidFor.Spell.of(face, true, 0)), 0);
@@ -8402,7 +8402,7 @@ public class SpellCastingService {
             return 2 * cost.getPhyrexianManaCount();
         }
         int restDemand = Math.max(0, (cost.hasX() ? xValue : 0) + additionalGenericCost);
-        return cost.payPhyrexianManaAuto(new ManaPool(pool), paymentContext(gameData, playerId, paidFor), restDemand);
+        return cost.payPhyrexianManaAuto(pool.copy(), paymentContext(gameData, playerId, paidFor), restDemand);
     }
 
     /**
@@ -10578,7 +10578,7 @@ public class SpellCastingService {
             throw new NotEnoughManaException("Not enough mana to pay plot cost");
         }
         askCastCostSacrificesFirst(gameData, player, CastStartState.of(gameData, playerId), Set.of(),
-                plotCost.hasPhyrexianMana() && plotCost.payPhyrexianManaAuto(new ManaPool(pool), context, 0) > 0
+                plotCost.hasPhyrexianMana() && plotCost.payPhyrexianManaAuto(pool.copy(), context, 0) > 0
                         ? 1 : 0);
         payManaCostWithPhyrexianAlternatives(gameData, playerId, plotCost, pool, context, 0);
         library.removeFirst();
@@ -13140,7 +13140,7 @@ public class SpellCastingService {
         int lifeCost = 0;
         try {
             for (int pass = 0; pass < 3; pass++) {
-                preview = new ManaPool(pool);
+                preview = pool.copy();
                 lifeCost = payPhyrexianSymbols(cost, preview, spendContext, charge, priced, additionalCost);
                 // Life paid for Phyrexian mana isn't mana, so a minimum-total-cost effect (Trinisphere) must be
                 // satisfied by other mana: re-derive the cost modifier with those symbols removed and settle
@@ -13244,7 +13244,7 @@ public class SpellCastingService {
                 + Math.max(0, cost.getGenericCost() - cost.getUnusedReduction() + additionalCost);
         ManaCost xCost = new ManaCost("{X}");
         for (int tapped = Math.max(0, convoke.size() - besidesX); tapped <= Math.min(owed, convoke.size()); tapped++) {
-            ManaPool preview = new ManaPool(pool);
+            ManaPool preview = pool.copy();
             int xMana = owed - tapped;
             if (xMana > 0) {
                 if (!xCost.canPay(preview, spendContext, xMana, xColors.colors(), 0, xColors.eachColorOnce())) {
@@ -13285,7 +13285,7 @@ public class SpellCastingService {
         // A reduction the price's generic mana has no room for comes off the additional costs' (CR 601.2f).
         int unusedReduction = Math.max(0, priceCost.getUnusedReduction() - priceCost.getGenericCost()
                 - priceX * priceCost.getXSymbolCount() - additionalCost);
-        ManaPool preview = new ManaPool(pool);
+        ManaPool preview = pool.copy();
         if (!additionalCosts.canPay(preview, spendContext, priced.xValue(), -unusedReduction)) {
             throw notEnoughSpellMana(gameData, playerId, charge, priced, spendContext.permissions());
         }
