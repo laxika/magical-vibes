@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
@@ -165,7 +166,8 @@ public class CastCostChoice {
     /**
      * Whether the cast {@code request} announces, paying {@code alternative} or its mana cost when that is
      * {@code null}, only seems payable from {@code pool} ({@link AiCostPlanner#onlySeemsPayable}). Not judged where
-     * something else may pay for it: a free cast, a face or half not chosen yet, or a reduction for targets it doesn't have yet.
+     * something else may pay for it: a free cast, a face or half not chosen yet, or a reduction for targets it may have but
+     * doesn't have yet.
      */
     private boolean onlySeemsPayable(GameData gameData, CastCandidate candidate, CastRequest request,
                                      HandAlternativeCost alternative, int additionalGeneric, ManaPool pool) {
@@ -179,7 +181,7 @@ public class CastCostChoice {
         }
         boolean untargeted = request.targetId() == null && request.targetIds().isEmpty()
                 && request.damageAssignments() == null;
-        if (untargeted && (castingCostService.hasTargetBasedCastCostReduction(card)
+        if (untargeted && mayTarget(card) && (castingCostService.hasTargetBasedCastCostReduction(card)
                 || castingCostService.hasTargetingSpellCostReduction(gameData, playerId))) {
             return false;
         }
@@ -188,6 +190,17 @@ public class CastCostChoice {
         return owed != null && (costPlanner.onlySeemsPayable(gameData, playerId, card, owed, additionalGeneric, pool,
                 hypothetical) || !hypothetical && costPlanner.takesNeededMana(gameData, playerId, card,
                 candidate.zone(), request, alternative, owed, additionalGeneric));
+    }
+
+    /** Whether the spell {@code card} may choose targets as it is cast, in any of its modes (CR 601.2c). */
+    private static boolean mayTarget(Card card) {
+        if (EffectResolution.isTargetlessPermanentSpell(card)) {
+            return false;
+        }
+        return card.isAura() || card.getKeywords().contains(Keyword.MUTATE) || !card.getTargetGroups().isEmpty()
+                || card.getCastTimeTargetFilter() != null || EffectResolution.needsSpellCastTarget(card)
+                || EffectResolution.needsSpellTarget(card) || EffectResolution.needsDamageDistribution(card)
+                || card.getCastingCostsAndSpellEffects().stream().anyMatch(ChooseOneEffect.class::isInstance);
     }
 
     /** Whether anything of {@code candidate}'s cast could be counted that the AI doesn't pay with, before it is priced. */

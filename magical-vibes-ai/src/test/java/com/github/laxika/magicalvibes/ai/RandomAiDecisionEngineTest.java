@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.p.PrismaticLens;
+import com.github.laxika.magicalvibes.cards.s.StrongBack;
+import com.github.laxika.magicalvibes.cards.u.UlalekFusedAtrocity;
 import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
 import com.github.laxika.magicalvibes.cards.p.PreyUpon;
 import com.github.laxika.magicalvibes.cards.s.SkyDiamond;
@@ -5244,5 +5247,41 @@ class RandomAiDecisionEngineTest {
             assertThat(entry.getCard()).isSameAs(banquet);
             assertThat(entry.getTargetId()).isEqualTo(harness.getPlayer1().getId());
         });
+    }
+
+    @Test
+    @CardUsed({UlalekFusedAtrocity.class, StrongBack.class, PrismaticLens.class, GrizzlyBears.class, Forest.class,
+            Mountain.class})
+    @DisplayName("Random AI with an Aura that makes other Auras cheaper begins no untargeted cast its mana can't pay")
+    void beginsNoUnpayableUntargetedCastBesideTargetingReduction() {
+        GameTestHarness harness = new GameTestHarness();
+        Player caster = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        harness.skipMulligan();
+        harness.clearMessages();
+        RandomAiDecisionEngine engine = createEngine(harness, caster, new Random(1));
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(caster, new Mountain());
+            harness.addToBattlefield(caster, new Forest());
+        }
+        harness.addToBattlefield(caster, new PrismaticLens());
+        Permanent bears = harness.addToBattlefieldAndReturn(caster, new GrizzlyBears());
+        harness.addToBattlefieldAndReturn(caster, new StrongBack()).setAttachedTo(bears.getId());
+        UlalekFusedAtrocity ulalek = new UlalekFusedAtrocity();
+        harness.setHand(caster, List.of(ulalek));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).isEmpty();
+        assertThat(game.playerHands.get(caster.getId())).containsExactly(ulalek);
     }
 }

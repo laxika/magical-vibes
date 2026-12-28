@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.s.SupremeVerdict;
+import com.github.laxika.magicalvibes.cards.p.Pacifism;
+import com.github.laxika.magicalvibes.cards.k.KillianInkDuelist;
 import com.github.laxika.magicalvibes.cards.m.Manalith;
 import com.github.laxika.magicalvibes.cards.s.SoulBurn;
 import com.github.laxika.magicalvibes.cards.b.BetrayalOfFlesh;
@@ -185,6 +188,35 @@ class CastCostChoiceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Island());
         harness.addToBattlefield(player1, new Mountain());
         assertThat(costOf(new UlalekFusedAtrocity(), ownMana())).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("Counts a source for one of its options for a spell without targets while spells with targets cost less")
+    @CardUsed({UlalekFusedAtrocity.class, SupremeVerdict.class, KillianInkDuelist.class, Manalith.class, Forest.class,
+            Island.class, Mountain.class, Plains.class})
+    void countsASourceForOneOfItsOptionsBesideTargetingReduction() {
+        harness.addToBattlefield(player1, new KillianInkDuelist());
+        List.of(new Manalith(), new Plains(), new Forest(), new Mountain())
+                .forEach(source -> harness.addToBattlefield(player1, source));
+        assertThat(costOf(new SupremeVerdict(), ownMana())).isEmpty();
+
+        harness.addToBattlefield(player1, new Forest());
+        assertThat(costOf(new UlalekFusedAtrocity(), ownMana())).isEmpty();
+
+        harness.addToBattlefield(player1, new Island());
+        assertThat(costOf(new SupremeVerdict(), ownMana())).contains(new CastCostChoice.PaidCost(null));
+        assertThat(costOf(new UlalekFusedAtrocity(), ownMana())).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("Is the mana cost of an Aura that only a reduction for its target makes payable")
+    @CardUsed({Pacifism.class, KillianInkDuelist.class, Manalith.class})
+    void keepsATargetingReductionOpenForAnAura() {
+        harness.addToBattlefield(player1, new Manalith());
+        assertThat(costOf(new Pacifism(), ownMana())).isEmpty();
+
+        harness.addToBattlefield(player1, new KillianInkDuelist());
+        assertThat(costOf(new Pacifism(), ownMana())).contains(new CastCostChoice.PaidCost(null));
     }
 
     @Test
