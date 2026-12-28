@@ -791,6 +791,12 @@ public class LayerSystemService {
         boolean computed = false;
         try {
             synchronizeFullTextCopies(gameData);
+            if (enteringSlot != null) {
+                // Its own card may still be in the graveyard it enters from, and won't be once it has entered.
+                Permanent entering = enteringSlot.permanent();
+                synchronizeFullTextCopy(entering, topCreatureCard(gameData, enteringSlot.controllerId(),
+                        entering.getOriginalCard()));
+            }
             if (CACHE_DISABLED || !excludedProtectionSourceIds.isEmpty() || enteringSlot != null) {
                 computeBoardState(gameData, pass);
             } else {
@@ -863,31 +869,46 @@ public class LayerSystemService {
             if (battlefield == null) {
                 continue;
             }
-            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-            Card topCreature = graveyard == null || graveyard.isEmpty() ? null : graveyard.getLast();
-            if (topCreature != null && !isCreatureCardByItself(topCreature)) {
-                topCreature = null;
-            }
+            Card topCreature = topCreatureCard(gameData, playerId, null);
             for (Permanent permanent : battlefield) {
-                Card baseCard = permanent.getFullTextCopyBaseCard();
-                if (baseCard == null) {
-                    baseCard = permanent.getCard();
-                    if (!hasFullTextCopyEffect(baseCard)) {
-                        continue;
-                    }
-                    permanent.setFullTextCopyBaseCard(baseCard);
-                }
-                if (permanent.getFullTextCopySourceCard() == topCreature) {
-                    continue;
-                }
-                if (topCreature == null) {
-                    permanent.setCard(baseCard);
-                    permanent.setFullTextCopySourceCard(null);
-                } else {
-                    permanent.setCard(buildFullTextCopy(baseCard, topCreature));
-                    permanent.setFullTextCopySourceCard(topCreature);
-                }
+                synchronizeFullTextCopy(permanent, topCreature);
             }
+        }
+    }
+
+    /** The top card of {@code playerId}'s graveyard, {@code ignored} left out, or null when it isn't a creature card. */
+    private static Card topCreatureCard(GameData gameData, UUID playerId, Card ignored) {
+        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
+        if (graveyard == null) {
+            return null;
+        }
+        for (int i = graveyard.size() - 1; i >= 0; i--) {
+            Card card = graveyard.get(i);
+            if (ignored == null || !card.getId().equals(ignored.getId())) {
+                return isCreatureCardByItself(card) ? card : null;
+            }
+        }
+        return null;
+    }
+
+    private static void synchronizeFullTextCopy(Permanent permanent, Card topCreature) {
+        Card baseCard = permanent.getFullTextCopyBaseCard();
+        if (baseCard == null) {
+            baseCard = permanent.getCard();
+            if (!hasFullTextCopyEffect(baseCard)) {
+                return;
+            }
+            permanent.setFullTextCopyBaseCard(baseCard);
+        }
+        if (permanent.getFullTextCopySourceCard() == topCreature) {
+            return;
+        }
+        if (topCreature == null) {
+            permanent.setCard(baseCard);
+            permanent.setFullTextCopySourceCard(null);
+        } else {
+            permanent.setCard(buildFullTextCopy(baseCard, topCreature));
+            permanent.setFullTextCopySourceCard(topCreature);
         }
     }
 

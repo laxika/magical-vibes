@@ -1070,6 +1070,8 @@ one playability sweep share one nested board.
 whose layers have it (`Pass.enteringSlot`), last and with the newest timestamp (CR 613.7d). Lookups by id (`findPermanentById`,
 `findPermanentController`) find it; scans of the battlefields don't, so nothing counts it. The pass computes a whole board and
 never fills `layeredBoardCache`: ask only once something is there that needs the answer.
+Whatever a pass prepares by walking the battlefields has to do the entering slot too: full-text copies (Volrath's Shapeshifter)
+are brought in line for it separately, with its own card in a graveyard ignored.
 
 ### Invalidation contract
 

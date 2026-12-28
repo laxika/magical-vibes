@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.m.MoxDiamond;
+import com.github.laxika.magicalvibes.cards.r.Reanimate;
 import com.github.laxika.magicalvibes.cards.t.TidalWarrior;
 import com.github.laxika.magicalvibes.cards.s.SpittingHydra;
 import com.github.laxika.magicalvibes.model.Card;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({VolrathsShapeshifter.class, Clone.class, MoxDiamond.class, TidalWarrior.class,
-        VolrathsStronghold.class, VenerableMonk.class, SpittingHydra.class})
+        VolrathsStronghold.class, VenerableMonk.class, SpittingHydra.class, Reanimate.class})
 class VolrathsShapeshifterTest extends BaseCardTest {
 
     @Test
@@ -173,6 +174,23 @@ class VolrathsShapeshifterTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new SpittingHydra()));
         VolrathsShapeshifter card = new VolrathsShapeshifter();
         harness.castFromHand(player1, card, "{1}{U}{U}");
+        resolveAllTriggers();
+
+        Permanent shapeshifter = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getOriginalCard().getId().equals(card.getId()))
+                .findFirst().orElseThrow();
+        assertThat(shapeshifter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Entering from the graveyard, it has the text of the creature card that was below it")
+    void entersFromGraveyardWithCountersFromCreatureBelow() {
+        VolrathsShapeshifter card = new VolrathsShapeshifter();
+        harness.setGraveyard(player1, List.of(new SpittingHydra(), card));
+        harness.setHand(player1, List.of(new Reanimate()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castSorcery(player1, 0, card.getId());
         resolveAllTriggers();
 
         Permanent shapeshifter = gd.playerBattlefields.get(player1.getId()).stream()
