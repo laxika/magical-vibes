@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -32,8 +32,8 @@ public class LastLightOfDurinsDay extends Card {
                 Conditions.countersOnSourceAtLeast(6, CounterType.QUEST),
                 SequenceEffect.of(new SacrificeSelfEffect(),
                         new ConditionalEffect(HappenedThisWay.sacrificed(),
-                                SearchLibraryAndOrGraveyardForCardToBattlefieldEffect.inZones(
-                                        new CardSubtypePredicate(CardSubtype.DRAGON), Zone.HAND, Zone.LIBRARY))));
+                                new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.DRAGON),
+                                        LibrarySearchDestination.BATTLEFIELD).andOrIn(Zone.HAND))));
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.LAND,

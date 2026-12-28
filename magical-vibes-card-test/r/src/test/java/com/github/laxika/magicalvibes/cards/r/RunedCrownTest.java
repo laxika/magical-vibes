@@ -28,7 +28,7 @@ class RunedCrownTest extends BaseCardTest {
 
         Permanent crown = castCrownAndAcceptSearch();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(rune.getId()));
+        harness.handleCardFound(player1, rune);
 
         Permanent enteredRune = findPermanent(player1, "Rune of Sustenance");
         assertThat(enteredRune.getAttachedTo()).isEqualTo(crown.getId());
@@ -46,7 +46,7 @@ class RunedCrownTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(rune.getId()));
+        harness.handleCardFound(player1, rune);
 
         Permanent crown = findPermanent(player1, "Runed Crown");
         Permanent enteredRune = findPermanent(player1, "Rune of Sustenance");
@@ -63,12 +63,12 @@ class RunedCrownTest extends BaseCardTest {
         Permanent crown = castCrownAndAcceptSearch();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
-        assertThat(search.pool()).containsExactly(rune);
+        assertThat(search.params().cards()).containsExactly(rune);
 
-        harness.handleMultipleCardsChosen(player1, List.of(rune.getId()));
+        harness.handleCardFound(player1, rune);
 
         Permanent enteredRune = findPermanent(player1, "Rune of Sustenance");
         assertThat(enteredRune.getAttachedTo()).isEqualTo(crown.getId());
@@ -110,7 +110,7 @@ class RunedCrownTest extends BaseCardTest {
 
         castCrownAndAcceptSearch();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         harness.assertNotOnBattlefield(player1, "Rune of Sustenance");
         assertThat(gd.playerDecks.get(player1.getId())).contains(rune);
@@ -150,7 +150,7 @@ class RunedCrownTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(rune.getId()));
+        harness.handleCardFound(player1, rune);
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Runed Crown");
@@ -172,7 +172,7 @@ class RunedCrownTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(rune.getId()));
+        harness.handleCardFound(player1, rune);
         resolveAllTriggers();
 
         Permanent crown = findPermanent(player1, "Runed Crown");

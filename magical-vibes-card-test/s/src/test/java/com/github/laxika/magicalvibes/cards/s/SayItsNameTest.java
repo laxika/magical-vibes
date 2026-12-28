@@ -62,7 +62,7 @@ class SayItsNameTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultipleCardsChosen(player1, List.of(altanak.getId()));
+        harness.handleCardFound(player1, altanak);
 
         harness.assertOnBattlefield(player1, "Altanak, the Thrice-Called");
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -167,7 +167,7 @@ class SayItsNameTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultipleCardsChosen(player1, List.of(altanak.getId()));
+        harness.handleCardFound(player1, altanak);
 
         assertThat(findPermanent(player1, "Altanak, the Thrice-Called").getCard()).isSameAs(altanak);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -187,7 +187,7 @@ class SayItsNameTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(altanak.getId()));
+        harness.handleCardFound(player1, altanak);
 
         assertThat(findPermanent(player1, "Altanak, the Thrice-Called").getCard()).isSameAs(altanak);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
@@ -207,7 +207,7 @@ class SayItsNameTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         harness.assertNotOnBattlefield(player1, "Altanak, the Thrice-Called");
         assertThat(gd.playerDecks.get(player1.getId())).contains(altanak).hasSize(2);

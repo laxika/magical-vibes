@@ -36,13 +36,13 @@ class SanctumOfAllTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.LibrarySearch.class);
         HondenOfSeeingWinds honden = gd.playerDecks.get(player1.getId()).stream()
                 .filter(HondenOfSeeingWinds.class::isInstance)
                 .map(HondenOfSeeingWinds.class::cast)
                 .findFirst()
                 .orElseThrow();
-        harness.handleMultipleCardsChosen(player1, List.of(honden.getId()));
+        harness.handleCardFound(player1, honden);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() instanceof HondenOfSeeingWinds);
@@ -59,7 +59,7 @@ class SanctumOfAllTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(honden.getId()));
+        harness.handleCardFound(player1, honden);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == honden);
@@ -168,7 +168,7 @@ class SanctumOfAllTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(shrine.getId()));
+        harness.handleCardFound(player1, shrine);
 
         harness.assertOnBattlefield(player1, "Honden of Cleansing Fire");
         harness.assertLife(player1, 20);

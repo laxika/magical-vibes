@@ -39,8 +39,8 @@ class LastLightOfDurinsDayTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        harness.handleMultipleCardsChosen(player1, List.of(dragon.getId()));
+                .isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardFound(player1, dragon);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == dragon);
@@ -137,7 +137,7 @@ class LastLightOfDurinsDayTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new Mountain());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(dragon.getId()));
+        harness.handleCardFound(player1, dragon);
 
         harness.assertInGraveyard(player1, "Last Light of Durin's Day");
         harness.assertOnBattlefield(player1, "Smaug, Wicked Worm");
@@ -159,7 +159,7 @@ class LastLightOfDurinsDayTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new Mountain());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultipleCardsChosen(player1, List.of(dragon.getId()));
+        harness.handleCardFound(player1, dragon);
 
         harness.assertOnBattlefield(player1, "Smaug, Wicked Worm");
         assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
@@ -184,8 +184,8 @@ class LastLightOfDurinsDayTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A nonpermanent Dragon card in hand is not offered")
-    void nonpermanentDragonCardCannotBeChosenForBattlefield() {
+    @DisplayName("A Dragon instant in hand can be found, but it stays in hand as it can't enter the battlefield")
+    void nonpermanentDragonCardIsFoundButStaysInHand() {
         Permanent light = harness.addToBattlefieldAndReturn(player1, new LastLightOfDurinsDay());
         light.setCounterCount(CounterType.QUEST, 5);
         NamelessInversion instant = new NamelessInversion();
@@ -197,8 +197,13 @@ class LastLightOfDurinsDayTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class).pool())
-                .containsExactly(dragon);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactlyInAnyOrder(instant, dragon);
+        harness.handleCardFound(player1, instant);
+
+        harness.assertNotOnBattlefield(player1, "Nameless Inversion");
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(instant, dragon);
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Nested
@@ -212,7 +217,7 @@ class LastLightOfDurinsDayTest extends BaseCardTest {
             reachSixCounters(List.of(dragon), List.of(new Forest()));
 
             assertThat(gd.interaction.activeInteraction())
-                    .isNotInstanceOf(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+                    .isNotInstanceOf(PendingInteraction.LibrarySearch.class);
             assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(player1.getId());
         }
 
@@ -225,9 +230,9 @@ class LastLightOfDurinsDayTest extends BaseCardTest {
             harness.addToBattlefield(player2, new PsychogenicProbe());
 
             harness.handleMayAbilityChosen(player1, false);
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class)
-                    .pool()).containsExactly(dragon);
-            harness.handleMultipleCardsChosen(player1, List.of());
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
+                    .params().cards()).containsExactly(dragon);
+            harness.handleCardChosen(player1, -1);
 
             harness.assertInHand(player1, "Smaug, Wicked Worm");
             assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
@@ -243,7 +248,7 @@ class LastLightOfDurinsDayTest extends BaseCardTest {
             harness.setLife(player1, 20);
 
             harness.handleMayAbilityChosen(player1, true);
-            harness.handleMultipleCardsChosen(player1, List.of(dragon.getId()));
+            harness.handleCardFound(player1, dragon);
 
             harness.assertOnBattlefield(player1, "Smaug, Wicked Worm");
             assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();

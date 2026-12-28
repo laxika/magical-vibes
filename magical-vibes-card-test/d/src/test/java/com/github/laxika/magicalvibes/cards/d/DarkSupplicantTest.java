@@ -55,7 +55,7 @@ class DarkSupplicantTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        harness.handleMultipleCardsChosen(player1, List.of(scion.getId()));
+        harness.handleCardFound(player1, scion);
 
         assertThat(source.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -76,7 +76,7 @@ class DarkSupplicantTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(scion.getId()));
+        harness.handleCardFound(player1, scion);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(permanent -> permanent.getCard().getName())
@@ -97,7 +97,7 @@ class DarkSupplicantTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(handScion.getId()));
+        harness.handleCardFound(player1, handScion);
         harness.assertOnBattlefield(player1, "Scion of Darkness");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
 
@@ -109,8 +109,8 @@ class DarkSupplicantTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        harness.handleMultipleCardsChosen(player1, List.of(libraryScion.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardFound(player1, libraryScion);
 
         harness.assertOnBattlefield(player1, "Scion of Darkness");
         assertThat(gd.playerDecks.get(player1.getId()))
@@ -152,8 +152,8 @@ class DarkSupplicantTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction())
                 .as("the controller must choose among matching cards in the graveyard and library")
-                .isInstanceOf(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        harness.handleMultipleCardsChosen(player1, List.of(libraryScion.getId()));
+                .isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardFound(player1, libraryScion);
         harness.assertOnBattlefield(player1, "Scion of Darkness");
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(graveyardScion);
     }
@@ -178,7 +178,7 @@ class DarkSupplicantTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, searchZone == Zone.LIBRARY);
-        harness.handleMultipleCardsChosen(player1, List.of(scion.getId()));
+        harness.handleCardFound(player1, scion);
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Scion of Darkness");
@@ -241,11 +241,29 @@ class DarkSupplicantTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(scion.getId()));
+        harness.handleCardFound(player1, scion);
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Scion of Darkness");
         assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
+    }
+
+    @Test
+    @DisplayName("Without the library a Scion in the graveyard may be left there, as the hand is searched too")
+    void graveyardScionMayBeLeftWithTheHandSearched() {
+        addThreeSupplicants();
+        Card scion = scionOfDarkness();
+        harness.setHand(player1, List.of());
+        harness.setGraveyard(player1, List.of(scion));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleCardChosen(player1, -1);
+
+        harness.assertInGraveyard(player1, "Scion of Darkness");
+        harness.assertNotOnBattlefield(player1, "Scion of Darkness");
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test
@@ -260,7 +278,7 @@ class DarkSupplicantTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultipleCardsChosen(player1, List.of(scion.getId()));
+        harness.handleCardFound(player1, scion);
         resolveAllTriggers();
 
         assertThat(gd.turnHistory().events(LibraryEvent.Searched.class)).isEmpty();
@@ -280,8 +298,8 @@ class DarkSupplicantTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.AndOrSearchZonesChoice.class)).isNull();
-        harness.handleMultipleCardsChosen(player1, List.of(scion.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MaySearchLibraryChoice.class)).isNull();
+        harness.handleCardFound(player1, scion);
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Scion of Darkness");

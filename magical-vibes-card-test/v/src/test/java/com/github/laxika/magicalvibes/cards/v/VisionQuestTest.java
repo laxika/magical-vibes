@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +22,10 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({GrizzlyBears.class, Ornithopter.class, VisionQuest.class, VivVisionTeenSynthezoid.class})
+@CardUsed({GrizzlyBears.class, Ornithopter.class, VisionQuest.class, VivVisionTeenSynthezoid.class,
+        GrafdiggersCage.class,
+        OppositionAgent.class,
+        PsychogenicProbe.class})
 class VisionQuestTest extends BaseCardTest {
 
     @Test
@@ -30,11 +37,11 @@ class VisionQuestTest extends BaseCardTest {
         castVisionQuest(0);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.pool()).containsExactly(ornithopter);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(ornithopter);
 
-        harness.handleMultipleCardsChosen(player1, List.of(ornithopter.getId()));
+        harness.handleCardFound(player1, ornithopter);
 
         Permanent found = findPermanent(player1, "Ornithopter");
         assertThat(found.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -50,11 +57,11 @@ class VisionQuestTest extends BaseCardTest {
         castVisionQuest(4);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.pool()).containsExactly(ornithopter);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(ornithopter);
 
-        harness.handleMultipleCardsChosen(player1, List.of(ornithopter.getId()));
+        harness.handleCardFound(player1, ornithopter);
 
         Permanent found = findPermanent(player1, "Ornithopter");
         assertThat(found.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
@@ -84,10 +91,87 @@ class VisionQuestTest extends BaseCardTest {
 
         castVisionQuest(4);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Grizzly Bears"), Keyword.HASTE)).isFalse();
         harness.assertNotOnBattlefield(player1, "Ornithopter");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Leaving the library out, it takes the only match in the graveyard and doesn't search or shuffle the library")
+    void withoutTheLibraryNothingIsShuffled() {
+        Card ornithopter = new Ornithopter();
+        Card libraryOrnithopter = new Ornithopter();
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLibrary(player1, List.of(libraryOrnithopter));
+        harness.setGraveyard(player1, List.of(ornithopter));
+
+        castVisionQuest(4);
+        harness.handleMayAbilityChosen(player1, false);
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Ornithopter").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryOrnithopter);
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("The searched library is shuffled once, after the creature entered")
+    void searchedLibraryIsShuffledOnce() {
+        Card ornithopter = new Ornithopter();
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setGraveyard(player1, List.of(ornithopter));
+
+        castVisionQuest(1);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardFound(player1, ornithopter);
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Ornithopter");
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Under Grafdigger's Cage the creature found stays in the graveyard, nothing gains haste and the library is shuffled")
+    void foundCreatureThatCannotEnterStays() {
+        Card ornithopter = new Ornithopter();
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setGraveyard(player1, List.of(ornithopter));
+
+        castVisionQuest(4);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardFound(player1, ornithopter);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Ornithopter");
+        harness.assertNotOnBattlefield(player1, "Ornithopter");
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.HASTE)).isFalse();
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Under an opponent's Opposition Agent a creature found in the graveyard is exiled and never enters")
+    void oppositionAgentExilesAGraveyardFind() {
+        Card ornithopter = new Ornithopter();
+        harness.addToBattlefield(player2, new OppositionAgent());
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setGraveyard(player1, List.of(ornithopter));
+
+        castVisionQuest(4);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardFound(player2, ornithopter);
+
+        harness.assertNotOnBattlefield(player1, "Ornithopter");
+        harness.assertNotInGraveyard(player1, "Ornithopter");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(ornithopter);
+        assertThat(gd.exilePlayPermissionHolder(ornithopter.getId())).isEqualTo(player2.getId());
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
@@ -100,10 +184,10 @@ class VisionQuestTest extends BaseCardTest {
 
         castVisionQuest(3);
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.pool()).containsExactly(viv);
-        harness.handleMultipleCardsChosen(player1, List.of(viv.getId()));
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(viv);
+        harness.handleCardFound(player1, viv);
 
         Permanent found = findPermanent(player1, "Viv Vision, Teen Synthezoid");
         assertThat(found.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -120,10 +204,10 @@ class VisionQuestTest extends BaseCardTest {
 
         castVisionQuest(2);
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.pool()).containsExactly(ornithopter);
-        harness.handleMultipleCardsChosen(player1, List.of(ornithopter.getId()));
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(ornithopter);
+        harness.handleCardFound(player1, ornithopter);
 
         assertThat(findPermanent(player1, "Ornithopter").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
                 .isEqualTo(2);
@@ -141,7 +225,7 @@ class VisionQuestTest extends BaseCardTest {
 
         castVisionQuest(4);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(ornithopter.getId()));
+        harness.handleCardFound(player1, ornithopter);
 
         assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Ornithopter"), Keyword.HASTE)).isTrue();
         assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Grizzly Bears"), Keyword.HASTE)).isFalse();

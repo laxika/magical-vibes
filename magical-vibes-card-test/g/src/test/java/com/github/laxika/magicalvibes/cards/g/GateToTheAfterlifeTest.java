@@ -199,7 +199,7 @@ class GateToTheAfterlifeTest extends BaseCardTest {
             harness.passBothPriorities();
 
             assertThat(gd.interaction.activeInteraction())
-                    .isInstanceOf(com.github.laxika.magicalvibes.model.PendingInteraction.AndOrSearchZonesChoice.class);
+                    .isInstanceOf(com.github.laxika.magicalvibes.model.PendingInteraction.MaySearchLibraryChoice.class);
             harness.assertNotOnBattlefield(player1, "God-Pharaoh's Gift");
         }
 
@@ -218,7 +218,7 @@ class GateToTheAfterlifeTest extends BaseCardTest {
             harness.activateAbility(player1, 0, 0, null);
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, false);
-            harness.handleMultipleCardsChosen(player1, List.of(gift.getId()));
+            harness.handleCardFound(player1, gift);
 
             harness.assertOnBattlefield(player1, "God-Pharaoh's Gift");
             assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -238,7 +238,7 @@ class GateToTheAfterlifeTest extends BaseCardTest {
             harness.activateAbility(player1, 0, 0, null);
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, false);
-            harness.handleMultipleCardsChosen(player1, List.of(gift.getId()));
+            harness.handleCardFound(player1, gift);
 
             harness.assertOnBattlefield(player1, "God-Pharaoh's Gift");
             assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -257,7 +257,7 @@ class GateToTheAfterlifeTest extends BaseCardTest {
             harness.activateAbility(player1, 0, 0, null);
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
-            harness.handleMultipleCardsChosen(player1, List.of(gift.getId()));
+            harness.handleCardFound(player1, gift);
 
             harness.assertOnBattlefield(player1, "God-Pharaoh's Gift");
             assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -275,7 +275,7 @@ class GateToTheAfterlifeTest extends BaseCardTest {
             harness.activateAbility(player1, 0, 0, null);
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
-            harness.handleMultipleCardsChosen(player1, List.of());
+            harness.handleCardChosen(player1, -1);
 
             harness.assertNotOnBattlefield(player1, "God-Pharaoh's Gift");
             assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -328,7 +328,7 @@ class GateToTheAfterlifeTest extends BaseCardTest {
             harness.setGraveyard(player1, List.of(new GateToTheAfterlife()));
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, false);
-            harness.handleMultipleCardsChosen(player1, List.of(gift.getId()));
+            harness.handleCardFound(player1, gift);
 
             harness.assertOnBattlefield(player1, "God-Pharaoh's Gift");
         }

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
+import com.github.laxika.magicalvibes.cards.d.DesecratedTomb;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -24,7 +27,9 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({FinaleOfDevastation.class, OppositionAgent.class, AirElemental.class, GrizzlyBears.class, LlanowarElves.class,
-        UginsConjurant.class})
+        UginsConjurant.class,
+        DesecratedTomb.class,
+        GrafdiggersCage.class})
 class FinaleOfDevastationTest extends BaseCardTest {
 
     @Test
@@ -40,12 +45,12 @@ class FinaleOfDevastationTest extends BaseCardTest {
         castFinale(2);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                harness.getGameData().interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                harness.getGameData().interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(libraryBear.getId(), graveyardBear.getId());
+        assertThat(choice.params().cards()).containsExactly(libraryBear, graveyardBear);
 
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardBear.getId()));
+        harness.handleCardFound(player1, graveyardBear);
 
         assertThat(harness.getGameData().playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == graveyardBear);
@@ -64,10 +69,10 @@ class FinaleOfDevastationTest extends BaseCardTest {
         castFinale(10);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                harness.getGameData().interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch choice =
+                harness.getGameData().interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        harness.handleMultipleCardsChosen(player1, List.of(libraryCreature.getId()));
+        harness.handleCardFound(player1, libraryCreature);
 
         GameData gd = harness.getGameData();
         Permanent bears = gd.playerBattlefields.get(player1.getId()).stream()
@@ -93,7 +98,7 @@ class FinaleOfDevastationTest extends BaseCardTest {
         setLibrary(creature);
         castFinale(9);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.handleCardFound(player1, creature);
 
         GameData gd = harness.getGameData();
         Permanent permanent = gd.playerBattlefields.get(player1.getId()).getFirst();
@@ -139,7 +144,7 @@ class FinaleOfDevastationTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         castFinale(10);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         GameData gd = harness.getGameData();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
@@ -155,7 +160,7 @@ class FinaleOfDevastationTest extends BaseCardTest {
         setLibrary(creature);
         castFinale(10);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.handleCardFound(player1, creature);
 
         GameData gd = harness.getGameData();
         harness.assertOnBattlefield(player1, "Ugin's Conjurant");
@@ -164,6 +169,40 @@ class FinaleOfDevastationTest extends BaseCardTest {
         assertThat(harness.getGameQueryService().getEffectivePower(gd, permanent)).isEqualTo(10);
         assertThat(harness.getGameQueryService().getEffectiveToughness(gd, permanent)).isEqualTo(10);
         assertThat(harness.getGameQueryService().hasKeyword(gd, permanent, Keyword.HASTE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Without the library the only creature in the graveyard is found unasked and leaves it as one event")
+    void onlyGraveyardCreatureIsFoundUnasked() {
+        Card bears = new GrizzlyBears();
+        harness.addToBattlefield(player1, new DesecratedTomb());
+        setLibrary(new LlanowarElves());
+        harness.setGraveyard(player1, List.of(bears));
+        castFinale(2);
+
+        harness.handleMayAbilityChosen(player1, false);
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        assertThat(findPermanents(player1, "Bat")).hasSize(1);
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
+    }
+
+    @Test
+    @DisplayName("Under Grafdigger's Cage no creature is offered from the library or the graveyard, and the bonus still applies")
+    void creaturesThatCannotEnterAreNotOffered() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        setLibrary(new GrizzlyBears());
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        castFinale(10);
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        assertThat(gqs.getEffectivePower(gd, elves)).isEqualTo(11);
+        assertThat(gqs.hasKeyword(gd, elves, Keyword.HASTE)).isTrue();
     }
 
     @Test
@@ -176,7 +215,7 @@ class FinaleOfDevastationTest extends BaseCardTest {
         castFinale(2);
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player2, List.of(bears.getId()));
+        harness.handleCardFound(player2, bears);
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(bears);

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.TriggerChoices;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -54,7 +55,7 @@ import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.amount.TriggeringSpellModeCount;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
@@ -1616,8 +1617,8 @@ class SpellTriggersTest {
         @DisplayName("puts the ability on the stack with its may unchanged and the spell as its triggering card (CR 603.5)")
         void searchReadsTheTriggeringSpellAsItResolves() {
             Permanent perm = createPermanent("Mishra, Artificer Prodigy");
-            var may = new MayEffect(SearchLibraryAndOrGraveyardForCardToBattlefieldEffect.inZones(
-                    new CardSharesNameWithTriggeringSpellPredicate(), Zone.GRAVEYARD, Zone.HAND, Zone.LIBRARY),
+            var may = new MayEffect(new SearchLibraryEffect(new CardSharesNameWithTriggeringSpellPredicate(),
+                    LibrarySearchDestination.BATTLEFIELD).andOrIn(Zone.GRAVEYARD, Zone.HAND),
                     "Search for a copy?");
             var ability = castAbility(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.ARTIFACT)),
                     may);

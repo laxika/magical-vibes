@@ -278,8 +278,7 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
                             int count, int index, boolean inLibrary) {
         CardPredicate described = AmountEvaluationService.bindTriggeringSpellName(gameData,
                 AmountEvaluationService.bindTriggeringPermanentName(gameData, wanted, entry, gameQueryService), entry);
-        CardPredicate filter = subjectResolutionService.bindCouldEnchant(gameData, entry, search, searcherId,
-                gameData.playerDecks.getOrDefault(searcherId, List.of()),
+        CardPredicate filter = subjectResolutionService.bindCouldEnchant(gameData, entry, search, searcherId, searched,
                 amountEvaluationService.bindAmounts(gameData, subjectResolutionService.bindCardSubjects(
                         gameData, entry, search, described), amountContext), true);
         LibrarySearchDestination place = search.destination();

@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.cards.z.ZilorthaApexOfIkoria;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ManaValueBound;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -22,11 +24,11 @@ public class InvasionOfIkoria extends Card {
     public InvasionOfIkoria() {
         setBackFaceCard(new ZilorthaApexOfIkoria());
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new SearchLibraryAndOrGraveyardForCardToBattlefieldEffect(
+                new SearchLibraryEffect(
                         new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
                                 new CardNotPredicate(new CardSubtypePredicate(CardSubtype.HUMAN)))),
-                        new ManaValueBound(false, 0)));
+                        LibrarySearchDestination.BATTLEFIELD, new ManaValueBound(false, 0)).andOrIn(Zone.GRAVEYARD));
     }
 
     @Override

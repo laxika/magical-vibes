@@ -427,7 +427,7 @@ new ActivatedAbility(requiresTap, manaCost, effects, description)
 ```java
 // {2}, {T}, Sacrifice this artifact: <tutor>. Activate only if there are six or more creature cards in your graveyard.
 new ActivatedAbility(true, "{2}",
-    List.of(new SacrificeSelfCost(), SearchLibraryAndOrGraveyardForCardToBattlefieldEffect.inZones(new CardNamedPredicate("God-Pharaoh's Gift"), Zone.GRAVEYARD, Zone.HAND, Zone.LIBRARY)),
+    List.of(new SacrificeSelfCost(), new SearchLibraryEffect(new CardNamedPredicate("God-Pharaoh's Gift"), LibrarySearchDestination.BATTLEFIELD).andOrIn(Zone.GRAVEYARD, Zone.HAND)),
     "{2}, {T}, Sacrifice Gate to the Afterlife: Search your graveyard, hand, and/or library for a card named God-Pharaoh's Gift and put it onto the battlefield. ...")
     .withRequiredGraveyardCards(new CardTypePredicate(CardType.CREATURE), 6, "creature cards in your graveyard")
 ```

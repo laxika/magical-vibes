@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -48,9 +49,8 @@ public class SayItsName extends Card {
                         new ExileCardsFromGraveyardCost(2, null, new CardAllOfPredicate(List.of(
                                 new CardNamedPredicate("Say Its Name"),
                                 new CardNotPredicate(new CardIsSelfPredicate())))),
-                        SearchLibraryAndOrGraveyardForCardToBattlefieldEffect.inZones(
-                                new CardNamedPredicate("Altanak, the Thrice-Called"),
-                                Zone.GRAVEYARD, Zone.HAND, Zone.LIBRARY)),
+                        new SearchLibraryEffect(new CardNamedPredicate("Altanak, the Thrice-Called"),
+                                LibrarySearchDestination.BATTLEFIELD).andOrIn(Zone.GRAVEYARD, Zone.HAND)),
                 "Exile this card and two other cards named Say Its Name from your graveyard: Search your "
                         + "graveyard, hand, and/or library for a card named Altanak, the Thrice-Called and "
                         + "put it onto the battlefield. If you search your library this way, shuffle. "

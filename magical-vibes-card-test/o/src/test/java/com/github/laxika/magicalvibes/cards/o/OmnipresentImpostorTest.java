@@ -162,9 +162,9 @@ class OmnipresentImpostorTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class)
-                .validCardIds()).containsExactly(impostor.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(impostor.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
+                .params().cards()).containsExactly(impostor);
+        harness.handleCardFound(player1, impostor);
 
         assertThat(findPermanent(player1, "Omnipresent Impostor").getAttachedTo()).isNull();
     }

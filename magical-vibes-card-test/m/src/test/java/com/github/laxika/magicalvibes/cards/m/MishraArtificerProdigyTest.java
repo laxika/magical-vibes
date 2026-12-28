@@ -35,7 +35,7 @@ class MishraArtificerProdigyTest extends BaseCardTest {
                 .isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultipleCardsChosen(player1, List.of(inHand.getId()));
+        harness.handleCardFound(player1, inHand);
 
         harness.assertOnBattlefield(player1, "Spellbook");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -80,7 +80,7 @@ class MishraArtificerProdigyTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultipleCardsChosen(player1, List.of(inGraveyard.getId()));
+        harness.handleCardFound(player1, inGraveyard);
 
         harness.assertOnBattlefield(player1, "Spellbook");
         harness.assertNotInGraveyard(player1, "Spellbook");
@@ -99,7 +99,7 @@ class MishraArtificerProdigyTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(inLibrary.getId()));
+        harness.handleCardFound(player1, inLibrary);
 
         harness.assertOnBattlefield(player1, "Spellbook");
         assertThat(gd.playerDecks.get(player1.getId())).extracting(card -> card.getName())
@@ -118,7 +118,7 @@ class MishraArtificerProdigyTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         harness.assertNotOnBattlefield(player1, "Spellbook");
         assertThat(gd.playerDecks.get(player1.getId())).extracting(card -> card.getName())

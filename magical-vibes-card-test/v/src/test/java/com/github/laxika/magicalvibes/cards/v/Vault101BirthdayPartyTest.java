@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.a.AnimateDead;
+import com.github.laxika.magicalvibes.cards.c.CurseOfThePiercedHeart;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.p.PipBoy3000;
@@ -18,7 +20,9 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Vault101BirthdayParty.class, GrizzlyBears.class, PipBoy3000.class, WeatheredRunestone.class, Pacifism.class})
+@CardUsed({Vault101BirthdayParty.class, GrizzlyBears.class, PipBoy3000.class, WeatheredRunestone.class, Pacifism.class,
+        CurseOfThePiercedHeart.class,
+        AnimateDead.class})
 class Vault101BirthdayPartyTest extends BaseCardTest {
 
     @Test
@@ -44,8 +48,8 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
         triggerChapter();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class)
-                .validCardIds()).containsExactly(equipment.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)
+                .cards()).containsExactly(equipment);
         harness.handleMultipleCardsChosen(player1, List.of(equipment.getId()));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
@@ -82,6 +86,7 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
     @Test
     void chapterIIIPutsAuraFromGraveyardOntoBattlefieldAttachedToCreature() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent otherCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Pacifism aura = new Pacifism();
         harness.setGraveyard(player1, List.of(aura));
         addSagaWithLore(2);
@@ -92,7 +97,7 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).containsExactly(creature.getId());
+        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(creature.getId(), otherCreature.getId());
         harness.handlePermanentChosen(player1, creature.getId());
 
         Permanent enteredAura = findPermanent(player1, "Pacifism");
@@ -140,8 +145,8 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
 
         triggerChapter();
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
 
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(aura);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(aura);
         harness.assertNotOnBattlefield(player1, "Pacifism");
@@ -157,10 +162,45 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
         triggerChapter();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
-        harness.handlePermanentChosen(player1, creature.getId());
 
         assertThat(findPermanent(player1, "Pacifism").getAttachedTo()).isEqualTo(creature.getId());
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(aura);
+    }
+
+    @Test
+    @DisplayName("An Aura that enchants players enters attached to the player its controller chooses")
+    void auraForPlayersEntersAttachedToAPlayer() {
+        CurseOfThePiercedHeart curse = new CurseOfThePiercedHeart();
+        harness.setHand(player1, List.of(curse));
+        addSagaWithLore(1);
+
+        triggerChapter();
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(curse.getId()));
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        assertThat(findPermanent(player1, "Curse of the Pierced Heart").getAttachedTo()).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @DisplayName("Animate Dead isn't offered with no creature card in a graveyard, and returns the only one there is")
+    void auraForGraveyardCards() {
+        AnimateDead aura = new AnimateDead();
+        harness.setHand(player1, List.of(aura));
+        addSagaWithLore(1);
+        triggerChapter();
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInHand(player1, "Animate Dead");
+
+        harness.setGraveyard(player2, List.of(new GrizzlyBears()));
+        triggerChapter();
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Animate Dead").getAttachedTo())
+                .isEqualTo(findPermanent(player1, "Grizzly Bears").getId());
     }
 
     @Test

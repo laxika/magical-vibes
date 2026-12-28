@@ -3,10 +3,12 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AdditionalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -19,8 +21,8 @@ public class SanctumOfAll extends Card {
     public SanctumOfAll() {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 new MayEffect(
-                        new SearchLibraryAndOrGraveyardForCardToBattlefieldEffect(
-                                new CardSubtypePredicate(CardSubtype.SHRINE)),
+                        new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.SHRINE),
+                                LibrarySearchDestination.BATTLEFIELD).andOrIn(Zone.GRAVEYARD),
                         "Search your library and/or graveyard for a Shrine card and put it onto the battlefield?"));
 
         addStaticEffect(new AdditionalTriggeredAbilityEffect(

@@ -42,12 +42,12 @@ class InvasionOfIkoriaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
-        assertThat(search.pool()).containsExactly(bear);
+        assertThat(search.params().cards()).containsExactly(bear);
 
-        harness.handleMultipleCardsChosen(player1, List.of(bear.getId()));
+        harness.handleCardFound(player1, bear);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerDecks.get(player1.getId())).contains(human, expensive);
@@ -66,11 +66,11 @@ class InvasionOfIkoriaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
-        assertThat(search.pool()).containsExactly(bear);
-        harness.handleMultipleCardsChosen(player1, List.of(bear.getId()));
+        assertThat(search.params().cards()).containsExactly(bear);
+        harness.handleCardFound(player1, bear);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Doomed Traveler");
@@ -228,15 +228,13 @@ class InvasionOfIkoriaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
-        assertThat(search.pool()).containsExactlyInAnyOrder(libraryCard, graveyardCard);
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
-                List.of(libraryCard.getId(), graveyardCard.getId())))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardCard.getId()));
+        assertThat(search.params().cards()).containsExactlyInAnyOrder(libraryCard, graveyardCard);
+        harness.handleCardFound(player1, graveyardCard);
 
+        assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertOnBattlefield(player1, "Copper Host Crusher");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
         harness.assertNotInGraveyard(player1, "Copper Host Crusher");
@@ -253,7 +251,7 @@ class InvasionOfIkoriaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
         harness.assertNotOnBattlefield(player1, "Copper Host Crusher");
