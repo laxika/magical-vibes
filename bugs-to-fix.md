@@ -494,56 +494,6 @@ found so that boards without the card pay nothing; test in `LandEquilibriumTest`
 
 ---
 
-## 730. Manifesting several cards from the top of a library loses one when the first one's entry asks a question
-
-`ManifestTopCardEffectHandler` manifests its cards in a loop (`ManifestService.manifestTopCard`) without waiting for an
-answer. When the first card's entry pauses in `BattlefieldPlacementService.place`, the next card's question replaces it
-and the first card never enters. `CloakTopCardOfControllerLibraryEffectHandler` and `ManifestService.manifestExiledCards`
-loop the same way (read, not reproduced). Cards are manifested one at a time (CR 701.40e).
-
-Reproduction (fails on main f0a536d8da6 too: only one question is asked, one card enters):
-- Player 1 controls an untapped Archelos, Lagoon Mystic and Omarthis, Ghostfire Initiate with two +1/+1 counters;
-  player 2 controls Authority of the Consuls. Player 1's library: Grizzly Bears, Forest.
-- Omarthis dies, its trigger resolves. Answer "Untapped" twice.
-- Expected: two manifested creatures, empty library. Actual: the second answer fails with "Not awaiting ListChoiceMade
-  input", one manifested creature.
-
-`PutCardsOntoBattlefieldEffect(...).manifested()` already waits (`EnteringInTurn`), so writing the top-card forms as a
-put over the top cards of the library would fix it.
-
----
-
-## 731. Only the first card of a batch is asked for the order of its counter replacements
-
-`BattlefieldPlacementService.beginEntryCounterReplacementOrder` asks nothing when `request.simultaneouslyEntered()` isn't
-empty: "a permanent entering simultaneously with others keeps the battlefield order". The controller of each affected
-object chooses which effect to apply (CR 616.1), so every card of the batch whose order matters should be asked.
-
-Reproduction (the second card isn't asked on main f0a536d8da6 or since 501e4318ea3; before it the first card was lost too):
-- Player 1 controls Renata, Called to the Hunt, Hardened Scales and Corpsejack Menace, with two Brightfield Mustangs in
-  the graveyard, and casts Push the Limit.
-- One question is asked. Answer "Corpsejack Menace": the first Mustang enters with 3 +1/+1 counters.
-- Expected: a second question, for the other Mustang. Actual: none; it enters with 4 counters.
-
-Asking each card needs the entry below solved too: the cards placed before a paused one have already moved in an event
-that has closed. Asking every card's order before any of them moves would solve both.
-
----
-
-## 732. A card exiled instead of entering is in another event than the rest of its batch when the next card's entry pauses
-
-A batch that pauses closes its rules-event batch, so what its earlier cards did is matched before the answer, and the
-paused card and those after it move in a second event. "Whenever one or more" abilities then trigger twice (CR 603.2c).
-Today it takes a first card that doesn't enter, since a card that has entered stops the next one from being asked.
-
-Reproduction (two triggers on main f0a536d8da6 and on 501e4318ea3):
-- Player 1 controls Attuned Hunter, Containment Priest, Thunderous Velocipede, Winding Constrictor and Doubling Season,
-  with Brightfield Mustang and Clamorous Ironclad (in this order) in the graveyard, and casts Push the Limit.
-- The Mustang is exiled instead, then the Ironclad's counter order is asked. Answer it.
-- Expected: one Attuned Hunter trigger. Actual: two.
-
----
-
 ## 733. Hogaak's castability check misreads which creatures can convoke it
 
 **Found:** 2026-12-28, while fixing convoke after delve for a fuzz failure. Found by reading the code; no test written.
@@ -622,3 +572,44 @@ library, and the AI loses with its next draw unless it wins first. What Hard ans
 
 **Likely fix:** decline once the library is about to run out (`PushYourLuck` keeps ten cards for the bounded form), unless
 what is on the battlefield by then wins this turn.
+
+---
+
+## 743. Effects that place several cards in a loop of their own can't wait for one card's entry choice
+
+**Found:** 2026-12-28, reading the callers of `putPermanentOntoBattlefield(..., simultaneouslyEntered)`; not reproduced in a game.
+
+CR 614.12a, 616.1: every choice about how a permanent enters is made before it enters, by its controller, for each of the permanents that enter
+together. The entry batch (`BattlefieldEntryBatchSupport.begin`) and token creations do that; these still place their cards one after the other and go
+on while a question is open: `LivingDeathEffectHandler`, `ExileFaceDownPileEffectHandler`, `StrongholdGambitEffectHandler`,
+`PutImprintedCreatureOntoBattlefieldEffectHandler`, `PutTopCardsOfDamagedPlayerLibraryFaceDownAsCybermenEffectHandler`,
+`RevealUntilCountMatchingCardsForDestroyedPermanentControllersEffectHandler`, `SeekLibraryEffectHandler`, `DistributeFoundLandsContinuation`,
+`ExileAndReturnTransformedService`, `FlickerEffectHandler`, `MulliganService` (Karn's restart).
+
+For these, read from the code: the order of what changes the counters (Hardened Scales and Corpsejack Menace) is asked for the first card only, and a
+second card's "tapped or untapped" question (Archelos and Authority of the Consuls) replaces the first one's, so the first card would never enter.
+
+**Likely fix:** hand the cards to `BattlefieldEntryBatchSupport.begin`; then the guard in `BattlefieldPlacementService.place` that doesn't ask when
+`simultaneouslyEntered` isn't empty can go. The flicker, the transformed return and the restart have work of their own after each card.
+
+---
+
+## 744. As-enters choices of a batch are asked in the batch's order, not in turn order
+
+**Found:** 2026-12-28, reading `BattlefieldEntryBatchSupport.askNativeChoices` and `continueChoices`; not reproduced in a game.
+
+CR 616.1, 101.4: when several players choose at the same time, they do so in APNAP order. Choices like an Aura's host, riot, devour or tapped/untapped
+are asked member by member in the order the batch lists its cards. Only the counter replacement order, asked as the entries are settled, follows turn
+order. **Likely fix:** sort the members by `SubjectResolutionService.apnapOrder` for the asking and keep the batch's order for the entering.
+
+---
+
+## 745. Ashiok's exile instead of a life payment takes a card that is entering from the library
+
+**Found:** 2026-12-28, reading `LifeSupport` (the `hasLifePaymentReplacement` branch); not reproduced in a game.
+
+CR 614.13b, whose example is this very card: with Ashiok, Wicked Manipulator, life paid as a land enters from the library ("you may pay 2 life",
+Breeding Pool) exiles the next cards and ignores the land that is entering. The branch exiles with `deck.removeFirst()`, so whenever the entering card is
+still in the library as the choice is made (a batch does keep it there) that card is exiled. Whether playing a single land from the top of the library
+is affected too was not checked. **Likely fix:** skip `PreEntryChoiceSupport.cardIdsEnteringTogether` there, as the discard of a hand and the mill do; the
+check that the library has enough cards may have to leave them out as well.
