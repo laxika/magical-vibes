@@ -46,7 +46,12 @@ class MCTSEngineFailureDiagnosticsTest {
      */
     private static class ThrowingSimulator extends GameSimulator {
         ThrowingSimulator() {
-            super(null, null, null, availabilityService(), null, null, null, null, null, null, null);
+            super(null, null, null, availabilityService(), null, null, null, null, null, null, null, null);
+        }
+
+        @Override
+        public GameData copyOf(GameData gd) {
+            return gd.simulationCopy();
         }
 
         /**

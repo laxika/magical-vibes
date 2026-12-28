@@ -492,7 +492,7 @@ class AiManaAbilityPaymentTest {
         harness.setHand(player, List.of(giant));
         GameSimulator simulator = HeadlessSimulationContext.getSimulator();
 
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
         SimulationAction cast = simulator.getLegalActions(copy, player.getId()).stream()
                 .filter(SimulationAction.BeginCast.class::isInstance).findFirst().orElseThrow();
         simulator.applyAction(copy, player.getId(), cast);

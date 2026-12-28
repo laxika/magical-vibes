@@ -92,6 +92,7 @@ class SimulationLogSuppressorTest {
     @DisplayName("search() sets the simulation flag for simulator calls and clears it afterwards")
     void searchScopesSimulationFlagToTheSearch() {
         GameSimulator simulator = mock(GameSimulator.class);
+        when(simulator.copyOf(any())).thenAnswer(call -> call.<GameData>getArgument(0).simulationCopy());
         List<String> observedFlags = new ArrayList<>();
         // Two rollout-scorable actions so search() proceeds past the single-action shortcut
         List<SimulationAction> actions = List.of(

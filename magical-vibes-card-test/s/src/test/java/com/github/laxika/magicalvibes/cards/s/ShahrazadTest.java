@@ -208,8 +208,8 @@ class ShahrazadTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        GameData copy = gd.simulationCopy();
         var simulator = com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext.getSimulator();
+        GameData copy = simulator.copyOf(gd);
         simulator.applyAction(copy, player1.getId(),
                 new com.github.laxika.magicalvibes.ai.simulation.SimulationAction.BeginCast(0));
         simulator.applyAction(copy, player1.getId(),

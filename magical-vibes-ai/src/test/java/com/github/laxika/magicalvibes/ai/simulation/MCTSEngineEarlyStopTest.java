@@ -44,6 +44,7 @@ class MCTSEngineEarlyStopTest {
         playerId = harness.getPlayer1().getId();
 
         GameSimulator simulator = mock(GameSimulator.class);
+        when(simulator.copyOf(any())).thenAnswer(call -> call.<GameData>getArgument(0).simulationCopy());
         doAnswer(call -> applied = call.getArgument(2)).when(simulator).applyAction(any(), any(), any());
         when(simulator.isTerminal(any())).thenReturn(true);
         when(simulator.evaluate(any(), any())).thenAnswer(call ->

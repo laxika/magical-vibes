@@ -533,6 +533,12 @@ public class RulesEventPipeline {
         });
     }
 
+    /** Makes this the trigger pipeline of {@code gameData}: its rules events and its held triggers come here. */
+    public void bindTo(GameData gameData) {
+        gameData.setRulesEventListener(this::process);
+        gameData.setHeldTriggerDoor(this::putHeld);
+    }
+
     /**
      * Puts {@code held}, a triggered ability held in {@link GameData#pendingManaAbilityTriggers} with its mode and
      * targets unchosen, on the stack through {@link TriggeredAbilityStackService#putHeld}: the game's held-trigger

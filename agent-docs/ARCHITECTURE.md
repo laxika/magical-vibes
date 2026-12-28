@@ -93,7 +93,8 @@ application → engine, websocket, ai (config @Imports)
   up or answers with the first of `LastResortAnswers` the engine accepts, with a warning that `FuzzLogWatcher` reports.
   That is no way to answer a prompt: a strategy whose answer was refused is wrong. The X of an activated ability is
   settled with its target and payment (`AiCostPayment.planAbility`) and announced with it. MCTS simulation
-  is in `ai/simulation`; it casts through the engine's cast session (`SimulationAction.BeginCast` from a hand or the
+  is in `ai/simulation` and plays only on `GameSimulator.copyOf` copies: a copy leaves out the trigger pipeline of the engine
+  that runs the live game, and `copyOf` binds the simulator's own (`applyAction` refuses a copy without one); it casts through the engine's cast session (`SimulationAction.BeginCast` from a hand or the
   command zone, `BeginZoneCast` from a graveyard, exile or a library top; land drops stay the live AI's, but for a land on
   top of its library in the way of the next cast), branching on the
   answers to a cast's face, modes, cost way, kicker, buyback, X and targets (`AnswerCastStep`, taken from each prompt's

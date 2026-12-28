@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
 import com.github.laxika.magicalvibes.service.spell.CastTargetSupport;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
+import com.github.laxika.magicalvibes.service.trigger.pipeline.RulesEventPipeline;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
@@ -71,7 +72,8 @@ public final class HeadlessSimulationContext {
                     ctx.getBean(ValidTargetService.class),
                     ctx.getBean(CombatBlockService.class),
                     ctx.getBean(CastingPermissionService.class),
-                    ctx.getBean(CastTargetSupport.class));
+                    ctx.getBean(CastTargetSupport.class),
+                    ctx.getBean(RulesEventPipeline.class));
             simulator = existing;
             return existing;
         }

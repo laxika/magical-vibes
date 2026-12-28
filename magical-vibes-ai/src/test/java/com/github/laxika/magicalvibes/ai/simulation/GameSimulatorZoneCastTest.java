@@ -379,7 +379,7 @@ class GameSimulatorZoneCastTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
 
         assertThat(actions()).isNotEmpty().allSatisfy(action -> {
-            GameData copy = gd.simulationCopy();
+            GameData copy = simulator.copyOf(gd);
             simulator.applyAction(copy, player1.getId(), action);
             assertTargetsOnePermanentOfEachPlayer(copy, guff);
         });

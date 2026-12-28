@@ -204,6 +204,7 @@ public class GameData {
     public RulesObserver rulesObserver;
     /** The engine's trigger pipeline, handed every rules event batch as it closes; set at game setup. */
     @Survives(value = {TURN, GAME}, why = "It is part of how the game is run.")
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Another engine plays the copy, and binds its own.")
     private transient volatile BiConsumer<GameData, RulesEventBatch> rulesEventListener;
     /**
      * The engine's stack door for a triggered ability held in {@link #pendingManaAbilityTriggers} with its mode and
@@ -211,6 +212,7 @@ public class GameData {
      * (CR 603.3c, 603.3d). Set at game setup.
      */
     @Survives(value = {TURN, GAME}, why = "It is part of how the game is run.")
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Another engine plays the copy, and binds its own.")
     private transient volatile BiConsumer<GameData, StackEntry> heldTriggerDoor;
     public final Map<UUID, List<Card>> playerDecks = new LibraryMap();
     /** The size of each player's deck before the opening hand was drawn. */
@@ -6973,6 +6975,16 @@ public class GameData {
     /** Sets the engine's trigger pipeline, which matches every rules event batch as it closes. */
     public void setRulesEventListener(BiConsumer<GameData, RulesEventBatch> rulesEventListener) {
         this.rulesEventListener = rulesEventListener;
+    }
+
+    /**
+     * Refuses a simulated game no engine is bound to: it would go on without a single triggered ability. A copy leaves
+     * out the pipeline of the engine that runs its original, so the engine that plays the copy has to bind its own.
+     */
+    public void requireBoundEngine() {
+        if (simulation && (rulesEventListener == null || heldTriggerDoor == null)) {
+            throw new IllegalStateException("No engine's trigger pipeline is bound to this copy of game " + id);
+        }
     }
 
     private void rulesEventBatchClosed(RulesEventBatch batch) {

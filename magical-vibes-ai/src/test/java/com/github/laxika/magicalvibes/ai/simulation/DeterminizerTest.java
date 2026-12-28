@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
 import com.github.laxika.magicalvibes.service.spell.CastTargetSupport;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
+import com.github.laxika.magicalvibes.service.trigger.pipeline.RulesEventPipeline;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -69,7 +70,7 @@ class DeterminizerTest {
 
     private List<GameData> samples() {
         Set<UUID> visible = HeadlessSimulationContext.getSimulator().visibleLibraryTops(gd, ai.getId());
-        Determinizer determinizer = new Determinizer();
+        Determinizer determinizer = new Determinizer(HeadlessSimulationContext.getSimulator()::copyOf);
         Random rng = new Random(7);
         return Stream.generate(() -> determinizer.determinize(gd, ai.getId(), visible, rng)).limit(SAMPLES).toList();
     }
@@ -191,7 +192,7 @@ class DeterminizerTest {
                     bean(GameActionAvailabilityService.class), bean(CastingCostService.class),
                     bean(GameRegistry.class), bean(CombatAttackService.class), bean(ValidTargetService.class),
                     bean(CombatBlockService.class), bean(CastingPermissionService.class),
-                    bean(CastTargetSupport.class));
+                    bean(CastTargetSupport.class), bean(RulesEventPipeline.class));
             this.tops = tops;
         }
 

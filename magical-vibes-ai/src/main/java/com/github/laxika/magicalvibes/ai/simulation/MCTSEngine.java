@@ -246,7 +246,7 @@ public class MCTSEngine {
 
     public MCTSEngine(GameSimulator simulator) {
         this.simulator = simulator;
-        this.determinizer = new Determinizer();
+        this.determinizer = new Determinizer(simulator::copyOf);
         this.rng = new Random();
         this.timeBudgetEnabled = true;
         this.maxBudget = 0; // 0 = no cap, use caller's budget
@@ -262,7 +262,7 @@ public class MCTSEngine {
      */
     public MCTSEngine(GameSimulator simulator, long seed, int maxBudget) {
         this.simulator = simulator;
-        this.determinizer = new Determinizer();
+        this.determinizer = new Determinizer(simulator::copyOf);
         this.rng = new Random(seed);
         this.timeBudgetEnabled = false;
         this.maxBudget = maxBudget;

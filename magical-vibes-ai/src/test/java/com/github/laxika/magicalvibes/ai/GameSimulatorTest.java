@@ -45,7 +45,9 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.g.GriffinCanyon;
 import com.github.laxika.magicalvibes.cards.g.GriffinSentinel;
+import com.github.laxika.magicalvibes.cards.b.BloodArtist;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.t.TymaretTheMurderKing;
 import com.github.laxika.magicalvibes.cards.l.LivingInferno;
@@ -86,6 +88,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Tag("scryfall")
 class GameSimulatorTest {
@@ -256,7 +259,7 @@ class GameSimulatorTest {
             harness.castAndResolveSorcery(player1, 0, 0);
             harness.handleXValueChosen(player1, 2);
 
-            GameData copy = gd.simulationCopy();
+            GameData copy = simulator.copyOf(gd);
             simulator.applyAction(copy, player1.getId(), new SimulationAction.PassPriority());
 
             assertThat(copy.pendingEffectResolutionEntry).as(spell.getName()).isNull();
@@ -279,7 +282,7 @@ class GameSimulatorTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleCardChosen(player1, 0);
 
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
         simulator.applyAction(copy, player1.getId(), new SimulationAction.ChooseCard(1));
 
         assertThat(copy.interaction.isAwaitingInput()).isFalse();
@@ -573,14 +576,14 @@ class GameSimulatorTest {
         List<SimulationAction> xAnswers = simulator.getLegalActions(atX, player1.getId());
         assertThat(xAnswers).isNotEmpty();
         for (SimulationAction xAnswer : xAnswers) {
-            GameData atTargets = atX.simulationCopy();
+            GameData atTargets = simulator.copyOf(atX);
             acceptedByEngine(atTargets, xAnswer);
             List<SimulationAction> targetAnswers = simulator.getLegalActions(atTargets, player1.getId());
             assertThat(targetAnswers).isNotEmpty().allMatch(SimulationAction.AnswerCastStep.class::isInstance)
                     .noneMatch(answer -> ((SimulationAction.AnswerCastStep) answer).answer()
                             .equals(new InteractionAnswer.PermanentChosen(hexproof.getId())));
             for (SimulationAction targetAnswer : targetAnswers) {
-                GameData cast = atTargets.simulationCopy();
+                GameData cast = simulator.copyOf(atTargets);
                 acceptedByEngine(cast, targetAnswer);
                 assertThat(cast.stack).hasSize(1);
             }
@@ -658,7 +661,7 @@ class GameSimulatorTest {
                 .isInstanceOfSatisfying(com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice.class,
                         step -> assertThat(step.step()).isEqualTo(CastStep.PAYMENT));
 
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
         simulator.applyAction(copy, player2.getId(), new SimulationAction.PassPriority());
 
         assertThat(copy.stack).anyMatch(entry -> entry.getCard().getId().equals(hit.getId()));
@@ -669,7 +672,7 @@ class GameSimulatorTest {
 
     /** Begins casting the hand card at {@code handIndex} on a copy, stopped at the first step the search decides. */
     private GameData beginCastOnCopy(int handIndex) {
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
         simulator.applyAction(copy, player1.getId(), new SimulationAction.BeginCast(handIndex));
         return copy;
     }
@@ -947,7 +950,7 @@ class GameSimulatorTest {
         int origBattlefieldSize = gd.playerBattlefields.get(player1.getId()).size();
 
         // Apply action to a copy
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
         simulator.applyAction(copy, player1.getId(), new SimulationAction.BeginCast(0));
 
         // Original unchanged
@@ -1577,7 +1580,7 @@ class GameSimulatorTest {
         assertThat(gd.pendingDepartureBatch).isNotNull();
         assertThat(gd.pendingDepartureBatch.awaitingAnswerIds()).containsExactly(gravebane.getId());
 
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
         simulator.applyAction(copy, player2.getId(),
                 new SimulationAction.ChooseColor("Put it into its owner's library"));
 
@@ -1616,7 +1619,7 @@ class GameSimulatorTest {
         assertThat(gd.pendingDepartureBatch.isOwnedByResolutionStep()).isTrue();
         assertThat(gd.pendingDepartureBatch.awaitingAnswerIds()).containsExactly(dreamcatcher.getId());
 
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
         simulator.applyAction(copy, player1.getId(),
                 new SimulationAction.ChooseColor("Put it on the bottom of its owner's library"));
 
@@ -1651,7 +1654,7 @@ class GameSimulatorTest {
         assertThat(gd.pendingDepartureBatch.awaitingAnswerIds()).containsExactly(zombie.getId());
         assertThat(gd.stack).isEmpty();
 
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
         simulator.applyAction(copy, player1.getId(),
                 new SimulationAction.ChooseColor("Put it into its owner's library"));
 
@@ -1688,7 +1691,7 @@ class GameSimulatorTest {
         assertThat(gd.pendingDepartureBatch.awaitingAnswerIds()).containsExactly(zombie.getId());
         assertThat(gd.stack).isEmpty();
 
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
         simulator.applyAction(copy, player1.getId(),
                 new SimulationAction.ChooseColor("Put it into its owner's library"));
 
@@ -1727,7 +1730,7 @@ class GameSimulatorTest {
         assertThat(gd.pendingDeathReplacementChoiceReplay).isInstanceOfSatisfying(GameData.SpellCastReplay.class,
                 replay -> assertThat(replay.castSource()).isInstanceOf(CastSource.Graveyard.class));
 
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
         simulator.applyAction(copy, player1.getId(),
                 new SimulationAction.ChooseColor("Put it into its owner's library"));
 
@@ -1765,7 +1768,7 @@ class GameSimulatorTest {
 
         assertThat(gd.pendingDepartureBatch.awaitingAnswerIds()).containsExactly(zombie.getId());
 
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
         simulator.applyAction(copy, player1.getId(),
                 new SimulationAction.ChooseColor("Put it into its owner's library"));
 
@@ -1798,7 +1801,7 @@ class GameSimulatorTest {
         assertThat(gd.pendingDepartureBatch.awaitingAnswerIds()).containsExactly(zombie.getId());
         assertThat(gd.stack).isEmpty();
 
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
         simulator.applyAction(copy, player1.getId(),
                 new SimulationAction.ChooseColor("Put it into its owner's library"));
 
@@ -2082,7 +2085,7 @@ class GameSimulatorTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().found())
                 .extracting(Card::getId).containsExactly(first.getId());
 
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
         simulator.applyAction(copy, player2.getId(), new SimulationAction.PassPriority());
 
         List<UUID> put = copy.playerBattlefields.get(player1.getId()).stream()
@@ -2113,5 +2116,36 @@ class GameSimulatorTest {
         harness.addToBattlefield(player1, new Forest());
         assertThat(simulator.getLegalActions(gd, player1.getId()))
                 .anyMatch(SimulationAction.BeginCast.class::isInstance);
+    }
+
+    @Test
+    @DisplayName("Creatures that die together trigger every ability that watches them in a simulated game (CR 603.2, 603.10a)")
+    void simulatedDeathsTriggerEveryAbility() {
+        harness.setHand(player1, List.of(new Pyroclasm()));
+        harness.addToBattlefield(player1, new BloodArtist());
+        harness.addToBattlefield(player1, new BloodArtist());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        GameData copy = simulator.copyOf(gd);
+        simulator.applyAction(copy, player1.getId(), new SimulationAction.BeginCast(0));
+        simulator.applyAction(copy, player1.getId(), new SimulationAction.PassPriority());
+
+        assertThat(copy.stack).hasSize(6)
+                .allMatch(entry -> entry.getCard().getName().equals("Blood Artist"));
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("A copy of a game that no engine is bound to is refused, not played without triggered abilities")
+    void refusesACopyWithoutAnEngine() {
+        GameData unbound = gd.simulationCopy();
+
+        assertThatThrownBy(() -> simulator.applyAction(unbound, player1.getId(), new SimulationAction.PassPriority()))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("trigger pipeline");
     }
 }

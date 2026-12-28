@@ -321,7 +321,7 @@ class MCTSEngineTest {
                     assertThat(answer.answer())
                             .isNotEqualTo(new InteractionAnswer.PermanentChosen(hexproof.getId()));
                 }));
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
         simulator.applyAction(copy, player1.getId(), action);
         for (SimulationAction step : engine.lastBestLine()) {
             harness.getGameService().handleInteractionAnswer(copy, player1,

@@ -69,6 +69,7 @@ import com.github.laxika.magicalvibes.service.cast.CastLegality;
 import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.spell.CastTargetSupport;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
+import com.github.laxika.magicalvibes.service.trigger.pipeline.RulesEventPipeline;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -135,6 +136,7 @@ public class GameSimulator {
     private static final int MAX_CAST_STEP_ANSWERS = 20;
 
     private final GameService gameService;
+    private final RulesEventPipeline rulesEventPipeline;
     private final GameQueryService gameQueryService;
     private final BlockLegalityService blockLegalityService;
     private final CombatBlockService combatBlockService;
@@ -167,7 +169,9 @@ public class GameSimulator {
                   ValidTargetService validTargetService,
                   CombatBlockService combatBlockService,
                   CastingPermissionService castingPermissionService,
-                  CastTargetSupport castTargetSupport) {
+                  CastTargetSupport castTargetSupport,
+                  RulesEventPipeline rulesEventPipeline) {
+        this.rulesEventPipeline = rulesEventPipeline;
         this.gameService = gameService;
         this.gameQueryService = gameQueryService;
         this.blockLegalityService = blockLegalityService;
@@ -409,6 +413,17 @@ public class GameSimulator {
     }
 
     /**
+     * A copy of {@code gd}, and of the games it is played in, for this simulator to play on: its triggered abilities go
+     * through this simulator's engine. The engine that runs {@code gd} can't take them, as the copy is in no action of
+     * its own. Every game a search plays on is one of these copies ({@link GameData#requireBoundEngine}).
+     */
+    public GameData copyOf(GameData gd) {
+        GameData copy = gd.simulationCopy();
+        copy.session.frames().forEach(rulesEventPipeline::bindTo);
+        return copy;
+    }
+
+    /**
      * Applies an action to the game state. The game state is mutated in place.
      * After applying, auto-resolves any pending decisions for other players. Each decision is sent by
      * {@link com.github.laxika.magicalvibes.service.ActingSeat#senderFor}: by the deciding player's controller
@@ -416,6 +431,8 @@ public class GameSimulator {
      */
     public void applyAction(GameData gd, UUID playerId, SimulationAction action) {
         if (gd.session.active() != gd) { applyAction(gd.session.active(), playerId, action); return; }
+        // Outside the try: what is thrown in there is taken for an edge case of the simulated game.
+        gd.requireBoundEngine();
         Player player = new Player(playerId, gd.playerIdToName.getOrDefault(playerId, "AI"));
 
         try {

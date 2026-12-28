@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /**
  * Randomizes hidden information for Information Set MCTS (IS-MCTS).
@@ -17,6 +18,13 @@ import java.util.UUID;
  * while preserving all information the AI has, the top card of a library it can see included.
  */
 public class Determinizer {
+
+    private final UnaryOperator<GameData> copier;
+
+    /** @param copier copies a game for the simulator that plays on it ({@link GameSimulator#copyOf}) */
+    public Determinizer(UnaryOperator<GameData> copier) {
+        this.copier = copier;
+    }
 
     /**
      * Produces a determinized copy of the game state where hidden information
@@ -31,7 +39,7 @@ public class Determinizer {
      * @return A new GameData with randomized hidden info
      */
     public GameData determinize(GameData gd, UUID aiPlayerId, Set<UUID> visibleLibraryTops, Random rng) {
-        GameData copy = gd.simulationCopy();
+        GameData copy = copier.apply(gd);
         for (GameData frame : copy.session.frames()) {
             randomizeFrame(frame, aiPlayerId, visibleLibraryTops, rng);
             frame.random = new GameRandom(rng.nextLong());

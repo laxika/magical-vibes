@@ -289,7 +289,7 @@ class AiRestrictedManaPaymentTest {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setHand(player, List.of(new Shock(), bears));
         GameSimulator simulator = HeadlessSimulationContext.getSimulator();
-        GameData copy = gd.simulationCopy();
+        GameData copy = simulator.copyOf(gd);
 
         List<SimulationAction> casts = simulator.getLegalActions(copy, player.getId()).stream()
                 .filter(SimulationAction.BeginCast.class::isInstance).toList();
