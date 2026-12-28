@@ -116,6 +116,13 @@ export class GameComponent implements OnInit, OnDestroy {
       })
     );
 
+    // The game state sent on a rejoin tells which cards can be played, which the joined game doesn't
+    const pendingState = this.websocketService.pendingGameState;
+    if (pendingState) {
+      this.websocketService.pendingGameState = null;
+      this.cuePlayback.push(pendingState);
+    }
+
     // Replay any game input message that arrived before this component subscribed (e.g. during rejoin)
     const pending = this.websocketService.pendingGameInputMessage;
     if (pending) {
@@ -156,6 +163,7 @@ export class GameComponent implements OnInit, OnDestroy {
       cancelAnimationFrame(this.combatShiftFrame);
     }
     this.websocketService.pendingGameInputMessage = null;
+    this.websocketService.pendingGameState = null;
   }
 
   subgameDepth = signal(0);

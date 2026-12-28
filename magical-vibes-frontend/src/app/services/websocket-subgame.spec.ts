@@ -62,4 +62,14 @@ describe('Subgame transport context', () => {
     service.disconnect();
     expect(service.currentGame).toBeNull();
   });
+
+  it('keeps the latest game state for a game page that opens later, but not across games', () => {
+    const [service, socket] = connect();
+    socket.receive({ type: MessageType.GAME_JOINED, game: { id: 'game' } });
+    socket.receive({ type: MessageType.GAME_STATE, turnNumber: 1 });
+    socket.receive({ type: MessageType.GAME_STATE, turnNumber: 2 });
+    expect(service.pendingGameState).toEqual({ type: MessageType.GAME_STATE, turnNumber: 2 });
+    socket.receive({ type: MessageType.GAME_JOINED, game: { id: 'another' } });
+    expect(service.pendingGameState).toBeNull();
+  });
 });

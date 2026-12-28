@@ -914,6 +914,8 @@ export class WebsocketService {
   lastTournamentUpdate: TournamentUpdateNotification | null = null;
   lastDraftFinished: DraftFinishedNotification | null = null;
   pendingGameInputMessage: WebSocketMessage | null = null;
+  /** The latest state of the game, for a game page that wasn't open yet when it arrived. */
+  pendingGameState: WebSocketMessage | null = null;
 
   login(username: string, password: string): Observable<LoginResponse> {
     return new Observable(observer => {
@@ -923,6 +925,7 @@ export class WebsocketService {
       this.gameContext = null;
       this.subgameDepth = 0;
       this.pendingGameInputMessage = null;
+      this.pendingGameState = null;
       this.initialGames = [];
 
       this.ws = new WebSocket(this.WS_URL);
@@ -939,6 +942,7 @@ export class WebsocketService {
         try {
           const message: WebSocketMessage = JSON.parse(event.data);
           if ([MessageType.GAME_JOINED, MessageType.OPPONENT_JOINED].includes(message.type)) {
+            this.pendingGameState = null;
             const incoming = (message as GameNotification).game;
             if (incoming && this.gameContext && incoming.id !== this.gameContext.activeGameId) {
               this.gameContext = null;
@@ -951,6 +955,7 @@ export class WebsocketService {
             this.subgameDepth = changed.depth;
             this.currentGame = changed.game;
             this.pendingGameInputMessage = null;
+            this.pendingGameState = null;
           }
 
           // Before authenticated, only handle login responses
@@ -986,6 +991,11 @@ export class WebsocketService {
             this.lastTournamentUpdate = message as TournamentUpdateNotification;
           } else if (message.type === MessageType.DRAFT_FINISHED) {
             this.lastDraftFinished = message as DraftFinishedNotification;
+          }
+
+          // Buffer the game state, which alone says what the player can do, for the same reason
+          if (message.type === MessageType.GAME_STATE) {
+            this.pendingGameState = message;
           }
 
           // Buffer game input messages so they're available when game component mounts on rejoin
@@ -1113,5 +1123,6 @@ export class WebsocketService {
     this.lastTournamentUpdate = null;
     this.lastDraftFinished = null;
     this.pendingGameInputMessage = null;
+    this.pendingGameState = null;
   }
 }
