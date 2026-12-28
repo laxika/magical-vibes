@@ -91,10 +91,10 @@ describe('CardDisplayComponent — rules text fitting in real Chromium', () => {
     /* And the symbol font has to have actually arrived. A symbol is sized by CSS rather than by
        its glyph, so a Mana that never loaded leaves every element the right size with
        nothing drawn in it — the size assertions elsewhere in this file would all still pass and
-       every card would render its costs blank. U+E600 is {W}; asking about the default space
-       would not answer the question, since none of Mana's glyphs are outside the private use
-       area. */
-    expect(document.fonts.check('14px Mana', '\uE600'),
+       every card would render its costs blank. One loaded face is enough: symbols.css overrides
+       the face of the stylesheet it imports, and document.fonts.check would also wait for that
+       other one, which nothing is drawn with and which may still be downloading here. */
+    expect([...document.fonts].some(face => face.family.includes('Mana') && face.status === 'loaded'),
         'the Mana font never loaded — symbols would render as empty discs').toBe(true);
 
     /* Same question of the set symbols, asked by measuring instead. document.fonts.check is no
