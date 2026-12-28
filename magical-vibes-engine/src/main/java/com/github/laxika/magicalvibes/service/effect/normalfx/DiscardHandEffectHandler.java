@@ -11,8 +11,10 @@ import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -68,7 +70,8 @@ public class DiscardHandEffectHandler implements NormalEffectHandlerBean {
      * of cards discarded. A player an opponent's effects can't cause to discard ("spells and abilities your opponents
      * control can't cause you to discard cards") discards nothing (Tamiyo, Collector of Tales' ruling). A player who
      * may put the cards on top of their library instead (Library of Leng) discards them only once they have answered for
-     * each card, so what follows the discard is a later step of the resolution.
+     * each card, so what follows the discard is a later step of the resolution. Cards entering the battlefield from the
+     * hand as this is applied stay out of it ({@link PreEntryChoiceSupport#cardIdsEnteringTogether}).
      */
     public int discardHand(GameData gameData, UUID playerId, UUID controllerId, String cardName) {
         String playerName = gameData.playerIdToName.get(playerId);
@@ -76,9 +79,12 @@ public class DiscardHandEffectHandler implements NormalEffectHandlerBean {
             gameLogService.append(gameData, GameLog.text(playerName + " can't be caused to discard (" + cardName + ")."));
             return 0;
         }
-        List<Card> hand = gameData.playerHands.get(playerId);
+        Set<UUID> entering = PreEntryChoiceSupport.cardIdsEnteringTogether(gameData);
+        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of()).stream()
+                .filter(card -> !entering.contains(card.getId()))
+                .toList();
 
-        if (hand == null || hand.isEmpty()) {
+        if (hand.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(playerName + " has no cards to discard (" + cardName + ")."));
             log.info("Game {} - {} has no cards to discard for {}", gameData.id, playerName, cardName);
             return 0;

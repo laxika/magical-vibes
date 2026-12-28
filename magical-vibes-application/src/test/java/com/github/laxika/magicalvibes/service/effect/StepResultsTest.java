@@ -89,6 +89,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.RulesEventRecorder;
+import com.github.laxika.magicalvibes.model.effect.MillAsEntersEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -97,6 +100,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -1191,6 +1195,68 @@ class StepResultsTest extends BaseCardTest {
             harness.assertOnBattlefield(player1, "Grizzly Bears");
             assertThat(gd.playerHands.get(player1.getId())).isEmpty();
             assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(bolt);
+        }
+
+        @Test
+        @DisplayName("A mill as one card enters skips the card entering from the library at the same time")
+        void millAsOneEntersSkipsTheCardEnteringWithIt() {
+            Card miller = new GrizzlyBears();
+            miller.addStaticEffect(new MillAsEntersEffect(2, false));
+            Card giant = new HillGiant();
+            Card first = new Forest();
+            Card second = new LightningBolt();
+            Card third = new Forest();
+            harness.setLibrary(player1, List.of(miller, giant, first, second, third));
+
+            resolve(player1, null, null, new PutCardsOntoBattlefieldEffect(Subjects.cardsInYourLibrary(creatureCard)));
+
+            harness.assertOnBattlefield(player1, "Grizzly Bears");
+            harness.assertOnBattlefield(player1, "Hill Giant");
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second);
+            assertThat(gd.playerDecks.get(player1.getId())).containsExactly(third);
+        }
+
+        @Test
+        @DisplayName("A commander entering from a hand together with another creature only enters the battlefield")
+        void commanderEntersFromHandTogetherWithAnotherCreature() {
+            Card commander = new HillGiant();
+            gd.playerCommanders.put(player1.getId(), new ArrayList<>(List.of(commander)));
+            harness.setHand(player1, List.of(new CorpsejackMenace(), commander));
+
+            assertOnlyEnters(commander, Zone.HAND, Subjects.cardsInYourHand(creatureCard));
+
+            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A commander entering from a library together with another creature only enters the battlefield")
+        void commanderEntersFromLibraryTogetherWithAnotherCreature() {
+            Card commander = new HillGiant();
+            harness.setLibrary(player1, List.of(new CorpsejackMenace(), commander));
+            gd.playerCommanders.put(player1.getId(), new ArrayList<>(List.of(commander)));
+
+            assertOnlyEnters(commander, Zone.LIBRARY, Subjects.cardsInYourLibrary(creatureCard));
+
+            assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        }
+
+        /** Puts {@code cards} onto the battlefield and checks that {@code commander} makes that one move, unasked. */
+        private void assertOnlyEnters(Card commander, Zone from, CardSubject cards) {
+            RulesEventRecorder recorder = harness.getRulesEventRecorder();
+            recorder.clear();
+
+            resolve(player1, null, null, new PutCardsOntoBattlefieldEffect(cards));
+
+            assertThat(gd.heldMoves).isEmpty();
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            harness.assertOnBattlefield(player1, "Corpsejack Menace");
+            harness.assertOnBattlefield(player1, "Hill Giant");
+            assertThat(recorder.zoneChanges()).filteredOn(event -> event.card().getId().equals(commander.getId()))
+                    .singleElement()
+                    .satisfies(event -> {
+                        assertThat(event.from()).isEqualTo(from);
+                        assertThat(event.to()).isEqualTo(Zone.BATTLEFIELD);
+                    });
         }
 
         @Test

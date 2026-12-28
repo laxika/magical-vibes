@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.graveyard;
 
 import com.github.laxika.magicalvibes.model.rules.PermanentChange;
 import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
+import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -236,11 +237,15 @@ public class GraveyardService {
         return includeAllMilledCards ? milledCards : cardsEnteredGraveyard;
     }
 
+    /**
+     * Takes the top {@code count} cards out of a library, passing over those entering the battlefield from it at the
+     * same time ({@link PreEntryChoiceSupport#cardIdsEnteringTogether}).
+     */
     private static List<Card> takeTopCards(GameData gameData, UUID playerId, int count) {
-        List<Card> deck = gameData.playerDecks.get(playerId);
-        List<Card> top = deck.subList(0, Math.max(0, Math.min(count, deck.size())));
-        List<Card> taken = new ArrayList<>(top);
-        top.clear();
+        Set<UUID> entering = PreEntryChoiceSupport.cardIdsEnteringTogether(gameData);
+        List<Card> taken = new ArrayList<>();
+        gameData.playerDecks.get(playerId).removeIf(card ->
+                taken.size() < count && !entering.contains(card.getId()) && taken.add(card));
         return taken;
     }
 

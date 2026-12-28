@@ -741,8 +741,12 @@ public class PreEntryChoiceSupport {
         return true;
     }
 
-    /** The cards of the entry batch now making its choices, all entering the battlefield at the same time. */
-    static Set<UUID> cardIdsEnteringTogether(GameData gameData) {
+    /**
+     * The cards of the entry batch now being settled, all entering the battlefield at the same time. They are still in
+     * their zones, but what is applied as one of them enters neither chooses, discards nor mills them (CR 614.13a,
+     * 614.13b).
+     */
+    public static Set<UUID> cardIdsEnteringTogether(GameData gameData) {
         PermanentChoiceContext.AuraEntryBatchChoice batch = gameData.pendingBattlefieldEntryBatch;
         if (batch == null) {
             return Set.of();

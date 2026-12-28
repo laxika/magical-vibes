@@ -2067,41 +2067,9 @@ public class BattlefieldPlacementService {
                 || !entersWithPrintedAbilities(gameData, controllerId, permanent)) {
             return;
         }
-        withoutCardsEnteringTogether(gameData, () -> {
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                entryReplacementHandlerRegistry.apply(gameData, controllerId, permanent, effect, xValue, kicked,
-                        repeatedAdditionalCosts);
-            }
-        });
-    }
-
-    /**
-     * Runs {@code replacement} with the cards of the entering batch out of hands and libraries: it doesn't discard or
-     * mill them, though they are still there as it is applied (CR 614.13a, 614.13b).
-     */
-    private static void withoutCardsEnteringTogether(GameData gameData, Runnable replacement) {
-        record SetAside(Map<UUID, List<Card>> zones, UUID ownerId, int index, Card card) {}
-        Set<UUID> entering = PreEntryChoiceSupport.cardIdsEnteringTogether(gameData);
-        List<SetAside> setAside = new ArrayList<>();
-        if (!entering.isEmpty()) {
-            for (Map<UUID, List<Card>> zones : List.of(gameData.playerHands, gameData.playerDecks)) {
-                zones.forEach((ownerId, cards) -> {
-                    for (int index = 0; index < cards.size(); index++) {
-                        if (entering.contains(cards.get(index).getId())) {
-                            setAside.add(new SetAside(zones, ownerId, index, cards.get(index)));
-                        }
-                    }
-                });
-            }
-        }
-        setAside.forEach(kept -> kept.zones().get(kept.ownerId()).remove(kept.card()));
-        try {
-            replacement.run();
-        } finally {
-            for (SetAside kept : setAside) {
-                List<Card> cards = kept.zones().get(kept.ownerId());
-                cards.add(Math.min(kept.index(), cards.size()), kept.card());
-            }
+        for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+            entryReplacementHandlerRegistry.apply(gameData, controllerId, permanent, effect, xValue, kicked,
+                    repeatedAdditionalCosts);
         }
     }
 
