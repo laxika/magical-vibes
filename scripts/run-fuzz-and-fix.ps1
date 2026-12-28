@@ -163,7 +163,7 @@ if ($gradleExitCode -eq 0 -and $logShowsSuccess -and -not $logShowsFailure) {
 
 Write-Warning "The fuzz run failed or did not reach its success marker (Gradle exit code $gradleExitCode)."
 $failedGameIndex = $null
-$gameIndexPattern = '^=== Game #(?<index>[0-9]+)/[0-9]+ ===$'
+$gameIndexPattern = '^ *=== Game #(?<index>[0-9]+)/[0-9]+ ===$'
 Select-String -LiteralPath $logPath -Pattern $gameIndexPattern | ForEach-Object {
     $failedGameIndex = $_.Matches[-1].Groups['index'].Value
 }

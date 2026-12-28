@@ -268,6 +268,16 @@ rebase_and_push() {
     return 1
 }
 
+# Reads the Gradle output from stdin and prints a line after every 100 completed games.
+# Gradle indents the test's own output, so the marker may have leading spaces.
+print_progress() {
+    local game
+    grep --line-buffered -aE '^ *=== Game #[0-9]+00 completed in ' |
+        while read -r _ _ game _; do
+            printf '[%(%H:%M:%S)T] %s/%s games completed\n' -1 "${game#\#}" "$rounds"
+        done
+}
+
 # True while a repair committed by this run has not reached origin/main.
 repairs_unpushed=false
 
@@ -277,9 +287,9 @@ while true; do
     (
         cd "$repository_root" &&
             sh ./gradlew :magical-vibes-ai:test --tests "$test_class" -DrunCardFuzz=true -DfuzzGames="$rounds" \
-                -Dorg.gradle.jvmargs=-Xmx6g --info --rerun --console=plain > "$log_path" 2>&1
-    )
-    gradle_exit_code=$?
+                -Dorg.gradle.jvmargs=-Xmx6g --info --rerun --console=plain 2>&1
+    ) | tee "$log_path" | print_progress
+    gradle_exit_code=${PIPESTATUS[0]}
 
     [[ -f "$log_path" ]] || die "The fuzz command produced no log at $log_path."
 
@@ -297,7 +307,7 @@ while true; do
     fi
 
     warn "The fuzz run failed or did not reach its success marker (Gradle exit code $gradle_exit_code)."
-    failed_game_index="$(grep -E '^=== Game #[0-9]+/[0-9]+ ===$' "$log_path" | tail -n 1 | sed -E 's/^=== Game #([0-9]+)\/.*/\1/')"
+    failed_game_index="$(grep -E '^ *=== Game #[0-9]+/[0-9]+ ===$' "$log_path" | tail -n 1 | sed -E 's/^ *=== Game #([0-9]+)\/.*/\1/')"
     if [[ -n "$failed_game_index" ]]; then
         warn "Game #$failed_game_index failed."
     else
