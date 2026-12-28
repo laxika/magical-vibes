@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaDue;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -102,7 +103,7 @@ public class LandPlayLegality {
         GameActionException.throwIfPresent(checkBesidesManaCost(gameData, candidate));
         if (!playCostPayable(gameData, candidate,
                 gameData.playerManaPools.get(candidate.playerId()))) {
-            throw new NotEnoughManaException(NOT_ENOUGH_MANA);
+            throw notEnoughMana(gameData, candidate.playerId(), candidate.face());
         }
     }
 
@@ -243,6 +244,16 @@ public class LandPlayLegality {
         }
         return pool != null && cost.canPay(pool, ManaSpendRules.contextFor(manaSpendRules, gameData,
                 playerId, pool, new ManaPaidFor.SpecialAction()), 0);
+    }
+
+    /**
+     * Refuses to play {@code land} because {@code playerId} hasn't the mana for its mana cost, naming that mana
+     * ({@link ManaDue}), so its player can activate mana abilities for it.
+     */
+    public NotEnoughManaException notEnoughMana(GameData gameData, UUID playerId, Card land) {
+        ManaPaidFor paidFor = new ManaPaidFor.SpecialAction();
+        return new NotEnoughManaException(NOT_ENOUGH_MANA, ManaDue.of(gameData.manaCostOf(land), 0, 0, List.of(), paidFor,
+                ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, paidFor).permissions()));
     }
 
     private static GameText notPlayable(Zone zone) {

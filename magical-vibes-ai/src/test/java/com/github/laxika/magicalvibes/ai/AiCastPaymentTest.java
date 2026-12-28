@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.SiegeWurm;
 import com.github.laxika.magicalvibes.cards.v.VeinfireBorderpost;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -37,6 +36,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
@@ -262,7 +262,7 @@ class AiCastPaymentTest {
     void tapsForTheFlashbackCost() {
         mainPhaseWith(6, Mountain::new);
         harness.setGraveyard(player, List.of(new Firebolt()));
-        harness.beginCast(player, PlayCardRequest.forCard(0).flashback(true).build());
+        harness.beginCast(player, CastStart.fromGraveyard(0));
         harness.handlePermanentChosen(player, harness.getPlayer2().getId());
 
         payAndExpect(5);
@@ -277,7 +277,7 @@ class AiCastPaymentTest {
         harness.addMana(player, ManaColor.BLUE, 2);
         harness.foretell(player, 0);
         gd.turnNumber++;
-        harness.beginCast(player, PlayCardRequest.builder().fromExileCardId(raven.getId()).build());
+        harness.beginCast(player, CastStart.fromExile(raven.getId()));
 
         payAndExpect(2);
     }
@@ -288,7 +288,7 @@ class AiCastPaymentTest {
         mainPhaseWith(7, Forest::new);
         Permanent bears = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
         harness.setHand(player, List.of(new SiegeWurm()));
-        harness.beginCast(player, PlayCardRequest.forCard(0).build());
+        harness.beginCast(player, CastStart.fromHand(0));
         harness.handleMultiplePermanentsChosen(player, List.of(bears.getId()));
 
         payAndExpect(6);
@@ -299,8 +299,8 @@ class AiCastPaymentTest {
     void tapsTheLandAnAlternativeCostReturns() {
         mainPhaseWith(1, Swamp::new);
         harness.setHand(player, List.of(new VeinfireBorderpost()));
-        harness.beginCast(player, PlayCardRequest.builder().cardIndex(0).alternateCost(true)
-                .alternativeCostId(HandAlternativeCost.PRINTED_ID).build());
+        harness.beginCast(player, CastStart.fromHand(0)
+                .payingAlternativeCost(HandAlternativeCost.PRINTED_ID).forcingAlternativeCost());
         PendingInteraction.ColorChoice payment = atPayment();
 
         assertThat(castPayment.answerPayment(gd, player.getId(), payment, false, () -> true, tap()))
@@ -321,7 +321,7 @@ class AiCastPaymentTest {
         harness.addToBattlefieldAndReturn(player, new BloodbraidElf())
                 .setFaceDown(0, 0, Set.of(CardType.LAND), Set.of(CardSubtype.FOREST));
         harness.setHand(player, List.of(new GrizzlyBears()));
-        harness.beginCast(player, PlayCardRequest.forCard(0).build());
+        harness.beginCast(player, CastStart.fromHand(0));
 
         payAndExpect(2);
     }

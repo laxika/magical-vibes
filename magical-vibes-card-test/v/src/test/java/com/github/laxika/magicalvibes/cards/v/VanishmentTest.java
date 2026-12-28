@@ -8,8 +8,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -266,8 +265,7 @@ class VanishmentTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.stack).hasSize(1);
 
-        new PlayCardRequestDispatchService(harness.getGameService())
-                .beginCast(gd, player1, BeginCastRequest.fromHand(0));
+        harness.beginCast(player1, CastStart.fromHand(0));
         return harness.getPermanentId(player2, "Grizzly Bears");
     }
 }

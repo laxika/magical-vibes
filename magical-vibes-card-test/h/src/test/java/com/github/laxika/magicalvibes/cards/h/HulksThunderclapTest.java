@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -230,7 +230,7 @@ class HulksThunderclapTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HulksThunderclap()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+        harness.beginCast(player1, CastStart.fromHand(0));
     }
 
     private PendingInteraction.MultiPermanentChoice beholdChoice() {

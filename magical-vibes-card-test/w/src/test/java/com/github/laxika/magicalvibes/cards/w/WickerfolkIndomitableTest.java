@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -80,7 +80,7 @@ class WickerfolkIndomitableTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new WickerfolkIndomitable()));
         prepareGraveyardCast();
 
-        harness.beginCast(player1, PlayCardRequest.forCard(0).flashback(true).build());
+        harness.beginCast(player1, CastStart.fromGraveyard(0));
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         assertThat(gd.stack).isEmpty();

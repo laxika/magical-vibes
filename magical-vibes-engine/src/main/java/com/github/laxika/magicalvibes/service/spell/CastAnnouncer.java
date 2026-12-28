@@ -237,7 +237,8 @@ public class CastAnnouncer {
                                    Predicate<Card> timing, Card namedCard) {
         boolean faceOpen = request.isOpen(CastStep.FACE);
         if (!faceOpen && namedCard == null) {
-            return request;
+            return zone == Zone.HAND && gameData.castSourceOf(playerId) == null
+                    ? playingNamedLand(gameData, request, card) : request;
         }
         if (namedCard == null && SplitCards.isSplitCard(card)) {
             return withFace(request, SpellFace.CARD);
@@ -385,14 +386,25 @@ public class CastAnnouncer {
      * card a static effect names. A {@code face} of {@code card} that is a land is played, which chooses nothing else
      * (CR 116.2a), so every other step closes too, but for the payment of a land that has a mana cost.
      */
-    CastRequest withPlayerFace(GameData gameData, CastRequest request, Card card, SpellFace face) {
-        CastRequest.Builder announced = withFace(request, face).toBuilder().asNamedCard(face == SpellFace.NAMED_CARD);
-        Card land = landCharacteristics(card, face);
-        if (land != null) {
-            announced.openSteps(gameData.manaCostOf(land) == null || !request.isOpen(CastStep.PAYMENT)
-                    ? Set.of() : Set.of(CastStep.PAYMENT));
+    static CastRequest withPlayerFace(GameData gameData, CastRequest request, Card card, SpellFace face) {
+        return playingLand(gameData, withFace(request, face).toBuilder().asNamedCard(face == SpellFace.NAMED_CARD)
+                .build(), landCharacteristics(card, face));
+    }
+
+    /** {@code request}, which names its face, choosing nothing else when that face of {@code card} is played as a land. */
+    private static CastRequest playingNamedLand(GameData gameData, CastRequest request, Card card) {
+        if (request.adventure() || request.castFaceDown() || request.forceAlternateCost()
+                || gameData.announcedAlternativeCostId != null) {
+            return request;
         }
-        return announced.build();
+        return playingLand(gameData, request, landCharacteristics(card,
+                card.isModalDoubleFaced() && request.xValue() == 1 ? SpellFace.BACK_FACE : SpellFace.CARD));
+    }
+
+    private static CastRequest playingLand(GameData gameData, CastRequest request, Card land) {
+        return land == null ? request : request.toBuilder()
+                .openSteps(gameData.manaCostOf(land) == null || !request.isOpen(CastStep.PAYMENT)
+                        ? Set.of() : Set.of(CastStep.PAYMENT)).build();
     }
 
     /** {@code request} casting {@code face} of its card, the face step closed. */

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.c.CrucibleOfWorlds;
+import com.github.laxika.magicalvibes.cards.g.GladeOfThePumpSpells;
 import com.github.laxika.magicalvibes.cards.m.Manalith;
 import com.github.laxika.magicalvibes.cards.s.SoulBurn;
 import com.github.laxika.magicalvibes.cards.r.RecklessSpite;
@@ -853,6 +855,51 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(wizard);
         assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
                 .hasSize(1).allMatch(permanent -> !permanent.isTapped());
+    }
+
+    @Test
+    @CardUsed({Island.class})
+    @DisplayName("Medium AI plays a land from its hand")
+    void playsALandFromHand() {
+        giveAiPriority();
+        harness.setHand(aiPlayer, List.of(new Island()));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        harness.assertOnBattlefield(aiPlayer, "Island");
+        assertThat(gd.landsPlayedThisTurn(aiPlayer.getId())).isEqualTo(1);
+        assertThat(gd.playerHands.get(aiPlayer.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({GladeOfThePumpSpells.class, Forest.class})
+    @DisplayName("Medium AI taps its lands to play a land that has a mana cost")
+    void paysForALandWithAManaCost() {
+        giveAiPriority();
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Forest());
+        }
+        harness.setHand(aiPlayer, List.of(new GladeOfThePumpSpells()));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        harness.assertOnBattlefield(aiPlayer, "Glade of the Pump Spells");
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).filteredOn(Permanent::isTapped).hasSize(3);
+    }
+
+    @Test
+    @CardUsed({UmaraWizard.class, CrucibleOfWorlds.class})
+    @DisplayName("Medium AI plays the land side of a creature // land card from its graveyard")
+    void playsTheLandSideFromTheGraveyard() {
+        giveAiPriority();
+        harness.addToBattlefield(aiPlayer, new CrucibleOfWorlds());
+        harness.setHand(aiPlayer, List.of());
+        harness.setGraveyard(aiPlayer, List.of(new UmaraWizard()));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        harness.assertOnBattlefield(aiPlayer, "Umara Skyfalls");
+        assertThat(gd.playerGraveyards.get(aiPlayer.getId())).isEmpty();
     }
 
     @Test

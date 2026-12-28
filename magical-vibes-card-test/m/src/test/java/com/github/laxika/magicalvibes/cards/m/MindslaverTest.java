@@ -25,13 +25,11 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
-import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -751,8 +749,7 @@ class MindslaverTest extends BaseCardTest {
         Card shock = new Shock();
         harness.setHand(player2, List.of(shock));
         harness.addMana(player2, ManaColor.RED, 1);
-        GameTestEngineContext.get().getBean(PlayCardRequestDispatchService.class)
-                .beginCast(gd, player1, BeginCastRequest.fromHand(0));
+        gs.beginCast(gd, player1, CastStart.fromHand(0));
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
 
         assertThatThrownBy(() -> gs.cancelCast(gd, player2))

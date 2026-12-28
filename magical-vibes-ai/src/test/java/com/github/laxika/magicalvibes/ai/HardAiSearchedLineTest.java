@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HeartflameDuelist;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.PincerSpider;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -92,6 +93,12 @@ class HardAiSearchedLineTest {
      * {@code commanderFirst} it first casts a commander without a search, as it does in a game.
      */
     private StackEntry castAlong(boolean commanderFirst, SimulationAction.BeginCast chosen, AnswerCastStep... line) {
+        actAlong(commanderFirst, chosen, line);
+        assertThat(gd.stack).hasSize(1);
+        return gd.stack.getFirst();
+    }
+
+    private void actAlong(boolean commanderFirst, SimulationAction.BeginCast chosen, AnswerCastStep... line) {
         MCTSEngine search = Mockito.mock(MCTSEngine.class);
         Mockito.when(search.search(any(), any(), anyInt(), any())).thenReturn(chosen);
         Mockito.when(search.lastBestLine()).thenReturn(List.of(line));
@@ -110,8 +117,6 @@ class HardAiSearchedLineTest {
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.stack).hasSize(1);
-        return gd.stack.getFirst();
     }
 
     @Test
@@ -194,6 +199,22 @@ class HardAiSearchedLineTest {
         StackEntry cast = castAlong(new AlrundGodOfTheCosmos(), option(CastStep.FACE, "Cast " + face));
 
         assertThat(cast.getCard().getName()).isEqualTo(face);
+    }
+
+    @Test
+    @DisplayName("Plays the land side of a creature // land card when the searched line chose that face")
+    void replaysTheLandFace() {
+        lands(3, Forest::new);
+        harness.setHand(player1, List.of(new KazanduMammoth()));
+
+        actAlong(true, new SimulationAction.BeginCast(0), option(CastStep.FACE, "Play Kazandu Valley"));
+
+        harness.assertOnBattlefield(player1, "Kazandu Valley");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().getName().equals("Forest"))
+                .hasSize(3).noneMatch(Permanent::isTapped);
     }
 
     @Test

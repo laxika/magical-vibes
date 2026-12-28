@@ -12,8 +12,8 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.networking.model.CardView;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -164,7 +164,7 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.BLACK, 5);
 
             CostCandidates discard = harness.costCandidates(player1, titania).getFirst();
-            harness.beginCast(player1, PlayCardRequest.forCard(0).commandCardId(titania.getId()).build());
+            harness.beginCast(player1, CastStart.fromCommandZone(titania.getId()));
 
             assertThat(harness.optionLabels(player1)).containsExactly("Discard a card", "Pay {2}");
             assertThat(discard.cards()).containsExactly(forest, shock);

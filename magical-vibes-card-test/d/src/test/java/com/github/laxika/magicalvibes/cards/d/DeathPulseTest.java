@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GustcloakSentinel;
 import com.github.laxika.magicalvibes.cards.k.KrosanColossus;
@@ -57,7 +57,7 @@ class DeathPulseTest extends BaseCardTest {
         Permanent other = harness.addToBattlefieldAndReturn(player2, new KrosanColossus());
         harness.setHand(player1, List.of(new DeathPulse()));
         addSpellMana();
-        harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+        harness.beginCast(player1, CastStart.fromHand(0));
 
         harness.handlePermanentChosen(player1, target.getId());
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

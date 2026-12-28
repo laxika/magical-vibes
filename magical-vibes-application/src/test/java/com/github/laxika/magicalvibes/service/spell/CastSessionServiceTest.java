@@ -106,13 +106,13 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.cards.a.Abrade;
 import com.github.laxika.magicalvibes.cards.a.AllStarKicker;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
-import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.service.event.InteractionPromptProjectionRegistry;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -3517,8 +3517,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
         private void beginFromHand(Card card) {
             harness.setHand(player1, List.of(card));
-            GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService
-                    .class).beginCast(gd, player1, BeginCastRequest.fromHand(0));
+            gs.beginCast(gd, player1, CastStart.fromHand(0));
         }
 
         @Test
@@ -3629,8 +3628,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.setHand(player1, List.of(first, collusion, second, kept));
             harness.addMana(player1, ManaColor.BLACK, 5);
 
-            GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService
-                    .class).beginCast(gd, player1, BeginCastRequest.fromHand(1));
+            gs.beginCast(gd, player1, CastStart.fromHand(1));
             harness.handleListChoice(player1, "Pay the buyback cost (discard 2 cards)");
             PendingInteraction.MultiGraveyardChoice choice =
                     gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -3672,8 +3670,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
         private void beginFromHand(Card card) {
             harness.setHand(player1, List.of(card));
-            GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService
-                    .class).beginCast(gd, player1, BeginCastRequest.fromHand(0));
+            gs.beginCast(gd, player1, CastStart.fromHand(0));
         }
 
         @Test
@@ -3801,14 +3798,13 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.clearPriorityPassed();
         }
 
-        private void begin(BeginCastRequest request) {
-            GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService
-                    .class).beginCast(gd, player1, request);
+        private void begin(CastStart start) {
+            gs.beginCast(gd, player1, start);
         }
 
         private void beginFromHand(Card card) {
             harness.setHand(player1, List.of(card));
-            begin(BeginCastRequest.fromHand(0));
+            begin(CastStart.fromHand(0));
         }
 
         private void cancel() {
@@ -3949,7 +3945,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.setLibrary(player1, List.of(new Mountain(), new Mountain(), new Mountain()));
             harness.addMana(player1, ManaColor.RED, 2);
 
-            begin(BeginCastRequest.fromHand(1));
+            begin(CastStart.fromHand(1));
             PendingInteraction.MultiGraveyardChoice choice =
                     gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
             assertThat(choice.validCardIds()).containsExactly(first.getId(), second.getId(), kept.getId());
@@ -4018,8 +4014,7 @@ class CastSessionServiceTest extends BaseCardTest {
             Card thinkTwice = new ThinkTwice();
             harness.setGraveyard(player1, List.of(thinkTwice));
 
-            assertThatThrownBy(() -> begin(new BeginCastRequest(0, null, null, null, null, null, null, null, null,
-                    true, null, null, null, null))).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> begin(CastStart.fromGraveyard(0))).isInstanceOf(IllegalStateException.class);
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -4052,7 +4047,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.setGraveyard(player1, List.of(thinkTwice));
             harness.addMana(player1, ManaColor.BLUE, 3);
 
-            begin(new BeginCastRequest(0, null, null, null, null, null, null, null, null, true, null, null, null, null));
+            begin(CastStart.fromGraveyard(0));
 
             assertThat(gd.stack).singleElement().satisfies(entry -> {
                 assertThat(entry.getCard()).isSameAs(thinkTwice);
@@ -4070,8 +4065,7 @@ class CastSessionServiceTest extends BaseCardTest {
                     com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT);
             harness.addMana(player1, ManaColor.RED, 1);
 
-            begin(new BeginCastRequest(0, null, null, shock.getId(), null, null, null, null, null, null, null, null,
-                    null, null));
+            begin(CastStart.fromExile(shock.getId()));
             assertThat(gd.findExiledCard(shock.getId())).isNotNull();
             harness.handlePermanentChosen(player1, player2.getId());
 
@@ -4091,8 +4085,7 @@ class CastSessionServiceTest extends BaseCardTest {
             gd.commanderTaxByCardId.put(yargle.getId(), 2);
             harness.addMana(player1, ManaColor.BLACK, 7);
 
-            begin(new BeginCastRequest(0, null, null, null, null, null, yargle.getId(), null, null, null, null, null,
-                    null, null));
+            begin(CastStart.fromCommandZone(yargle.getId()));
 
             assertThat(gd.stack).singleElement().satisfies(entry -> {
                 assertThat(entry.getCard()).isSameAs(yargle);
@@ -4164,7 +4157,7 @@ class CastSessionServiceTest extends BaseCardTest {
             cancel();
             assertNothingCastAndPriorityKept(blaze, 4);
 
-            begin(BeginCastRequest.fromHand(0));
+            begin(CastStart.fromHand(0));
             assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
         }
 
@@ -4287,8 +4280,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.forceStep(TurnStep.PRECOMBAT_MAIN);
             harness.clearPriorityPassed();
             harness.setHand(player1, List.of(new AllStarKicker()));
-            GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService
-                    .class).beginCast(gd, player1, BeginCastRequest.fromHand(0));
+            gs.beginCast(gd, player1, CastStart.fromHand(0));
         }
 
         @Test

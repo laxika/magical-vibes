@@ -12,10 +12,10 @@ import java.util.Objects;
  * @param manaCost          the mana symbols to pay, no {X} among them
  * @param containsX         whether the cost had an {X}, for mana that pays only such costs
  * @param additionalGeneric the generic mana to pay besides them, less when negative
- * @param paidFor           the spell the mana is paid for, by which restricted mana judges the payment
+ * @param paidFor           the spell, or the play of a land that has a mana cost, the mana is paid for, by which restricted mana judges the payment
  * @param permissions       how the mana may be spent on it (CR 609.4b)
  */
-public record ManaDue(String manaCost, boolean containsX, int additionalGeneric, ManaPaidFor.Spell paidFor,
+public record ManaDue(String manaCost, boolean containsX, int additionalGeneric, ManaPaidFor paidFor,
                       ManaSpendPermissions permissions) {
 
     public ManaDue {
@@ -30,7 +30,7 @@ public record ManaDue(String manaCost, boolean containsX, int additionalGeneric,
      * pays only generic mana.
      */
     public static ManaDue of(ManaCost cost, int xValue, int additionalGeneric, List<ManaColor> convoke,
-                             ManaPaidFor.Spell paidFor, ManaSpendPermissions permissions) {
+                             ManaPaidFor paidFor, ManaSpendPermissions permissions) {
         ManaCost left = cost;
         int generic = additionalGeneric + xValue * cost.getXSymbolCount();
         for (ManaColor contribution : convoke) {

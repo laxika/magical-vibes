@@ -33,7 +33,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -70,7 +70,7 @@ class HandTargetStepsTest extends BaseCardTest {
 
     private void begin(Card spell) {
         harness.setHand(player1, List.of(spell));
-        harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+        harness.beginCast(player1, CastStart.fromHand(0));
     }
 
     private Permanent put(Card card) {

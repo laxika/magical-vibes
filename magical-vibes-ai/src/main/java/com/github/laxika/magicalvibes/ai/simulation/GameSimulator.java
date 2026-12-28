@@ -48,10 +48,10 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDealingEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
-import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.cast.CastCandidate;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -65,8 +65,6 @@ import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
-import com.github.laxika.magicalvibes.service.CastOptionRequests;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.service.cast.CastLegality;
 import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
@@ -153,7 +151,6 @@ public class GameSimulator {
     private final AmountEvaluationService amountEvaluationService;
     private final SizeGatedRemovalPump sizeGatedRemovalPump;
     private final ValidTargetService validTargetService;
-    private final PlayCardRequestDispatchService castDispatch;
     private final CastStepPolicy castStepPolicy;
     private final CastCostChoice castCosts;
     private final AiCostPayment costPayment;
@@ -189,7 +186,6 @@ public class GameSimulator {
         this.validTargetService = validTargetService;
         this.combatBlockService = combatBlockService;
         this.castingPermissionService = castingPermissionService;
-        this.castDispatch = new PlayCardRequestDispatchService(gameService);
         AiCostPlanner costPlanner = new AiCostPlanner(gameQueryService, castingCostService, manaManager,
                 CostValuation.byValue(spellEvaluator));
         this.castCosts = new CastCostChoice(gameQueryService, actionAvailabilityService, castingCostService,
@@ -422,7 +418,7 @@ public class GameSimulator {
 
         try {
             switch (action) {
-                case SimulationAction.BeginCast cast -> castDispatch.beginCast(gd, senderFor(gd, player), beginCastRequest(cast));
+                case SimulationAction.BeginCast cast -> gameService.beginCast(gd, senderFor(gd, player), startOf(cast));
                 case SimulationAction.BeginZoneCast cast -> beginZoneCast(gd, player, cast.option());
                 case SimulationAction.AnswerCastStep answer ->
                         gameService.handleInteractionAnswer(gd, senderFor(gd, player), answer.answer());
@@ -711,7 +707,7 @@ public class GameSimulator {
     private void beginZoneCast(GameData gd, Player player, CastOption option) {
         if (option.landPlay()) {
             if (characteristicsOf(gd, option).isPresent()) {
-                castDispatch.dispatch(gd, senderFor(gd, player), CastOptionRequests.of(option, player.getId()));
+                gameService.beginCast(gd, senderFor(gd, player), CastStart.of(option));
             }
             return;
         }
@@ -728,7 +724,7 @@ public class GameSimulator {
             current = new CastOption(option.zone(), option.zoneOwnerId(), option.cardId(), index, option.face(),
                     option.route(), false);
         }
-        castDispatch.dispatchStepwise(gd, senderFor(gd, player), CastOptionRequests.of(current, player.getId()));
+        gameService.beginCast(gd, senderFor(gd, player), CastStart.of(current));
     }
 
     /**
@@ -912,10 +908,11 @@ public class GameSimulator {
         }
     }
 
-    /** The request that begins {@code cast}: the card, the zone it is cast from and the cost it names (CR 601.2a, 601.2b). */
-    private static BeginCastRequest beginCastRequest(SimulationAction.BeginCast cast) {
-        return new BeginCastRequest(cast.handIndex(), cast.handOwnerId(), null, null, null, null,
-                cast.commandCardId(), cast.alternativeCostId(), null, null, null, null, null, null);
+    /** What begins {@code cast}: the card, the zone it is cast from and the cost it names (CR 601.2a, 601.2b). */
+    private static CastStart startOf(SimulationAction.BeginCast cast) {
+        CastStart.Source source = cast.commandCardId() != null ? new CastStart.Source.Command(cast.commandCardId())
+                : new CastStart.Source.Hand(cast.handIndex(), cast.handOwnerId());
+        return new CastStart(source, null, cast.alternativeCostId(), null, false);
     }
 
     /**
@@ -1058,7 +1055,7 @@ public class GameSimulator {
             for (int i = 0; i < hand.size(); i++) {
                 Card card = hand.get(i);
                 if (!card.hasType(CardType.LAND)) continue;
-                gameService.playCard(gd, senderFor(gd, opponent), i, 0, null, null);
+                gameService.beginCast(gd, senderFor(gd, opponent), CastStart.fromHand(i).as(CastOption.Face.FRONT));
                 return handNoLongerContains(gd, opponentId, card);
             }
         } catch (Exception e) {
@@ -1106,7 +1103,7 @@ public class GameSimulator {
                 }
             }
             if (bestCard == null) return false;
-            castDispatch.beginCast(gd, senderFor(gd, opponent), BeginCastRequest.fromHand(bestIndex));
+            gameService.beginCast(gd, senderFor(gd, opponent), CastStart.fromHand(bestIndex));
             answerOwnCastSteps(gd, opponent);
             UUID castCardId = bestCard.getId();
             return gd.session.active().stack.stream()

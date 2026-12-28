@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -172,7 +173,7 @@ class SoaringStonegliderTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.WHITE, 5);
 
             CostCandidates exile = harness.costCandidates(player1, stoneglider).getFirst();
-            harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+            harness.beginCast(player1, CastStart.fromHand(0));
 
             assertThat(harness.optionLabels(player1))
                     .containsExactly("Exile 2 cards from your graveyard", "Pay {1}{W}");
@@ -187,7 +188,7 @@ class SoaringStonegliderTest extends BaseCardTest {
             harness.setHand(player1, List.of(new SoaringStoneglider()));
             harness.addMana(player1, ManaColor.WHITE, 3);
 
-            assertThatThrownBy(() -> harness.beginCast(player1, PlayCardRequest.forCard(0).build()))
+            assertThatThrownBy(() -> harness.beginCast(player1, CastStart.fromHand(0)))
                     .isInstanceOf(IllegalStateException.class);
         }
     }
@@ -266,7 +267,7 @@ class SoaringStonegliderTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.COLORLESS, 2);
             harness.addMana(player1, ManaColor.WHITE, 1);
 
-            harness.beginCast(player1, PlayCardRequest.forCard(0).fromExileCardId(stoneglider.getId()).build());
+            harness.beginCast(player1, CastStart.fromExile(stoneglider.getId()));
 
             assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
             assertThat(gd.exiledCards).extracting(entry -> entry.card().getId())
@@ -285,7 +286,7 @@ class SoaringStonegliderTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.COLORLESS, 2);
             harness.addMana(player1, ManaColor.WHITE, 3);
 
-            harness.beginCast(player1, PlayCardRequest.forCard(0).fromLibraryTop(true).build());
+            harness.beginCast(player1, CastStart.fromLibraryTop());
 
             assertThat(harness.optionLabels(player1))
                     .containsExactly("Exile 2 cards from your graveyard", "Pay {1}{W}");

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -175,7 +175,7 @@ class SoulsOfTheLostTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.BLACK, 2);
 
             List<CostCandidates> sides = harness.costCandidates(player1, souls);
-            harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+            harness.beginCast(player1, CastStart.fromHand(0));
 
             assertThat(harness.optionLabels(player1)).containsExactly("Discard a card", "Sacrifice a permanent");
             assertThat(sides.get(0).cards()).containsExactly(shock);

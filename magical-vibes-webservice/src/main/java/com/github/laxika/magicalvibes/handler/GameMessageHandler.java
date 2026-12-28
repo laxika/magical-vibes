@@ -52,6 +52,7 @@ import com.github.laxika.magicalvibes.networking.model.MessageType;
 import com.github.laxika.magicalvibes.ai.AiPlayerService;
 import com.github.laxika.magicalvibes.model.DraftData;
 import com.github.laxika.magicalvibes.model.DraftStatus;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.DraftRegistry;
 import com.github.laxika.magicalvibes.webservice.DraftService;
@@ -493,7 +494,7 @@ public class GameMessageHandler implements MessageHandler {
         }
 
         try {
-            playCardRequestDispatchService.beginCast(gameData, player, request);
+            gameService.beginCast(gameData, player, CastStart.of(request));
         } catch (IllegalArgumentException | IllegalStateException e) {
             handleError(connection, e);
         }

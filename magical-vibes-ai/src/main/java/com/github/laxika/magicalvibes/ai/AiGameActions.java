@@ -17,13 +17,11 @@ import com.github.laxika.magicalvibes.networking.message.DeclareBlockersRequest;
 import com.github.laxika.magicalvibes.networking.message.KeepHandRequest;
 import com.github.laxika.magicalvibes.networking.message.MulliganRequest;
 import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.networking.message.TapPermanentRequest;
-import com.github.laxika.magicalvibes.service.CastOptionRequests;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.service.cast.CastOption;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -41,9 +39,8 @@ import java.util.UUID;
  *
  * <p>This is the AI-side equivalent of what the backend {@code GameMessageHandler} does for human
  * players — but it lives in the AI module and speaks only to {@link GameService}, so the engine
- * never learns about message handlers or connections. The cast dispatch is NOT mirrored here:
- * both this adapter and the backend handler share {@link PlayCardRequestDispatchService}, so the
- * two can no longer drift apart field-by-field. Like the backend handler,
+ * never learns about message handlers or connections. Both begin
+ * a cast and play a land through {@link GameService#beginCast}. Like the backend handler,
  * each method swallows {@link IllegalArgumentException}/{@link IllegalStateException} (an illegal
  * action is simply a no-op for the AI). The acting player is fixed; no transport connection is
  * involved in an AI action.
@@ -55,7 +52,6 @@ public class AiGameActions {
     private final Player aiPlayer;
     private final GameService gameService;
     private final GameRegistry gameRegistry;
-    private final PlayCardRequestDispatchService playCardRequestDispatchService;
 
     public AiGameActions(UUID gameId, Player aiPlayer, GameService gameService, GameRegistry gameRegistry) {
         this.gameId = gameId;
@@ -63,7 +59,6 @@ public class AiGameActions {
         this.gameService = gameService;
         this.gameRegistry = gameRegistry;
         // Stateless; constructed directly because AiGameActions is a per-game object, not a bean.
-        this.playCardRequestDispatchService = new PlayCardRequestDispatchService(gameService);
     }
 
     private com.github.laxika.magicalvibes.model.GameContext decisionContext;
@@ -136,15 +131,7 @@ public class AiGameActions {
 
     /** Plays the land {@code landPlay} names, a special action with nothing to ask (CR 116.2a). */
     public void playLand(CastOption landPlay) {
-        GameData gameData = game();
-        if (gameData == null) return;
-        try {
-            playCardRequestDispatchService.dispatch(gameData, aiPlayer,
-                    CastOptionRequests.of(landPlay, aiPlayer.getId()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            // Illegal action is a no-op for the AI; logged so fuzz failures show the engine's reason
-            log.info("AI: engine rejected a land play from {} in game {}: {}", landPlay.zone(), gameId, e.getMessage());
-        }
+        begin(landPlay, CastStart.of(landPlay));
     }
 
     /**
@@ -152,24 +139,23 @@ public class AiGameActions {
      * when {@code null}; the engine asks for each of the cast's other choices in turn (CR 601.2b).
      */
     public void beginCast(CastOption option, String alternativeCostId) {
-        beginCast(option, CastOptionRequests.of(option, aiPlayer.getId()), alternativeCostId);
+        begin(option, CastStart.of(option).payingAlternativeCost(alternativeCostId));
     }
 
     /** As {@link #beginCast} for a card in a hand or the command zone, but naming no face, so the cast asks it. */
     public void beginCastAskingFace(CastOption option, String alternativeCostId) {
-        beginCast(option, CastOptionRequests.of(option, aiPlayer.getId()).toBuilder().prototyped(null).xValue(null)
-                        .build(),
-                alternativeCostId);
+        begin(option, CastStart.of(option).payingAlternativeCost(alternativeCostId).askingFace());
     }
 
-    private void beginCast(CastOption option, PlayCardRequest request, String alternativeCostId) {
+    private void begin(CastOption option, CastStart start) {
         GameData gameData = game();
         if (gameData == null) return;
         try {
-            playCardRequestDispatchService.dispatchStepwise(gameData, aiPlayer,
-                    alternativeCostId == null ? request : request.withAlternativeCostId(alternativeCostId));
+            gameService.beginCast(gameData, aiPlayer, start);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            log.info("AI: engine rejected a cast from {} in game {}: {}", option.zone(), gameId, e.getMessage());
+            // Illegal action is a no-op for the AI; logged so fuzz failures show the engine's reason
+            log.info("AI: engine rejected {} from {} in game {}: {}", option.landPlay() ? "a land play" : "a cast",
+                    option.zone(), gameId, e.getMessage());
         }
     }
 

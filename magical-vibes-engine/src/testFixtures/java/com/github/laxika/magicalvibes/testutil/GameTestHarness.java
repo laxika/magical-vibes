@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.model.effect.PlaysAdditionalLandEachTurnEf
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageMatcher;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifications;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
@@ -725,12 +726,12 @@ public class GameTestHarness {
     }
 
     /**
-     * Begins the cast {@code request} names, every choice it doesn't name left for the engine to ask {@code player} in
+     * Begins the cast {@code start} names, every choice it doesn't name left for the engine to ask {@code player} in
      * turn (CR 601.2b), as the client casts.
      */
-    public void beginCast(Player player, PlayCardRequest request) {
+    public void beginCast(Player player, CastStart start) {
         ensurePriority(player);
-        new PlayCardRequestDispatchService(gameService).dispatchStepwise(gameData, player, request);
+        gameService.beginCast(gameData, player, start);
     }
 
     /** What each cost of {@code player}'s cast of {@code card}, no optional cost announced, may take, as the cast asks it. */

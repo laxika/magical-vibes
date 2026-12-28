@@ -1026,13 +1026,14 @@ public abstract class AiDecisionEngine {
         }
         ManaPool pool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
         List<CastOption> fromZones = visibleZoneCasts(gameData, pool).stream()
-                .filter(CastOption::landPlay)
+                .filter(option -> option.landPlay() && !wasGivenUp(gameData, option))
                 .sorted(Comparator.comparing((CastOption option) -> !zoneCastValuation.endsThisTurn(gameData, option))
                         .thenComparing(option -> option.zone() != Zone.LIBRARY)
                         .thenComparing(option -> option.zone() != Zone.GRAVEYARD))
                 .toList();
         List<CastOption> lands = Stream.concat(fromZones.stream(), legalHandCasts(gameData, pool).stream())
-                .filter(option -> option.landPlay() && option.face() == CastOption.Face.FRONT)
+                .filter(option -> option.landPlay() && option.face() == CastOption.Face.FRONT
+                        && !wasGivenUp(gameData, option))
                 .toList();
         return lands.isEmpty() ? fromZones : lands;
     }
@@ -1048,10 +1049,9 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Plays the land {@code landPlay} names and checks that it left its zone; a refusal can only be a race with the
-     * state the play was chosen from, and is logged.
+     * Plays the land {@code landPlay} names, tapping mana sources for one that has a mana cost.
      *
-     * @return true when the land was played
+     * @return true when the land was played; false when it wasn't, and isn't tried again in this step
      */
     protected boolean playLand(GameData gameData, CastOption landPlay) {
         Card land = landOf(gameData, landPlay).orElse(null);
@@ -1059,12 +1059,8 @@ public abstract class AiDecisionEngine {
             return false;
         }
         log.info("AI: Playing land {} from {} in game {}", land.getName(), landPlay.zone(), gameId);
-        send(() -> gameActions.playLand(landPlay));
-        if (isStillIn(gameData, landPlay)) {
-            log.warn("AI: Land play failed silently in game {}", gameId);
-            return false;
-        }
-        return true;
+        return beginCast(gameData, new CastInProgress(landPlay, new ArrayDeque<>(), null, gameData.stack.size()),
+                () -> gameActions.playLand(landPlay));
     }
 
     /**

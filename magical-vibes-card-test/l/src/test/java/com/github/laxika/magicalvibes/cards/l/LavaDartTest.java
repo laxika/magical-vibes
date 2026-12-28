@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.DwarvenDriller;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -157,7 +157,7 @@ class LavaDartTest extends BaseCardTest {
         Permanent kept = harness.addToBattlefieldAndReturn(player1, new Mountain());
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.beginCast(player1, PlayCardRequest.forCard(0).flashback(true).build());
+        harness.beginCast(player1, CastStart.fromGraveyard(0));
         harness.handlePermanentChosen(player1, player2.getId());
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();

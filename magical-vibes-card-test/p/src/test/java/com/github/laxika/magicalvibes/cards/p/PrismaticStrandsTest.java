@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.a.AnuridBarkripper;
 import com.github.laxika.magicalvibes.cards.f.FledglingDragon;
@@ -14,7 +15,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -69,7 +69,7 @@ class PrismaticStrandsTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new SuntailHawk());
         harness.setGraveyard(player1, List.of(new PrismaticStrands()));
 
-        harness.beginCast(player1, PlayCardRequest.forCard(0).flashback(true).build());
+        harness.beginCast(player1, CastStart.fromGraveyard(0));
 
         harness.handleMultiplePermanentsChosen(player1, List.of(hawk.getId()));
 

@@ -12487,15 +12487,11 @@ public class SpellCastingService {
             return;
         }
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        if (pool == null) {
-            throw new NotEnoughManaException("Not enough mana to play land");
+        if (!landPlayLegality.canPayPlayCost(gameData, playerId, card, pool)) {
+            throw landPlayLegality.notEnoughMana(gameData, playerId, card);
         }
         // Playing a land is a special action (CR 116.2a).
-        ManaSpendContext context = paymentContext(gameData, playerId, new ManaPaidFor.SpecialAction());
-        if (!cost.canPay(pool, context, 0)) {
-            throw new NotEnoughManaException("Not enough mana to play land");
-        }
-        cost.pay(pool, context, 0);
+        cost.pay(pool, paymentContext(gameData, playerId, new ManaPaidFor.SpecialAction()), 0);
     }
 
     /**

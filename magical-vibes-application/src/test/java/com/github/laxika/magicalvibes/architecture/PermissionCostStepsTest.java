@@ -29,7 +29,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,11 +62,11 @@ class PermissionCostStepsTest extends BaseCardTest {
     }
 
     private void beginFromGraveyard() {
-        harness.beginCast(player1, PlayCardRequest.forCard(0).flashback(true).build());
+        harness.beginCast(player1, CastStart.fromGraveyard(0));
     }
 
     private void beginFromLibraryTop() {
-        harness.beginCast(player1, PlayCardRequest.builder().fromLibraryTop(true).build());
+        harness.beginCast(player1, CastStart.fromLibraryTop());
     }
 
     private List<Card> bears(int count) {
@@ -474,7 +474,7 @@ class PermissionCostStepsTest extends BaseCardTest {
         gd.addToExile(player1.getId(), exiled, dawnhand.getId());
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        harness.beginCast(player1, PlayCardRequest.builder().fromExileCardId(exiled.getId()).build());
+        harness.beginCast(player1, CastStart.fromExile(exiled.getId()));
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
         harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));

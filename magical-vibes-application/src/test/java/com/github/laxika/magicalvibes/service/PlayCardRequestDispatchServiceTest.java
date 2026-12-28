@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CostKey;
@@ -12,7 +11,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +21,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -1312,156 +1309,13 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("A begun cast that says whether it is prototyped leaves every step open but its face")
-    void beginCastNamingPrototypedClosesItsFace() {
-        dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(1, null, null, null, null, null, null, null, null, null, null, null, null, true));
-        dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(2, null, null, null, null, null, null, null, null, null, null, null, null, false));
-
-        verify(gameService).playCard(gameData, player, CastRequest.forCard(1).prototyped(true)
-                .openSteps(EVERY_STEP_BUT_FACE).build());
-        verify(gameService).playCard(gameData, player, CastRequest.forCard(2)
-                .openSteps(EVERY_STEP_BUT_FACE).build());
-        verifyNoMoreInteractions(gameService);
-    }
-
-    @Test
-    @DisplayName("A graveyard cast face down is passed on, and can't be begun step by step")
+    @DisplayName("A graveyard cast face down is passed on")
     void faceDownChoicePassedThroughGraveyardCast() {
         PlayCardRequest request = PlayCardRequest.forCard(2).flashback(true).morph(true).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(2).castFaceDown(true).build());
-        assertThatThrownBy(() -> dispatchService.dispatchStepwise(gameData, player, request))
-                .isInstanceOf(IllegalArgumentException.class);
-        verifyNoMoreInteractions(gameService);
-    }
-
-    private static final Set<CastStep> EVERY_STEP = EnumSet.allOf(CastStep.class);
-    private static final Set<CastStep> EVERY_STEP_BUT_FACE = EnumSet.complementOf(EnumSet.of(CastStep.FACE));
-
-    @Test
-    @DisplayName("A begun cast from hand routes to playCard with every step open, its face included")
-    void beginCastFromHandOpensEveryStep() {
-        dispatchService.beginCast(gameData, player, BeginCastRequest.fromHand(2));
-
-        verify(gameService).playCard(gameData, player, CastRequest.forCard(2).openSteps(EVERY_STEP).build());
-        verifyNoMoreInteractions(gameService);
-    }
-
-    @Test
-    @DisplayName("A begun cast that names its Adventure leaves every step open but its face")
-    void beginCastNamingTheAdventureClosesItsFace() {
-        dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(1, null, null, null, null, null, null, null, null, null, true, null, null, null));
-
-        verify(gameService).playCard(gameData, player, CastRequest.forCard(1).adventure(true)
-                .openSteps(EVERY_STEP_BUT_FACE).build());
-        verifyNoMoreInteractions(gameService);
-    }
-
-    @Test
-    @DisplayName("A begun flashback cast routes to the graveyard cast with every step open but its face")
-    void beginCastByFlashback() {
-        dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(3, null, null, null, null, null, null, null, null, true, null, null, null, null));
-
-        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(3)
-                .openSteps(EVERY_STEP_BUT_FACE).build());
-        verifyNoMoreInteractions(gameService);
-    }
-
-    @Test
-    @DisplayName("A begun Adventure cast from a graveyard routes to the graveyard cast as the Adventure, stepwise")
-    void beginCastOfAGraveyardAdventure() {
-        dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(0, null, true, null, null, null, null, null, null, null, true, null, null, null));
-
-        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(0).adventure(true)
-                .openSteps(EVERY_STEP_BUT_FACE).build());
-        verifyNoMoreInteractions(gameService);
-    }
-
-    @Test
-    @DisplayName("A begun cast from exile routes to the exile cast of that card with every step open")
-    void beginCastFromExile() {
-        UUID exileCardId = UUID.randomUUID();
-
-        dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(0, null, null, exileCardId, null, null, null, null, null, null, null, null, null, null));
-
-        verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).cardIndex(-1)
-                .openSteps(EVERY_STEP).build());
-        verifyNoMoreInteractions(gameService);
-    }
-
-    @Test
-    @DisplayName("A begun commander cast selects the command zone, then casts with every step open")
-    void beginCastFromCommandZone() {
-        UUID commandCardId = UUID.randomUUID();
-
-        dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(0, null, null, null, null, null, commandCardId, null, null, null, null, null,
-                        null, null));
-
-        ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
-        verify(gameService).castCommander(eq(gameData), eq(player), eq(commandCardId), cast.capture());
-        cast.getValue().run();
-        verify(gameService).playCard(gameData, player, CastRequest.forCard(0).openSteps(EVERY_STEP).build());
-        verifyNoMoreInteractions(gameService);
-    }
-
-    @Test
-    @DisplayName("A begun cast naming an alternative cost announces it, then casts with every step open")
-    void beginCastNamingAnAlternativeCost() {
-        dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(0, null, null, null, null, null, null, "printed", null, null, null, null, null, null));
-
-        ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
-        verify(gameService).castForAlternativeCost(eq(gameData), eq("printed"), cast.capture());
-        cast.getValue().run();
-        verify(gameService).playCard(gameData, player, CastRequest.forCard(0).openSteps(EVERY_STEP).build());
-        verifyNoMoreInteractions(gameService);
-    }
-
-    @Test
-    @DisplayName("Foretelling can't be begun step by step")
-    void stepwiseForetellIsRefused() {
-        assertThatThrownBy(() -> dispatchService.dispatchStepwise(gameData, player,
-                PlayCardRequest.forCard(0).foretell(true).build())).isInstanceOf(IllegalArgumentException.class);
-        verifyNoMoreInteractions(gameService);
-    }
-
-    @Test
-    @DisplayName("Plotting can't be begun step by step")
-    void stepwisePlotIsRefused() {
-        assertThatThrownBy(() -> dispatchService.dispatchStepwise(gameData, player,
-                PlayCardRequest.forCard(0).plot(true).build())).isInstanceOf(IllegalArgumentException.class);
-        verifyNoMoreInteractions(gameService);
-    }
-
-    @Test
-    @DisplayName("A face-down cast can't be begun step by step, from hand, the top of a library or exile")
-    void stepwiseMorphIsRefused() {
-        assertThatThrownBy(() -> dispatchService.dispatchStepwise(gameData, player,
-                PlayCardRequest.forCard(0).morph(true).build())).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> dispatchService.dispatchStepwise(gameData, player,
-                PlayCardRequest.forCard(0).morph(true).fromLibraryTop(true).build()))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> dispatchService.dispatchStepwise(gameData, player,
-                PlayCardRequest.forCard(0).morph(true).fromExileCardId(UUID.randomUUID()).build()))
-                .isInstanceOf(IllegalArgumentException.class);
-        verifyNoMoreInteractions(gameService);
-    }
-
-    @Test
-    @DisplayName("A land played from a graveyard can't be begun step by step")
-    void stepwiseGraveyardLandIsRefused() {
-        assertThatThrownBy(() -> dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(0, null, true, null, null, null, null, null, null, null, null, null, null, null)))
-                .isInstanceOf(IllegalArgumentException.class);
         verifyNoMoreInteractions(gameService);
     }
 }

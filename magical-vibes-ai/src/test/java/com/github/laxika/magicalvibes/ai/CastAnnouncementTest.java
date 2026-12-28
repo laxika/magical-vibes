@@ -12,8 +12,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -55,8 +54,7 @@ class CastAnnouncementTest {
     private void begin(Card card, int red) {
         harness.setHand(player1, List.of(card));
         harness.addMana(player1, ManaColor.RED, red);
-        new PlayCardRequestDispatchService(harness.getGameService())
-                .beginCast(gd, player1, BeginCastRequest.fromHand(0));
+        harness.beginCast(player1, CastStart.fromHand(0));
     }
 
     private static CastAnnouncement announcing(List<Integer> modes, Integer x, List<UUID> targets,

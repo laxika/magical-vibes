@@ -9,11 +9,10 @@ import com.github.laxika.magicalvibes.model.effect.GlobalAttackLifeTaxEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.IncreaseOpponentCostForTargetingControlledPermanentEffect;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
-import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
-import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.cards.b.BeastMode;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
@@ -3718,8 +3717,7 @@ class AiDecisionEngineTest {
          * it asks, save a target step, answered with {@code targetId}.
          */
         private void beginCastAnsweredByAi(UUID targetId) {
-            new PlayCardRequestDispatchService(harness.getGameService())
-                    .beginCast(gd, aiPlayer, BeginCastRequest.fromHand(0));
+            harness.beginCast(aiPlayer, CastStart.fromHand(0));
             for (int prompts = 0; prompts < 8 && gd.interaction.activeInteraction() != null; prompts++) {
                 PendingInteraction active = gd.interaction.activeInteraction();
                 if (targetId != null && active instanceof PendingInteraction.PermanentChoice choice

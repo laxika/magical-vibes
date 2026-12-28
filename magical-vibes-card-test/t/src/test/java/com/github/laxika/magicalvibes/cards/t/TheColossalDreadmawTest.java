@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -117,7 +117,7 @@ class TheColossalDreadmawTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
-        harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+        harness.beginCast(player1, CastStart.fromHand(0));
         harness.handleListChoice(player1, "Cast Grizzly Bears");
         tapForMana(first);
         tapForMana(second);
@@ -135,7 +135,7 @@ class TheColossalDreadmawTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 6);
 
-        harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+        harness.beginCast(player1, CastStart.fromHand(0));
         harness.handleListChoice(player1, "Cast Grizzly Bears");
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(4);
@@ -151,7 +151,7 @@ class TheColossalDreadmawTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+        harness.beginCast(player1, CastStart.fromHand(0));
         harness.handleListChoice(player1, "Cast Colossal Dreadmaw");
 
         assertThat(gd.stack).isEmpty();
@@ -171,7 +171,7 @@ class TheColossalDreadmawTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DarkRitual()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+        harness.beginCast(player1, CastStart.fromHand(0));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
         assertThat(gd.stack).hasSize(1);

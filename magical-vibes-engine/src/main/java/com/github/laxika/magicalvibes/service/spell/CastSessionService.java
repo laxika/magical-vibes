@@ -22,6 +22,8 @@ import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.service.cast.CastOption;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -50,7 +52,7 @@ import java.util.UUID;
  * and the effect's "if you don't" follows, or else a copy ceases to exist. A cast that is made is followed by the
  * effect's "if you do" riders (CR 608.2c). Either way the paused resolution then goes on, through the
  * {@link InputCompletionService} epilogue, or the library search the cast was made during goes on. It also takes the
- * answers of a cast its player begins step by step ({@code PlayCardRequestDispatchService.beginCast}), which has no
+ * answers of a cast its player begins step by step ({@link #begin}), which has no
  * resolution: one that can't go on is reversed with its card back where it was and its player keeping priority, the
  * error reaching them (CR 734.1, 734.2), and its caster may give either kind up ({@link #cancel}).
  */
@@ -72,6 +74,52 @@ public class CastSessionService {
             rippleFreeCastSupport;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport copySupport;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.exile.ExileService exileService;
+
+    /**
+     * Begins the cast {@code start} names for {@code player}, or plays the land it names, with every choice it doesn't
+     * name left for them to announce. The hand, command zone, permission and alternative cost it names are already
+     * those of the cast in progress ({@code GameService#beginCast}).
+     */
+    public void begin(GameData gameData, Player player, CastStart start) {
+        EnumSet<CastStep> open = EnumSet.allOf(CastStep.class);
+        // The permission a card is cast from a graveyard through decides its face.
+        if (start.face() != null || start.source() instanceof CastStart.Source.Graveyard) {
+            open.remove(CastStep.FACE);
+        }
+        CastRequest.Builder request = CastRequest.builder().openSteps(open);
+        switch (start.face()) {
+            case null -> { }
+            case FRONT -> { }
+            case BACK -> request.xValue(1);
+            case ADVENTURE, OMEN, SECOND_ADVENTURE -> request.adventure(true);
+            case PROTOTYPED -> request.prototyped(true);
+            case FACE_DOWN -> throw new IllegalArgumentException("A face-down cast can't be begun step by step");
+        }
+        boolean forced = start.forcesAlternativeCost();
+        switch (start.source()) {
+            case CastStart.Source.Hand hand -> spellCastingService.playCard(gameData, player,
+                    request.cardIndex(hand.index()).forceAlternateCost(forced).build());
+            case CastStart.Source.Command ignored -> spellCastingService.playCard(gameData, player,
+                    request.cardIndex(0).forceAlternateCost(forced).build());
+            case CastStart.Source.Graveyard graveyard when graveyard.land() -> spellCastingService.playGraveyardLand(
+                    gameData, player, graveyardCardId(gameData, player, graveyard.index()),
+                    start.face() == CastOption.Face.BACK ? 1 : 0);
+            case CastStart.Source.Graveyard graveyard -> spellCastingService.playFlashbackSpell(gameData, player,
+                    request.cardIndex(graveyard.index()).build());
+            case CastStart.Source.Exile exile -> spellCastingService.playCardFromExile(gameData, player,
+                    request.cardIndex(-1).cardId(exile.cardId()).flashforwardCast(forced).build());
+            case CastStart.Source.LibraryTop top -> spellCastingService.playCardFromLibraryTop(gameData, player,
+                    request.libraryOwnerId(top.ownerId()).forceAlternateCost(forced).build());
+        }
+    }
+
+    private static UUID graveyardCardId(GameData gameData, Player player, int index) {
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(player.getId(), List.of());
+        if (index < 0 || index >= graveyard.size()) {
+            throw new IllegalArgumentException("Invalid graveyard card index");
+        }
+        return graveyard.get(index).getId();
+    }
 
     /**
      * Begins casting the exiled card, or card outside the game, {@code cardId} as {@code resolution} lets it be cast,
@@ -231,7 +279,7 @@ public class CastSessionService {
             case FACE -> {
                 SpellFace face = SpellFace.values()[answer];
                 if (resolutionOf(cast) == null) {
-                    castAgain(gameData, cast.withRequest(castAnnouncer.withPlayerFace(gameData,
+                    castAgain(gameData, cast.withRequest(CastAnnouncer.withPlayerFace(gameData,
                             cast.request(), context.face(), face)));
                 } else {
                     cast(gameData, cast.player(), CastAnnouncer.withFace(cast.request(), face), cast.castSource(),

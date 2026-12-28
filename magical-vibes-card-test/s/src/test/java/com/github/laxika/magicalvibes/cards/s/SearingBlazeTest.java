@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -10,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.t.TectonicEdge;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -288,7 +288,7 @@ class SearingBlazeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.setLife(player2, 20);
 
-        harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+        harness.beginCast(player1, CastStart.fromHand(0));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(player2.getId());
@@ -308,7 +308,7 @@ class SearingBlazeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SearingBlaze()));
         harness.addMana(player1, ManaColor.RED, 2);
 
-        assertThatThrownBy(() -> harness.beginCast(player1, PlayCardRequest.forCard(0).build()))
+        assertThatThrownBy(() -> harness.beginCast(player1, CastStart.fromHand(0)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("The spell has no legal target");
         harness.assertInHand(player1, "Searing Blaze");

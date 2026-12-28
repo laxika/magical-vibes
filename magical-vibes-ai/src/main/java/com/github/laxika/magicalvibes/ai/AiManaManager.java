@@ -279,16 +279,20 @@ public class AiManaManager {
     private ManaPaymentPlanner.Payment paymentOf(GameData gameData, UUID playerId, ManaDue due,
                                                  Set<UUID> excludedPermanentIds) {
         ManaCost cost = due.cost();
-        Card spell = due.paidFor().card();
-        ManaPaymentPlanner.Sources sources = spell.isRequiresBasicLandMana() ? ManaPaymentPlanner.Sources.BASIC_LANDS
-                : spell.isRequiresCreatureMana() ? ManaPaymentPlanner.Sources.CREATURES
-                : ManaPaymentPlanner.Sources.ANY;
+        ManaPaymentPlanner.Sources sources = ManaPaymentPlanner.Sources.ANY;
+        PaymentWorth worth = PaymentWorth.ABILITY;
+        if (due.paidFor() instanceof ManaPaidFor.Spell spell) {
+            sources = spell.card().isRequiresBasicLandMana() ? ManaPaymentPlanner.Sources.BASIC_LANDS
+                    : spell.card().isRequiresCreatureMana() ? ManaPaymentPlanner.Sources.CREATURES
+                    : ManaPaymentPlanner.Sources.ANY;
+            worth = PaymentWorth.ofSpell(gameData.manaValueOf(spell.card()) + spell.xValue());
+        }
         return ManaPaymentPlanner.Payment.of(gameData, playerId, pool -> {
                             ManaSpendContext context = contextOf(gameData, playerId, pool, due);
                             return new ManaPaymentPlanner.Judge(held -> covers(held, context, cost, due),
                                     restriction -> cost.spends(context, restriction));
                         },
-                        PaymentWorth.ofSpell(gameData.manaValueOf(spell) + due.paidFor().xValue()))
+                        worth)
                 .sparing(excludedPermanentIds, Set.of())
                 .ofSpell(sources);
     }
@@ -303,14 +307,17 @@ public class AiManaManager {
     }
 
     private static boolean covers(ManaPool pool, ManaSpendContext context, ManaCost cost, ManaDue due) {
-        Card spell = due.paidFor().card();
+        if (!(due.paidFor() instanceof ManaPaidFor.Spell paidFor)) {
+            return cost.canPay(pool, context, 0, due.additionalGeneric());
+        }
+        Card spell = paidFor.card();
         if (spell.isRequiresBasicLandMana()) {
             return cost.canPayBasicLandOnly(pool, context, 0, due.additionalGeneric());
         }
         if (spell.isRequiresCreatureMana()) {
             return cost.canPayCreatureOnly(pool, context, due.additionalGeneric());
         }
-        int x = due.paidFor().xValue();
+        int x = paidFor.xValue();
         return spell.getXColorRestrictions() != null && x > 0
                 ? withX(cost).canPay(pool, context, x, spell.getXColorRestrictions(), due.additionalGeneric() - x)
                 : cost.canPay(pool, context, 0, due.additionalGeneric());

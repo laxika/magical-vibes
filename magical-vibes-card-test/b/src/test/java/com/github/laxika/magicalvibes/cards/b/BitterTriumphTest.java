@@ -10,11 +10,10 @@ import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -206,27 +205,31 @@ class BitterTriumphTest extends BaseCardTest {
     class AdditionalCostChoice {
 
         @Test
-        @DisplayName("Asks for the card to discard, not how to pay, while its caster has less than 3 life")
+        @DisplayName("Discards the only other card without asking how to pay while its caster has less than 3 life")
         void lifeUnpayableBelowAmount() {
             Permanent target = harness.addToBattlefieldAndReturn(player2, new ArmoredKincaller());
             harness.setLife(player1, 2);
             harness.setHand(player1, List.of(new BitterTriumph(), new Forest()));
             harness.addMana(player1, ManaColor.BLACK, 2);
 
-            harness.beginCast(player1, PlayCardRequest.forCard(0).targetId(target.getId()).build());
+            harness.beginCast(player1, CastStart.fromHand(0));
+            harness.handlePermanentChosen(player1, target.getId());
 
-            assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.ColorChoice.class);
+            assertThat(gd.interaction.activeInteraction()).isNull();
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+            harness.assertInGraveyard(player1, "Forest");
         }
 
         @Test
         @DisplayName("Offers discarding a card or paying 3 life with 3 life")
         void lifePayableAtAmount() {
-            Permanent target = harness.addToBattlefieldAndReturn(player2, new ArmoredKincaller());
+            harness.addToBattlefield(player2, new ArmoredKincaller());
             harness.setLife(player1, 3);
             harness.setHand(player1, List.of(new BitterTriumph(), new Forest()));
             harness.addMana(player1, ManaColor.BLACK, 2);
 
-            harness.beginCast(player1, PlayCardRequest.forCard(0).targetId(target.getId()).build());
+            harness.beginCast(player1, CastStart.fromHand(0));
 
             assertThat(harness.optionLabels(player1)).containsExactly("Discard a card", "Pay 3 life");
         }

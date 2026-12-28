@@ -9,9 +9,11 @@ import java.util.UUID;
  * because an earlier choice such as a flashback or an alternative cost restricts the later announcements (CR 601.2b).
  * A cast in progress is given up with a {@link CancelCastRequest}.
  *
- * <p>The fields mean what they mean in a {@link PlayCardRequest}: {@code cardIndex} the card's place in its zone (the
+ * <p>A land is played with the same request, a special action with nothing more to ask but its face (CR 116.2a).
+ *
+ * <p>{@code cardIndex} is the card's place in its zone (the
  * hand, or a graveyard without the card cast), {@code handOwnerId} another player's hand it is cast from (Sen
- * Triplets), {@code fromGraveyard}, {@code fromExileCardId}, {@code fromLibraryTop} with {@code libraryOwnerId} and
+ * Triplets), {@code fromGraveyard} (a land played, or an Adventure cast, from there), {@code fromExileCardId}, {@code fromLibraryTop} with {@code libraryOwnerId} and
  * {@code commandCardId} the zone it is cast from, {@code alternativeCostId} which of its alternative costs it pays
  * ({@code AlternativeCostView.id}), {@code castPermissionId} which permission a graveyard cast uses
  * ({@code CastPermissionView.id}), {@code flashback} a cast from a graveyard through a permission, {@code adventure}
@@ -29,17 +31,5 @@ public record BeginCastRequest(int cardIndex, UUID handOwnerId, Boolean fromGrav
     public static BeginCastRequest fromHand(int cardIndex) {
         return new BeginCastRequest(cardIndex, null, null, null, null, null, null, null, null, null, null, null, null,
                 null);
-    }
-
-    /**
-     * The {@link PlayCardRequest} naming the same card, zone and way, with no choice the cast announces: the cast the
-     * engine makes stepwise.
-     */
-    public PlayCardRequest toPlayCardRequest() {
-        return PlayCardRequest.forCard(cardIndex).handOwnerId(handOwnerId).fromGraveyard(fromGraveyard)
-                .fromExileCardId(fromExileCardId).fromLibraryTop(fromLibraryTop).libraryOwnerId(libraryOwnerId)
-                .commandCardId(commandCardId).alternativeCostId(alternativeCostId).castPermissionId(castPermissionId)
-                .flashback(flashback).adventure(adventure).grantedAdventure(grantedAdventure)
-                .alternateCost(alternateCost).prototyped(prototyped).build();
     }
 }

@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -286,7 +287,7 @@ class BoneShardsTest extends BaseCardTest {
 
         private void beginBoneShards() {
             harness.addMana(player1, ManaColor.BLACK, 1);
-            harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+            harness.beginCast(player1, CastStart.fromHand(0));
         }
     }
 

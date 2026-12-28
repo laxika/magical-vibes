@@ -43,6 +43,8 @@ import com.github.laxika.magicalvibes.model.rules.RoomEvent;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.service.cast.CastOption;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.ability.ActivationLegality;
@@ -1350,20 +1352,52 @@ public class GameService {
     }
 
     /**
+     * Begins the cast {@code start} names, or plays the land it names, every choice it doesn't name left for the engine
+     * to ask its caster in turn (CR 601.2b): the one way the client, an AI and a simulation cast or play a card they
+     * have priority to. Its indices and unnamed zones are those of the player whose decision it is (CR 724.5).
+     */
+    public void beginCast(GameData gameData, Player player, CastStart start) {
+        act(gameData, player, PRIORITY_DECISION, actor -> {
+            Runnable cast = () -> castSessionService.begin(gameData, actor, start);
+            if (start.alternativeCostId() != null) {
+                Runnable forItsCost = cast;
+                cast = () -> castForAlternativeCost(gameData, start.alternativeCostId(), forItsCost);
+            }
+            if (start.castPermissionId() != null) {
+                Runnable throughIt = cast;
+                cast = () -> castThroughPermission(gameData, start.castPermissionId(), throughIt);
+            }
+            if (start.face() == CastOption.Face.SECOND_ADVENTURE) {
+                Runnable asGranted = cast;
+                cast = () -> castAsGrantedAdventure(gameData, asGranted);
+            }
+            switch (start.source()) {
+                case CastStart.Source.Hand hand when hand.ownerId() != null
+                        && !hand.ownerId().equals(actor.getId()) ->
+                        spellCastingService.playFromHandOf(gameData, actor, hand.ownerId(), cast);
+                case CastStart.Source.Command command -> castCommanderAs(gameData, actor, command.cardId(), cast);
+                default -> cast.run();
+            }
+        });
+    }
+
+    /**
      * Runs {@code cast}, any hand cast call, against the acting player's commander {@code cardId} in their command
      * zone instead of their hand (CR 903.8); the cast inside it is guarded again as any cast is.
      */
     public void castCommander(GameData gameData, Player player, UUID cardId, Runnable cast) {
-        act(gameData, player, PRIORITY_DECISION, actor -> {
-            if (gameData.commandCastCardId != null) throw new IllegalStateException("Already casting a commander");
-            List<Card> zone = gameData.playerCommandZones.getOrDefault(actor.getId(), List.of());
-            if (zone.stream().noneMatch(card -> card.getId().equals(cardId)) || !gameData.isCommander(cardId))
-                throw new IllegalArgumentException("Commander is not in your command zone");
-            gameData.commandCastPlayerId = actor.getId();
-            gameData.commandCastCardId = cardId;
-            try { cast.run(); }
-            finally { gameData.commandCastPlayerId = null; gameData.commandCastCardId = null; }
-        });
+        act(gameData, player, PRIORITY_DECISION, actor -> castCommanderAs(gameData, actor, cardId, cast));
+    }
+
+    private static void castCommanderAs(GameData gameData, Player actor, UUID cardId, Runnable cast) {
+        if (gameData.commandCastCardId != null) throw new IllegalStateException("Already casting a commander");
+        List<Card> zone = gameData.playerCommandZones.getOrDefault(actor.getId(), List.of());
+        if (zone.stream().noneMatch(card -> card.getId().equals(cardId)) || !gameData.isCommander(cardId))
+            throw new IllegalArgumentException("Commander is not in your command zone");
+        gameData.commandCastPlayerId = actor.getId();
+        gameData.commandCastCardId = cardId;
+        try { cast.run(); }
+        finally { gameData.commandCastPlayerId = null; gameData.commandCastCardId = null; }
     }
 
     /**

@@ -40,7 +40,7 @@ import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.BeforeEach;
@@ -78,12 +78,12 @@ class HandCostStepsTest extends BaseCardTest {
     }
 
     private void begin(int handIndex) {
-        harness.beginCast(player1, PlayCardRequest.forCard(handIndex).build());
+        harness.beginCast(player1, CastStart.fromHand(handIndex));
     }
 
     private void beginFor(int handIndex, String alternativeCostId) {
-        harness.beginCast(player1, PlayCardRequest.forCard(handIndex).build()
-                .withAlternativeCostId(alternativeCostId));
+        harness.beginCast(player1, CastStart.fromHand(handIndex)
+                .payingAlternativeCost(alternativeCostId));
     }
 
     private Permanent put(Card card) {
@@ -430,8 +430,8 @@ class HandCostStepsTest extends BaseCardTest {
             gd.addToExile(player2.getId(), divination, hama.getId());
             harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-            harness.beginCast(player1, PlayCardRequest.builder().fromExileCardId(divination.getId()).build()
-                    .withAlternativeCostId(HandAlternativeCost.Source.EXILE_WATERBEND.id()));
+            harness.beginCast(player1, CastStart.fromExile(divination.getId())
+                    .payingAlternativeCost(HandAlternativeCost.Source.EXILE_WATERBEND.id()));
             assertThat(askedPermanents().validIds())
                     .containsExactlyInAnyOrder(hama.getId(), bears.getId(), thopter.getId());
             assertThat(fewest()).isEqualTo(2);
