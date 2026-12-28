@@ -475,11 +475,11 @@ class AiTargetSelector {
         if (plan != null) {
             List<UUID> left = new ArrayList<>(plan);
             progress.chosenTargets().forEach(left::remove);
-            addLegalTargets(left.stream().filter(validIds::contains).toList(), maxTargets, chosen, legal);
+            AiUtils.addLegalTargets(left.stream().filter(validIds::contains).toList(), maxTargets, chosen, legal);
         }
         boolean cards = validIds.stream().allMatch(id -> gameQueryService.findGraveyardOwnerById(gameData, id) != null);
         boolean asManyAsLegal = cards || requiresTargetFromEachBoard(card.getMultiTargetConstraint());
-        addLegalTargets(cards ? largestGraveyardFirst(gameData, validIds)
+        AiUtils.addLegalTargets(cards ? largestGraveyardFirst(gameData, validIds)
                         : opposingFirst(gameData, validIds, aiPlayerId),
                 asManyAsLegal ? maxTargets : group.minTargets(), chosen, legal);
         return chosen.size() < group.minTargets() ? null : chosen;
@@ -488,24 +488,8 @@ class AiTargetSelector {
     /** Adds each of {@code targetIds} the ability may have beside {@code chosen}, up to {@code limit} in all. */
     private void addLegalTargets(GameData gameData, StackEntry trigger, List<UUID> targetIds, int limit,
                                  List<UUID> chosen) {
-        addLegalTargets(targetIds, limit, chosen,
+        AiUtils.addLegalTargets(targetIds, limit, chosen,
                 ids -> triggerTargetLegality.refusal(gameData, trigger, ids).isEmpty());
-    }
-
-    /** Adds each of {@code targetIds} that is {@code legal} beside {@code chosen}, up to {@code limit} in all. */
-    private static void addLegalTargets(List<UUID> targetIds, int limit, List<UUID> chosen,
-                                        Predicate<List<UUID>> legal) {
-        for (UUID id : targetIds) {
-            if (chosen.size() >= limit) {
-                return;
-            }
-            if (!chosen.contains(id)) {
-                chosen.add(id);
-                if (!legal.test(chosen)) {
-                    chosen.removeLast();
-                }
-            }
-        }
     }
 
     /** {@code cardIds} by graveyard, the one with the most of them first ("from a single graveyard" then takes the most). */

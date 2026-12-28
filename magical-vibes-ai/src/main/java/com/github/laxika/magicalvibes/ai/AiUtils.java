@@ -186,6 +186,22 @@ public final class AiUtils {
                 ? manaValue + 1 : manaValue;
     }
 
+    /** Adds each of {@code targetIds} that is {@code legal} beside {@code chosen}, up to {@code limit} in all. */
+    public static void addLegalTargets(List<UUID> targetIds, int limit, List<UUID> chosen,
+                                       Predicate<List<UUID>> legal) {
+        for (UUID id : targetIds) {
+            if (chosen.size() >= limit) {
+                return;
+            }
+            if (!chosen.contains(id)) {
+                chosen.add(id);
+                if (!legal.test(chosen)) {
+                    chosen.removeLast();
+                }
+            }
+        }
+    }
+
     /** Whether {@code filter} takes only permanents X allows: by their mana value, or of power X or less. */
     static boolean isBoundedByX(TargetFilter filter) {
         return filter instanceof PermanentPredicateTargetFilter permanents && requires(permanents.predicate(),

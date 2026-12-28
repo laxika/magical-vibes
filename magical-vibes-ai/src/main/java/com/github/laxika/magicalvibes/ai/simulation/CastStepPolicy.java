@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai.simulation;
 
 import com.github.laxika.magicalvibes.ai.AiCastPayment;
 import com.github.laxika.magicalvibes.ai.AiManaManager;
+import com.github.laxika.magicalvibes.ai.AiUtils;
 import com.github.laxika.magicalvibes.ai.GrantSubjectShapes;
 import com.github.laxika.magicalvibes.ai.SizeGatedRemovalPump;
 import com.github.laxika.magicalvibes.ai.StaticBoostReading;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -26,6 +28,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.service.spell.CastTargetSupport;
 import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 
@@ -38,6 +41,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.function.Predicate;
 
 import static com.github.laxika.magicalvibes.service.ActingSeat.senderFor;
 
@@ -55,19 +59,21 @@ final class CastStepPolicy {
     private final TargetPolarityClassifier polarityClassifier;
     private final SizeGatedRemovalPump sizeGatedRemovalPump;
     private final AiCostPlanner costPlanner;
+    private final CastTargetSupport castTargetSupport;
     /** By simulated game, the payment a mana ability's own question interrupted. Searches run in parallel. */
     private final Map<GameData, PendingInteraction> interruptedPayments =
             Collections.synchronizedMap(new WeakHashMap<>());
 
     CastStepPolicy(GameService gameService, GameQueryService gameQueryService, AiCastPayment castPayment,
                    TargetPolarityClassifier polarityClassifier, SizeGatedRemovalPump sizeGatedRemovalPump,
-                   AiCostPlanner costPlanner) {
+                   AiCostPlanner costPlanner, CastTargetSupport castTargetSupport) {
         this.gameService = gameService;
         this.gameQueryService = gameQueryService;
         this.castPayment = castPayment;
         this.polarityClassifier = polarityClassifier;
         this.sizeGatedRemovalPump = sizeGatedRemovalPump;
         this.costPlanner = costPlanner;
+        this.castTargetSupport = castTargetSupport;
     }
 
     /**
@@ -159,8 +165,8 @@ final class CastStepPolicy {
             case PendingInteraction.MultiPermanentChoice choice
                     when choice.context() instanceof MultiPermanentChoiceContext.FreeCastTargetGroup group -> {
                 List<UUID> candidates = allIds(choice);
-                yield new InteractionAnswer.PermanentsChosen(targetSet(rankTargets(gameData, playerId,
-                        prompt.spell(), candidates), candidates, group.minTargets(),
+                yield new InteractionAnswer.PermanentsChosen(targetSet(gameData, playerId, prompt.spell(), group,
+                        rankTargets(gameData, playerId, prompt.spell(), candidates), candidates,
                         Math.min(choice.maxCount(), Math.max(1, group.minTargets()))));
             }
             default -> null;
@@ -169,14 +175,27 @@ final class CastStepPolicy {
 
     /**
      * Up to {@code count} of {@code ranked}, best first, topped up from the rest of {@code candidates} when fewer than
-     * the group's {@code minimum} are ranked.
+     * the least number of targets of {@code group} are ranked. For a spell that restricts which targets may be chosen
+     * together, each that the engine refuses beside those before it is left out, and when it takes a target for each
+     * player, {@code count} doesn't leave one of them out: the side the spell isn't meant for gives its last choice.
      */
-    static List<UUID> targetSet(List<UUID> ranked, List<UUID> candidates, int minimum, int count) {
-        List<UUID> chosen = new ArrayList<>(ranked.stream().limit(count).toList());
-        for (UUID candidate : candidates) {
-            if (chosen.size() >= Math.min(minimum, count)) break;
-            if (!chosen.contains(candidate)) chosen.add(candidate);
+    List<UUID> targetSet(GameData gameData, UUID playerId, Card spell,
+                         MultiPermanentChoiceContext.FreeCastTargetGroup group, List<UUID> ranked,
+                         List<UUID> candidates, int count) {
+        MultiTargetConstraint constraint = group.progress().card().getMultiTargetConstraint();
+        Predicate<List<UUID>> legal = constraint == null ? ids -> true
+                : ids -> castTargetSupport.canChooseTogether(gameData, group, ids);
+        boolean oneForEachPlayer = constraint != null && constraint.requiresTargetForEachPlayer();
+        List<UUID> chosen = new ArrayList<>();
+        AiUtils.addLegalTargets(ranked, oneForEachPlayer ? candidates.size() : count, chosen, legal);
+        if (oneForEachPlayer) {
+            boolean beneficial = helpsItsTarget(gameData, spell, playerId);
+            AiUtils.addLegalTargets(rankSide(gameData, playerId, spell, candidates,
+                    beneficial ? opponentOf(gameData, playerId) : playerId, beneficial).reversed(), candidates.size(),
+                    chosen, legal);
         }
+        AiUtils.addLegalTargets(candidates, oneForEachPlayer ? candidates.size() : Math.min(group.minTargets(), count),
+                chosen, legal);
         return chosen;
     }
 

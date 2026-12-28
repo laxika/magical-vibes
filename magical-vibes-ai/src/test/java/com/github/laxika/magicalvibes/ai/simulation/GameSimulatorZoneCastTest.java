@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.f.Firebolt;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
+import com.github.laxika.magicalvibes.cards.g.GeologicalAppraiser;
+import com.github.laxika.magicalvibes.cards.g.GuffRewritesHistory;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -22,6 +24,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -342,5 +345,56 @@ class GameSimulatorZoneCastTest {
         harness.setLibrary(player1, List.of(new Forest(), new HillGiant()));
 
         assertThat(zoneCasts()).isEmpty();
+    }
+
+    private Card castAppraiserAboveGuff(Player caster) {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new SerraAngel());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new HillGiant());
+        Card guff = new GuffRewritesHistory();
+        harness.forceActivePlayer(caster);
+        harness.setLibrary(caster, List.of(guff));
+        harness.setHand(caster, List.of(new GeologicalAppraiser()));
+        harness.addMana(caster, ManaColor.RED, 4);
+        harness.castCreature(caster, 0);
+        return guff;
+    }
+
+    private void assertTargetsOnePermanentOfEachPlayer(GameData game, Card spell) {
+        assertThat(game.stack).filteredOn(entry -> entry.getCard().getId().equals(spell.getId())).singleElement()
+                .satisfies(entry -> assertThat(entry.getTargetIds())
+                        .extracting(id -> harness.getGameQueryService().findPermanentController(game, id))
+                        .containsExactlyInAnyOrder(player1.getId(), player2.getId()));
+    }
+
+    @Test
+    @DisplayName("Every choice of targets offered for a spell with one target for each player has one of each")
+    void offersOneTargetForEachPlayer() {
+        Card guff = castAppraiserAboveGuff(player1);
+        while (!gd.stack.isEmpty() && !gd.interaction.isAwaitingInput()) {
+            harness.passBothPriorities();
+        }
+        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+
+        assertThat(actions()).isNotEmpty().allSatisfy(action -> {
+            GameData copy = gd.simulationCopy();
+            simulator.applyAction(copy, player1.getId(), action);
+            assertTargetsOnePermanentOfEachPlayer(copy, guff);
+        });
+    }
+
+    @Test
+    @DisplayName("The simulated opponent casts a spell with one target for each player at one permanent of each")
+    void opponentChoosesOneTargetForEachPlayer() {
+        Card guff = castAppraiserAboveGuff(player2);
+        harness.passPriority(player2);
+
+        for (int i = 0; i < 4 && gd.stack.stream().noneMatch(entry -> entry.getCard() == guff); i++) {
+            pass();
+        }
+
+        assertTargetsOnePermanentOfEachPlayer(gd, guff);
     }
 }

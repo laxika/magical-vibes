@@ -67,6 +67,7 @@ import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.cast.CastLegality;
 import com.github.laxika.magicalvibes.service.cast.CastOption;
+import com.github.laxika.magicalvibes.service.spell.CastTargetSupport;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import lombok.extern.slf4j.Slf4j;
 
@@ -165,7 +166,8 @@ public class GameSimulator {
                   CombatAttackService combatAttackService,
                   ValidTargetService validTargetService,
                   CombatBlockService combatBlockService,
-                  CastingPermissionService castingPermissionService) {
+                  CastingPermissionService castingPermissionService,
+                  CastTargetSupport castTargetSupport) {
         this.gameService = gameService;
         this.gameQueryService = gameQueryService;
         this.blockLegalityService = blockLegalityService;
@@ -195,7 +197,7 @@ public class GameSimulator {
                 blockLegalityService);
         this.castStepPolicy = new CastStepPolicy(gameService, gameQueryService,
                 new AiCastPayment(manaManager, gameQueryService, castingCostService),
-                polarityClassifier, sizeGatedRemovalPump, costPlanner);
+                polarityClassifier, sizeGatedRemovalPump, costPlanner, castTargetSupport);
     }
 
 
@@ -953,12 +955,13 @@ public class GameSimulator {
                 if (most == 1) {
                     ranked.forEach(id -> sets.add(List.of(id)));
                 } else if (least <= 1 && most > 1) {
-                    sets.add(CastStepPolicy.targetSet(ranked, candidates, least, 1));
+                    sets.add(castStepPolicy.targetSet(gd, playerId, prompt.spell(), group, ranked, candidates, 1));
                 }
                 if (least > 1) {
-                    sets.add(CastStepPolicy.targetSet(ranked, candidates, least, Math.min(least, most)));
+                    sets.add(castStepPolicy.targetSet(gd, playerId, prompt.spell(), group, ranked, candidates,
+                            Math.min(least, most)));
                 }
-                sets.add(CastStepPolicy.targetSet(ranked, candidates, least, most));
+                sets.add(castStepPolicy.targetSet(gd, playerId, prompt.spell(), group, ranked, candidates, most));
                 List<List<UUID>> offered = sets.stream().filter(set -> !set.isEmpty()).toList();
                 (offered.isEmpty() ? List.of(List.<UUID>of()) : offered).stream()
                         .limit(MAX_TARGET_CANDIDATES)

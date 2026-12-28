@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
+import com.github.laxika.magicalvibes.service.spell.CastTargetSupport;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.BeforeEach;
@@ -189,7 +190,8 @@ class DeterminizerTest {
             super(bean(GameService.class), bean(GameQueryService.class), bean(BlockLegalityService.class),
                     bean(GameActionAvailabilityService.class), bean(CastingCostService.class),
                     bean(GameRegistry.class), bean(CombatAttackService.class), bean(ValidTargetService.class),
-                    bean(CombatBlockService.class), bean(CastingPermissionService.class));
+                    bean(CombatBlockService.class), bean(CastingPermissionService.class),
+                    bean(CastTargetSupport.class));
             this.tops = tops;
         }
 
