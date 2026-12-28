@@ -26,6 +26,7 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
@@ -58,37 +59,35 @@ public class FreeCastChecks {
     @Autowired @Lazy private SpellCastingService spellCastingService;
     @Autowired @Lazy private AdditionalSpellCostService additionalSpellCostService;
     @Autowired @Lazy private CastingPermissionService castingPermissionService;
+    @Autowired @Lazy private CastingCostService castingCostService;
     @Autowired @Lazy private GameQueryService gameQueryService;
     @Autowired @Lazy private PredicateEvaluationService predicateEvaluationService;
     @Autowired @Lazy private ConditionEvaluationService conditionEvaluationService;
 
     /**
-     * The faces {@code playerId} could cast {@code card}, in exile, as now without paying its mana cost while
-     * something resolves: those that aren't a land and whose own characteristics {@code admits} (CR 709.3a, 712.8c,
-     * 716.3a), that may be cast from the zone it is cast from (CR 601.3), have a legal mode or target and additional
-     * costs that can be paid.
+     * The faces {@code playerId} could cast {@code card} as now from {@code zone} while something resolves, without
+     * paying its mana cost or, with {@code genericCost} above 0, for that much generic mana instead (CR 118.9): those
+     * that aren't a land and whose own characteristics {@code admits} (CR 709.3a, 712.8c, 716.3a), that may be cast from
+     * that zone (CR 601.3), have a legal mode or target, additional costs that can be paid, and cost increases their
+     * caster could pay (CR 601.2f, 601.2g). A spell that can't be cast is no option (CR 608.2d), so an effect that lets
+     * a card be cast offers only a card with such a face. A card in exile is judged by the zone it is cast from
+     * ({@link GameData#exileCastZone}).
      */
-    public Set<SpellFace> castableFromExile(GameData gameData, UUID playerId, Card card, Predicate<Card> admits) {
+    public Set<SpellFace> castableFaces(GameData gameData, UUID playerId, Card card, Zone zone, int genericCost,
+                                        Predicate<Card> admits) {
         Set<SpellFace> faces = CastAnnouncer.facesWhere(card, face -> !face.hasType(CardType.LAND)
                 && admits.test(face)
-                && mayBeCastFromExile(gameData, playerId, face)
-                && additionalSpellCostService.satisfiableWithoutManaCost(gameData, playerId, face));
+                && castingPermissionService.canCastDuringResolution(gameData, playerId, face, zone)
+                && additionalSpellCostService.satisfiableWithoutManaCost(gameData, playerId, face)
+                && castingCostService.canPayImposedSacrificeTax(gameData, playerId, face)
+                && castPayability.payableWithManaAbilities(gameData, playerId, face, zone, genericCost));
         if (SplitCards.isSplitCard(card)) {
             // Both halves are cast together only from a hand (fuse, CR 702.102a).
             faces.remove(SpellFace.CARD);
         }
         faces.removeIf(face -> !hasLegalModeOrTarget(gameData, playerId, card, face,
-                CastAnnouncer.characteristics(card, face)));
+                CastAnnouncer.characteristics(card, face), zone));
         return faces;
-    }
-
-    /**
-     * Whether a card, or a copy of one, in exile may begin to be cast now as {@code face} while something resolves, from
-     * the zone it is cast from ({@link CastingPermissionService#canCastDuringResolution(GameData, UUID, Card, Zone)}).
-     */
-    private boolean mayBeCastFromExile(GameData gameData, UUID playerId, Card face) {
-        return castingPermissionService.canCastDuringResolution(gameData, playerId, face,
-                gameData.exileCastZone(face.getId()));
     }
 
     /**
@@ -107,15 +106,8 @@ public class FreeCastChecks {
      * must choose.
      *
      * @param cardId the id the cast keeps its announcements by
-     */
-    public ModeCount modeCount(GameData gameData, UUID playerId, Card cardToCast, UUID cardId,
-                               ChooseOneEffect modal) {
-        return modeCount(gameData, playerId, cardToCast, cardId, modal, false, Zone.EXILE);
-    }
-
-    /**
-     * As {@link #modeCount(GameData, UUID, Card, UUID, ChooseOneEffect)}, for a cast from {@code zone} that is
-     * {@code kicked} or not.
+     * @param kicked whether the cast is kicked
+     * @param zone   the zone it is cast from
      */
     public ModeCount modeCount(GameData gameData, UUID playerId, Card cardToCast, UUID cardId,
                                ChooseOneEffect modal, boolean kicked, Zone zone) {
@@ -145,32 +137,25 @@ public class FreeCastChecks {
     }
 
     /**
-     * The modes a cast of the modal {@code card} from exile may choose next after {@code chosenModeIndices}, each
-     * with a legal selection of targets (CR 601.2c, 700.2).
+     * The modes a cast of the modal {@code card} from {@code zone}, but a hand, {@code kicked} or not, may choose next
+     * after {@code chosenModeIndices}, each with a legal selection of targets (CR 601.2c, 700.2).
      */
     public List<Integer> legalNextModeIndices(GameData gameData, Card card, UUID controllerId,
                                               ChooseOneEffect modal, List<Integer> chosenModeIndices,
-                                              int maximumChoices) {
-        return legalNextModeIndices(gameData, card, controllerId, modal, chosenModeIndices, maximumChoices,
-                false);
-    }
-
-    /** As above, for a cast that is {@code kicked} or not. */
-    public List<Integer> legalNextModeIndices(GameData gameData, Card card, UUID controllerId,
-                                              ChooseOneEffect modal, List<Integer> chosenModeIndices,
-                                              int maximumChoices, boolean kicked) {
-        // These spells are cast from exile, never from a hand, so a split card can't be fused. A modal double-faced
-        // card's mode casts one face, which the zone restrictions judge alone (CR 712.8c).
+                                              int maximumChoices, boolean kicked, Zone zone) {
         return legalNextModeIndices(gameData, card, controllerId, modal, chosenModeIndices, maximumChoices, kicked,
-                unfusedModes(gameData, card, controllerId), Zone.EXILE, "");
+                unfusedModes(gameData, card, controllerId, zone), zone, "");
     }
 
-    /** The modes of {@code card} but a fused one, and one casting a double-faced card's face that can't be cast. */
-    public IntPredicate unfusedModes(GameData gameData, Card card, UUID controllerId) {
+    /**
+     * The modes of {@code card}, cast from {@code zone}, but a fused one, as a split card is fused only from a hand
+     * (CR 702.102a), and one casting a modal double-faced card's face that can't be cast from there (CR 712.8c).
+     */
+    public IntPredicate unfusedModes(GameData gameData, Card card, UUID controllerId, Zone zone) {
         return modeIndex -> !SplitCards.isFusedMode(card, modeIndex)
                 && (!card.isModalDoubleFaced() || card.getBackFaceCard() == null
-                || mayBeCastFromExile(gameData, controllerId,
-                modeIndex == 1 ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card));
+                || castingPermissionService.canCastDuringResolution(gameData, controllerId,
+                modeIndex == 1 ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card, zone));
     }
 
     /**
@@ -323,25 +308,6 @@ public class FreeCastChecks {
     }
 
     /**
-     * Whether the exiled {@code card} could be cast now as a modal spell that may choose more than one mode: it may be cast from exile, its additional costs can be paid, and
-     * it has a legal mode, with a legal target for a mode that needs one (CR 601.2b, 601.2c).
-     */
-    public boolean canCastMultiModeSpell(GameData gameData, UUID playerId, Card card) {
-        ChooseOneEffect modal = card.getCastingCostsAndSpellEffects().stream()
-                .filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast).findFirst().orElse(null);
-        if (modal == null || modal.choicesMax() <= 1 || !mayBeCastFromExile(gameData, playerId, card)) {
-            return false;
-        }
-        AdditionalSpellCostService.ExtractedCosts costs = additionalSpellCostService.peek(gameData, playerId, card);
-        if (costs.hasNonEscalateCost() && !modalCostsPayable(gameData, playerId, card, modal, costs)) {
-            return false;
-        }
-        int maximumChoices = costs.hasEscalate() ? maxEscalateModes(gameData, playerId, card, costs, modal, Zone.EXILE)
-                : modal.choicesMax();
-        return modal.choicesRequired() <= maximumChoices && hasLegalModeOrTarget(gameData, playerId, card);
-    }
-
-    /**
      * Whether a free cast can cast the modal {@code card} with its additional costs other than escalate: none of them
      * comes beside escalate, and the caster could pay each now (CR 118.3, 601.2h). A spree or tiered cost is judged by
      * the modes it would be paid for ({@link #legalNextModeIndices}), and an optional cost that chooses every mode is
@@ -476,14 +442,14 @@ public class FreeCastChecks {
     }
 
     /**
-     * Whether {@code card} cast as {@code face}, with the characteristics {@code characteristics}, has a legal mode or
-     * target: a split card's half is judged as the mode of the split card that casts it (CR 709.3a), else
-     * {@link #hasLegalModeOrTarget(GameData, UUID, Card)} judges the face.
+     * Whether {@code card} cast as {@code face}, with the characteristics {@code characteristics} from {@code zone}, has a
+     * legal mode or target: a split card's half is judged as the mode of the split card that casts it (CR 709.3a), else
+     * {@link #hasLegalModeOrTarget(GameData, UUID, Card, Zone)} judges the face.
      */
     private boolean hasLegalModeOrTarget(GameData gameData, UUID playerId, Card card, SpellFace face,
-                                         Card characteristics) {
+                                         Card characteristics, Zone zone) {
         if (!SplitCards.isSplitCard(card) || face == SpellFace.CARD) {
-            return hasLegalModeOrTarget(gameData, playerId, characteristics);
+            return hasLegalModeOrTarget(gameData, playerId, characteristics, zone);
         }
         ChooseOneEffect modal = card.getSpellEffects().stream()
                 .filter(ChooseOneEffect::isCastersModal)
@@ -491,10 +457,11 @@ public class FreeCastChecks {
                 .findFirst()
                 .orElse(null);
         if (modal == null) {
-            return hasLegalModeOrTarget(gameData, playerId, characteristics);
+            return hasLegalModeOrTarget(gameData, playerId, characteristics, zone);
         }
         int halfMode = face == SpellFace.FIRST_HALF ? 0 : 1;
-        return legalNextModeIndices(gameData, card.createRuntimeCopy(), playerId, modal, List.of(), 1)
+        return legalNextModeIndices(gameData, card.createRuntimeCopy(), playerId, modal, List.of(), 1, false,
+                zone)
                 .contains(halfMode);
     }
 
@@ -502,7 +469,7 @@ public class FreeCastChecks {
      * Whether {@code card} has a mode it may be cast with, and a legal target for a spell that needs one, the graveyard
      * cards it must target among them.
      */
-    private boolean hasLegalModeOrTarget(GameData gameData, UUID playerId, Card card) {
+    private boolean hasLegalModeOrTarget(GameData gameData, UUID playerId, Card card, Zone zone) {
         List<CardEffect> spellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
         ChooseOneEffect modal = spellEffects.stream()
                 .filter(ChooseOneEffect::isCastersModal)
@@ -512,7 +479,7 @@ public class FreeCastChecks {
         if (modal != null) {
             // A modal double-faced card's front face is the first mode of the mode choosing its face (CR 712.8c).
             List<Integer> legal = legalNextModeIndices(gameData, card.createRuntimeCopy(), playerId, modal, List.of(),
-                    modal.choicesMax());
+                    modal.choicesMax(), false, zone);
             return CastAnnouncer.selectsFace(card) ? legal.contains(0) : !legal.isEmpty();
         }
         if (!spellCastingService.hasRequiredGraveyardTargets(gameData, playerId, card, spellEffects, 0, null)) {
@@ -526,13 +493,13 @@ public class FreeCastChecks {
     }
 
     /**
-     * Whether some spell {@code card} may be cast as without paying its mana cost, its X 0 (CR 107.3b), has a legal
+     * Whether some spell {@code card}, in exile, may be cast as without paying its mana cost, its X 0 (CR 107.3b), has a legal
      * mode and the targets it needs, each of its faces judged alone (CR 709.3a, 712.8c, 716.3a).
      */
     public boolean someFaceHasLegalModeOrTarget(GameData gameData, UUID playerId, Card card) {
         return CastAnnouncer.facesWhere(card, face -> !face.hasType(CardType.LAND)).stream()
                 .anyMatch(face -> hasLegalModeOrTarget(gameData, playerId, card, face,
-                        CastAnnouncer.characteristics(card, face)));
+                        CastAnnouncer.characteristics(card, face), Zone.EXILE));
     }
 
     /** A modal spell ready for the stack: its runtime card, chosen effects and X value. */

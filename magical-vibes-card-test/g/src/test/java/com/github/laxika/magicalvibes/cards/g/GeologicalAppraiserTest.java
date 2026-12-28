@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
+import com.github.laxika.magicalvibes.cards.a.AltarsReap;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.a.Abrade;
 import com.github.laxika.magicalvibes.cards.b.BrazenBlademaster;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -184,5 +188,32 @@ class GeologicalAppraiserTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
+    }
+
+    @Test
+    @DisplayName("The other cards discover exiled are still in exile while the discovered card is being cast (CR 701.57a)")
+    void restStaysInExileWhileTheDiscoveredCardIsCast() {
+        Card skipped = new Forest();
+        Card shock = new Shock();
+        castAppraiser(List.of(skipped, shock));
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(skipped);
+
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(skipped);
+    }
+
+    @Test
+    @DisplayName("A discovered card that can't be cast isn't offered and goes to hand (CR 608.2d, 701.57a)")
+    void uncastableDiscoveredCardGoesToHand() {
+        Card reap = new AltarsReap();
+        harness.addToBattlefield(player2, new RuleOfLaw());
+        castAppraiser(List.of(reap));
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(reap);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
 }

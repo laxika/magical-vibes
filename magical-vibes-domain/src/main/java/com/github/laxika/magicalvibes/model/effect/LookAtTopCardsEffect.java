@@ -350,6 +350,12 @@ public record LookAtTopCardsEffect(
                 LookDestination.BOTTOM_OF_LIBRARY, false, LibrarySearchDestination.EXILE_FACE_DOWN, false);
     }
 
+    /** As {@link #exileOneFaceDownRestOnBottom}, the rest in a random order (Discover the Impossible). */
+    public static LookAtTopCardsEffect exileOneFaceDownRestOnBottomRandom(int lookCount) {
+        return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(1), null,
+                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.EXILE_FACE_DOWN, false);
+    }
+
     /**
      * "You may exile [a matching card | one of those cards] from among them. Put the rest on the bottom of your library
      * in a random order", the exile the resolution's {@code StepKind.EXILE} step ({@code choosePredicate} {@code null}
@@ -360,15 +366,6 @@ public record LookAtTopCardsEffect(
                                                                    CardPredicate choosePredicate) {
         return new LookAtTopCardsEffect(lookCount, new Fixed(1), choosePredicate,
                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.EXILE, true);
-    }
-
-    /** Look at five cards, exile one face down, and offer an eligible instant for a free cast. */
-    public static LookAtTopCardsEffect chooseOneToExileFaceDownRestToBottomRandomAndMayCast(
-            int lookCount, int maxManaValue) {
-        return new LookAtTopCardsEffect(new Fixed(lookCount), new Fixed(1), null,
-                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
-                LibrarySearchDestination.EXILE_FACE_DOWN_AND_MAY_CAST_OR_PUT_INTO_HAND,
-                false, false, new Fixed(maxManaValue));
     }
 
     /** Up to {@code chooseCount} cards to hand, the rest into the graveyard. */

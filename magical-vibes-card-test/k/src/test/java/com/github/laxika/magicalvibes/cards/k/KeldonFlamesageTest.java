@@ -53,7 +53,8 @@ class KeldonFlamesageTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactly(cheapInstant, eligibleSorcery);
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(notLookedAt);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonSpell, cheapInstant, eligibleSorcery,
+                notLookedAt);
 
         harness.handleCardChosen(player1, 1);
 
@@ -129,7 +130,7 @@ class KeldonFlamesageTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactly(eligible);
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(untouched);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(first, eligible, third, untouched);
         harness.handleCardChosen(player1, 0);
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(eligible);

@@ -561,7 +561,7 @@ public class YourLookAtTopEffectHandler implements NormalEffectHandlerBean {
 - `takeTopCardsFromLibrary(gameData, entry, count, broadcastLook)` → removes cards from top, returns `TopCardsResult(controllerId, topCards, playerName)` or `null` if empty.
 - `reorderRemainingToBottom(gameData, controllerId, cards)` → if 1 card, puts directly on bottom; if >1, begins `LIBRARY_REORDER` interaction.
 
-**LibrarySearchDestination options**: `HAND`, `BATTLEFIELD`, `BATTLEFIELD_TAPPED`, `TOP_OF_LIBRARY`, `GRAVEYARD`, `EXILE`, `CAST_WITHOUT_PAYING`, etc.
+**LibrarySearchDestination options**: `HAND`, `BATTLEFIELD`, `BATTLEFIELD_TAPPED`, `TOP_OF_LIBRARY`, `GRAVEYARD`, `EXILE`, `KEEP_IN_LIBRARY` (later steps move the found cards), etc.
 
 **Test flow** for the complete interaction:
 ```java

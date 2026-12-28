@@ -75,7 +75,7 @@ public class CastExiledCardWithoutPayingManaCostEffectHandler implements NormalE
             }
         }
         exileFreeCastSupport.castFromExileWithoutPaying(
-                gameData, player, castEffect.exiledCardId(), castEffect.grantHaste(), false,
+                gameData, player, castEffect.exiledCardId(), castEffect.grantHaste(),
                 castEffect.suspendHaste(), false);
     }
 }

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.MovedCard;
@@ -31,7 +30,6 @@ import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
@@ -116,10 +114,6 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                     chooseManaValueAtMost, chooseTotalManaValueAtMost);
         } else if (e.chosenDestination() == LibrarySearchDestination.TOP_OF_LIBRARY) {
             resolveMayPutAnyNumberOnTopRestOnBottom(gameData, entry, e, lookCount, chooseCount);
-        } else if (e.chosenDestination()
-                == LibrarySearchDestination.EXILE_FACE_DOWN_AND_MAY_CAST_OR_PUT_INTO_HAND) {
-            resolveOneToExileFaceDownRestToBottomRandomAndMayCast(
-                    gameData, entry, lookCount, chooseManaValueAtMost);
         } else if (e.optional()) {
             resolveMayRevealToHand(gameData, entry, e, lookCount, chooseCount, chooseManaValueAtMost);
         } else if (e.restDestination() == LookDestination.GRAVEYARD) {
@@ -330,29 +324,6 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 matchingCards.stream().map(Card::getId).toList(), maxCount,
                 "You may reveal any number of matching cards from among them and put them on top of your library. "
                         + "Put the rest on the bottom in any order.", true));
-    }
-
-    private void resolveOneToExileFaceDownRestToBottomRandomAndMayCast(
-            GameData gameData, StackEntry entry, int lookCount, int maxManaValue) {
-        LibraryRevealSupport.TopCardsResult result =
-                libraryRevealSupport.takeTopCardsFromLibrary(gameData, entry, lookCount, true);
-        if (result == null) return;
-
-        String prompt = "Exile one card face down. You may cast it without paying its mana cost "
-                + "if it's an instant spell with mana value " + maxManaValue
-                + " or less. Put the rest on the bottom of your library in a random order.";
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
-                LibrarySearchParams.builder(result.controllerId(), result.topCards())
-                        .sourceCards(new ArrayList<>(result.topCards()))
-                        .reorderRemainingToBottom(true)
-                        .shuffleAfterSelection(false)
-                        .prompt(prompt)
-                        .destination(LibrarySearchDestination.EXILE_FACE_DOWN_AND_MAY_CAST_OR_PUT_INTO_HAND)
-                        .filterCardTypes(Set.of(CardType.INSTANT))
-                        .mayCastManaValueAtMost(maxManaValue)
-                        .build(),
-                prompt,
-                false));
     }
 
     /**

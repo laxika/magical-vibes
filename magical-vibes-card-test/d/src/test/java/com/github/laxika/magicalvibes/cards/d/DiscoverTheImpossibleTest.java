@@ -19,6 +19,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -78,7 +80,7 @@ class DiscoverTheImpossibleTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(chosenCard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(chosenCard);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -265,7 +267,8 @@ class DiscoverTheImpossibleTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears);
-        assertThat(gameLogContains("exiles a card face down and puts it into their hand.")).isTrue();
+        assertThat(gameLogContains("no card can be cast this way.")).isTrue();
+        assertThat(gameLogContains("puts a face-down card from exile into their hand.")).isTrue();
         assertThat(gameLogContains("Grizzly Bears")).isFalse();
     }
 
@@ -279,7 +282,8 @@ class DiscoverTheImpossibleTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(incision);
-        assertThat(gameLogContains("declines to cast the face-down card and puts it into their hand.")).isTrue();
+        assertThat(gameLogContains("declines to play a face-down card.")).isTrue();
+        assertThat(gameLogContains("puts a face-down card from exile into their hand.")).isTrue();
         assertThat(gameLogContains("Planar Incision")).isFalse();
     }
 
@@ -293,13 +297,18 @@ class DiscoverTheImpossibleTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(incision);
-        assertThat(gameLogContains("A face-down card isn't cast. It is put into " + player1.getUsername() + "'s hand."))
-                .isTrue();
+        assertThat(gameLogContains("A face-down card isn't cast.")).isTrue();
+        assertThat(gameLogContains("puts a face-down card from exile into their hand.")).isTrue();
         assertThat(gameLogContains("Planar Incision")).isFalse();
     }
 
     private void castDiscoverTheImpossible(List<Card> topCards) {
-        harness.setLibrary(player1, topCards);
+        // The only card looked at is exiled without a choice, so a second one gives the choice of the first.
+        List<Card> library = new ArrayList<>(topCards);
+        if (library.size() == 1) {
+            library.add(new Forest());
+        }
+        harness.setLibrary(player1, library);
         harness.setHand(player1, List.of(new DiscoverTheImpossible()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);

@@ -52,13 +52,15 @@ public class ExileCardsFromTopUntilEffectHandler implements NormalEffectHandlerB
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var until = (ExileCardsFromTopUntilEffect) effect;
-        // "Shares a card type with it", "a different name than that spell": read once, as the step begins (CR 608.2h).
-        CardPredicate stop = subjectResolutionService.bindResolutionFilter(gameData, entry, effect, until.until());
+        AmountContext context = AmountContext.forStackEntry(entry, entry.getSourcePermanentId() == null ? null
+                : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()));
+        // "Shares a card type with it", "with lesser mana value": read once, as the step begins (CR 608.2h).
+        CardPredicate stop = amountEvaluationService.bindAmounts(gameData,
+                subjectResolutionService.bindResolutionFilter(gameData, entry, effect, until.until()), context);
         entry.recordStep(StepKind.EXILE, StepOutcome.NONE);
         // "Until you exile X permanent cards": X read once, from the source as it is or last existed (CR 608.2h).
         int wanted = until.until() == null ? 1 : amountEvaluationService.evaluate(gameData, until.matches(),
-                AmountContext.forStackEntry(entry, entry.getSourcePermanentId() == null ? null
-                        : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId())));
+                context);
         if (wanted <= 0) {
             return;
         }

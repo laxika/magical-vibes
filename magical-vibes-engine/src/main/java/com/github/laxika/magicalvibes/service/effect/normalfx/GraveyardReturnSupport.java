@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.FinishGraveyardReturnEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
@@ -53,8 +56,6 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingPortalPileSearch;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentHasSubtype;
@@ -2968,7 +2969,6 @@ public class GraveyardReturnSupport {
                                                         List<UUID> chosenPileCardIds,
                                                         List<UUID> otherPileCardIds, List<Card> allCards) {
         UUID controllerId = state.controllerId();
-        String controllerName = gameData.playerIdToName.get(controllerId);
         gameData.rulesEvents.together(() -> {
             for (UUID cardId : chosenPileCardIds) {
                 Card card = allCards.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null);
@@ -2982,35 +2982,15 @@ public class GraveyardReturnSupport {
             }
         });
 
-        List<Card> otherCards = otherPileCardIds.stream()
-                .map(cardId -> allCards.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toCollection(ArrayList::new));
-        // A land card with an Adventure may be cast as its Adventure (CR 716.3a).
-        List<Card> castableCards = otherCards.stream()
-                .filter(CastingPermissionService::castPermissionReaches)
-                .collect(Collectors.toCollection(ArrayList::new));
-        if (otherCards.isEmpty() || castableCards.isEmpty()) {
-            for (Card card : otherCards) {
-                if (gameData.removeFromExile(card.getId())) {
-                    gameData.addCardToHand(controllerId, card);
-                }
-            }
-            return;
-        }
-
-        String prompt = "You may cast a spell from the other pile without paying its mana cost.";
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
-                LibrarySearchParams.builder(controllerId, castableCards)
-                        .canFailToFind(true)
-                        .sourceCards(otherCards)
-                        .reorderRemainingToBottom(true)
-                        .shuffleAfterSelection(false)
-                        .prompt(prompt)
-                        .destination(LibrarySearchDestination.CAST_ONE_AND_PUT_REST_INTO_HAND)
-                        .build(), prompt, true));
-        gameLogService.append(gameData, GameLog.text(controllerName
-                + " may cast a spell from the other pile without paying its mana cost."));
+        // "Look at the other pile": its owner sees a face-down pile from here on (CR 406.3).
+        otherPileCardIds.stream().filter(gameData::isExiledFaceDown)
+                .forEach(cardId -> gameData.grantExileLookPermission(cardId, controllerId));
+        CardSubject otherPile = Subjects.exiledCardsAsYouSeeThem(Subjects.you(),
+                new CardIdSetPredicate(Set.copyOf(otherPileCardIds)));
+        gameData.pendingEffectResolutionEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(
+                CastCardsWithoutPayingManaCostEffect.upTo(1, otherPile).askedInSearchWindow(
+                        "You may cast a spell from the other pile without paying its mana cost."),
+                new PutCardsIntoHandEffect(otherPile)));
     }
 
     /** Completes Truth or Tale's one-card choice and starts the ordered bottoming step if needed. */

@@ -73,7 +73,7 @@ public class OutsideGameNormalCostCastSupport {
         CastOfferRounds.propose(gameData, cardId, null, null, otherOffers);
         castSessionService.castFromSideboard(gameData, player, player.getId(), cardId,
                 new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
-                        IfNotCast.STAYS_OUTSIDE_GAME, player.getId(), null),
+                        IfNotCast.STAYS_OUTSIDE_GAME, player.getId()),
                         CastAnnouncer.facesWhere(card, OutsideGameNormalCostCastSupport::isInstantOrSorcery)),
                 false);
     }

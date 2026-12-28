@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
-import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,9 +18,7 @@ import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEventBatch;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,7 +44,6 @@ class ShuffleTargetPermanentIntoLibraryEffectHandlerTest {
 
     @Mock private GameLogService gameLogService;
     @Mock private PermanentRemovalService permanentRemovalService;
-    @Mock private EffectHandlerRegistry effectHandlerRegistry;
     @Mock private SubjectResolutionService subjectResolutionService;
 
     private final DepartureService departureService = TestDepartures.moving();
@@ -59,7 +55,7 @@ class ShuffleTargetPermanentIntoLibraryEffectHandlerTest {
     @BeforeEach
     void setUp() {
         handler = new ShuffleTargetPermanentIntoLibraryEffectHandler(gameLogService,
-                permanentRemovalService, departureService, effectHandlerRegistry, subjectResolutionService);
+                permanentRemovalService, departureService, subjectResolutionService);
         casterId = UUID.randomUUID();
         opponentId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", casterId, "Player1");

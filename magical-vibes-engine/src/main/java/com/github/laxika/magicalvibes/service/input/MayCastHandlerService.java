@@ -197,7 +197,7 @@ public class MayCastHandlerService {
         castSessionService.castFromHand(gameData, controlled, playerId, card.getId(),
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.HAND,
-                                playerId, null), asTheCard(card)).castIfAble(), false);
+                                playerId), asTheCard(card)).castIfAble(), false);
     }
 
     private static int indexOfCard(List<Card> hand, UUID cardId) {
@@ -369,9 +369,9 @@ public class MayCastHandlerService {
         };
         castSessionService.castFromLibrary(gameData, player, player.getId(), card.getId(),
                 new CastSource.ResolutionCast(false, false,
-                        GameData.ResolutionCastFollowUp.notCastTo(ifNotCast, player.getId(), null),
+                        GameData.ResolutionCastFollowUp.notCastTo(ifNotCast, player.getId()),
                         facesWhoseAdditionalCostsArePaid(asThePlayedCard(card), card,
-                                face -> gameData.manaValueOf(face) <= maxManaValue)).forGeneric(0));
+                                face -> gameData.manaValueOf(face) <= maxManaValue)).forGeneric(0), false);
     }
 
     /**
@@ -433,7 +433,7 @@ public class MayCastHandlerService {
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(toBottom
                                         ? IfNotCast.LIBRARY_BOTTOM
-                                        : IfNotCast.GRAVEYARD, ownerId, null)
+                                        : IfNotCast.GRAVEYARD, ownerId)
                                 .withHeldCards(held),
                         asTheCard(card)).forGeneric(0), true);
     }
@@ -727,7 +727,7 @@ public class MayCastHandlerService {
                 graveyardOwnerId, ability.sourcePermanentId(), ability.sourcePowerAtTrigger(), ability.xValue());
         CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false,
                 GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.STAYS_IN_GRAVEYARD,
-                        graveyardOwnerId, null).withAfterSuccessfulCast(castEffect.afterSuccessfulCastEffect(),
+                        graveyardOwnerId).withAfterSuccessfulCast(castEffect.afterSuccessfulCastEffect(),
                         ability.sourcePermanentId()).withCopies(castEffect.copies()), faces)
                 .exilingInsteadOfGraveyard(exiledInstead);
         if (manaCostNotPaid) {
@@ -763,7 +763,7 @@ public class MayCastHandlerService {
         }
         CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false,
                 GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.STAYS_IN_GRAVEYARD,
-                        graveyardOwnerId, null), faces)
+                        graveyardOwnerId), faces)
                 .exilingInsteadOfGraveyard(exileInsteadOfGraveyard);
         castSessionService.castFromGraveyard(gameData, player, graveyardOwnerId, graveyardCard.getId(),
                 resolution.forGeneric(0), false);
@@ -1107,7 +1107,7 @@ public class MayCastHandlerService {
         castSessionService.castFromHand(gameData, player, player.getId(), card.getId(),
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.HAND,
-                                player.getId(), null), faces)
+                                player.getId()), faces)
                         .forOwnAlternativeCost(cost.manaCost()).withPriceXReduction(cost.xReduction())
                         .withHalfPrices(cost.halfCosts()), false);
     }
@@ -1230,7 +1230,7 @@ public class MayCastHandlerService {
         castSessionService.castDuringResolution(gameData, player, card.getId(),
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.GRAVEYARD,
-                                player.getId(), null), asTheFaceWithItsOwnCost(card))
+                                player.getId()), asTheFaceWithItsOwnCost(card))
                         .forMadnessCost(costStr, Math.max(0, life)), false);
     }
 
@@ -1317,7 +1317,7 @@ public class MayCastHandlerService {
         castSessionService.castFromSideboard(gameData, player, sideboardOwnerId, card.getId(),
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(
-                                IfNotCast.STAYS_OUTSIDE_GAME, sideboardOwnerId, null),
+                                IfNotCast.STAYS_OUTSIDE_GAME, sideboardOwnerId),
                         asTheCard(card)).forGeneric(0), false);
     }
 
@@ -1452,7 +1452,7 @@ public class MayCastHandlerService {
         castSessionService.castFromHand(gameData, player, player.getId(), card.getId(),
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.HAND,
-                                player.getId(), null), asTheFaceWithItsOwnCost(card))
+                                player.getId()), asTheFaceWithItsOwnCost(card))
                         .forManaCost(suspendAbility.getManaCost(), suspendMinimumX(suspendAbility)), false);
     }
 
@@ -1550,7 +1550,7 @@ public class MayCastHandlerService {
         castSessionService.castFromCommandZone(gameData, player, card.getId(),
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(
-                                IfNotCast.STAYS_IN_COMMAND_ZONE, player.getId(), null),
+                                IfNotCast.STAYS_IN_COMMAND_ZONE, player.getId()),
                         asTheCard(card)).forGeneric(0), false);
     }
 
@@ -1573,7 +1573,7 @@ public class MayCastHandlerService {
         }
         CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false,
                 GameData.ResolutionCastFollowUp.notCastTo(fromHand ? IfNotCast.HAND
-                        : IfNotCast.STAYS_IN_GRAVEYARD, player.getId(), null),
+                        : IfNotCast.STAYS_IN_GRAVEYARD, player.getId()),
                 faces).forLifeEqualToManaValue();
         if (fromHand) {
             castSessionService.castFromHand(gameData, player, player.getId(), card.getId(), resolution, false);
@@ -1812,7 +1812,7 @@ public class MayCastHandlerService {
         GameData.ResolutionCastFollowUp followUp = ifNotCast != null
                 ? GameData.ResolutionCastFollowUp.ifNotCast(ifNotCast)
                 : GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.HAND,
-                        handOwnerId, null);
+                        handOwnerId);
         castSessionService.castFromHand(gameData, player, handOwnerId, handCard.getId(),
                 new CastSource.ResolutionCast(false, false,
                         followUp.withAfterSuccessfulCast(afterSuccessfulCastEffect, ability.sourcePermanentId()),

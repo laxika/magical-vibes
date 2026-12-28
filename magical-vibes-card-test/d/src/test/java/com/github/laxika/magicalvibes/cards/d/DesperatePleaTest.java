@@ -162,7 +162,7 @@ class DesperatePleaTest extends BaseCardTest {
 
     @Test
     @CardUsed({BloodbraidElf.class})
-    @DisplayName("A cascade cast with no creature to sacrifice isn't cast, and the card goes on the bottom")
+    @DisplayName("A cascade cast with no creature to sacrifice isn't offered, and the card goes on the bottom")
     void cascadeCastWithoutACreatureToSacrificeIsNotCast() {
         Permanent target = addCreatureReady(player2, new HillGiant());
         DesperatePlea plea = new DesperatePlea();
@@ -171,8 +171,8 @@ class DesperatePleaTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
 
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Desperate Plea"));
         assertThat(gd.playerDecks.get(player1.getId())).contains(plea);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -29,7 +28,6 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryServic
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
-import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -66,7 +64,6 @@ class LibraryChoiceHandlerServiceTest {
     @Mock private GraveyardService graveyardService;
     @Mock private BattlefieldEntryService battlefieldEntryService;
     @Mock private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
-    @Mock private CastingCostService castingCostService;
     @Mock private LegendRuleService legendRuleService;
     @Mock private GameLogService gameLogService;
     @Mock private CardViewFactory cardViewFactory;
@@ -94,7 +91,6 @@ class LibraryChoiceHandlerServiceTest {
                 mock(LibraryChoiceHandlerService.class)));
         service = new LibraryChoiceHandlerService(battlefieldEntryBatchSupport,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.aura.AuraAttachmentService.class), gameQueryService,
-                castingCostService,
                 predicateEvaluationService,
                 graveyardService, battlefieldEntryService, legendRuleService,
                 gameLogService, inputCompletionService,
@@ -108,10 +104,7 @@ class LibraryChoiceHandlerServiceTest {
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.GuildFeudSupport.class),
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.ReturnCardExiledWithSourceToBattlefieldEffectHandler.class),
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.PutCardExiledWithSourceIntoHandEffectHandler.class),
-                mock(com.github.laxika.magicalvibes.service.effect.normalfx.ManifestService.class),
-                mock(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class));
-        org.springframework.test.util.ReflectionTestUtils.setField(service, "landEquilibriumSupport",
-                mock(com.github.laxika.magicalvibes.service.effect.LandEquilibriumSupport.class));
+                mock(com.github.laxika.magicalvibes.service.effect.normalfx.ManifestService.class));
         registry.register(new LibraryRevealChoiceInteractionHandler(service));
         registry.register(new LibraryReorderInteractionHandler(
                 gameLogService, mock(LibraryBottomOrderService.class), inputCompletionService));
@@ -202,126 +195,6 @@ class LibraryChoiceHandlerServiceTest {
             service.handleLibraryRevealChoice(gd, player1, List.of(selected.getId()));
 
             assertThat(parked.getResolutionResults().outcome(StepKind.CHOOSE).amount()).isZero();
-        }
-    }
-
-    @Nested
-    @DisplayName("A face-down exile that may cast an instant with mana value 2 or less")
-    class ExileFaceDownAndMayCastInstant {
-
-        @Test
-        @DisplayName("A creature card whose modal double-faced back face is such an instant is offered for that face")
-        void modalDoubleFacedInstantBackFaceIsOffered() {
-            Card card = modalDoubleFaced(face("Creature", CardType.CREATURE, "{1}{R}"),
-                    face("Instant", CardType.INSTANT, "{W}{W}"));
-
-            chooseForFaceDownExileAndMayCastInstant(card);
-
-            assertThat(gd.pendingMayAbilities).singleElement().satisfies(offer -> assertThat(offer.effects())
-                    .containsExactly(new com.github.laxika.magicalvibes.model.effect
-                            .MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffect(2, Set.of(CardType.INSTANT))));
-            assertThat(gd.playerHands.get(player1Id)).isEmpty();
-        }
-
-        @Test
-        @DisplayName("A modal double-faced card with no instant face goes into the hand")
-        void modalDoubleFacedCardWithoutInstantFaceGoesToHand() {
-            Card card = modalDoubleFaced(face("Creature", CardType.CREATURE, "{B}"),
-                    face("Other creature", CardType.CREATURE, "{G}"));
-
-            chooseForFaceDownExileAndMayCastInstant(card);
-
-            assertThat(gd.pendingMayAbilities).isEmpty();
-            assertThat(gd.playerHands.get(player1Id)).containsExactly(card);
-        }
-
-        @Test
-        @DisplayName("A split card goes into the hand when its only half with mana value 2 or less is a sorcery")
-        void splitCardWithoutSuchAnInstantHalfGoesToHand() {
-            Card card = splitCard();
-            Card sorceryHalf = face("Sorcery half", CardType.SORCERY, "{1}{U}");
-            Card instantHalf = face("Instant half", CardType.INSTANT, "{3}{U}{B}");
-            judgeSplitHalves(card, sorceryHalf, instantHalf);
-
-            chooseForFaceDownExileAndMayCastInstant(card);
-
-            assertThat(gd.pendingMayAbilities).isEmpty();
-            assertThat(gd.playerHands.get(player1Id)).containsExactly(card);
-        }
-
-        @Test
-        @DisplayName("A split card is offered when one half is itself an instant with mana value 2 or less")
-        void splitCardWithSuchAnInstantHalfIsOffered() {
-            Card card = splitCard();
-            Card sorceryHalf = face("Sorcery half", CardType.SORCERY, "{3}{U}");
-            Card instantHalf = face("Instant half", CardType.INSTANT, "{U}");
-            judgeSplitHalves(card, sorceryHalf, instantHalf);
-
-            chooseForFaceDownExileAndMayCastInstant(card);
-
-            assertThat(gd.pendingMayAbilities).hasSize(1);
-            assertThat(gd.playerHands.get(player1Id)).isEmpty();
-        }
-
-        private void judgeSplitHalves(Card card, Card... halves) {
-            FreeCastChecks freeCastChecks =
-                    mock(FreeCastChecks.class);
-            org.springframework.test.util.ReflectionTestUtils.setField(
-                    service, "freeCastChecks", freeCastChecks);
-            when(freeCastChecks.splitModesMatching(eq(gd), eq(card), eq(player1Id), any()))
-                    .thenAnswer(invocation -> {
-                        java.util.function.Predicate<Card> test = invocation.getArgument(3);
-                        return java.util.stream.IntStream.range(0, halves.length)
-                                .filter(index -> test.test(halves[index])).boxed().toList();
-                    });
-        }
-
-        private static Card splitCard() {
-            Card card = createCard("Split", CardType.SORCERY);
-            card.setAdditionalTypes(Set.of(CardType.INSTANT));
-            card.setSplitHalves(List.of(splitHalf("Sorcery half"), splitHalf("Instant half")));
-            card.addSpellEffect(new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect(List.of(
-                    new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption(
-                            "Sorcery half", List.of()),
-                    new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption(
-                            "Instant half", List.of()))));
-            return card;
-        }
-
-        private static com.github.laxika.magicalvibes.model.OracleData splitHalf(String name) {
-            return new com.github.laxika.magicalvibes.model.OracleData(name, CardType.INSTANT, Set.of(), "{U}", null,
-                    List.of(), List.of(), Set.of(), List.of(), "", null, null, Set.of(), null, null, null);
-        }
-
-        private static Card face(String name, CardType type, String manaCost) {
-            Card card = createCard(name, type);
-            card.setManaCost(manaCost);
-            return card;
-        }
-
-        private static Card modalDoubleFaced(Card front, Card back) {
-            front.setBackFaceCard(back);
-            front.setModalDoubleFaced(true);
-            return front;
-        }
-
-        private void chooseForFaceDownExileAndMayCastInstant(Card chosen) {
-            doAnswer(inv -> {
-                gd.addToExile(player1Id, chosen);
-                return null;
-            }).when(exileService).exileCardFaceDown(gd, player1Id, chosen, null);
-            gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
-                    LibrarySearchParams.builder(player1Id, List.of(chosen))
-                            .sourceCards(new ArrayList<>(List.of(chosen)))
-                            .reorderRemainingToBottom(true)
-                            .shuffleAfterSelection(false)
-                            .destination(LibrarySearchDestination.EXILE_FACE_DOWN_AND_MAY_CAST_OR_PUT_INTO_HAND)
-                            .filterCardTypes(Set.of(CardType.INSTANT))
-                            .mayCastManaValueAtMost(2)
-                            .build(),
-                    "Choose one", false));
-
-            service.handleLibraryCardChosen(gd, player1, 0);
         }
     }
 
@@ -570,68 +443,5 @@ class LibraryChoiceHandlerServiceTest {
         assertThat(gd.playerDecks.get(player1Id)).isEmpty();
         verify(gameLogService, never()).append(eq(gd), argThat((GameLogEntry logEntry) ->
                 logEntry.plainText().contains("Library is shuffled")));
-    }
-
-    @Nested
-    @DisplayName("A library cast for generic mana rather than the card's mana cost")
-    class PaidLibraryCast {
-
-        private com.github.laxika.magicalvibes.service.spell.CastPayability costSupport;
-        private com.github.laxika.magicalvibes.service.spell.SpellCastingService spells;
-        private Card sorcery;
-
-        @BeforeEach
-        void castableSorcery() {
-            costSupport = mock(com.github.laxika.magicalvibes.service.spell.CastPayability.class);
-            org.springframework.test.util.ReflectionTestUtils.setField(service, "castPayability",
-                    costSupport);
-            com.github.laxika.magicalvibes.service.cast.CastingPermissionService permissions =
-                    (com.github.laxika.magicalvibes.service.cast.CastingPermissionService)
-                            org.springframework.test.util.ReflectionTestUtils.getField(service,
-                                    "castingPermissionService");
-            sorcery = createCard("Revealed sorcery", CardType.SORCERY);
-            gd.playerDecks.get(player1Id).add(sorcery);
-            when(permissions.canCastDuringResolution(gd, player1Id, sorcery,
-                    com.github.laxika.magicalvibes.model.Zone.LIBRARY)).thenReturn(true);
-            when(castingCostService.canPayAdditionalSpellCosts(gd, player1Id, sorcery)).thenReturn(true);
-            com.github.laxika.magicalvibes.service.spell.SpellCastingService spells =
-                    mock(com.github.laxika.magicalvibes.service.spell.SpellCastingService.class);
-            lenient().when(spells.hasRequiredGraveyardTargets(eq(gd), eq(player1Id), eq(sorcery), anyList(), anyInt(), isNull()))
-                    .thenReturn(true);
-            org.springframework.test.util.ReflectionTestUtils.setField(service, "spellCastingService", spells);
-            this.spells = spells;
-        }
-
-        @Test
-        @DisplayName("Is castable when its base cost with its cost changes can be paid")
-        void castableWhenTheBaseCostIsPayable() {
-            when(costSupport.payableWithManaAbilities(gd, player1Id, sorcery,
-                    com.github.laxika.magicalvibes.model.Zone.LIBRARY, 1)).thenReturn(true);
-
-            assertThat(service.canCastFromLibraryWithoutPaying(gd, player1Id, sorcery, Integer.MAX_VALUE, 1))
-                    .isTrue();
-        }
-
-        @Test
-        @DisplayName("Is not castable when its base cost with its cost changes can't be paid")
-        void notCastableWhenTheBaseCostIsUnpayable() {
-            when(costSupport.payableWithManaAbilities(gd, player1Id, sorcery,
-                    com.github.laxika.magicalvibes.model.Zone.LIBRARY, 1)).thenReturn(false);
-
-            assertThat(service.canCastFromLibraryWithoutPaying(gd, player1Id, sorcery, Integer.MAX_VALUE, 1))
-                    .isFalse();
-        }
-
-        @Test
-        @DisplayName("Is not castable when it can't choose the graveyard cards it must target")
-        void notCastableWithoutRequiredGraveyardTargets() {
-            lenient().when(costSupport.payableWithManaAbilities(gd, player1Id, sorcery,
-                    com.github.laxika.magicalvibes.model.Zone.LIBRARY, 1)).thenReturn(true);
-            when(spells.hasRequiredGraveyardTargets(eq(gd), eq(player1Id), eq(sorcery), anyList(), anyInt(), isNull()))
-                    .thenReturn(false);
-
-            assertThat(service.canCastFromLibraryWithoutPaying(gd, player1Id, sorcery, Integer.MAX_VALUE, 1))
-                    .isFalse();
-        }
     }
 }

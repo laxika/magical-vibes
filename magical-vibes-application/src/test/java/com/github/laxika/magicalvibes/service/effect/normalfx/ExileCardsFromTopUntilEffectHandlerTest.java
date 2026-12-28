@@ -11,6 +11,9 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -33,7 +36,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -62,6 +67,8 @@ class ExileCardsFromTopUntilEffectHandlerTest {
         gd = new GameData(UUID.randomUUID(), "test", playerId, "Player1");
         gd.playerIdToName.put(playerId, "Player1");
         entry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), playerId, "Source", List.of());
+        lenient().when(amountEvaluationService.bindAmounts(eq(gd), any(CardPredicate.class), any()))
+                .thenAnswer(invocation -> invocation.getArgument(1));
     }
 
     private static Card card(String name) {
@@ -146,6 +153,31 @@ class ExileCardsFromTopUntilEffectHandlerTest {
     @Nested
     @DisplayName("Until one matching card is exiled")
     class UntilOne {
+
+        @Test
+        @DisplayName("An amount in what stops it is read once, as the step begins")
+        void amountInTheFilterIsReadOnce() {
+            Card dear = card("Dear");
+            Card cheap = card("Cheap");
+            library(dear, cheap);
+            CardPredicate lesser = new CardManaValueAtMostAmountPredicate(new EventValue());
+            CardPredicate atMostTwo = new CardMaxManaValuePredicate(2);
+            var until = new ExileCardsFromTopUntilEffect(Subjects.you(), lesser);
+            when(amountEvaluationService.evaluate(eq(gd), eq(until.matches()), any())).thenReturn(1);
+            when(subjectResolutionService.bindResolutionFilter(eq(gd), eq(entry), any(CardEffect.class),
+                    eq(lesser))).thenReturn(lesser);
+            when(amountEvaluationService.bindAmounts(eq(gd), eq(lesser), any())).thenReturn(atMostTwo);
+            when(subjectResolutionService.players(eq(gd), eq(entry), any(CardEffect.class), eq(until.library())))
+                    .thenReturn(List.of(playerId));
+            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(atMostTwo), any(), eq(gd),
+                    eq(playerId))).thenAnswer(invocation -> invocation.getArgument(0) == cheap);
+
+            handler.resolve(gd, entry, until);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds())
+                    .containsExactly(dear.getId(), cheap.getId());
+            verify(amountEvaluationService, times(1)).bindAmounts(any(), any(CardPredicate.class), any());
+        }
 
         @Test
         @DisplayName("Stops at the first matching card")

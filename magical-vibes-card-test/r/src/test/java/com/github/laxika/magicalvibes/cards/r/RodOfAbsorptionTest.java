@@ -124,9 +124,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(island));
         harness.handleListChoice(player1, CastAnnouncer.PAY);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
-                .containsExactly(divination.getId());
-        harness.handleMultipleCardsChosen(player1, List.of());
+        // With the Island tapped, Divination's cost increase can't be paid any more, so it isn't offered.
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).extracting(entry -> entry.getCard().getId())
                 .containsExactly(opt.getId());

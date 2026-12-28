@@ -78,8 +78,7 @@ class HurlIntoHistoryTest extends BaseCardTest {
 
         castHurlAtCreature(target);
 
-        harness.handleCardChosen(player2, 0);
-
+        assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Grizzly Bears");
         assertThat(gd.playerHands.get(player2.getId())).contains(discovered);
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == discovered);

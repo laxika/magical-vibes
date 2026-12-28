@@ -5,8 +5,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
-import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsAndMayCastEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -20,9 +21,9 @@ public class RashmiEternitiesCrafter extends Card {
         // "That spell's mana value" is the triggering spell's, as it last existed on the stack once it has left
         // (CR 608.2h); "a spell with lesser mana value" is judged as the card is cast (CR 709.3a).
         addTrigger(Triggers.youCastSpell().nthThisTurn(1),
-                LookAtTopCardsAndMayCastEffect.reveal(new Fixed(1))
-                        .withSpellManaValueAtMost(new Sum(new TargetSpellManaValue(), new Fixed(-1)))
-                        .leavingTheRest(),
+                new RevealTopCardOfLibraryEffect(Subjects.you()),
+                CastCardsWithoutPayingManaCostEffect.upTo(1, Subjects.revealedThisWay())
+                        .eachWithManaValueAtMost(new Sum(new TargetSpellManaValue(), new Fixed(-1))),
                 new PutCardsIntoHandEffect(Subjects.revealedThisWay()));
     }
 }

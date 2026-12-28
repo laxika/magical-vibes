@@ -119,7 +119,9 @@ class AbstractPerformanceTest extends BaseCardTest {
         cast(faceDown, faceUp);
 
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .hasSize(3).doesNotContain(thrill);
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(thrill.getId()));
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContainAnyElementsOf(faceUp);
@@ -180,7 +182,9 @@ class AbstractPerformanceTest extends BaseCardTest {
         cast(faceDown, faceUp);
 
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .hasSize(3).doesNotContain(reap);
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(reap.getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsAll(faceUp);
@@ -194,7 +198,9 @@ class AbstractPerformanceTest extends BaseCardTest {
         cast(faceDown, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
         harness.handleMayAbilityChosen(player2, false);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .hasSize(3).doesNotContain(reap);
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(reap.getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsAll(faceDown);
@@ -263,5 +269,33 @@ class AbstractPerformanceTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsAll(faceDown);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(4);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(5);
+    }
+
+    @Test
+    @DisplayName("The caster sees which cards of a face-down pile they may cast, and only those are offered")
+    void faceDownPileOffersOnlyTheCastableCards() {
+        Card reap = new AltarsReap();
+        Card bears = new GrizzlyBears();
+        cast(List.of(reap, bears, new Forest(), new Forest()),
+                List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+
+        harness.handleMayAbilityChosen(player2, false);
+
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search.params().cards()).containsExactly(bears);
+    }
+
+    @Test
+    @DisplayName("The only card of a face-down pile isn't named in the log when it can't be cast (CR 406.3)")
+    void onlyFaceDownCardIsNotNamed() {
+        Card reap = new AltarsReap();
+        cast(List.of(reap), List.of());
+
+        harness.handleMayAbilityChosen(player2, false);
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(reap);
+        assertThat(gameLogContains("A face-down card can't be cast now.")).isTrue();
+        assertThat(gameLogContains("Altar's Reap")).isFalse();
     }
 }

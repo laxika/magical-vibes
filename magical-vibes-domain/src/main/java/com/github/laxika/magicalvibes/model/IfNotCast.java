@@ -11,6 +11,8 @@ public enum IfNotCast {
     LIBRARY_TOP,
     /** Its owner's library, at a random position (it is shuffled in). */
     LIBRARY_SHUFFLED_IN,
+    /** The library where it still is, for the effect's next steps to put away. */
+    STAYS_IN_LIBRARY,
     /** Exile, where it still is. */
     STAYS_EXILED,
     /** Its owner's hand. */

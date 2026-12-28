@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 public class GrantKeywordsToCastSpellEffectHandler implements NormalEffectHandlerBean {
 
     private final GameLogService gameLogService;
+    private final CastSpellGrantSupport castSpellGrantSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -27,31 +28,17 @@ public class GrantKeywordsToCastSpellEffectHandler implements NormalEffectHandle
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         GrantKeywordsToCastSpellEffect grant = (GrantKeywordsToCastSpellEffect) effect;
-        if (entry.getTriggeringCardId() == null) {
-            return;
-        }
-
-        for (StackEntry spellEntry : gameData.stack) {
-            if (spellEntry.getCard() == null
-                    || !entry.getTriggeringCardId().equals(spellEntry.getCard().getId())) {
-                continue;
-            }
-
-            if (Duration.UNTIL_YOUR_NEXT_TURN.equals(grant.duration())) {
-                spellEntry.grantKeywordsOnEntry(grant.keywords(), grant.duration());
-                gameLogService.append(gameData, GameLog.cardThen(spellEntry.getCard(),
-                        " gains " + grant.keywords() + " until your next turn."));
-                return;
-            }
-            spellEntry.grantKeywordsOnEntry(grant.keywords(), Duration.UNTIL_END_OF_TURN);
+        castSpellGrantSupport.spell(gameData, entry, grant.castThisWay()).ifPresent(spell -> {
+            Duration duration = grant.duration() == null ? Duration.UNTIL_END_OF_TURN : grant.duration();
+            spell.grantKeywordsOnEntry(grant.keywords(), duration);
             if (grant.keywords().contains(Keyword.SUNBURST)) {
-                spellEntry.setGrantedSunburst(spellEntry.getGrantedSunburst() + 1);
+                spell.setGrantedSunburst(spell.getGrantedSunburst() + 1);
             }
-            gameLogService.append(gameData, GameLog.cardThen(spellEntry.getCard(),
-                    " gains " + grant.keywords() + " until end of turn."));
-            log.info("Game {} - {} gains {} until end of turn",
-                    gameData.id, spellEntry.getCard().getName(), grant.keywords());
-            return;
-        }
+            gameLogService.append(gameData, GameLog.cardThen(spell.getCard(), " gains " + grant.keywords()
+                    + (Duration.PERMANENT.equals(duration) ? "."
+                    : Duration.UNTIL_YOUR_NEXT_TURN.equals(duration) ? " until your next turn." : " until end of turn.")));
+            log.info("Game {} - {} gains {} ({})",
+                    gameData.id, spell.getCard().getName(), grant.keywords(), duration);
+        });
     }
 }

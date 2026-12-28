@@ -336,7 +336,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
             cast(shock, new CastSource.ResolutionCast(false, false,
                     GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.GRAVEYARD,
-                            player1.getId(), null)).forMadnessCost("{B}", 0));
+                            player1.getId())).forMadnessCost("{B}", 0));
             harness.handlePermanentChosen(player1, player2.getId());
 
             assertThat(gd.stack).isEmpty();
@@ -485,7 +485,7 @@ class CastSessionServiceTest extends BaseCardTest {
         private void castRevealed(IfNotCast notCast, int price, List<Card> held) {
             harness.inMutationScope(() -> session().castRevealed(gd, player1, player1.getId(), shock,
                     new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
-                            notCast, player1.getId(), null).withHeldCards(held)).forGeneric(price), false));
+                            notCast, player1.getId()).withHeldCards(held)).forGeneric(price), false));
             harness.handlePermanentChosen(player1, player2.getId());
         }
 
@@ -560,7 +560,7 @@ class CastSessionServiceTest extends BaseCardTest {
         private void castFromCommandZone() {
             harness.inMutationScope(() -> session().castFromCommandZone(gd, player1, yargle.getId(),
                     new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
-                            IfNotCast.STAYS_IN_COMMAND_ZONE, player1.getId(), null))
+                            IfNotCast.STAYS_IN_COMMAND_ZONE, player1.getId()))
                             .forGeneric(0), false));
         }
 
@@ -625,7 +625,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
             cast(shock, new CastSource.ResolutionCast(false, false,
                     GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.STAYS_OUTSIDE_GAME,
-                            player1.getId(), null)).forGeneric(2));
+                            player1.getId())).forGeneric(2));
             harness.handlePermanentChosen(player1, player2.getId());
 
             assertThat(gd.stack).isEmpty();
@@ -664,7 +664,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
             harness.inMutationScope(() -> session().castFromSideboard(gd, player1, player2.getId(), shock.getId(),
                     new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
-                            IfNotCast.STAYS_OUTSIDE_GAME, player2.getId(), null))
+                            IfNotCast.STAYS_OUTSIDE_GAME, player2.getId()))
                             .forGeneric(2), false));
             harness.handlePermanentChosen(player1, player2.getId());
 
@@ -723,7 +723,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
         private void castFromLibrary(com.github.laxika.magicalvibes.model.Player owner,
                                      CastSource.ResolutionCast resolution) {
-            session().castFromLibrary(gd, player1, owner.getId(), shock.getId(), resolution);
+            session().castFromLibrary(gd, player1, owner.getId(), shock.getId(), resolution, false);
         }
 
         @Test
@@ -831,7 +831,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
             castFromGraveyard(player1, new CastSource.ResolutionCast(false, false,
                     GameData.ResolutionCastFollowUp.notCastTo(com.github.laxika.magicalvibes.model
-                            .IfNotCast.STAYS_IN_GRAVEYARD, player1.getId(), null)));
+                            .IfNotCast.STAYS_IN_GRAVEYARD, player1.getId())));
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
@@ -976,7 +976,7 @@ class CastSessionServiceTest extends BaseCardTest {
             castFromHand(player1, new CastSource.ResolutionCast(false, false,
                     GameData.ResolutionCastFollowUp.notCastTo(
                             com.github.laxika.magicalvibes.model.IfNotCast.HAND,
-                            player1.getId(), null)));
+                            player1.getId())));
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
@@ -3129,7 +3129,7 @@ class CastSessionServiceTest extends BaseCardTest {
         }
 
         private GameData.ResolutionCastFollowUp notCastTo(IfNotCast destination) {
-            return GameData.ResolutionCastFollowUp.notCastTo(destination, player1.getId(), null);
+            return GameData.ResolutionCastFollowUp.notCastTo(destination, player1.getId());
         }
 
         private PendingInteraction.LibrarySearch searchOf(List<Card> cards) {
@@ -3146,7 +3146,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.RED, 1);
 
             harness.inMutationScope(() -> session().castFromLibrary(gd, player1, player1.getId(), shock.getId(),
-                    followedBy(GameData.ResolutionCastFollowUp.whileSearching(searchOf(List.of(shock, mountain))))));
+                    followedBy(GameData.ResolutionCastFollowUp.whileSearching(searchOf(List.of(shock, mountain)))), false));
             harness.handlePermanentChosen(player1, player2.getId());
 
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(shock));
@@ -3163,7 +3163,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.addToBattlefieldAndReturn(player1, new Mountain());
 
             harness.inMutationScope(() -> session().castFromLibrary(gd, player1, player1.getId(), shock.getId(),
-                    followedBy(GameData.ResolutionCastFollowUp.whileSearching(searchOf(List.of(shock, mountain))))));
+                    followedBy(GameData.ResolutionCastFollowUp.whileSearching(searchOf(List.of(shock, mountain)))), false));
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
@@ -3182,7 +3182,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.addToBattlefieldAndReturn(player1, new Mountain());
 
             harness.inMutationScope(() -> session().castFromLibrary(gd, player1, player1.getId(), shock.getId(),
-                    followedBy(notCastTo(IfNotCast.LIBRARY_BOTTOM))));
+                    followedBy(notCastTo(IfNotCast.LIBRARY_BOTTOM)), false));
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
@@ -3198,7 +3198,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.addToBattlefieldAndReturn(player1, new Mountain());
 
             harness.inMutationScope(() -> session().castFromLibrary(gd, player1, player1.getId(), shock.getId(),
-                    followedBy(notCastTo(IfNotCast.EXILED))));
+                    followedBy(notCastTo(IfNotCast.EXILED)), false));
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
@@ -3206,6 +3206,26 @@ class CastSessionServiceTest extends BaseCardTest {
             assertThat(gd.playerDecks.get(player1.getId())).hasSize(1).doesNotContain(shock);
             assertThat(gd.getPlayerExiledCards(player1.getId())).contains(shock);
             assertThat(gd.gameLog.getLast().plainText()).isEqualTo("Shock isn't cast. It is exiled.");
+        }
+
+        @Test
+        @DisplayName("A library card that isn't cast stays where it was in the library when the effect puts it away itself")
+        void notCastLibraryCardStaysInPlace() {
+            Card shock = new Shock();
+            Mountain above = new Mountain();
+            Mountain below = new Mountain();
+            harness.setLibrary(player1, List.of(above, shock, below));
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            harness.inMutationScope(() -> session().castFromLibrary(gd, player1, player1.getId(), shock.getId(),
+                    followedBy(notCastTo(IfNotCast.STAYS_IN_LIBRARY)), false));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerDecks.get(player1.getId())).containsExactly(above, shock, below);
+            assertThat(gd.gameLog.getLast().plainText())
+                    .isEqualTo("Shock isn't cast. It stays in its owner's library.");
         }
 
         @Test
@@ -3221,93 +3241,6 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.findExiledCard(shock.getId())).isNull();
             assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
-        }
-
-        @Test
-        @DisplayName("The cards left for afterwards are put into the hand once the cast is made")
-        void restGoesToHandAfterTheCast() {
-            Card shock = new Shock();
-            GrizzlyBears bears = new GrizzlyBears();
-            harness.setExile(player1, List.of(shock, bears));
-            harness.setHand(player1, List.of());
-
-            cast(shock, followedBy(notCastTo(IfNotCast.HAND)
-                    .withRestToHand(List.of(bears.getId()))).forGeneric(0));
-            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-            harness.handlePermanentChosen(player1, player2.getId());
-
-            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(shock));
-            assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears);
-        }
-
-        @Test
-        @DisplayName("The cards left for afterwards are put into the hand with the card when the cast isn't made")
-        void restGoesToHandWhenTheCastIsNotMade() {
-            Card shock = new Shock();
-            GrizzlyBears bears = new GrizzlyBears();
-            harness.setExile(player1, List.of(shock, bears));
-            harness.setHand(player1, List.of());
-            harness.addToBattlefieldAndReturn(player1, new Mountain());
-
-            cast(shock, followedBy(notCastTo(IfNotCast.HAND)
-                    .withRestToHand(List.of(bears.getId()))));
-            harness.handlePermanentChosen(player1, player2.getId());
-            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
-
-            assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(shock, bears);
-        }
-
-        @Test
-        @DisplayName("A creature spell given haste and the end-step sacrifice enters with haste and is sacrificed")
-        void creatureRidersGiveHasteAndTheSacrifice() {
-            Card bears = exiled(new GrizzlyBears());
-            harness.forceActivePlayer(player1);
-            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-
-            cast(bears, followedBy(GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST.withCreatureRiders(true, true))
-                    .forGeneric(0));
-            harness.passBothPriorities();
-            assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Grizzly Bears"), Keyword.HASTE)).isTrue();
-
-            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-            harness.passUntil(TurnStep.END_STEP);
-            harness.passBothPriorities();
-
-            harness.assertNotOnBattlefield(player1, "Grizzly Bears");
-        }
-
-        @Test
-        @DisplayName("The haste a creature spell is given has no duration, so it outlasts the turn")
-        void hasteRiderOutlastsTheTurn() {
-            Card bears = exiled(new GrizzlyBears());
-            harness.forceActivePlayer(player1);
-            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-
-            cast(bears, followedBy(GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST.withCreatureRiders(true, false))
-                    .forGeneric(0));
-            harness.passBothPriorities();
-            int turn = gd.turnNumber;
-            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-            harness.passUntil(TurnStep.END_STEP);
-            harness.passBothPriorities();
-            harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-
-            assertThat(gd.turnNumber).isGreaterThan(turn);
-            assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Grizzly Bears"), Keyword.HASTE)).isTrue();
-        }
-
-        @Test
-        @DisplayName("A noncreature spell given the creature riders casts as usual")
-        void noncreatureSpellIgnoresTheRiders() {
-            Card shock = exiled(new Shock());
-
-            cast(shock, followedBy(GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST.withCreatureRiders(true, true))
-                    .forGeneric(0));
-            harness.handlePermanentChosen(player1, player2.getId());
-            harness.passBothPriorities();
-
-            harness.assertLife(player2, 18);
-            assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
         }
 
         @Test
@@ -3519,7 +3452,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
             Card offeredAgain = copySupport().createCardCopyToCast(new Shock());
             castCopy(offeredAgain, GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.STAYS_EXILED,
-                    player1.getId(), null), 2);
+                    player1.getId()), 2);
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
             assertThat(gd.findExiledCard(offeredAgain.getId())).isNotNull();
@@ -4302,7 +4235,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
             harness.inMutationScope(() -> session().castFromLibrary(gd, player1, player1.getId(), shock.getId(),
                     new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
-                            IfNotCast.LIBRARY_BOTTOM, player1.getId(), null))));
+                            IfNotCast.LIBRARY_BOTTOM, player1.getId())), false));
             cancel();
 
             assertThat(gd.stack).isEmpty();

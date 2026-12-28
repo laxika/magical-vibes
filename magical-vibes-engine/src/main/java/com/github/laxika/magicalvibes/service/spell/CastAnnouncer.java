@@ -506,7 +506,7 @@ public class CastAnnouncer {
             allButLast.add(i);
         }
         boolean legal = freeCastChecks.legalNextModeIndices(gameData, face.createRuntimeCopy(), playerId,
-                castModal, allButLast, every, kicked).contains(every - 1);
+                castModal, allButLast, every, kicked, gameData.castingSourceZone(playerId)).contains(every - 1);
         return legal ? Map.of(ENTWINE, ChoiceContext.CastStepChoice.ALL_MODES) : Map.of();
     }
 
@@ -678,7 +678,7 @@ public class CastAnnouncer {
         List<Integer> legal = freeCastChecks.legalNextModeIndices(gameData, copy, playerId, modeChoice,
                 chosen, maximumChoices, kicked, SplitCards.isSplitCard(face)
                         ? modeIndex -> splitHalfMayBeCast(gameData, playerId, face, modeIndex, source)
-                        : freeCastChecks.unfusedModes(gameData, copy, playerId), zone,
+                        : freeCastChecks.unfusedModes(gameData, copy, playerId, zone), zone,
                 manaPaid(gameData, playerId, face, cardId, zone, source, true, alternativeCostId));
         Map<String, Integer> offered = new LinkedHashMap<>();
         for (int modeIndex : legal) {

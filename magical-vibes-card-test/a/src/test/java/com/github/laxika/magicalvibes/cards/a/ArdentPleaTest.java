@@ -275,10 +275,9 @@ class ArdentPleaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(hit));
         castArdentPlea();
         harness.passBothPriorities();
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.LibrarySearch) {
-            harness.handleCardChosen(player1, 0);
-        }
 
+        // An option that can't be chosen isn't offered (CR 608.2d).
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(hit.getId()));
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(hit);
         assertThat(gd.getSpellsCastThisTurnCount(player1.getId())).isEqualTo(1);
@@ -351,5 +350,24 @@ class ArdentPleaTest extends BaseCardTest {
 
     private void castArdentPlea() {
         harness.castFromHand(player1, new ArdentPlea(), "{1}{W}{U}");
+    }
+
+    @Test
+    @DisplayName("The other cards cascade exiled are still in exile while the hit is being cast (CR 702.85a)")
+    void restStaysInExileWhileTheHitIsCast() {
+        setupCasterTurn();
+        Card skipped = new HillGiant();
+        Shock shock = new Shock();
+        harness.setLibrary(player1, List.of(skipped, shock));
+        castArdentPlea();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(skipped);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(skipped);
     }
 }

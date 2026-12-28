@@ -35,6 +35,8 @@ class AloySaviorOfMeridianTest extends BaseCardTest {
         addCreatureReady(player1, new HillGiant());
 
         declareAttackers(List.of(1, 2));
+        // Lodestone Golem's tax, without which the discovered card can't be cast and isn't offered.
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
 
         PendingInteraction.LibrarySearch search =
@@ -131,6 +133,8 @@ class AloySaviorOfMeridianTest extends BaseCardTest {
 
         declareAttackers(List.of(1));
         harness.castAndResolveInstant(player2, 0, aloy.getId());
+        // Lodestone Golem's tax, without which the discovered card can't be cast and isn't offered.
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
 
         PendingInteraction.LibrarySearch search =
@@ -152,6 +156,8 @@ class AloySaviorOfMeridianTest extends BaseCardTest {
         declareAttackers(List.of(1, 2));
 
         assertThat(gd.stack).hasSize(1);
+        // Lodestone Golem's tax, without which the discovered card can't be cast and isn't offered.
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);

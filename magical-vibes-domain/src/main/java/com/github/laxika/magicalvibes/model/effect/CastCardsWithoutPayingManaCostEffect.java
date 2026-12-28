@@ -32,6 +32,10 @@ import java.util.stream.Stream;
  * it names in exile beside them are offered in the same rounds ("you may cast an instant or sorcery spell from among
  * them" after a mill a replacement partly exiled, CR 701.17c: Jace's Mindseeker).
  *
+ * <p>One spell from among cards looked at or revealed in a library ("look at the top four cards of your library. You may
+ * cast a spell from among them", {@code upTo(1, cardsThisWay(LOOK))}) is chosen in the search window and cast from the
+ * library, the cards staying where they are until then (CR 701.20b): "put the rest on the bottom" is the next step.
+ *
  * <p>"You may cast instant and sorcery spells with mana value X or less from among them" limits each spell rather
  * than the cards: {@link #ofSpellsMatching} and {@link #eachWithManaValueAtMost}, judged by the face or half cast, as
  * only that one is evaluated to see whether it can be cast (CR 716.3a, 712.8c, 709.3a). An adventurer card whose
@@ -58,11 +62,15 @@ import java.util.stream.Stream;
  * @param chosenCardIds           engine-built: the cards earlier rounds chose, or offered from a graveyard or a hand.
  *                                Those of them on the stack are the spells cast so far; one chosen and offered again is
  *                                one whose cast wasn't completed
+ * @param windowPrompt            what the search window asks when the spell is chosen there
+ *                                ({@link #askedInSearchWindow}); {@code null} for the other forms, and for cards in a
+ *                                library, whose prompt says what is looked for
  */
 public record CastCardsWithoutPayingManaCostEffect(CardSubject cards, int maxCount, DynamicAmount totalManaValue,
                                                    CardPredicate spellFilter, DynamicAmount eachManaValue,
                                                    boolean exileInsteadOfGraveyard, boolean landsPlayable,
-                                                   Copies copies, List<UUID> chosenCardIds)
+                                                   Copies copies, List<UUID> chosenCardIds,
+                                                   String windowPrompt)
         implements CardEffect {
 
     /**
@@ -80,6 +88,9 @@ public record CastCardsWithoutPayingManaCostEffect(CardSubject cards, int maxCou
         if (maxCount <= 0) {
             throw new IllegalArgumentException("maxCount must be positive");
         }
+        if (windowPrompt != null && (maxCount != 1 || copies != null || landsPlayable)) {
+            throw new IllegalArgumentException("The search window asks for the one spell to cast");
+        }
         chosenCardIds = List.copyOf(chosenCardIds);
     }
 
@@ -90,32 +101,34 @@ public record CastCardsWithoutPayingManaCostEffect(CardSubject cards, int maxCou
 
     /** "You may cast up to {@code count} spells from among {@code cards} without paying their mana costs." */
     public static CastCardsWithoutPayingManaCostEffect upTo(int count, CardSubject cards) {
-        return new CastCardsWithoutPayingManaCostEffect(cards, count, null, null, null, false, false, null, List.of());
+        return new CastCardsWithoutPayingManaCostEffect(cards, count, null, null, null, false, false, null,
+                List.of(), null);
     }
 
     /** "… with total mana value {@code total} or less …". */
     public CastCardsWithoutPayingManaCostEffect withTotalManaValueAtMost(DynamicAmount total) {
         return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, Objects.requireNonNull(total, "total"),
-                spellFilter, eachManaValue, exileInsteadOfGraveyard, landsPlayable, copies, chosenCardIds);
+                spellFilter, eachManaValue, exileInsteadOfGraveyard, landsPlayable, copies, chosenCardIds, windowPrompt);
     }
 
     /** "You may cast instant and sorcery spells from among them": each spell, as the face cast, matches the filter. */
     public CastCardsWithoutPayingManaCostEffect ofSpellsMatching(CardPredicate filter) {
         return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, totalManaValue,
                 Objects.requireNonNull(filter, "filter"), eachManaValue, exileInsteadOfGraveyard, landsPlayable, copies,
-                chosenCardIds);
+                chosenCardIds, windowPrompt);
     }
 
     /** "… spells with mana value {@code limit} or less …": each spell, as the face or half cast. */
     public CastCardsWithoutPayingManaCostEffect eachWithManaValueAtMost(DynamicAmount limit) {
         return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, totalManaValue, spellFilter,
-                Objects.requireNonNull(limit, "limit"), exileInsteadOfGraveyard, landsPlayable, copies, chosenCardIds);
+                Objects.requireNonNull(limit, "limit"), exileInsteadOfGraveyard, landsPlayable, copies,
+                chosenCardIds, windowPrompt);
     }
 
     /** "If those spells would be put into your graveyard, exile them instead" (CR 614.1a). */
     public CastCardsWithoutPayingManaCostEffect exilingInsteadOfGraveyard() {
         return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, totalManaValue, spellFilter, eachManaValue,
-                true, landsPlayable, copies, chosenCardIds);
+                true, landsPlayable, copies, chosenCardIds, windowPrompt);
     }
 
     /**
@@ -125,20 +138,32 @@ public record CastCardsWithoutPayingManaCostEffect(CardSubject cards, int maxCou
      */
     public CastCardsWithoutPayingManaCostEffect playingLandsToo() {
         return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, totalManaValue, spellFilter, eachManaValue,
-                exileInsteadOfGraveyard, true, copies, chosenCardIds);
+                exileInsteadOfGraveyard, true, copies, chosenCardIds, windowPrompt);
+    }
+
+    /**
+     * The one spell is chosen in the search window, which shows every card of the step the cards come from, and asks
+     * {@code prompt} ({@code {card}} for the name of the one card offered): cascade, discover. Cards the subject names
+     * in a library are asked about there without this.
+     */
+    public CastCardsWithoutPayingManaCostEffect askedInSearchWindow(String prompt) {
+        return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, totalManaValue, spellFilter, eachManaValue,
+                exileInsteadOfGraveyard, landsPlayable, copies, chosenCardIds,
+                Objects.requireNonNull(prompt, "prompt"));
     }
 
     /** Engine-built: the cards are copies made for this step, cast by {@code casterId} ({@link Copies}). */
     public CastCardsWithoutPayingManaCostEffect castingCopies(UUID casterId, boolean ifAble) {
         return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, totalManaValue, spellFilter, eachManaValue,
-                exileInsteadOfGraveyard, landsPlayable, new Copies(casterId, ifAble), chosenCardIds);
+                exileInsteadOfGraveyard, landsPlayable, new Copies(casterId, ifAble), chosenCardIds, windowPrompt);
     }
 
     /** Engine-built: the round after the land {@code cardId} was played, or {@code null} when no other card may be. */
     public CastCardsWithoutPayingManaCostEffect afterPlayingLand(UUID cardId) {
         return maxCount == 1 ? null : new CastCardsWithoutPayingManaCostEffect(cards,
                 maxCount == Integer.MAX_VALUE ? maxCount : maxCount - 1, totalManaValue, spellFilter, eachManaValue,
-                exileInsteadOfGraveyard, landsPlayable, copies, chosenCardIds).afterChoosing(List.of(cardId));
+                exileInsteadOfGraveyard, landsPlayable, copies, chosenCardIds, windowPrompt)
+                .afterChoosing(List.of(cardId));
     }
 
     /**
@@ -148,14 +173,14 @@ public record CastCardsWithoutPayingManaCostEffect(CardSubject cards, int maxCou
     public CastCardsWithoutPayingManaCostEffect withLimits(Integer total, Integer each) {
         return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, total == null ? null : new Fixed(total),
                 spellFilter, each == null ? null : new Fixed(each), exileInsteadOfGraveyard, landsPlayable,
-                copies, chosenCardIds);
+                copies, chosenCardIds, windowPrompt);
     }
 
     /** Engine-built: the round after one in which {@code cardIds} were chosen, or offered from a graveyard or a hand. */
     public CastCardsWithoutPayingManaCostEffect afterChoosing(List<UUID> cardIds) {
         return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, totalManaValue, spellFilter, eachManaValue,
                 exileInsteadOfGraveyard, landsPlayable, copies,
-                Stream.concat(chosenCardIds.stream(), cardIds.stream()).distinct().toList());
+                Stream.concat(chosenCardIds.stream(), cardIds.stream()).distinct().toList(), windowPrompt);
     }
 
     @Override

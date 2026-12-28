@@ -285,8 +285,8 @@ class TalentOfTheTelepathTest extends BaseCardTest {
         harness.setLibrary(player2, topSeven(wearTear));
 
         castTalentTargetingOpponent();
-        harness.handleCardChosen(player1, 0);
 
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(wearTear.getId()));
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(wearTear).hasSize(7);
     }

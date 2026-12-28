@@ -66,7 +66,7 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
             } else if (maxManaValue != null || baseGenericCost > 0) {
                 // "By paying {N} rather than paying its mana cost" (CR 118.9): a card that isn't cast stays exiled.
                 exileFreeCastSupport.castWithManaValueLimit(
-                        gameData, player, ability.targetCardId(), maxManaValue, false, baseGenericCost);
+                        gameData, player, ability.targetCardId(), maxManaValue, baseGenericCost);
             } else {
                 exileFreeCastSupport.castFromExileWithoutPaying(gameData, player, ability.targetCardId());
             }

@@ -87,7 +87,7 @@ public class ReverseMiracleSupport {
             // search begins once the cast is made, without the card, or isn't.
             castSessionService.castFromLibrary(gameData, player, player.getId(), card.getId(),
                     new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.whileSearching(search))
-                            .forOwnAlternativeCost(cost));
+                            .forOwnAlternativeCost(cost), false);
             return;
         }
         interactionHandlerRegistry.begin(gameData, search);

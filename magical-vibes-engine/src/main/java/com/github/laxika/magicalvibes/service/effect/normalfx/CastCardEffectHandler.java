@@ -5,10 +5,9 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -31,18 +30,18 @@ import com.github.laxika.magicalvibes.service.cast.ResolutionPlayFaces;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
+import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
-import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 /**
  * Resolves {@link CastCardEffect}: offers the cards its subject names, in a graveyard or (a free cast, maybe exiled
@@ -64,9 +63,10 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     private final CastingPermissionService castingPermissionService;
     private final HandFreeCastOfferSupport handFreeCastOfferSupport;
     private final ResolutionPlayFaces resolutionPlayFaces;
+    private final SearchWindowCastSupport searchWindowCastSupport;
     @Autowired
     @Lazy
-    private LibraryChoiceHandlerService libraryChoiceHandlerService;
+    private FreeCastChecks freeCastChecks;
     @Autowired
     @Lazy
     private ExileResolutionCastSupport exileResolutionCastSupport;
@@ -169,14 +169,15 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         List<SubjectResolutionService.LocatedCard> named = new ArrayList<>();
-        List<SubjectResolutionService.LocatedCard> inLibrary = new ArrayList<>();
+        List<SearchWindowCastSupport.Offer> inLibrary = new ArrayList<>();
         List<Card> inHands = new ArrayList<>();
         List<SubjectResolutionService.LocatedCard> locatedCards =
                 subjectResolutionService.locatedCards(gameData, entry, castEffect, castEffect.cards());
         for (SubjectResolutionService.LocatedCard located : locatedCards) {
             if (located.zone() == Zone.LIBRARY) {
-                if (castableFromLibrary(gameData, entry, bound, casterId, located.card())) {
-                    inLibrary.add(located);
+                Set<SpellFace> faces = castableFromLibrary(gameData, entry, bound, casterId, located.card());
+                if (!faces.isEmpty()) {
+                    inLibrary.add(new SearchWindowCastSupport.Offer(located, faces));
                 }
             } else if (located.zone() == Zone.HAND) {
                 if (paid && !located.card().isCastOnlyFromGraveyard()) {
@@ -283,18 +284,21 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * A nonland card still revealed in a library ("reveal cards until you reveal a nonland card. You may cast that
-     * card", CR 701.20b) matching the bound filter, for a free cast without graveyard riders, that could be cast now: a
-     * spell that can't be cast is no option (CR 608.2d). A split card's halves, and the faces of an adventurer or a
-     * modal double-faced card, are judged as one is chosen.
+     * The faces a nonland card still revealed in a library ("reveal cards until you reveal a nonland card. You may cast
+     * that card", CR 701.20b) matching the bound filter could be cast as now, by a free cast without graveyard riders;
+     * none when it isn't offered. A filter that judges the spell admits each face alone.
      */
-    private boolean castableFromLibrary(GameData gameData, StackEntry entry, CastCardEffect effect, UUID casterId,
-                                        Card card) {
-        return (effect.withoutPayingManaCost() || effect.alternativeGenericCost() != null)
-                && offeredWithoutRiders(gameData, entry, effect, casterId, card, false)
-                && (card.getBackFaceCard() != null || SplitCards.isSplitCard(card)
-                || libraryChoiceHandlerService.canCastFromLibraryWithoutPaying(gameData, casterId, card,
-                Integer.MAX_VALUE, baseGenericCost(effect)));
+    private Set<SpellFace> castableFromLibrary(GameData gameData, StackEntry entry, CastCardEffect effect, UUID casterId,
+                                               Card card) {
+        if (!effect.withoutPayingManaCost() && effect.alternativeGenericCost() == null
+                || !offeredWithoutRiders(gameData, entry, effect, casterId, card, false)) {
+            return Set.of();
+        }
+        return freeCastChecks.castableFaces(gameData, casterId, card, Zone.LIBRARY, baseGenericCost(effect),
+                face -> (effect.maxSpellManaValue() == null
+                        || gameData.manaValueOf(face) <= effect.maxSpellManaValue())
+                        && (!effect.filterJudgesSpell() || predicateEvaluationService.matchesCardPredicate(face,
+                        effect.filter(), entry.getCard().getId(), gameData)));
     }
 
     /** The generic mana the cast is for rather than the card's mana cost (CR 118.9); 0 for a free cast. */
@@ -303,37 +307,22 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * The library cards offered as one choice of which the caster may cast one, from the library they are revealed in
-     * and during the resolution (CR 608.2g), without paying its mana cost (CR 118.9). The cards stay where they are
-     * until then, and nothing moves a card not cast: a later step reads them ({@code Subjects.revealedThisWay()}). The
-     * cast resumes the resolution with the next step. A subject naming cards in several libraries offers those in the
-     * first one's.
+     * The library cards offered as one choice in the search window, of which the caster may cast one from the library they
+     * are revealed in, during the resolution (CR 608.2g). Nothing moves a card not cast: a later step reads it
+     * ({@code Subjects.revealedThisWay()}). A subject naming cards in several libraries offers those in the first one's.
      */
     private void offerCastFromLibrary(GameData gameData, StackEntry entry, UUID casterId,
-                                      List<SubjectResolutionService.LocatedCard> inLibrary, int baseGenericCost) {
-        UUID libraryOwnerId = inLibrary.getFirst().ownerId();
-        List<Card> offered = inLibrary.stream()
-                .filter(located -> libraryOwnerId.equals(located.ownerId()))
-                .map(SubjectResolutionService.LocatedCard::card)
+                                      List<SearchWindowCastSupport.Offer> inLibrary, int baseGenericCost) {
+        UUID libraryOwnerId = inLibrary.getFirst().located().ownerId();
+        List<SearchWindowCastSupport.Offer> offers = inLibrary.stream()
+                .filter(offer -> libraryOwnerId.equals(offer.located().ownerId()))
                 .toList();
+        List<Card> offered = offers.stream().map(offer -> offer.located().card()).toList();
         String prompt = entry.getCard().getName() + " — You may cast "
                 + (offered.size() == 1 ? offered.getFirst().getName() : "one of these cards")
                 + (baseGenericCost > 0 ? " by paying {" + baseGenericCost + "} rather than paying its mana cost."
                 : " without paying its mana cost.");
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
-                LibrarySearchParams.builder(casterId, offered)
-                        .targetPlayerId(libraryOwnerId.equals(casterId) ? null : libraryOwnerId)
-                        .canFailToFind(true)
-                        .sourceCards(new ArrayList<>(offered))
-                        .reorderRemainingToBottom(false)
-                        .reorderRemainingToTop(true)
-                        .shuffleAfterSelection(false)
-                        .prompt(prompt)
-                        .destination(LibrarySearchDestination.CAST_WITHOUT_PAYING)
-                        .castBaseGenericCost(baseGenericCost)
-                        .build(),
-                prompt,
-                true));
+        searchWindowCastSupport.offer(gameData, entry, casterId, offers, offered, prompt, baseGenericCost);
     }
 
     /**
@@ -394,11 +383,13 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                     new MayCastExiledCardWithNormalCostEffect(UUID.randomUUID(), false));
             return;
         }
-        if (!castableFromLibrary(gameData, entry, effect, casterId, card)) {
+        Set<SpellFace> faces = castableFromLibrary(gameData, entry, effect, casterId, card);
+        if (faces.isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(card, " can't be cast now."));
             return;
         }
-        offerCastFromLibrary(gameData, entry, casterId, List.of(located), 0);
+        offerCastFromLibrary(gameData, entry, casterId,
+                List.of(new SearchWindowCastSupport.Offer(located, faces)), 0);
     }
 
     /**

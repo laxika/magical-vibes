@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
-import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -34,10 +33,12 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.springframework.context.annotation.Lazy;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("CastCardWithoutPayingManaCostIfAbleEffectHandler")
@@ -51,7 +52,7 @@ class CastCardWithoutPayingManaCostIfAbleEffectHandlerTest {
     @Mock private SpellCastFinalizer spellCastFinalizer;
     @Mock private CastSessionService castSessionService;
     @Mock private AdditionalSpellCostService additionalSpellCostService;
-    @Mock private LibraryChoiceHandlerService libraryChoiceHandlerService;
+    @Mock private SearchWindowCastSupport searchWindowCastSupport;
 
     @InjectMocks
     private CastCardWithoutPayingManaCostIfAbleEffectHandler handler;
@@ -69,6 +70,7 @@ class CastCardWithoutPayingManaCostIfAbleEffectHandlerTest {
         // Field-injected (@Lazy) in production, so constructor injection leaves them out.
         ReflectionTestUtils.setField(handler, "castSessionService", castSessionService);
         ReflectionTestUtils.setField(handler, "additionalSpellCostService", additionalSpellCostService);
+        ReflectionTestUtils.setField(handler, "freeCastChecks", freeCastChecks);
     }
 
     private void resolveWithHandCard(Card card) {
@@ -107,17 +109,35 @@ class CastCardWithoutPayingManaCostIfAbleEffectHandlerTest {
     }
 
     @Test
-    @DisplayName("A card in a library is cast from there by the library's owner")
+    @DisplayName("A card in a library is cast from there as a face that can be cast")
     void libraryCardIsCastFromTheLibrary() {
-        ReflectionTestUtils.setField(handler, "libraryChoiceHandlerService", libraryChoiceHandlerService);
         Card instant = EffectHandlerTestFixtures.createInstantCard("Found Bolt");
-        when(subjectResolutionService.locatedCards(eq(gd), any(), eq(effect), any()))
-                .thenReturn(List.of(new SubjectResolutionService.LocatedCard(instant, Zone.LIBRARY, player1Id)));
+        when(freeCastChecks.castableFaces(eq(gd), eq(player1Id), eq(instant), eq(Zone.LIBRARY), eq(0), any()))
+                .thenReturn(Set.of(SpellFace.CARD));
 
+        SubjectResolutionService.LocatedCard located = resolveWithLibraryCard(instant);
+
+        verify(searchWindowCastSupport).cast(eq(gd), any(Player.class),
+                eq(new SearchWindowCastSupport.Offer(located, Set.of(SpellFace.CARD))), eq(0));
+    }
+
+    @Test
+    @DisplayName("A card in a library no face of which can be cast stays there")
+    void uncastableLibraryCardStays() {
+        Card instant = EffectHandlerTestFixtures.createInstantCard("Found Bolt");
+        when(freeCastChecks.castableFaces(eq(gd), eq(player1Id), eq(instant), eq(Zone.LIBRARY), eq(0), any()))
+                .thenReturn(Set.of());
+
+        resolveWithLibraryCard(instant);
+
+        verify(searchWindowCastSupport, never()).cast(any(), any(), any(), anyInt());
+    }
+
+    private SubjectResolutionService.LocatedCard resolveWithLibraryCard(Card card) {
+        var located = new SubjectResolutionService.LocatedCard(card, Zone.LIBRARY, player1Id);
+        when(subjectResolutionService.locatedCards(eq(gd), any(), eq(effect), any())).thenReturn(List.of(located));
         handler.resolve(gd, EffectHandlerTestFixtures.createEntry(
                 EffectHandlerTestFixtures.createCard("Sunforger"), player1Id, List.of(effect)), effect);
-
-        verify(libraryChoiceHandlerService).castFromLibraryIfAble(gd, player1Id, instant);
-        verify(castSessionService, never()).castFromHand(any(), any(), any(), any(), any(), anyBoolean());
+        return located;
     }
 }

@@ -87,8 +87,7 @@ class KathariRemnantTest extends BaseCardTest {
         castKathariRemnant();
         harness.passBothPriorities();
 
-        harness.handleCardChosen(player1, 0);
-
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).noneMatch(se -> se.getCard().getName().equals("Assassinate"));
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .noneMatch(c -> c.getName().equals("Assassinate"));

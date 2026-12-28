@@ -786,8 +786,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `.withFirstTo`, `.andFor`, `sameNameAsEach`, `.inLibraryAndGraveyard()`), `SearchTargetLibraryEffect` (`sameNameAsEach`),
   `SearchLibraryEffect` with several `searchedBy` players (`mayChooseToSearch()`, `oneForEach()`), `SearchLibraryAndOrGraveyardForCardToHandEffect.inZones`,
   `PlayerCanSearchTheirLibraryPredicate` / `LibrarySearchRestrictions.find`; `SeekLibraryEffect`
-  (`.fromAmongTop(n)`, `.by(seeker)`), `SeekCardsToHandEffect.alsoSought`; `LookAtTopCardsAndMayCastEffect` (`lookAt`, `reveal`, records
-  REVEAL; split cards by half, CR 709.3a; CR 603.2h), `SurveilEffect` (records the cards kept on top as PUT_INTO_LIBRARY as its choice
+  (`.fromAmongTop(n)`, `.by(seeker)`), `SeekCardsToHandEffect.alsoSought`; `SurveilEffect` (records the cards kept on top as PUT_INTO_LIBRARY as its choice
   is answered: "for each card you put on top of your library" is `AmountThisWay(PUT_INTO_LIBRARY)`), `ScryEffect` (the library's owner
   arranges it by default, `LibraryDecisionMaker.CONTROLLER` gives it to the controller; `ScryEffect.fateseal(n, opponent)` is "fateseal N",
   CR 701.29a: after `ChoosePlayerEffect.opponent()` over `playersThisWay(CHOOSE)`, the controller arranges that opponent's library, no
@@ -796,6 +795,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `LookAtTopCardsDistributeEffect.oneEach(destinations...)` (one looked-at card into each destination in one prompt, the first
   destinations taking a short library's cards; an `EXILE` destination an EXILE step: Telling Time, Moment of Truth, Expressive Iteration).
 - Casting now: `CastCardsWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `withTotalManaValueAtMost`; one ordered choice, CR 608.2g;
+  one spell from among cards looked at or revealed in a library chosen in the search window and cast from there,
+  `.askedInSearchWindow(prompt)` the same for a card exiled from one, `SearchWindowCastSupport`;
   one spell from among one offered card asked as a may instead, cast through the same queue: rebound's delayed ability is
   `upTo(1, cardsThisWay(EXILE))` over the spell's card bound to its exile stay, `DelayedExiledCardReturns.rebound`, CR 702.88a;
   with graveyard or hand cards among those named, one spell at a time over graveyard, hand and exile in one choice group, a total

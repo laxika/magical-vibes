@@ -509,7 +509,7 @@ class MayCastHandlerServiceTest {
             svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, abilityFor(card));
 
             verify(castSessionService).castFromLibrary(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
-                    argThat(cast -> cast.faces().equals(java.util.Set.of(SpellFace.CARD, SpellFace.BACK_FACE))));
+                    argThat(cast -> cast.faces().equals(java.util.Set.of(SpellFace.CARD, SpellFace.BACK_FACE))), eq(false));
         }
 
         @Test
@@ -522,7 +522,7 @@ class MayCastHandlerServiceTest {
             svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, abilityFor(card));
 
             verify(castSessionService).castFromLibrary(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
-                    any());
+                    any(), eq(false));
         }
 
         @Test
@@ -539,7 +539,7 @@ class MayCastHandlerServiceTest {
                     argThat(cast -> "{0}".equals(cast.replacementManaCost())
                             && cast.faces().equals(java.util.Set.of(SpellFace.CARD))
                             && cast.followUp().notCastDestination() == IfNotCast.HAND
-                            && PLAYER1_ID.equals(cast.followUp().notCastZoneOwnerId())));
+                            && PLAYER1_ID.equals(cast.followUp().notCastZoneOwnerId())), eq(false));
             assertThat(gd.playerDecks.get(PLAYER1_ID)).containsExactly(card);
             assertThat(gd.stack).isEmpty();
         }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.r.RimrockKnight;
 import com.github.laxika.magicalvibes.cards.d.Disallow;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -249,5 +250,22 @@ class StragoAndRelmTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_STEP);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A creature card cast as its instant Adventure is no creature spell, so it gains nothing")
+    void adventureCastThisWayGainsNothing() {
+        Card knight = new RimrockKnight();
+        activateWithLibrary(List.of(knight));
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleListChoice(player1, "Cast Boulder Rush");
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.stack).singleElement().satisfies(spell -> {
+            assertThat(spell.getCard().getName()).isEqualTo("Boulder Rush");
+            assertThat(spell.getKeywordsOnEntry()).isEmpty();
+        });
     }
 }

@@ -5,12 +5,15 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsAndMayCastEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-
 import java.util.List;
 
 @CardRegistration(set = "PIP", collectorNumber = "139")
@@ -28,10 +31,13 @@ public class PerceptionBobblehead extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{3}",
-                List.of(LookAtTopCardsAndMayCastEffect.lookAt(new PermanentCount(
+                List.of(
+                        LookAtTopCardsOfTargetLibraryEffect.lookingAt(new PermanentCount(
                                 new PermanentHasSubtypePredicate(CardSubtype.BOBBLEHEAD),
-                                CountScope.CONTROLLER))
-                        .withSpellManaValueAtMost(new Fixed(3))),
+                                CountScope.CONTROLLER), Subjects.you()),
+                        CastCardsWithoutPayingManaCostEffect.upTo(1, Subjects.cardsThisWay(StepKind.LOOK))
+                                .eachWithManaValueAtMost(new Fixed(3)),
+                        PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.cardsThisWay(StepKind.LOOK))),
                 "{3}, {T}: Look at the top X cards of your library, where X is the number of "
                         + "Bobbleheads you control. You may cast a spell with mana value 3 or less "
                         + "from among them without paying its mana cost. Put the rest on the bottom "

@@ -3,39 +3,27 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.LibrarySearchParams;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscoverEffect;
-import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Resolves the discover keyword action and offers the discovered card through library search. */
+/** Resolves {@link DiscoverEffect}: the exile, then the cast and the rest as steps of their own. */
 @Component
 @RequiredArgsConstructor
 public class DiscoverEffectHandler implements NormalEffectHandlerBean {
 
     private final AmountEvaluationService amountEvaluationService;
     private final GameQueryService gameQueryService;
-    private final GameLogService gameLogService;
-    private final InteractionHandlerRegistry interactionHandlerRegistry;
-    private final ExileService exileService;
+    private final ExileCardsFromTopUntilEffectHandler exileCardsFromTopUntilEffectHandler;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -45,64 +33,23 @@ public class DiscoverEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         DiscoverEffect discover = (DiscoverEffect) effect;
-        UUID controllerId = entry.getControllerId();
-        var source = entry.getSourcePermanentId() == null ? null
+        Permanent source = entry.getSourcePermanentId() == null ? null
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (source == null) {
             source = entry.getSourcePermanentSnapshot();
         }
-        int discoverValue = Math.max(0, amountEvaluationService.evaluate(gameData,
+        int n = Math.max(0, amountEvaluationService.evaluate(gameData,
                 discover.discoverValue(), AmountContext.forStackEntry(entry, source)));
-        List<Card> deck = gameData.playerDecks.get(controllerId);
-        if (deck == null || deck.isEmpty()) {
-            entry.setEventValue(discoverValue);
-            ActionEvents.discovered(gameData, controllerId, discoverValue);
-            return;
-        }
+        exileCardsFromTopUntilEffectHandler.resolve(gameData, entry, DiscoverEffect.exile(n));
+        entry.setEventValue(discoveredManaValue(gameData, entry, n));
+        entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), DiscoverEffect.stepsAfterTheExile(n), false);
+    }
 
-        List<Card> revealed = new ArrayList<>();
-        Card hit = null;
-        while (!deck.isEmpty()) {
-            Card top = deck.removeFirst();
-            gameData.rulesEvents.separately(() -> exileService.exileCard(gameData, controllerId, top));
-            revealed.add(top);
-            if (!top.hasType(CardType.LAND) && gameData.manaValueOf(top) <= discoverValue) {
-                hit = top;
-                break;
-            }
-        }
-
-        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
-        String playerName = gameData.playerIdToName.get(controllerId);
-        if (hit == null) {
-            entry.setEventValue(discoverValue);
-            Collections.shuffle(revealed);
-            revealed.forEach(card -> gameData.removeFromExile(card.getId()));
-            deck.addAll(revealed);
-            gameLogService.append(gameData, GameLog.builder().text(sourceName)
-                    .text(" (Discover " + discoverValue + "): no qualifying nonland card was found;"
-                    + " the revealed cards go to the bottom of " + playerName + "'s library in a random order.")
-                    .build());
-            ActionEvents.discovered(gameData, controllerId, discoverValue);
-            return;
-        }
-
-        entry.setEventValue(Math.max(0, gameData.manaValueOf(hit)));
-        gameLogService.append(gameData, GameLog.builder().text(playerName + " reveals " + hit.getName() + " for ")
-                .text(sourceName).text(" (Discover " + discoverValue + ").").build());
-        String prompt = "Discover " + discoverValue + " — cast " + hit.getName()
-                + " without paying its mana cost or put it into your hand.";
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
-                LibrarySearchParams.builder(controllerId, List.of(hit))
-                        .canFailToFind(true)
-                        .sourceCards(new ArrayList<>(revealed))
-                        .reorderRemainingToBottom(true)
-                        .shuffleAfterSelection(false)
-                        .prompt(prompt)
-                        .destination(LibrarySearchDestination.DISCOVER)
-                        .discoverValue(discoverValue)
-                        .build(),
-                prompt,
-                true));
+    /** The mana value in exile of the discovered card, the last one exiled (CR 701.57c); {@code n} without one. */
+    private int discoveredManaValue(GameData gameData, StackEntry entry, int n) {
+        List<UUID> exiled = entry.getResolutionResults().outcome(StepKind.EXILE).objectIds();
+        Card last = exiled.isEmpty() ? null : gameQueryService.findCardById(gameData, exiled.getLast());
+        return last == null || last.hasType(CardType.LAND) || gameData.manaValueOf(last) > n ? n
+                : gameData.manaValueOf(last);
     }
 }

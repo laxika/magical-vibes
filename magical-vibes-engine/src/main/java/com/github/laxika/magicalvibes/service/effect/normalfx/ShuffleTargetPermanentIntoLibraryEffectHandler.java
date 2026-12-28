@@ -21,8 +21,7 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.effect.EffectHandler;
-import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
+import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +38,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Shuffles the permanents the effect's subject names into their owners' libraries as one leave event, then shuffles
@@ -60,7 +61,7 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
     private final DepartureService departureService;
-    private final EffectHandlerRegistry effectHandlerRegistry;
+    @Autowired @Lazy private EffectResolutionService effectResolutionService;
     private final SubjectResolutionService subjectResolutionService;
 
     @Override
@@ -245,12 +246,6 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
                 entry.getSourcePermanentId());
         thenEntry.setSourcePermanentSnapshot(entry.getSourcePermanentSnapshot());
 
-        EffectHandler handler = effectHandlerRegistry.getHandler(shuffle.thenEffect());
-        if (handler != null) {
-            handler.resolve(gameData, thenEntry, shuffle.thenEffect());
-        } else {
-            log.warn("Game {} - No handler for then-effect: {}", gameData.id,
-                    shuffle.thenEffect().getClass().getSimpleName());
-        }
+        effectResolutionService.resolveNestedInCurrentResolution(gameData, thenEntry);
     }
 }

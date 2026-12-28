@@ -34,15 +34,6 @@ public enum LibrarySearchDestination {
     /** Put the chosen card (an Aura) onto the battlefield attached to a specific permanent named by
      *  {@link LibrarySearchParams#attachToPermanentId()} (Sovereigns of Lost Alara). */
     BATTLEFIELD_ATTACHED_TO_PERMANENT,
-    CAST_WITHOUT_PAYING,
-    /** Discover a qualifying card: cast it for free or put it into its controller's hand. */
-    DISCOVER,
-    /** Cast one eligible card from a held-out pile for free, then put every other card into hand. */
-    CAST_ONE_AND_PUT_REST_INTO_HAND,
-    /** Exile one chosen card, then offer it for casting without paying its mana cost. */
-    EXILE_AND_MAY_CAST_WITHOUT_PAYING,
-    /** Exile one chosen card face down and offer an eligible card for a free cast or its owner's hand. */
-    EXILE_FACE_DOWN_AND_MAY_CAST_OR_PUT_INTO_HAND,
     /** Put the chosen card onto the battlefield under the searching player's control (Bribery). */
     BATTLEFIELD_UNDER_SEARCHER
 }

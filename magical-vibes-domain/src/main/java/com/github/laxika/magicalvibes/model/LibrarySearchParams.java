@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
-
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -21,23 +19,13 @@ public record LibrarySearchParams(
         List<Card> found,
         List<SearchPart> laterParts,
         List<Card> sourceCards,
-        boolean reorderRemainingToBottom,
-        boolean reorderRemainingToTop,
-        boolean restToExile,
         boolean shuffleAfterSelection,
         String prompt,
         LibrarySearchDestination destination,
         int topLibraryCardLimit,
-        Integer discoverValue,
-        Set<CardType> filterCardTypes,
         UUID attachToPermanentId,
-        boolean grantHaste,
-        boolean sacrificeAtEndStep,
         boolean allowCastFromLibraryWhileSearching,
-        Integer mayCastManaValueAtMost,
-        Set<UUID> castOnlyCardIds,
-        Map<UUID, Set<SpellFace>> offeredFaces,
-        int castBaseGenericCost
+        Set<UUID> castOnlyCardIds
 ) {
     public LibrarySearchParams {
         if (limits == null) {
@@ -48,7 +36,6 @@ public record LibrarySearchParams(
         found = found == null ? List.of() : List.copyOf(found);
         laterParts = laterParts == null ? List.of() : List.copyOf(laterParts);
         castOnlyCardIds = castOnlyCardIds == null ? Set.of() : Set.copyOf(castOnlyCardIds);
-        offeredFaces = offeredFaces == null ? Map.of() : Map.copyOf(offeredFaces);
     }
 
     /**
@@ -142,23 +129,13 @@ public record LibrarySearchParams(
         private List<Card> found = List.of();
         private List<SearchPart> laterParts = List.of();
         private List<Card> sourceCards;
-        private boolean reorderRemainingToBottom;
-        private boolean reorderRemainingToTop;
-        private boolean restToExile;
         private boolean shuffleAfterSelection = true;
         private String prompt;
         private LibrarySearchDestination destination = LibrarySearchDestination.HAND;
         private int topLibraryCardLimit;
-        private Integer discoverValue;
-        private Set<CardType> filterCardTypes;
         private UUID attachToPermanentId;
-        private boolean grantHaste;
-        private boolean sacrificeAtEndStep;
         private boolean allowCastFromLibraryWhileSearching;
-        private Integer mayCastManaValueAtMost;
         private Set<UUID> castOnlyCardIds = Set.of();
-        private Map<UUID, Set<SpellFace>> offeredFaces = Map.of();
-        private int castBaseGenericCost;
 
         private Builder(UUID playerId, List<Card> cards) {
             this.playerId = playerId;
@@ -176,23 +153,13 @@ public record LibrarySearchParams(
             this.found = params.found;
             this.laterParts = params.laterParts;
             this.sourceCards = params.sourceCards;
-            this.reorderRemainingToBottom = params.reorderRemainingToBottom;
-            this.reorderRemainingToTop = params.reorderRemainingToTop;
-            this.restToExile = params.restToExile;
             this.shuffleAfterSelection = params.shuffleAfterSelection;
             this.prompt = params.prompt;
             this.destination = params.destination;
             this.topLibraryCardLimit = params.topLibraryCardLimit;
-            this.discoverValue = params.discoverValue;
-            this.filterCardTypes = params.filterCardTypes;
             this.attachToPermanentId = params.attachToPermanentId;
-            this.grantHaste = params.grantHaste;
-            this.sacrificeAtEndStep = params.sacrificeAtEndStep;
             this.allowCastFromLibraryWhileSearching = params.allowCastFromLibraryWhileSearching;
-            this.mayCastManaValueAtMost = params.mayCastManaValueAtMost;
             this.castOnlyCardIds = params.castOnlyCardIds;
-            this.offeredFaces = params.offeredFaces;
-            this.castBaseGenericCost = params.castBaseGenericCost;
         }
 
         public Builder limits(SearchLimits limits) {
@@ -247,21 +214,6 @@ public record LibrarySearchParams(
             return this;
         }
 
-        public Builder reorderRemainingToBottom(boolean reorderRemainingToBottom) {
-            this.reorderRemainingToBottom = reorderRemainingToBottom;
-            return this;
-        }
-
-        public Builder reorderRemainingToTop(boolean reorderRemainingToTop) {
-            this.reorderRemainingToTop = reorderRemainingToTop;
-            return this;
-        }
-
-        public Builder restToExile(boolean restToExile) {
-            this.restToExile = restToExile;
-            return this;
-        }
-
         public Builder shuffleAfterSelection(boolean shuffleAfterSelection) {
             this.shuffleAfterSelection = shuffleAfterSelection;
             return this;
@@ -282,28 +234,8 @@ public record LibrarySearchParams(
             return this;
         }
 
-        public Builder discoverValue(Integer discoverValue) {
-            this.discoverValue = discoverValue;
-            return this;
-        }
-
-        public Builder filterCardTypes(Set<CardType> filterCardTypes) {
-            this.filterCardTypes = filterCardTypes;
-            return this;
-        }
-
         public Builder attachToPermanentId(UUID attachToPermanentId) {
             this.attachToPermanentId = attachToPermanentId;
-            return this;
-        }
-
-        public Builder grantHaste(boolean grantHaste) {
-            this.grantHaste = grantHaste;
-            return this;
-        }
-
-        public Builder sacrificeAtEndStep(boolean sacrificeAtEndStep) {
-            this.sacrificeAtEndStep = sacrificeAtEndStep;
             return this;
         }
 
@@ -312,39 +244,11 @@ public record LibrarySearchParams(
             return this;
         }
 
-        public Builder mayCastManaValueAtMost(Integer mayCastManaValueAtMost) {
-            this.mayCastManaValueAtMost = mayCastManaValueAtMost;
-            return this;
-        }
-
-        /**
-         * The faces each offered card of a {@link LibrarySearchDestination#CAST_WITHOUT_PAYING} choice may be cast as,
-         * when the effect allows only some ("an instant or sorcery spell": an adventurer creature card's Adventure, a
-         * modal double-faced card's matching face). A card not in the map may be cast as any of its faces.
-         */
-        public Builder offeredFaces(Map<UUID, Set<SpellFace>> offeredFaces) {
-            this.offeredFaces = offeredFaces;
-            return this;
-        }
-
-        /**
-         * The generic mana a {@link LibrarySearchDestination#CAST_WITHOUT_PAYING} choice casts its card for rather than
-         * its mana cost ("by paying {1}", CR 118.9), its cost increases and reductions applied to it (CR 601.2f); 0 for
-         * a cast without paying its mana cost.
-         */
-        public Builder castBaseGenericCost(int castBaseGenericCost) {
-            this.castBaseGenericCost = castBaseGenericCost;
-            return this;
-        }
-
         public LibrarySearchParams build() {
             return new LibrarySearchParams(
                     playerId, decisionPlayerId, cards, canFailToFind, targetPlayerId, remainingCount,
-                    limits, found, laterParts, sourceCards, reorderRemainingToBottom, reorderRemainingToTop,
-                    restToExile, shuffleAfterSelection, prompt, destination, topLibraryCardLimit, discoverValue,
-                    filterCardTypes, attachToPermanentId, grantHaste, sacrificeAtEndStep,
-                    allowCastFromLibraryWhileSearching, mayCastManaValueAtMost, castOnlyCardIds, offeredFaces,
-                    castBaseGenericCost);
+                    limits, found, laterParts, sourceCards, shuffleAfterSelection, prompt, destination,
+                    topLibraryCardLimit, attachToPermanentId, allowCastFromLibraryWhileSearching, castOnlyCardIds);
         }
     }
 }

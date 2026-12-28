@@ -200,7 +200,7 @@ public class BattleDefeatSupport {
         ExiledCardEntry exiled = gameData.findExiledCard(frontCard.getId());
         castSessionService.castDuringResolution(gameData, player, frontCard.getId(), new CastSource.ResolutionCast(
                 false, false, GameData.ResolutionCastFollowUp.notCastTo(
-                        IfNotCast.STAYS_EXILED, exiled.ownerId(), null),
+                        IfNotCast.STAYS_EXILED, exiled.ownerId()),
                 Set.of(SpellFace.TRANSFORMED)).forGeneric(0));
         return true;
     }

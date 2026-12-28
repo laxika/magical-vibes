@@ -220,8 +220,8 @@ class BloodbraidElfTest extends BaseCardTest {
 
         castBloodbraidElf();
         harness.passBothPriorities();
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
 
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).noneMatch(se -> se.getCard() == hit);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(hit);
     }

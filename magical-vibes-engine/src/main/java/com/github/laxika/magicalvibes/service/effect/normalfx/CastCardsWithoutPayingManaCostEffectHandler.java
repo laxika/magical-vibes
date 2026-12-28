@@ -31,10 +31,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -59,7 +61,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Resolves {@link CastCardsWithoutPayingManaCostEffect}, once per round: each round names the cards again, works out
- * which of them could be cast now ({@link FreeCastChecks#castableFromExile}, within what the spells cast so far left of
+ * which of them could be cast now ({@link FreeCastChecks#castableFaces}, within what the spells cast so far left of
  * the limits), asks the caster for one of them in a {@link PendingInteraction.CardPick} and casts it through the cast
  * session, the next round put behind it in the resolution first (CR 608.2g). Choosing none, or nothing left to offer,
  * ends the casts. One spell from among one card ("you may cast that card", rebound's delayed ability, CR 702.88a) is
@@ -67,7 +69,9 @@ import org.springframework.stereotype.Component;
  * may be played in a round too when the effect says so ({@code playLandOrCast}); copies made to be cast go through the
  * same rounds, those never cast ceasing to exist after the last (CR 707.10a). When the subject
  * names spell cards in a graveyard or a hand, those and any it names in exile beside them (milled cards a replacement
- * exiled, CR 701.17c) are each offered with a may in a round ({@code offerFromGraveyardsAndHands}).
+ * exiled, CR 701.17c) are each offered with a may in a round ({@code offerFromGraveyardsAndHands}). The one spell cast
+ * from among cards in a library, or by cascade and the like, is chosen in the search window
+ * ({@link SearchWindowCastSupport}).
  */
 @Component
 @RequiredArgsConstructor
@@ -80,6 +84,7 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements ChosenCardsE
     private final PredicateEvaluationService predicateEvaluationService;
     private final HandFreeCastOfferSupport handFreeCastOfferSupport;
     private final GameLogService gameLogService;
+    private final SearchWindowCastSupport searchWindowCastSupport;
     // @Lazy: a cast ends through the input services, which the answers of its choices come from.
     @Autowired @Lazy private FreeCastChecks freeCastChecks;
     @Autowired @Lazy private CastSessionService castSessionService;
@@ -101,11 +106,16 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements ChosenCardsE
             // The cast step's result: each spell cast while this resolution waits on a round adds to it (SpellEvents).
             entry.recordStep(StepKind.CAST, StepOutcome.NONE);
         }
+        List<SubjectResolutionService.LocatedCard> named =
+                subjectResolutionService.locatedCards(gameData, entry, cast, cast.cards());
+        if (cast.windowPrompt() != null || named.stream().anyMatch(located -> located.zone() == Zone.LIBRARY)) {
+            offerInSearchWindow(gameData, entry, round, named);
+            return;
+        }
         List<Card> inExile = new ArrayList<>();
         List<Card> inGraveyards = new ArrayList<>();
         List<Card> inHands = new ArrayList<>();
-        for (SubjectResolutionService.LocatedCard located
-                : subjectResolutionService.locatedCards(gameData, entry, cast, cast.cards())) {
+        for (SubjectResolutionService.LocatedCard located : named) {
             ExiledCardEntry exiled = located.zone() == Zone.EXILE
                     ? gameData.findExiledCard(located.card().getId()) : null;
             if (exiled != null && (!exiled.faceDown() || FaceDownVisibility.mayLookAtExiledCard(gameData,
@@ -157,6 +167,43 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements ChosenCardsE
         }
         interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(1, casterId,
                 castable, GameText.plain(prompt(round)), new CardChoiceContext.ForEffect(cast)));
+    }
+
+    /**
+     * The one spell cast from among cards in a library, or exiled from one by cascade and the like, chosen in the search
+     * window: it shows every card of the step the cards come from, whatever may be cast (CR 701.20e).
+     */
+    private void offerInSearchWindow(GameData gameData, StackEntry entry, Round round,
+                                     List<SubjectResolutionService.LocatedCard> named) {
+        CastCardsWithoutPayingManaCostEffect cast = round.cast();
+        if (cast.maxCount() != 1) {
+            throw new IllegalStateException("One spell is cast from among cards in a library: " + cast);
+        }
+        List<Card> shown = (cast.cards() instanceof CardSubject.CardsThisWay thisWay && thisWay.filter() != null
+                ? subjectResolutionService.locatedCards(gameData, entry, cast, Subjects.cardsThisWay(thisWay.kind()))
+                : named).stream().map(SubjectResolutionService.LocatedCard::card).toList();
+        List<SearchWindowCastSupport.Offer> offers = named.stream()
+                .filter(located -> located.zone() == Zone.LIBRARY || located.zone() == Zone.EXILE)
+                .map(located -> new SearchWindowCastSupport.Offer(located,
+                        castableFaces(gameData, entry, round, located.card(), located.zone())))
+                .filter(offer -> !offer.faces().isEmpty())
+                .toList();
+        if (offers.isEmpty() && cast.windowPrompt() != null && named.size() == 1) {
+            Card card = named.getFirst().card();
+            // A card exiled face down is never named in the log (CR 406.3).
+            gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData.isExiledFaceDown(card.getId()), card,
+                    " can't be cast now."));
+        }
+        String prompt = cast.windowPrompt() == null ? lookPrompt(round, shown.size()) : cast.windowPrompt()
+                .replace("{card}", offers.isEmpty() ? "" : offers.getFirst().located().card().getName());
+        searchWindowCastSupport.offer(gameData, entry, casterId(entry, cast), offers, shown, prompt, 0);
+    }
+
+    private static String lookPrompt(Round round, int count) {
+        return "You may cast " + (round.cast().spellFilter() == null ? "a spell" : "one of these spells")
+                + (round.manaValueLimit() == null ? "" : " with mana value " + round.manaValueLimit() + " or less")
+                + " from among the top " + LibraryRevealSupport.pluralCards(count)
+                + " without paying its mana cost.";
     }
 
     /** The one card a round offered with a may is cast, or no spell is. */
@@ -251,7 +298,7 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements ChosenCardsE
                 inline ? entry.getResolvingEffectIndex() + 1 : gameData.pendingEffectResolutionIndex,
                 List.of(cast.afterChoosing(List.of(card.getId()))));
         GameData.ResolutionCastFollowUp followUp = ifAble(cast) ? GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST
-                : GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.STAYS_EXILED, player.getId(), null);
+                : GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.STAYS_EXILED, player.getId());
         castSessionService.castDuringResolution(gameData, player, card.getId(),
                 new CastSource.ResolutionCast(cast.copies() != null, false, followUp, faces).forGeneric(0), inline);
     }
@@ -281,7 +328,12 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements ChosenCardsE
     }
 
     private Set<SpellFace> castableFaces(GameData gameData, StackEntry entry, Round round, Card card) {
-        return freeCastChecks.castableFromExile(gameData, casterId(entry, round.cast()), card,
+        return castableFaces(gameData, entry, round, card, Zone.EXILE);
+    }
+
+    private Set<SpellFace> castableFaces(GameData gameData, StackEntry entry, Round round, Card card, Zone zone) {
+        return freeCastChecks.castableFaces(gameData, casterId(entry, round.cast()), card,
+                zone == Zone.EXILE ? gameData.exileCastZone(card.getId()) : zone, 0,
                 face -> spellFits(gameData, entry, round.cast(), face)
                         && (round.manaValueLimit() == null || gameData.manaValueOf(face) <= round.manaValueLimit()));
     }

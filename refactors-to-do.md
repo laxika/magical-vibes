@@ -52,29 +52,18 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 82. Free casts from a library still go through library search parameters
+## 82. Searches of several zones still move what they find through library search parameters
 
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (choices). Searches, hand choices and looks whose card is
-picked in the search window are steps by now (`SearchLibraryEffect`, `ChooseCardEffect`, `LookAtTopCardsEffect.followingSteps`).
+**Status:** open, the first group waits for the owner's decision about its prompts · **Found:** 2026-12-16, engine-wide refactor
+survey (choices). Searches, hand choices, looks picked in the search window and free casts from a library are steps by now
+(`SearchLibraryEffect`, `ChooseCardEffect`, `LookAtTopCardsEffect.followingSteps`, `SearchWindowCastSupport`).
 
-**Problem.** A free cast of a card looked at, revealed or exiled from a library is still a `LibrarySearchParams` with a destination
-that means "cast it": `CAST_WITHOUT_PAYING`, `DISCOVER`, `CAST_ONE_AND_PUT_REST_INTO_HAND`, `EXILE_AND_MAY_CAST_WITHOUT_PAYING`,
-`EXILE_FACE_DOWN_AND_MAY_CAST_OR_PUT_INTO_HAND`, each with its own handler in `LibraryChoiceHandlerService`. Only they use
-`sourceCards` as cards held out of the library, `reorderRemainingToTop/Bottom`, `restToExile`, `grantHaste`,
-`sacrificeAtEndStep`, `discoverValue`, `filterCardTypes`, `mayCastManaValueAtMost`, `offeredFaces` and `castBaseGenericCost`.
-Users: `LookAtTopCardsAndMayCastEffect`, `LookAtTopCardsMayCastExiledNonlandCardEffect`, cascade, discover, Discover the
-Impossible, `CastCardEffectHandler`'s library cast, `GraveyardReturnSupport` and
-`RevealTopCardsOfTargetPlayerUntilInstantOrSorceryAndCastEffect`.
+**Problem.** Two groups of searches still move what they find by their `LibrarySearchParams` (`finishMovingSearch`):
+- Searches of "your library and/or graveyard" (`AndOrSearchZonesChoice`, `BATTLEFIELD_ATTACHED_TO_PERMANENT`).
+- The search that exiles any number of cards one by one (`EXILE_PLAYABLE_ANY_NUMBER`).
 
-**Proposed direction.** Look or exile, `CastCardEffect` / `CastCardsWithoutPayingManaCostEffect` over the cards that step named, then the
-rest as a following step (`Subjects.theRest`); a spell that isn't cast stays among the rest. What the player is shown stays the same.
-
-**Also open.**
-- Searches of "your library and/or graveyard" (`AndOrSearchZonesChoice`, `BATTLEFIELD_ATTACHED_TO_PERMANENT`) and the search that exiles
-  any number of cards one by one (`EXILE_PLAYABLE_ANY_NUMBER`) still move what they find (`finishMovingSearch`); the first waits for
-  the owner's decision about its prompts.
-- Looks whose cards are picked in a list (`PendingInteraction.LibraryRevealChoice`, about 30 components) are flag records of the same
-  kind. File them as an entry of their own when the free casts are done.
+**Proposed direction.** Search with `LibrarySearchParams.choosing`, then a following step that moves the cards found, as the other
+searches do; `finishMovingSearch` and the destinations go with the last user.
 
 ---
 

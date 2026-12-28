@@ -306,6 +306,8 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
             harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
             harness.addMana(player1, ManaColor.COLORLESS, 1);
+            // The land that could pay Thalia's {1}: a spell that couldn't be paid for isn't offered.
+            harness.addToBattlefield(player1, new Plains());
             cast(List.of(grace));
             gd.playerManaPools.get(player1.getId()).clear();
             harness.addMana(player1, ManaColor.WHITE, 1);

@@ -13,12 +13,12 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardWithoutPayingManaCostIfAbleEffect;
-import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
+import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -48,9 +48,10 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
     @Autowired
     @Lazy
     private AdditionalSpellCostService additionalSpellCostService;
+    private final SearchWindowCastSupport searchWindowCastSupport;
     @Autowired
     @Lazy
-    private LibraryChoiceHandlerService libraryChoiceHandlerService;
+    private FreeCastChecks freeCastChecks;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -77,13 +78,27 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
             if (exiled == null || exiled.faceDown()) {
                 return;
             }
-            exileFreeCastSupport.castFromExileWithoutPaying(gameData, caster, card.getId(), false, false, false,
-                    false);
+            exileFreeCastSupport.castFromExileWithoutPaying(gameData, caster, card.getId(), false, false, false);
         } else if (located.zone() == Zone.LIBRARY) {
-            libraryChoiceHandlerService.castFromLibraryIfAble(gameData, located.ownerId(), card);
+            castFromLibrary(gameData, caster, located);
         } else if (located.zone() == Zone.HAND) {
             castFromHand(gameData, caster, card);
         }
+    }
+
+    /**
+     * Casts the card {@code located}, found in its caster's library, from there. One that can't be cast stays in the
+     * library, and as nothing revealed it, the log doesn't name it.
+     */
+    private void castFromLibrary(GameData gameData, Player caster, SubjectResolutionService.LocatedCard located) {
+        java.util.Set<SpellFace> faces = freeCastChecks.castableFaces(gameData, caster.getId(), located.card(),
+                Zone.LIBRARY, 0, face -> true);
+        if (faces.isEmpty()) {
+            gameLogService.append(gameData, GameLog.text(
+                    "The card " + caster.getUsername() + " found can't be cast and stays in the library."));
+            return;
+        }
+        searchWindowCastSupport.cast(gameData, caster, new SearchWindowCastSupport.Offer(located, faces), 0);
     }
 
     /**
@@ -110,7 +125,7 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
         }
         castSessionService.castFromHand(gameData, caster, caster.getId(), card.getId(),
                 new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
-                        IfNotCast.HAND, caster.getId(), null), faces).forGeneric(0),
+                        IfNotCast.HAND, caster.getId()), faces).forGeneric(0),
                 true);
     }
 

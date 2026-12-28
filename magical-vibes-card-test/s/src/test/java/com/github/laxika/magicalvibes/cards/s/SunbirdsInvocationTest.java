@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.a.Abrade;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
@@ -721,5 +722,23 @@ class SunbirdsInvocationTest extends BaseCardTest {
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);
         harness.addToBattlefield(player1, new SunbirdsInvocation());
+    }
+
+    @Test
+    @DisplayName("The other revealed cards stay on top of the library while the chosen spell is being cast (CR 701.20b)")
+    void restStaysOnTopWhileTheSpellIsCast() {
+        setupSunbirdsOnBattlefield();
+        Card bears = new GrizzlyBears();
+        Card shock = new Shock();
+        Card below = new Forest();
+        harness.setLibrary(player1, List.of(bears, shock, below));
+        castGrizzlyBears();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 1);
+
+        assertThat(gd.playerDecks.get(player1.getId())).first().isSameAs(bears);
+
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(below, bears);
     }
 }

@@ -20,12 +20,8 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
-import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -34,7 +30,6 @@ import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -140,11 +135,12 @@ public class CastSessionService {
     /**
      * Begins casting the card {@code cardId} in {@code ownerId}'s library as {@code resolution} lets it be cast, with
      * every step for its caster to announce. The card stays in the library until the cast is made; one that isn't made
-     * leaves it where it was, and the effect's "if you don't" follows.
+     * leaves it where it was, and the effect's "if you don't" follows. {@code inline} as for
+     * {@link #castDuringResolution(GameData, Player, UUID, CastSource.ResolutionCast, boolean)}.
      */
     public void castFromLibrary(GameData gameData, Player player, UUID ownerId, UUID cardId,
-                                CastSource.ResolutionCast resolution) {
-        cast(gameData, player, openRequest(cardId), new CastSource.Library(ownerId, cardId, resolution), true);
+                                CastSource.ResolutionCast resolution, boolean inline) {
+        cast(gameData, player, openRequest(cardId), new CastSource.Library(ownerId, cardId, resolution), !inline);
     }
 
     /**
@@ -557,12 +553,10 @@ public class CastSessionService {
                     followUp.sourcePermanentId(), followUp.afterSuccessfulCastEffect());
             lifeSupport.loseLifeAsStepOfParkedResolution(gameData, Map.of(playerId, followUp.lifeLossAfterCast()),
                     castCard.getName());
-            grantCreatureRiders(gameData, castCard, followUp);
+            grantHaste(gameData, castCard, followUp);
             copyCastSpell(gameData, playerId, castCard, followUp);
         }
         putAwayHeldCards(gameData, cardId, followUp);
-        restIntoHand(gameData, followUp);
-        discovered(gameData, playerId, followUp);
         goOn(gameData, playerId, cardId, true, followUp, resume);
     }
 
@@ -632,31 +626,23 @@ public class CastSessionService {
 
     /**
      * Gives the creature spell just cast from {@code castCard} the haste {@code followUp} grants it, for its duration,
-     * and "At the beginning of the end step, sacrifice this creature", with no duration, for the permanent it becomes;
-     * a noncreature spell gets neither.
+     * for the permanent it becomes; a noncreature spell gets none.
      */
-    private void grantCreatureRiders(GameData gameData, Card castCard,
-                                            GameData.ResolutionCastFollowUp followUp) {
+    private void grantHaste(GameData gameData, Card castCard, GameData.ResolutionCastFollowUp followUp) {
         GameData.ResolutionCastFollowUp.Haste haste = followUp.haste();
-        if (haste == GameData.ResolutionCastFollowUp.Haste.NONE && !followUp.sacrificedAtEndStep()) {
+        if (haste == GameData.ResolutionCastFollowUp.Haste.NONE) {
             return;
         }
-        java.util.Optional.ofNullable(castSpell(gameData, castCard.getId()))
-                .filter(spell -> gameQueryService.cardHasType(spell.getCard(), CardType.CREATURE, gameData,
-                        spell.getControllerId()))
-                .ifPresent(spell -> {
-                    switch (haste) {
-                        case UNTIL_END_OF_TURN ->
-                                spell.grantKeywordsOnEntry(Set.of(Keyword.HASTE), Duration.UNTIL_END_OF_TURN);
-                        case NO_DURATION -> spell.grantKeywordsOnEntry(Set.of(Keyword.HASTE), Duration.PERMANENT);
-                        case UNTIL_CONTROL_IS_LOST -> spell.setSuspendHasteOnEntry(true);
-                        case NONE -> { }
-                    }
-                    if (followUp.sacrificedAtEndStep()) {
-                        spell.addPersistentAbilityOnEntry(
-                                new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), new SacrificeSelfEffect()));
-                    }
-                });
+        StackEntry spell = castSpell(gameData, castCard.getId());
+        if (spell == null || !gameQueryService.cardHasType(spell.getCard(), CardType.CREATURE, gameData,
+                spell.getControllerId())) {
+            return;
+        }
+        if (haste == GameData.ResolutionCastFollowUp.Haste.UNTIL_CONTROL_IS_LOST) {
+            spell.setSuspendHasteOnEntry(true);
+        } else {
+            spell.grantKeywordsOnEntry(Set.of(Keyword.HASTE), Duration.UNTIL_END_OF_TURN);
+        }
     }
 
     /**
@@ -681,23 +667,6 @@ public class CastSessionService {
             return;
         }
         rippleFreeCastSupport.bottomOrHold(gameData, ownerId, rest);
-    }
-
-    /** Puts the cards {@code followUp} leaves for afterwards, still in exile, into the hand it names. */
-    private static void restIntoHand(GameData gameData, GameData.ResolutionCastFollowUp followUp) {
-        for (UUID cardId : followUp.restToHand()) {
-            ExiledCardEntry entry = gameData.findExiledCard(cardId);
-            if (entry != null && gameData.removeFromExile(cardId)) {
-                gameData.addCardToHand(followUp.notCastZoneOwnerId(), entry.card());
-            }
-        }
-    }
-
-    /** "Whenever you discover": the player has discovered once the cast is made or isn't (CR 701.57b). */
-    private static void discovered(GameData gameData, UUID playerId, GameData.ResolutionCastFollowUp followUp) {
-        if (followUp.discoverValue() != null) {
-            ActionEvents.discovered(gameData, playerId, followUp.discoverValue());
-        }
     }
 
     /**
@@ -744,6 +713,13 @@ public class CastSessionService {
                             " isn't cast. It stays in the command zone.")));
             return;
         }
+        if (destination == IfNotCast.STAYS_IN_LIBRARY) {
+            gameData.playerDecks.getOrDefault(followUp.notCastZoneOwnerId(), List.of()).stream()
+                    .filter(card -> card.getId().equals(cardId)).findFirst()
+                    .ifPresent(inLibrary -> gameLogService.append(gameData, GameLog.cardThen(inLibrary,
+                            " isn't cast. It stays in its owner's library.")));
+            return;
+        }
         if (destination == IfNotCast.STAYS_EXILED) {
             ExiledCardEntry exiled = gameData.findExiledCard(cardId);
             if (exiled != null) {
@@ -784,7 +760,7 @@ public class CastSessionService {
                 exileService.exileCard(gameData, ownerId, card);
                 yield " It is exiled.";
             }
-            case STAYS_EXILED, STAYS_IN_GRAVEYARD, STAYS_OUTSIDE_GAME, STAYS_IN_COMMAND_ZONE ->
+            case STAYS_IN_LIBRARY, STAYS_EXILED, STAYS_IN_GRAVEYARD, STAYS_OUTSIDE_GAME, STAYS_IN_COMMAND_ZONE ->
                     throw new IllegalStateException("A card that stays isn't moved");
         };
         gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card, " isn't cast." + where));
@@ -837,8 +813,6 @@ public class CastSessionService {
                     .ifPresent(card -> gameLogService.append(gameData, GameLog.cardThen(card, " isn't cast.")));
             putAwayHeldCards(gameData, null, resolution.followUp());
         }
-        restIntoHand(gameData, resolution.followUp());
-        discovered(gameData, player.getId(), resolution.followUp());
         goOn(gameData, player.getId(), cardId, false, resolution.followUp(), resume);
     }
 
