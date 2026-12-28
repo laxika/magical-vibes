@@ -14,6 +14,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.service.trigger.TriggerGraveyardTargets;
+import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -69,7 +71,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
     List<UUID> cardsToChoose(PendingInteraction.MultiGraveyardChoice interaction, AiInteractionContext ctx) {
         List<UUID> validIds = interaction.validCardIds();
         SpellTargetChoice spellTargets = ctx.gameData().graveyardTargetOperation.spellTargets;
-        if (spellTargets != null && spellTargets.asked().group().singleGraveyard()) {
+        if (fromSingleGraveyard(interaction, spellTargets)) {
             validIds = confineToSingleGraveyard(validIds, ctx);
         }
         if (allowsAtMostOnePerGraveyard(spellTargets)) {
@@ -326,6 +328,17 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             }
         }
         return List.of();
+    }
+
+    /** Whether the cards, targets of a triggered ability or of a spell, must all come from one graveyard. */
+    private static boolean fromSingleGraveyard(PendingInteraction.MultiGraveyardChoice interaction,
+                                               SpellTargetChoice spellTargets) {
+        if (interaction.triggerRecord() != null) {
+            TriggerGraveyardTargets targets =
+                    TriggerTargetLegality.nextInstructionOf(interaction.triggerRecord()).graveyardCards();
+            return targets != null && targets.singleGraveyard();
+        }
+        return spellTargets != null && spellTargets.asked().group().singleGraveyard();
     }
 
     private static boolean allowsAtMostOnePerGraveyard(SpellTargetChoice spellTargets) {

@@ -35,6 +35,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -120,7 +121,8 @@ public class TriggerTargetLegality {
         TargetInstruction instruction = TargetInstruction.of(mode, effects);
         int minTargets = instruction.minTargets(mode);
         return minTargets == 0 || instruction.graveyardCards() == null && !choosesTarget(effects)
-                || candidates(gameData, trigger, instruction).ids().size() >= minTargets;
+                || choosableTogether(gameData, instruction, candidates(gameData, trigger, instruction).ids(), minTargets)
+                .size() >= minTargets;
     }
 
     /** Whether one of {@code effects} targets a player, a permanent, a card in exile or an object on the stack. */
@@ -369,6 +371,7 @@ public class TriggerTargetLegality {
                 minTargets = players.size();
                 maxTargets = players.size();
             }
+            ids = choosableTogether(gameData, instruction, ids, minTargets);
             if (minTargets > 1 && !leavesTargets(gameData, trigger, List.of(new RequiredTargets(ids, minTargets)),
                     chosen)) {
                 ids = List.of();
@@ -376,6 +379,24 @@ public class TriggerTargetLegality {
             return new TargetChoice(instruction, ids, candidates.collected(), one, minTargets, maxTargets,
                     limit);
         });
+    }
+
+    /**
+     * Those of {@code ids} that can be among the {@code minTargets} targets {@code instruction} needs: when all of them
+     * come from a single graveyard, a card in a graveyard with fewer candidates can't be one, and without any graveyard
+     * that has enough the ability has no legal choice of targets (CR 603.3d).
+     */
+    private List<UUID> choosableTogether(GameData gameData, TargetInstruction instruction, List<UUID> ids,
+                                         int minTargets) {
+        if (minTargets <= 1 || instruction.graveyardCards() == null
+                || !instruction.graveyardCards().singleGraveyard()) {
+            return ids;
+        }
+        Map<UUID, List<UUID>> byOwner = ids.stream()
+                .collect(Collectors.groupingBy(id -> gameQueryService.findGraveyardOwnerById(gameData, id)));
+        return ids.stream()
+                .filter(id -> byOwner.get(gameQueryService.findGraveyardOwnerById(gameData, id)).size() >= minTargets)
+                .toList();
     }
 
     /** What an instruction of the ability may target, and how many targets it needs. */
@@ -388,7 +409,8 @@ public class TriggerTargetLegality {
         for (TargetInstruction instruction : instructions.subList(from, instructions.size())) {
             int count = Math.min(minTargets(gameData, trigger, instruction), maxTargets(gameData, trigger, instruction));
             if (count > 0) {
-                later.add(new RequiredTargets(candidates(gameData, trigger, instruction).ids(), count));
+                later.add(new RequiredTargets(choosableTogether(gameData, instruction,
+                        candidates(gameData, trigger, instruction).ids(), count), count));
             }
         }
         return later;

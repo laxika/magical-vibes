@@ -374,6 +374,25 @@ class TriggerTargetLegalityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("\"Two target cards from a single graveyard\" needs one graveyard with two, for an ability and for a mode")
+    void exactCountFromSingleGraveyardNeedsAGraveyardWithEnough() {
+        Card first = new GrizzlyBears();
+        Card second = new HillGiant();
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        harness.setGraveyard(player2, List.of(first));
+        List<CardEffect> effects = List.of(ExileCardsFromGraveyardEffect.exactFromSingleGraveyard(2, null, false));
+        StackEntry exile = trigger(effects);
+        var mode = new ChooseOneEffect.ChooseOneOption("Exile two", effects);
+
+        assertThat(ids(exile)).isEmpty();
+        assertThat(legal(mode)).isFalse();
+
+        harness.setGraveyard(player2, List.of(first, second));
+        assertThat(ids(exile)).containsExactly(first.getId(), second.getId());
+        assertThat(legal(mode)).isTrue();
+    }
+
+    @Test
     @DisplayName("A limit on total mana value rules out a card above it, and cards above it together")
     void totalManaValueLimitsGraveyardCards() {
         Card bears = new GrizzlyBears();

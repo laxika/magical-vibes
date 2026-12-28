@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.SylvanScrying;
+import com.github.laxika.magicalvibes.cards.f.Fabricate;
+import com.github.laxika.magicalvibes.cards.s.SpellweaverHelix;
 import com.github.laxika.magicalvibes.cards.a.Attrition;
 import com.github.laxika.magicalvibes.cards.g.GruulSignet;
 import com.github.laxika.magicalvibes.cards.i.InspiringStatuary;
@@ -4386,6 +4389,41 @@ class RandomAiDecisionEngineTest {
                 .containsExactlyInAnyOrder(giant.getId(), elves.getId());
         assertThat(gameData.playerGraveyards.get(aiPlayer.getId())).contains(bears);
         assertThat(gameData.getPlayerExiledCards(aiPlayer.getId())).contains(rescuer.getCard());
+    }
+
+    @Test
+    @DisplayName("Targets two sorcery cards of the same graveyard for Spellweaver Helix's ETB")
+    @CardUsed({SpellweaverHelix.class, Fabricate.class, SylvanScrying.class})
+    void targetsCardsOfOneGraveyardForSpellweaverHelix() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+        List<Card> own = List.of(new Fabricate(), new SylvanScrying(), new Fabricate());
+        harness.setGraveyard(opponent, List.of(new Fabricate(), new SylvanScrying()));
+        harness.setGraveyard(aiPlayer, own);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castFromHand(aiPlayer, new SpellweaverHelix(), "{3}");
+        harness.passBothPriorities();
+
+        assertThat(gameData.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .hasSize(5);
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.INTERACTION);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.interaction.isAwaitingInput()).isFalse();
+            assertThat(gameData.stack).singleElement().satisfies(entry -> assertThat(entry.getTargetCardIds())
+                    .containsExactly(own.get(0).getId(), own.get(1).getId()));
+        } finally {
+            watcher.uninstall();
+        }
     }
 
     @Test

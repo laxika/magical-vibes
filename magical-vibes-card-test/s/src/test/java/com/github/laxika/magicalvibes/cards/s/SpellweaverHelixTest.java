@@ -106,6 +106,33 @@ class SpellweaverHelixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("ETB is removed when no single graveyard has two sorceries, without asking for targets")
+    void etbIsRemovedWithoutTwoSorceriesInOneGraveyard() {
+        harness.setGraveyard(player1, List.of(new Fabricate()));
+        harness.setGraveyard(player2, List.of(new SylvanScrying(), new Annul()));
+        harness.castFromHand(player1, new SpellweaverHelix(), "{3}");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Spellweaver Helix");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("ETB offers only the sorceries of a graveyard that has two of them")
+    void etbOffersOnlyGraveyardsWithTwoSorceries() {
+        Fabricate first = new Fabricate();
+        SylvanScrying second = new SylvanScrying();
+        harness.setGraveyard(player1, List.of(new Fabricate()));
+        harness.setGraveyard(player2, List.of(first, second));
+        harness.castFromHand(player1, new SpellweaverHelix(), "{3}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(first.getId(), second.getId());
+    }
+
+    @Test
     @DisplayName("Triggers for another player's matching cast and copies the other exiled card")
     void triggersForAnyPlayersMatchingCast() {
         SpellweaverHelix helixCard = new SpellweaverHelix();
