@@ -154,6 +154,7 @@ import com.github.laxika.magicalvibes.cards.s.SoulsOfTheLost;
 import com.github.laxika.magicalvibes.cards.s.SpiritFlare;
 import com.github.laxika.magicalvibes.cards.s.SpringMind;
 import com.github.laxika.magicalvibes.cards.s.StandardBearer;
+import com.github.laxika.magicalvibes.cards.s.StensiaBanquet;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.v.VoidWinnower;
 import com.github.laxika.magicalvibes.cards.s.SkeletalScrying;
@@ -5202,6 +5203,46 @@ class RandomAiDecisionEngineTest {
         assertThat(game.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard()).isSameAs(snare);
             assertThat(entry.getXValue()).isEqualTo(1);
+        });
+    }
+
+    @Test
+    @CardUsed({StensiaBanquet.class, Mountain.class})
+    @DisplayName("Random AI targets an opponent, never itself, with a spell that targets an opponent or planeswalker")
+    void targetsOnlyOpponentWithStensiaBanquet() {
+        GameTestHarness harness = new GameTestHarness();
+        Player caster = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        harness.skipMulligan();
+        harness.clearMessages();
+        // Picks the caster whenever both players are offered, whatever their order.
+        int casterIndex = new ArrayList<>(game.playerIds).indexOf(caster.getId());
+        RandomAiDecisionEngine engine = createEngine(harness, caster, new Random() {
+            @Override
+            public int nextInt(int bound) {
+                return Math.min(casterIndex, bound - 1);
+            }
+        });
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(caster, new Mountain());
+        }
+        StensiaBanquet banquet = new StensiaBanquet();
+        harness.setHand(caster, List.of(banquet));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(banquet);
+            assertThat(entry.getTargetId()).isEqualTo(harness.getPlayer1().getId());
         });
     }
 }

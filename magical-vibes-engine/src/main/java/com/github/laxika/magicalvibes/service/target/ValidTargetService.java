@@ -495,7 +495,9 @@ public class ValidTargetService {
                     TargetFilter playerFilter = isMultiTarget && positionIndex < targetFilters.size()
                             ? targetFilters.get(positionIndex)
                             : modeFilter != null ? modeFilter : card.getTargetFilter(Boolean.TRUE.equals(kicked));
-                    if (isValidPlayerTarget(gameData, source, playerFilter, playerId, controllerId, null, null)) {
+                    if (isValidPlayerTarget(gameData, source, playerFilter, playerId, controllerId, null, null)
+                            && (isMultiTarget
+                            || effectsAcceptPlayer(gameData, source, spellEffects, playerId, xValue, null))) {
                         validPlayerIds.add(playerId);
                     }
                 }
@@ -1154,7 +1156,9 @@ public class ValidTargetService {
         if (targetsPlayer) {
             for (UUID playerId : gameData.orderedPlayerIds) {
                 if (isValidPlayerTarget(gameData, source, ability.getTargetFilter(), playerId, controllerId,
-                        abilitySourcePermanentId, ability.getGainLink())) {
+                        abilitySourcePermanentId, ability.getGainLink())
+                        && effectsAcceptPlayer(gameData, source, targetingEffects, playerId, targetXValue,
+                        ability.getGainLink())) {
                     validPlayerIds.add(playerId);
                 }
             }
@@ -1531,6 +1535,23 @@ public class ValidTargetService {
     }
 
     /**
+     * Whether the {@code effects} that can target a player accept this one as the single target of {@code source}. An
+     * effect may narrow which players it targets where no target filter says so ("target opponent or planeswalker"), and
+     * the cast or activation refuses those it doesn't accept (CR 601.2c, 602.2b).
+     */
+    private boolean effectsAcceptPlayer(GameData gameData, TargetSource source, List<CardEffect> effects,
+                                        UUID playerId, Integer xValue, String gainLink) {
+        List<CardEffect> playerEffects = EffectResolution.expandConditionalTargetingEffects(effects).stream()
+                .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PLAYER))
+                .toList();
+        return targetValidationService.checkEffectTargets(playerEffects,
+                new TargetValidationContext(gameData, playerId, null, source.card(), xValue != null ? xValue : 0,
+                        source.controllerId(), null, false,
+                        source.permanent() == null ? null : source.permanent().getId(), null)
+                        .withGainLink(gainLink)).isEmpty();
+    }
+
+    /**
      * Whether the filter accepts the player, without asking whether they may be targeted: enough for the opponent an
      * ability has choose its target (Preacher), since that opponent is picked, not targeted (CR 115.1).
      */
@@ -1669,8 +1690,10 @@ public class ValidTargetService {
 
         if (allowedTargets.contains(TargetType.PLAYER)) {
             if (!isMultiTarget) {
-                if (hasValidPlayerTarget(gameData, source, card.getTargetFilter(Boolean.TRUE.equals(kicked)),
-                        controllerId)) {
+                TargetFilter playerFilter = card.getTargetFilter(Boolean.TRUE.equals(kicked));
+                if (gameData.playerIds.stream().anyMatch(playerId ->
+                        isValidPlayerTarget(gameData, source, playerFilter, playerId, controllerId, null, null)
+                                && effectsAcceptPlayer(gameData, source, spellEffects, playerId, maxXValue, null))) {
                     return true;
                 }
             } else {

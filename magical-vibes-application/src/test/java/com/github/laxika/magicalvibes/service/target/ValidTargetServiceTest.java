@@ -88,6 +88,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -248,6 +249,14 @@ class ValidTargetServiceTest {
         Permanent perm = new Permanent(card);
         gameData.playerBattlefields.get(playerId).add(perm);
         return perm;
+    }
+
+    /** Has the effects of every spell and ability refuse {@code refused} as their target. */
+    private void refuseTarget(UUID... refused) {
+        doAnswer(invocation -> List.of(refused).contains(
+                        invocation.<TargetValidationContext>getArgument(1).targetId())
+                        ? Optional.of(GameText.plain("Illegal target")) : Optional.empty())
+                .when(targetValidationService).checkEffectTargets(any(), any());
     }
 
     @Nested
@@ -644,6 +653,31 @@ class ValidTargetServiceTest {
                     gameData, spell, player1Id, null);
 
             assertThat(response.validPlayerIds()).containsExactly(player2Id);
+        }
+
+        @Test
+        @DisplayName("offers only the players the spell's effects accept when it has no target filter")
+        void restrictsToPlayersEffectsAccept() {
+            Card spell = createCard();
+            spell.addSpellEffect(DealDamageEffect.toTargetOpponentOrPlaneswalker(3));
+            refuseTarget(player1Id);
+
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
+                    gameData, spell, player1Id, null);
+
+            assertThat(response.validPlayerIds()).containsExactly(player2Id);
+        }
+
+        @Test
+        @DisplayName("a spell whose effects accept no player and no permanent has no valid target")
+        void hasNoValidTargetWhenEffectsAcceptNoPlayer() {
+            Card spell = createCard();
+            spell.addSpellEffect(DealDamageEffect.toTargetOpponentOrPlaneswalker(3));
+            refuseTarget(player1Id);
+            assertThat(validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id)).isTrue();
+
+            refuseTarget(player1Id, player2Id);
+            assertThat(validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id)).isFalse();
         }
 
         @Test
@@ -1186,6 +1220,21 @@ class ValidTargetServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, "{R}",
                     List.of(DealDamageEffect.toAnyTarget(2)), "Deal 2 damage to any target",
                     new PlayerPredicateTargetFilter(new PlayerRelationPredicate(PlayerRelation.OPPONENT), "target opponent"));
+
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
+                    gameData, sourceCard, ability, player1Id, 0);
+
+            assertThat(response.validPlayerIds()).containsExactly(player2Id);
+        }
+
+        @Test
+        @DisplayName("offers only the players the ability's effects accept when it has no target filter")
+        void restrictsAbilityToPlayersEffectsAccept() {
+            Card sourceCard = createCreatureCard();
+            ActivatedAbility ability = new ActivatedAbility(true, "{R}",
+                    List.of(DealDamageEffect.toTargetOpponentOrPlaneswalker(2)),
+                    "Deal 2 damage to target opponent or planeswalker");
+            refuseTarget(player1Id);
 
             ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
                     gameData, sourceCard, ability, player1Id, 0);
