@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
+import com.github.laxika.magicalvibes.cards.c.CollectiveEffort;
 import com.github.laxika.magicalvibes.cards.f.FearOfExposure;
 import com.github.laxika.magicalvibes.cards.p.PulseOfLlanowar;
 import com.github.laxika.magicalvibes.cards.p.Panharmonicon;
@@ -2341,6 +2343,37 @@ class RandomAiDecisionEngineTest {
                 .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(fury.getId()));
         assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
                 .noneMatch(permanent -> permanent.getCard().getName().equals("Grizzly Bears"));
+    }
+
+    @Test
+    @DisplayName("Random AI casts Collective Effort for one mode when it has no creature to tap for escalate")
+    void castsCollectiveEffortWithNoCreatureToTap() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        for (int plains = 0; plains < 3; plains++) {
+            harness.addToBattlefield(aiPlayer, new Plains());
+        }
+        harness.addToBattlefield(harness.getPlayer1(), new ShivanDragon());
+        CollectiveEffort effort = new CollectiveEffort();
+        harness.setHand(aiPlayer, List.of(effort));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(effort.getId()));
     }
 
     @Test

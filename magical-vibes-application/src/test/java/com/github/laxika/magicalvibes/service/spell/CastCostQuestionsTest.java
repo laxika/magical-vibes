@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.cards.c.CollectiveEffort;
+import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.cards.a.ALittleChat;
 import com.github.laxika.magicalvibes.cards.b.BurnAtTheStake;
 import com.github.laxika.magicalvibes.cards.c.ChampionOfTheClachan;
@@ -36,6 +39,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -113,6 +117,32 @@ class CastCostQuestionsTest extends BaseCardTest {
             assertThat(sacrifice.permanents()).containsExactly(bears);
             assertThat(sacrifice.minimum()).isEqualTo(1);
             assertThat(sacrifice.maximum()).isEqualTo(1);
+        }
+
+        @Test
+        @CardUsed({CollectiveEffort.class, GrizzlyBears.class})
+        @DisplayName("Escalate taps nothing while the modes aren't chosen, and a creature for each mode beyond the first")
+        void escalateTapsForTheModesChosen() {
+            Card effort = inHand(new CollectiveEffort());
+            UUID bears = permanent(new GrizzlyBears());
+            CastCosts.PayableCost escalate = castingCostService().additionalCostParts(gd, player1.getId(), effort)
+                    .getFirst();
+            CastRequest open = CastRequest.builder().openSteps(EnumSet.of(CastStep.MODES)).build();
+            CastRequest oneMode = CastRequest.builder()
+                    .xValue(ChooseOneEffect.encodeModeSelection(1, 3, new int[]{2})).build();
+            CastRequest twoModes = CastRequest.builder()
+                    .xValue(ChooseOneEffect.encodeModeSelection(1, 3, new int[]{1, 2})).build();
+
+            assertThat(castingCostService().costCandidates(gd, player1.getId(), effort, Zone.HAND, open, escalate))
+                    .isNull();
+            assertThat(castingCostService().costCandidates(gd, player1.getId(), effort, Zone.HAND, oneMode, escalate))
+                    .isNull();
+            CostCandidates tapped = castingCostService().costCandidates(gd, player1.getId(), effort, Zone.HAND,
+                    twoModes, escalate);
+            assertThat(tapped.action()).isEqualTo(CostAction.TAP);
+            assertThat(tapped.permanents()).containsExactly(bears);
+            assertThat(tapped.minimum()).isEqualTo(1);
+            assertThat(tapped.maximum()).isEqualTo(1);
         }
 
         @Test

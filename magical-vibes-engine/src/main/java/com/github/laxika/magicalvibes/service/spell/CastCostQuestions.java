@@ -760,10 +760,14 @@ public class CastCostQuestions {
     /**
      * The objects {@code escalate}, the escalate or entwine cost keyed {@code key}, takes for the modes the cast chose
      * (CR 702.42a, 702.120a, 601.2h): a card of its caster's hand to discard, a permanent to tap, or the permanents to
-     * sacrifice, for each payment owed; {@code null} for a mana cost or when no payment is owed, which take none.
+     * sacrifice, for each payment owed; {@code null} for a mana cost or when no payment is owed, which take none, as
+     * while the cast's modes aren't chosen yet (CR 601.2b).
      */
     public CostCandidates escalateObjects(GameData gameData, UUID playerId, Cast cast, CostKey key,
                                           EscalateCost escalate) {
+        if (cast.request().isOpen(CastStep.MODES)) {
+            return null;
+        }
         Card face = cast.face();
         int payments = additionalSpellCostService.escalatePayments(face, escalate,
                 additionalSpellCostService.countChosenModes(face, cast.request().xValue()));

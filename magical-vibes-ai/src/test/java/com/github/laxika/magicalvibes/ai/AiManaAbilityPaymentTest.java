@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.c.CollectiveEffort;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.cards.m.MoxSapphire;
 import com.github.laxika.magicalvibes.cards.d.DisruptionProtocol;
@@ -412,6 +414,25 @@ class AiManaAbilityPaymentTest {
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(fear.getId()));
         assertThat(gd.playerBattlefields.get(player.getId())).allMatch(Permanent::isTapped);
+        assertThat(gd.playerManaPools.get(player.getId()).getTotal()).isZero();
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({CollectiveEffort.class, Plains.class, ShivanDragon.class})
+    @DisplayName("Every difficulty casts a spell with a tapping escalate cost for one mode when it has no creature to tap")
+    void castsATappingEscalateSpellForOneMode(Difficulty difficulty) {
+        for (int plains = 0; plains < 3; plains++) {
+            put(new Plains());
+        }
+        harness.addToBattlefield(harness.getPlayer2(), new ShivanDragon());
+        CollectiveEffort effort = new CollectiveEffort();
+        harness.setHand(player, List.of(effort));
+
+        act(difficulty);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(effort.getId()));
         assertThat(gd.playerManaPools.get(player.getId()).getTotal()).isZero();
     }
 

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.b.BetrayalOfFlesh;
+import com.github.laxika.magicalvibes.cards.c.CollectiveEffort;
 import com.github.laxika.magicalvibes.cards.m.MoxSapphire;
 import com.github.laxika.magicalvibes.cards.d.DisruptionProtocol;
 import com.github.laxika.magicalvibes.cards.b.BasalThrull;
@@ -193,6 +195,22 @@ class CastCostChoiceTest extends BaseCardTest {
 
         harness.addToBattlefield(player1, new Forest());
         assertThat(costOf(new DisruptionProtocol(), ownMana())).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("Is the mana cost of a modal spell whose modes aren't chosen, though more modes would tap or sacrifice")
+    @CardUsed({CollectiveEffort.class, BetrayalOfFlesh.class, LotusPetal.class, Plains.class, Swamp.class})
+    void modesNotChosenOweNoEscalateOrEntwine() {
+        for (int land = 0; land < 3; land++) {
+            harness.addToBattlefield(player1, new Plains());
+        }
+        assertThat(costOf(new CollectiveEffort(), ownMana())).contains(new CastCostChoice.PaidCost(null));
+
+        harness.addToBattlefield(player1, new LotusPetal());
+        for (int land = 0; land < 3; land++) {
+            harness.addToBattlefield(player1, new Swamp());
+        }
+        assertThat(costOf(new BetrayalOfFlesh(), ownMana())).contains(new CastCostChoice.PaidCost(null));
     }
 
     @Test
