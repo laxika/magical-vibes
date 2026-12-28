@@ -291,6 +291,10 @@ little.
 The AI asks `AiCostPlanner.paysOnlyByTappingTwice` (called from `CastCostChoice.tapsTwice`) with `CastingCostService.tapPayment`. When the engine's own
 answer counts right, that check and `tapPayment` can go.
 
+Waterbend counts the same way: `CastAnnouncer.waterbendXCap` and `CastCostQuestions.choosingCost` add the mana of every source to the taps of every
+untapped artifact and creature (CR 701.67a), so with Living Lands a human casting Crashing Wave is offered an X one too high for each untapped Forest that
+could do either. The AI lowers that X itself (`AiCostPlanner.greatestPayableX`), found 2026-12-28 from a fuzz failure.
+
 ---
 
 ## 706. A convoke or improvise question doesn't count the life K'rrik's controller may pay for black mana

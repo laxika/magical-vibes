@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.SkyDiamond;
+import com.github.laxika.magicalvibes.cards.b.BenevolentRiverSpirit;
+import com.github.laxika.magicalvibes.cards.l.LivingLands;
+import com.github.laxika.magicalvibes.cards.c.CrashingWave;
 import com.github.laxika.magicalvibes.cards.s.SpoilsOfWar;
 import com.github.laxika.magicalvibes.cards.h.HogaakArisenNecropolis;
 import com.github.laxika.magicalvibes.cards.l.LodestoneGolem;
@@ -4970,5 +4974,81 @@ class RandomAiDecisionEngineTest {
             assertThat(entry.getDamageAssignments()).isEqualTo(java.util.Map.of(bears.getId(), 3));
         });
         assertThat(game.playerBattlefields.get(caster.getId()).stream().filter(Permanent::isTapped)).hasSize(4);
+    }
+
+    @Test
+    @CardUsed({CrashingWave.class, LivingLands.class, GrizzlyBears.class, Island.class, Mountain.class, Forest.class})
+    @DisplayName("Random AI waterbends for the greatest X it can pay, counting an animated Forest only once")
+    void waterbendsWithoutCountingAnimatedForestTwice() {
+        GameTestHarness harness = new GameTestHarness();
+        Player human = harness.getPlayer1();
+        Player caster = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        harness.skipMulligan();
+        harness.clearMessages();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, caster);
+        harness.setHand(human, List.of());
+        harness.addToBattlefield(human, new GrizzlyBears());
+        harness.addToBattlefield(caster, new LivingLands());
+        List<Permanent> payers = new java.util.ArrayList<>();
+        for (Card card : List.of(new Island(), new Island(), new Mountain(), new Forest(),
+                new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears())) {
+            payers.add(harness.addToBattlefieldAndReturn(caster, card));
+        }
+        payers.forEach(payer -> payer.setSummoningSick(false));
+        CrashingWave wave = new CrashingWave();
+        harness.setHand(caster, List.of(wave));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(wave);
+            assertThat(entry.getXValue()).isEqualTo(5);
+        });
+        assertThat(payers).allMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({BenevolentRiverSpirit.class, SkyDiamond.class, LlanowarElves.class, GrizzlyBears.class, Island.class})
+    @DisplayName("Random AI doesn't begin a waterbend {5} cast payable only by tapping a mana creature twice")
+    void holdsWaterbendSpellPayableOnlyByTappingCreatureTwice() {
+        GameTestHarness harness = new GameTestHarness();
+        Player human = harness.getPlayer1();
+        Player caster = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        harness.skipMulligan();
+        harness.clearMessages();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, caster);
+        harness.setHand(human, List.of());
+        for (Card card : List.of(new Island(), new SkyDiamond(), new LlanowarElves(),
+                new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears())) {
+            harness.addToBattlefieldAndReturn(caster, card).setSummoningSick(false);
+        }
+        BenevolentRiverSpirit spirit = new BenevolentRiverSpirit();
+        harness.setHand(caster, List.of(spirit));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).isEmpty();
+        assertThat(game.playerHands.get(caster.getId())).containsExactly(spirit);
+        assertThat(game.playerBattlefields.get(caster.getId())).noneMatch(Permanent::isTapped);
     }
 }

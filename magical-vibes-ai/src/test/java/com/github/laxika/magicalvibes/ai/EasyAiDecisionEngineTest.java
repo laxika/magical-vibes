@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.l.LivingLands;
+import com.github.laxika.magicalvibes.cards.c.CrashingWave;
 import com.github.laxika.magicalvibes.cards.s.SpoilsOfWar;
 import com.github.laxika.magicalvibes.cards.n.NilsDisciplineEnforcer;
 import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
@@ -5381,5 +5383,54 @@ class EasyAiDecisionEngineTest {
             assertThat(entry.getDamageAssignments()).isEqualTo(java.util.Map.of(bears.getId(), 3));
         });
         assertThat(game.playerBattlefields.get(caster.getId()).stream().filter(Permanent::isTapped)).hasSize(4);
+    }
+
+    @Test
+    @CardUsed({CrashingWave.class, LivingLands.class, GrizzlyBears.class, Island.class, Mountain.class, Forest.class})
+    @DisplayName("Easy AI waterbends for the greatest X it can pay, counting an animated Forest only once")
+    void waterbendsWithoutCountingAnimatedForestTwice() {
+        GameTestHarness harness = new GameTestHarness();
+        Player human = harness.getPlayer1();
+        Player caster = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        harness.skipMulligan();
+        harness.clearMessages();
+        EasyAiDecisionEngine engine = new EasyAiDecisionEngine(
+                game.id, caster, harness.getGameRegistry(),
+                harness.getGameService(), harness.getGameQueryService(),
+                harness.getBlockLegalityService(), harness.getCombatAttackService(),
+                harness.getGameActionAvailabilityService(), harness.getCastingCostService(),
+                harness.getCastingPermissionService(), harness.getTargetValidationService(),
+                harness.getTargetLegalityService());
+        harness.setHand(human, List.of());
+        harness.addToBattlefield(human, new GrizzlyBears());
+        harness.addToBattlefield(caster, new LivingLands());
+        List<Permanent> payers = new java.util.ArrayList<>();
+        for (Card card : List.of(new Island(), new Island(), new Mountain(), new Forest(),
+                new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears())) {
+            payers.add(harness.addToBattlefieldAndReturn(caster, card));
+        }
+        payers.forEach(payer -> payer.setSummoningSick(false));
+        CrashingWave wave = new CrashingWave();
+        harness.setHand(caster, List.of(wave));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            var plan = engine.buildSpellCastingPlan(game, 0, null, false);
+            assertThat(plan).isNotNull();
+            assertThat(engine.executeSpellCast(game, plan, "AI (Easy)")).isTrue();
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(wave);
+            assertThat(entry.getXValue()).isEqualTo(5);
+        });
+        assertThat(payers).allMatch(Permanent::isTapped);
     }
 }

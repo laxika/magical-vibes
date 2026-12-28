@@ -39,10 +39,12 @@ import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.ConvokePaymentSupport;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastCostQuestions;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
@@ -69,7 +71,8 @@ import java.util.stream.Stream;
  *   <li>a cost that must be paid takes as few objects as its bounds allow, the least valuable first: permanents by
  *       mana value plus power and toughness (a token a little less), but one that sacrifices itself for mana the cast
  *       needs last ({@link #neededBesideGivenUp}), and those tapped leave the mana the cast needs
- *       ({@link #tapsSparingMana}), hand cards by
+ *       ({@link #tapsSparingMana}), for waterbend also what the taps leave of its own mana
+ *       ({@link #waterbendTaps}), hand cards by
  *       {@link CostValuation#handCardValue}, graveyard cards by mana value; a behold takes a hand card before it names
  *       a permanent, which stays on the battlefield (CR 701.4a);</li>
  *   <li>a cost whose spell reads the power of the creature it chooses or reveals (Close Encounter, Monstrous
@@ -127,6 +130,14 @@ public final class AiCostPlanner {
         if (cost instanceof ForageCost || part.action() == CostAction.FORAGE) {
             return forage(gameData, part);
         }
+        if (cost instanceof WaterbendCost waterbend) {
+            List<UUID> taps = waterbendTaps(gameData, playerId, spell, part,
+                    waterbend.effectiveAmount(cast == null ? 0 : cast.request().xValue()),
+                    leastPayment(gameData, playerId, spell, cast), 0);
+            if (taps != null) {
+                return taps;
+            }
+        }
         part = coveringMana(gameData, playerId, part);
         if (part.minimum() == 0 && !valuation.worthPaying(gameData, playerId, spell, part, cost)) {
             return List.of();
@@ -150,7 +161,7 @@ public final class AiCostPlanner {
                 : cheapestFirst(gameData, playerId, part);
         if (tapsExactly(part)) {
             List<UUID> sparing = tapsSparingMana(gameData, playerId, spell, ranked, part.minimum(),
-                    leastPayment(gameData, playerId, spell, cast));
+                    leastPayment(gameData, playerId, spell, cast), 0);
             if (sparing != null) {
                 return sparing;
             }
@@ -226,9 +237,13 @@ public final class AiCostPlanner {
                 String key = step.step() == CastStep.COST_WAY ? costWay(gameData, playerId, spell, choice, step)
                         : step.step() == CastStep.COSTS && Integer.valueOf(ChoiceContext.CastStepChoice.CREATURE_TYPE)
                         .equals(step.answers().get(ChoiceContext.CastStepChoice.COST_QUESTION))
-                        ? creatureType(gameData, playerId, choice, step) : null;
+                        ? creatureType(gameData, playerId, choice, step)
+                        : declinesWaterbend(gameData, playerId, spell, step) ? CastAnnouncer.DONT_WATERBEND : null;
                 yield key == null ? null : new InteractionAnswer.ListOptionChosen(key);
             }
+            case PendingInteraction.XValueChoice choice when choice.castStep() != null
+                    && choice.castStep().step() == CastStep.X && waterbendsX(spell) ->
+                    new InteractionAnswer.NumberChosen(greatestPayableX(gameData, playerId, question, choice));
             case PendingInteraction.MultiPermanentChoice choice
                     when choice.context() instanceof MultiPermanentChoiceContext.CastStepConvoke convoke ->
                     new InteractionAnswer.PermanentsChosen(convoke(gameData, playerId, spell, choice, convoke));
@@ -258,6 +273,87 @@ public final class AiCostPlanner {
                     discardCost(gameData, playerId, discard);
             default -> null;
         };
+    }
+
+    /**
+     * The greatest X of those {@code choice}, the X step of the stopped cast {@code question} asks about, offers that
+     * {@code playerId} can pay for. The step bounds the X of a waterbend cost by all the caster's mana and all their
+     * artifacts and creatures, though one of those gives no mana once it is tapped for the waterbend (CR 601.2g,
+     * 701.67a). The least it offers when no X can be paid; its greatest for any other spell.
+     */
+    public int greatestPayableX(GameData gameData, UUID playerId, StoppedCastQuestion question,
+                                PendingInteraction.XValueChoice choice) {
+        Card spell = question == null ? null : question.spell(gameData);
+        if (!waterbendsX(spell)) {
+            return choice.maxValue();
+        }
+        int x = choice.maxValue();
+        while (x > choice.minValue() && !paysWaterbends(gameData, playerId, spell, question.cast().withRequest(
+                question.cast().request().toBuilder().xValue(x).build()))) {
+            x--;
+        }
+        return x;
+    }
+
+    private static boolean waterbendsX(Card spell) {
+        return spell != null && spell.getCastingCosts().stream()
+                .anyMatch(cost -> cost instanceof WaterbendCost waterbend && waterbend.scalesWithX());
+    }
+
+    /** Whether {@code playerId} can pay every waterbend cost with X {@code cast} of {@code spell} announces. */
+    private boolean paysWaterbends(GameData gameData, UUID playerId, Card spell, GameData.SpellCastReplay cast) {
+        CastCostQuestions.LeastPayment owed = leastPayment(gameData, playerId, spell, cast);
+        return castingCostService.additionalCostParts(gameData, playerId, spell).stream()
+                .filter(part -> part.cost() instanceof WaterbendCost waterbend && waterbend.scalesWithX())
+                .allMatch(part -> paysWaterbend(gameData, playerId, spell, AiCastPayment.castZone(cast),
+                        cast.request(), part, owed, 0));
+    }
+
+    /**
+     * Whether {@code step} asks {@code playerId} to pay an optional waterbend cost of {@code spell} they can't: the
+     * engine offers it by mana their artifacts and creatures no longer give once tapped for it.
+     */
+    private boolean declinesWaterbend(GameData gameData, UUID playerId, Card spell,
+                                      ChoiceContext.CastStepChoice step) {
+        Integer position = step.answers().get(ChoiceContext.CastStepChoice.COST_POSITION);
+        if (step.step() != CastStep.COSTS || position == null || !step.answers().containsKey(CastAnnouncer.DONT_WATERBEND)) {
+            return false;
+        }
+        CastCosts.PayableCost part = payableCost(gameData, playerId, spell, CostKey.additional(position));
+        return part != null && part.cost() instanceof WaterbendCost
+                && !paysWaterbend(gameData, playerId, spell, AiCastPayment.castZone(step.cast()),
+                step.cast().request(), part, leastPayment(gameData, playerId, spell, step.cast()), 0);
+    }
+
+    /**
+     * Whether {@code playerId} can pay {@code cost}, a waterbend cost of their cast of {@code spell} from {@code zone}
+     * as {@code request} announces it, beside {@code owed} and {@code additionalGeneric} more generic mana.
+     */
+    private boolean paysWaterbend(GameData gameData, UUID playerId, Card spell, Zone zone, CastRequest request,
+                                  CastCosts.PayableCost cost, CastCostQuestions.LeastPayment owed,
+                                  int additionalGeneric) {
+        CostCandidates part = castingCostService.costCandidates(gameData, playerId, spell, zone, request, cost);
+        return part == null || waterbendTaps(gameData, playerId, spell, part,
+                ((WaterbendCost) cost.cost()).effectiveAmount(request.xValue()), owed, additionalGeneric) != null;
+    }
+
+    /**
+     * The fewest artifacts and creatures of {@code part}, the candidates of a waterbend cost of {@code amount} generic
+     * mana, that leave {@code playerId} mana sources paying the rest of it with {@code owed} and
+     * {@code additionalGeneric} more generic mana, the least valuable first; {@code null} when none do.
+     */
+    private List<UUID> waterbendTaps(GameData gameData, UUID playerId, Card spell, CostCandidates part, int amount,
+                                     CastCostQuestions.LeastPayment owed, int additionalGeneric) {
+        List<UUID> ranked = cheapestFirst(gameData, playerId, part);
+        int most = Math.min(amount, Math.min(part.maximum(), ranked.size()));
+        for (int count = part.minimum(); count <= most; count++) {
+            List<UUID> taps = tapsSparingMana(gameData, playerId, spell, ranked, count, owed,
+                    additionalGeneric + amount - count);
+            if (taps != null) {
+                return taps;
+            }
+        }
+        return null;
     }
 
     /**
@@ -777,19 +873,19 @@ public final class AiCostPlanner {
 
     /**
      * The first {@code count} of {@code ranked}, the candidates of a cost that taps them in the order it would take
-     * them, that leave {@code playerId} mana sources paying {@code owed} ({@link #paysBesideTapping}); {@code null}
-     * when none do.
+     * them, that leave {@code playerId} mana sources paying {@code owed} and {@code additionalGeneric} more
+     * generic mana ({@link #paysBesideTapping}); {@code null} when none do.
      */
     private List<UUID> tapsSparingMana(GameData gameData, UUID playerId, Card spell, List<UUID> ranked, int count,
-                                       CastCostQuestions.LeastPayment owed) {
-        if (!paysBesideTapping(gameData, playerId, spell, List.of(), count, ranked, owed, 0)) {
+                                       CastCostQuestions.LeastPayment owed, int additionalGeneric) {
+        if (!paysBesideTapping(gameData, playerId, spell, List.of(), count, ranked, owed, additionalGeneric)) {
             return null;
         }
         List<UUID> tapped = new ArrayList<>();
         for (int i = 0; i < ranked.size() && tapped.size() < count; i++) {
             tapped.add(ranked.get(i));
             if (!paysBesideTapping(gameData, playerId, spell, tapped, count - tapped.size(),
-                    ranked.subList(i + 1, ranked.size()), owed, 0)) {
+                    ranked.subList(i + 1, ranked.size()), owed, additionalGeneric)) {
                 tapped.removeLast();
             }
         }
@@ -923,6 +1019,10 @@ public final class AiCostPlanner {
             return owed.keywords().isEmpty() && withSide != null
                     && dues(gameData, playerId, spell, withSide, additionalGeneric).stream()
                     .noneMatch(due -> manaManager.canPay(gameData, playerId, due, Set.of()));
+        }
+        if (cost.cost() instanceof WaterbendCost waterbend) {
+            return !waterbend.optional() && !paysWaterbend(gameData, playerId, spell, zone, request, cost, owed,
+                    additionalGeneric);
         }
         CostCandidates part = givesUp(cost.action()) || cost.action() == CostAction.TAP || cost.key().choosesAlternative()
                 ? castingCostService.costCandidates(gameData, playerId, spell, zone, request, cost) : null;

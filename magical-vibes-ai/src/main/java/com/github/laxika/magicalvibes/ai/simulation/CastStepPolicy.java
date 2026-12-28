@@ -128,6 +128,11 @@ final class CastStepPolicy {
         return interruptedPayments.containsKey(gameData);
     }
 
+    /** The greatest X {@code playerId} can pay for of those {@code choice}, an X step, offers. */
+    int greatestPayableX(GameData gameData, UUID playerId, PendingInteraction.XValueChoice choice) {
+        return costPlanner.greatestPayableX(gameData, playerId, StoppedCastQuestion.of(gameData), choice);
+    }
+
     private InteractionAnswer chooseAnswer(GameData gameData, Player player, CastStepPrompt prompt) {
         UUID playerId = player.getId();
         InteractionAnswer cost = costPlanner.answer(gameData, playerId, StoppedCastQuestion.of(gameData),

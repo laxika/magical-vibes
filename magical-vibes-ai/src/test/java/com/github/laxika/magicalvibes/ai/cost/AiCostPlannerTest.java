@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.l.LivingLands;
+import com.github.laxika.magicalvibes.cards.b.BenevolentRiverSpirit;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianAltar;
 import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
@@ -431,5 +436,20 @@ class AiCostPlannerTest {
                 new AiManaManager(harness.getGameQueryService(),
                         harness.getGameActionAvailabilityService().potentialManaService(),
                         harness.getGameActionAvailabilityService().manaSpendRules()), valuation);
+    }
+
+    @Test
+    @DisplayName("Waterbend taps creatures that make no mana before an animated Forest whose mana the spell needs")
+    void waterbendSparesNeededMana() {
+        harness.addToBattlefield(player1, new LivingLands());
+        for (Card land : List.of(new Island(), new Island(), new Mountain(), new Forest())) {
+            harness.addToBattlefieldAndReturn(player1, land).setSummoningSick(false);
+        }
+        List<UUID> bears = List.of(harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId(),
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId(),
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId());
+        Card spirit = castFromHand(new BenevolentRiverSpirit());
+
+        assertThat(choose(spirit)).containsExactlyInAnyOrderElementsOf(bears);
     }
 }

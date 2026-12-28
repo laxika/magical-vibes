@@ -977,7 +977,7 @@ public class GameSimulator {
     }
 
     /**
-     * The X values the search tries at an X step, all within its bounds: its largest, its least (1 rather than 0 when
+     * The X values the search tries at an X step, all within its bounds: the largest it can pay for, its least (1 rather than 0 when
      * more is possible, as {@link #enumerateCastableSpellsFromSource} assumes) and one between. A spell whose X
      * bounds its target's mana value (Entrancing Melody, March of Burgeoning Life) tries instead the least X for each
      * of the permanents in reach, the opponent's first and the greatest of those before the others, since another X
@@ -985,7 +985,8 @@ public class GameSimulator {
      */
     private List<Integer> xValuesToTry(GameData gd, UUID playerId, Card spell, PendingInteraction.XValueChoice choice) {
         int least = choice.minValue();
-        int most = choice.maxValue();
+        int most = choice.castStep() != null && choice.castStep().step() == CastStep.X
+                ? castStepPolicy.greatestPayableX(gd, playerId, choice) : choice.maxValue();
         Set<Integer> values = new LinkedHashSet<>();
         if (spell != null && AiUtils.hasManaValueXTarget(spell)) {
             UUID opponentId = getOpponentId(gd, playerId);
