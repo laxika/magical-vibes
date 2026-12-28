@@ -97,8 +97,7 @@ class AetherwindBaskerTest extends BaseCardTest {
                 .filter(permanent -> !permanent.getId().equals(other.getId()))
                 .findFirst().orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, entering));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, entering));
         resolveAllTriggers();
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(1);
@@ -112,8 +111,7 @@ class AetherwindBaskerTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, basker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, basker));
         resolveAllTriggers();
 
         assertThat(gd.playerEnergyCounters.getOrDefault(player1.getId(), 0)).isZero();

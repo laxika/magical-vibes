@@ -160,7 +160,7 @@ class EnduringRenewalTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EnduringRenewal());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new BalduvianBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Balduvian Bears");
@@ -175,7 +175,7 @@ class EnduringRenewalTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new BalduvianBears());
         setOwnerAndController(bears, player1, player2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Balduvian Bears");
@@ -189,7 +189,7 @@ class EnduringRenewalTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new BalduvianBears());
         setOwnerAndController(bears, player2, player1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player2, "Balduvian Bears");
@@ -202,7 +202,7 @@ class EnduringRenewalTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EnduringRenewal());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new BalduvianBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         assertThat(gd.stack).isNotEmpty();
         Card dead = gd.playerGraveyards.get(player1.getId()).stream()
@@ -236,7 +236,7 @@ class EnduringRenewalTest extends BaseCardTest {
 
         Permanent token = findPermanent(player1, "Caribou");
         String tokenId = token.getCard().getId().toString();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
 
         assertThat(gd.stack).isNotEmpty();
         harness.passBothPriorities();
@@ -276,13 +276,13 @@ class EnduringRenewalTest extends BaseCardTest {
         harness.setHand(player1, List.of());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears);
+            harness.departures().toGraveyard(gd, bears);
             harness.getPermanentRemovalService().removePermanentToExile(gd, renewal);
             harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, card.getId());
         });
         Permanent returnedBears = harness.addToBattlefieldAndReturn(player1, card);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, returnedBears));
+                harness.departures().toGraveyard(gd, returnedBears));
 
         harness.passBothPriorities();
 

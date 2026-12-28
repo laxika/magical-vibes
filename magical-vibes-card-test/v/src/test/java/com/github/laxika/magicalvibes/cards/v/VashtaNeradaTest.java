@@ -52,8 +52,8 @@ class VashtaNeradaTest extends BaseCardTest {
         Permanent secondDeath = harness.addToBattlefieldAndReturn(player2, new VashtaNerada());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, firstDeath);
-            harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, secondDeath);
+            harness.departures().sacrifice(gd, firstDeath);
+            harness.departures().sacrifice(gd, secondDeath);
         });
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -70,7 +70,7 @@ class VashtaNeradaTest extends BaseCardTest {
         advanceToEndStep(player2);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, victim));
+                harness.departures().sacrifice(gd, victim));
 
         assertThat(gd.stack).isEmpty();
         assertThat(survivor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

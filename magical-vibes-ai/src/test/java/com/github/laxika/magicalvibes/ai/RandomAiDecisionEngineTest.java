@@ -488,7 +488,7 @@ class RandomAiDecisionEngineTest {
         harness.beginAttackerDeclarationInput();
 
         int summonerIndex = gameData.playerBattlefields.get(aiPlayer.getId()).indexOf(summoner);
-        harness.getGameService().declareAttackers(gameData, aiPlayer, List.of(summonerIndex));
+        harness.getGameService().declareAttackers(gameData, aiPlayer, List.of(summonerIndex), null, null);
         harness.passBothPriorities();
 
         RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);

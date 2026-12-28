@@ -121,8 +121,7 @@ class ShamanOfForgottenWaysTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         assertThat(shaman.isTapped()).isTrue();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, shaman));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, shaman));
         harness.addToBattlefield(player2, new ShamanOfForgottenWays());
         harness.passBothPriorities();
 

@@ -277,8 +277,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
 
         triggerChapter();
         harness.handleMultiplePermanentsChosen(player1, List.of(removed.getId(), remaining.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, removed));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, removed));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, remaining)).isEqualTo(4);

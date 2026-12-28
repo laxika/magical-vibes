@@ -71,7 +71,7 @@ class SoulgorgerOrggTest extends BaseCardTest {
         harness.castEnchantment(player2, 0, orgg.getId());
         resolveAllTriggers();
         Permanent stolen = findPermanent(player2, "Soulgorger Orgg");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, stolen));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, stolen));
         resolveLeaveTrigger();
 
         harness.assertLife(player1, 1);
@@ -86,7 +86,7 @@ class SoulgorgerOrggTest extends BaseCardTest {
 
     private void removeAndResolveLeave() {
         Permanent orgg = findPermanent(player1, "Soulgorger Orgg");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, orgg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, orgg));
 
         resolveLeaveTrigger();
     }
@@ -147,11 +147,11 @@ class SoulgorgerOrggTest extends BaseCardTest {
                 .filter(permanent -> !permanent.getId().equals(first.getId()))
                 .findFirst().orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
         resolveLeaveTrigger();
         harness.assertLife(player1, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, second));
         resolveLeaveTrigger();
         harness.assertLife(player1, 27);
     }

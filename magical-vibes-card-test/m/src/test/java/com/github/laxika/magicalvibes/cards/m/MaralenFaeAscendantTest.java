@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.Bitterblossom;
 import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Opt;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -214,7 +215,7 @@ class MaralenFaeAscendantTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.setHand(player1, List.of());
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, spell.getId(), 3, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(spell.getId()).xValue(3).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         harness.castFromExile(player1, spell.getId());

@@ -69,8 +69,7 @@ class DarksteelSplicerTest extends BaseCardTest {
         assertThat(opposingGolem).isNotNull();
         assertThat(gqs.hasKeyword(gd, opposingGolem, Keyword.INDESTRUCTIBLE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, findPermanent(player2, "Darksteel Splicer")));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, findPermanent(player2, "Darksteel Splicer")));
         assertThat(gqs.hasKeyword(gd, opposingGolem, Keyword.INDESTRUCTIBLE)).isFalse();
     }
 
@@ -95,17 +94,14 @@ class DarksteelSplicerTest extends BaseCardTest {
         harness.passBothPriorities();
         var golem = findPermanent(player1, "Phyrexian Golem");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .tryDestroyPermanent(gd, golem));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, golem));
         harness.assertOnBattlefield(player1, "Phyrexian Golem");
         assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Darksteel Splicer"), Keyword.INDESTRUCTIBLE))
                 .isFalse();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, findPermanent(player1, "Darksteel Splicer")));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, findPermanent(player1, "Darksteel Splicer")));
         assertThat(gqs.hasKeyword(gd, golem, Keyword.INDESTRUCTIBLE)).isFalse();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .tryDestroyPermanent(gd, golem));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, golem));
         harness.assertNotOnBattlefield(player1, "Phyrexian Golem");
     }
 
@@ -113,8 +109,7 @@ class DarksteelSplicerTest extends BaseCardTest {
     @DisplayName("The creation trigger resolves even if the Splicer leaves first")
     void creationTriggerSurvivesSourceLeaving() {
         var splicer = harness.enterBattlefieldAndReturn(player1, new DarksteelSplicer());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, splicer));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, splicer));
         harness.passBothPriorities();
 
         assertThat(golemCount()).isEqualTo(1);
@@ -145,8 +140,7 @@ class DarksteelSplicerTest extends BaseCardTest {
 
         assertThat(gqs.hasEffectiveSubtype(gd, splicer, CardSubtype.GOLEM)).isTrue();
         assertThat(gqs.hasKeyword(gd, splicer, Keyword.INDESTRUCTIBLE)).isTrue();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .tryDestroyPermanent(gd, splicer));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, splicer));
         harness.assertOnBattlefield(player1, "Darksteel Splicer");
     }
 

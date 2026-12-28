@@ -83,8 +83,7 @@ class YoshimaruEverFaithfulTest extends BaseCardTest {
         Permanent yoshimaru = harness.addToBattlefieldAndReturn(player1, new YoshimaruEverFaithful());
         Permanent tymaret = harness.enterBattlefieldAndReturn(player1, new TymaretTheMurderKing());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, tymaret));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, tymaret));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Tymaret, the Murder King");

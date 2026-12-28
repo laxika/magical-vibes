@@ -141,7 +141,7 @@ class AcornCatapultTest extends BaseCardTest {
         addMana(player1);
         harness.activateAbility(player1, 0, null, wall.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, wall));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wall));
         harness.passBothPriorities();
 
         assertThat(findSquirrels(player1)).isEmpty();
@@ -157,7 +157,7 @@ class AcornCatapultTest extends BaseCardTest {
         addMana(player1);
         harness.activateAbility(player1, 0, null, player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, catapult));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, catapult));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);

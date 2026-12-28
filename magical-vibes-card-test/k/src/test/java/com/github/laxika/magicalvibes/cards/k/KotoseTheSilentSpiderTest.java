@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.i.InvokeTheWinds;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.r.RoguesPassage;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -156,14 +157,14 @@ class KotoseTheSilentSpiderTest extends BaseCardTest {
 
         prepareMainPhase();
         harness.addMana(player1, ManaColor.WHITE, 2);
-        gs.playCardFromExile(gd, player1, target.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(target.getId()).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.getCardsExiledByPermanent(kotose.getId())).contains(secondCopy);
 
         prepareMainPhase();
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, secondCopy.getId(), null, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(secondCopy.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("No permission to play this exiled card");
     }
@@ -175,12 +176,12 @@ class KotoseTheSilentSpiderTest extends BaseCardTest {
         resolveKotose(target, List.of(secondCopy), List.of());
 
         prepareMainPhase();
-        gs.playCardFromExile(gd, player1, target.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(target.getId()).build());
 
         harness.assertOnBattlefield(player1, "Rogue's Passage");
 
         prepareMainPhase();
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, secondCopy.getId(), null, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(secondCopy.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("No permission to play this exiled card");
     }

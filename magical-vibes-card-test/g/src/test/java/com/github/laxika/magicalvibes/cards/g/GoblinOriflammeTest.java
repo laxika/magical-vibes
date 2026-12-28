@@ -75,7 +75,7 @@ class GoblinOriflammeTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(3);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, oriflamme));
+                harness.departures().toGraveyard(gd, oriflamme));
 
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, attacker)).isEqualTo(2);

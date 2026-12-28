@@ -81,7 +81,7 @@ class FeldonsCaneTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new FeldonsCane());
         harness.setGraveyard(player1, List.of(new Squire()));
         Permanent token = harness.addToBattlefieldAndReturn(player1, tokenCreature());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
         harness.clearPriorityPassed();
         int deckSizeBefore = gd.playerDecks.get(player1.getId()).size();
 

@@ -33,8 +33,7 @@ class GaledrifterTest extends BaseCardTest {
         Permanent permanent = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(permanent.isTransformed()).isFalse();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(card);
@@ -98,8 +97,7 @@ class GaledrifterTest extends BaseCardTest {
     void waildrifterIsExiledInsteadOfGraveyard() {
         Permanent waildrifter = castWithDisturb();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, waildrifter));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, waildrifter));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();

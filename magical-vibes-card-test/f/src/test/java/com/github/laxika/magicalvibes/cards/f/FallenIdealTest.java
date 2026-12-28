@@ -123,8 +123,7 @@ class FallenIdealTest extends BaseCardTest {
         attachAuraToBears();
         Permanent aura = findPermanent(player1, "Fallen Ideal");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Fallen Ideal");
@@ -155,8 +154,7 @@ class FallenIdealTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, card);
         aura.setAttachedTo(bear.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         harness.assertInGraveyard(player1, "Fallen Ideal");
         assertThat(gd.stack).hasSize(1);
@@ -196,8 +194,7 @@ class FallenIdealTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player1, fodder.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
         if (!gd.stack.isEmpty()) {
             harness.passBothPriorities();
@@ -218,8 +215,7 @@ class FallenIdealTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castEnchantment(player1, 0, bear.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Fallen Ideal");

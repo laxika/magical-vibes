@@ -118,8 +118,8 @@ class SigilOfTheNewDawnTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, glorySeeker);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sigil);
+            harness.departures().toGraveyard(gd, glorySeeker);
+            harness.departures().toGraveyard(gd, sigil);
         });
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -141,7 +141,7 @@ class SigilOfTheNewDawnTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, glorySeeker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, glorySeeker));
         harness.activateAbilityWithGraveyardTargets(player1, 1, 0, List.of(card.getId()));
 
         harness.passBothPriorities();
@@ -163,7 +163,7 @@ class SigilOfTheNewDawnTest extends BaseCardTest {
     }
 
     private void destroy(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
     }
 }

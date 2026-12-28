@@ -60,7 +60,7 @@ class BalefulEidolonTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(eidolon);
@@ -76,7 +76,7 @@ class BalefulEidolonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Baleful Eidolon");
@@ -184,7 +184,7 @@ class BalefulEidolonTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent eidolon = findPermanent(player1, "Baleful Eidolon");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, eidolon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, eidolon));
 
         harness.assertInGraveyard(player1, "Baleful Eidolon");
         assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(2);

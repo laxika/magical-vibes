@@ -132,8 +132,7 @@ class TwinBladesTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, creature.getId());
         assertThat(gqs.hasKeyword(gd, creature, Keyword.DOUBLE_STRIKE)).isFalse();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, equipment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, equipment));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Twin Blades");
@@ -148,8 +147,7 @@ class TwinBladesTest extends BaseCardTest {
         Permanent equipment = harness.enterBattlefieldAndReturn(player1, new TwinBlades());
         harness.handlePermanentChosen(player1, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isNull();

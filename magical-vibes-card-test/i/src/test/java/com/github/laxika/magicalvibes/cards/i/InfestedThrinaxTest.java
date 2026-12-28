@@ -105,7 +105,7 @@ class InfestedThrinaxTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EldraziMonument());
         Permanent dyingCreature = findPermanent(player1, "Infested Thrinax");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, dyingCreature));
+                harness.departures().sacrifice(gd, dyingCreature));
         harness.runStateBasedActions();
         resolveAllTriggers();
 

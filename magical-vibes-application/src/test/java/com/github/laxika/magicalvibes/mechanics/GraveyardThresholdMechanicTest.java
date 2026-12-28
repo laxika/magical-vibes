@@ -38,7 +38,7 @@ class GraveyardThresholdMechanicTest extends BaseCardTest {
         harness.setGraveyard(player1, Stream.<Card>generate(GrizzlyBears::new).limit(6).toList());
         assertThat(gqs.hasKeyword(gd, threshold, Keyword.FLYING)).isFalse();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(7);
         assertThat(gqs.hasKeyword(gd, threshold, Keyword.FLYING)).isTrue();

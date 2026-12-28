@@ -87,7 +87,7 @@ class DemystifyTest extends BaseCardTest {
         harness.castInstant(player1, 0, target.getId());
 
         // Remove target before resolution
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
 
         harness.passBothPriorities();
 

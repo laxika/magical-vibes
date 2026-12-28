@@ -30,8 +30,8 @@ class ReaverTitanTest extends BaseCardTest {
         CanoptekWraith manaValueThree = new CanoptekWraith();
         CanoptekTombSentinel manaValueFour = new CanoptekTombSentinel();
 
-        assertThat(gqs.hasProtectionFromSource(gd, titan, manaValueThree)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, titan, manaValueFour)).isFalse();
+        assertThat(gqs.hasProtectionFromSource(gd, titan, manaValueThree, null)).isTrue();
+        assertThat(gqs.hasProtectionFromSource(gd, titan, manaValueFour, null)).isFalse();
     }
 
     @Test

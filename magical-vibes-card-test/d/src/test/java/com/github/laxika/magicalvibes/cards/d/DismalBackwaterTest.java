@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,7 +22,7 @@ class DismalBackwaterTest extends BaseCardTest {
     void entersTappedAndGainsOneLife() {
         harness.setHand(player1, List.of(new DismalBackwater()));
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         Permanent backwater = gd.playerBattlefields.get(player1.getId()).getFirst();

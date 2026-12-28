@@ -116,7 +116,7 @@ class SunderingSentinelTest extends BaseCardTest {
         harness.castCreature(player1, 0, target.getId());
         harness.passBothPriorities();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+                harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);

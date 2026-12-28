@@ -76,8 +76,8 @@ class GrizzledAnglerTest extends BaseCardTest {
         harness.activateAbility(player1, indexOf(player1, anglerfish), null, null);
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, enemyBear)).isPositive();
-        assertThat(als.getMustAttackRequirementCount(gd, ownBear)).isZero();
+        assertThat(als.attackRequirements(gd, enemyBear).size()).isPositive();
+        assertThat(als.attackRequirements(gd, ownBear).size()).isZero();
     }
 
     @Test
@@ -150,7 +150,7 @@ class GrizzledAnglerTest extends BaseCardTest {
 
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player2.getId()))
                 .contains(0);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 

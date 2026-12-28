@@ -107,7 +107,7 @@ class KyokiSanitysEclipseTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, kyoki));
+                harness.departures().toGraveyard(gd, kyoki));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();

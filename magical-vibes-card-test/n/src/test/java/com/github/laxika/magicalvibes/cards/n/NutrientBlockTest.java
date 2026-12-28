@@ -37,7 +37,7 @@ class NutrientBlockTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new NutrientBlock()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, block));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, block));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);

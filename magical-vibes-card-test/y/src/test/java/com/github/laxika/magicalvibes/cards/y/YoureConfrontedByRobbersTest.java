@@ -105,7 +105,7 @@ class YoureConfrontedByRobbersTest extends BaseCardTest {
 
         prepareSpell();
         harness.castModalInstant(player1, 0, 0, List.of(first.getId(), second.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
+        harness.departures().toGraveyard(gd, first);
         harness.passBothPriorities();
 
         assertThat(second.isTapped()).isTrue();

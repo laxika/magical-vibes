@@ -45,8 +45,7 @@ class RiteOfTheMothTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, creature.getId());
         Permanent returned = findPermanent(player1, "Grizzly Bears");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
@@ -141,8 +140,7 @@ class RiteOfTheMothTest extends BaseCardTest {
 
         Permanent returned = findPermanent(player1, "Grizzly Bears");
         assertThat(returned.getCounterCount(CounterType.FINALITY)).isZero();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
         harness.assertInGraveyard(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .noneMatch(card -> card.getId().equals(creature.getId()));

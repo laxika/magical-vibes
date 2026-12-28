@@ -131,8 +131,7 @@ class GridlockTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.castInstantForX(player1, 0, 2, List.of(creature.getId(), artifact.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(artifact.isTapped()).isTrue();

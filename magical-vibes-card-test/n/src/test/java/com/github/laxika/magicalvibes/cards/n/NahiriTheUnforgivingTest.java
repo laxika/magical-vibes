@@ -48,7 +48,7 @@ class NahiriTheUnforgivingTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         int creatureIndex = gd.playerBattlefields.get(player2.getId()).indexOf(creature);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(creatureIndex),
                 Map.of(creatureIndex, planeswalker.getId())))
@@ -152,7 +152,7 @@ class NahiriTheUnforgivingTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
 
         harness.activateAbilityWithGraveyardTargets(player1, 0, 2, List.of(creature.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, nahiri);
+        harness.departures().toGraveyard(gd, nahiri);
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(creature);
@@ -282,7 +282,7 @@ class NahiriTheUnforgivingTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         int creatureIndex = gd.playerBattlefields.get(player2.getId()).indexOf(creature);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(creatureIndex),
                 Map.of(creatureIndex, nahiri.getId())))
@@ -302,6 +302,7 @@ class NahiriTheUnforgivingTest extends BaseCardTest {
 
         PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, creature);
 
-        assertThat(als.getMustAttackRequirementCount(gd, creature, player1.getId())).isEqualTo(1);
+        assertThat((int) als.attackRequirements(gd, creature).stream()
+                .filter(targets -> targets.isEmpty() || targets.contains(player1.getId())).count()).isEqualTo(1);
     }
 }

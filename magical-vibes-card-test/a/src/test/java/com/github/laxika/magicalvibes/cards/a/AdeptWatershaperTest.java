@@ -354,7 +354,7 @@ class AdeptWatershaperTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(1)); // Index 1 (Watershaper at 0)
+        gs.declareAttackers(gd, player1, List.of(1), null, null); // Index 1 (Watershaper at 0)
 
         // After declaring attackers — tapped and indestructible
         assertThat(attacker.isTapped()).isTrue();

@@ -31,7 +31,7 @@ class TitaniaVoiceOfGaeaTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+                () -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 22);
@@ -178,7 +178,7 @@ class TitaniaVoiceOfGaeaTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+                () -> harness.departures().toGraveyard(gd, land));
         resolveAllTriggers();
 
         harness.assertLife(player1, 20);
@@ -252,7 +252,7 @@ class TitaniaVoiceOfGaeaTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, land)).isEqualTo(8);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, titania));
+                () -> harness.departures().toGraveyard(gd, titania));
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
 
         assertThat(gqs.isLand(gd, land)).isTrue();
@@ -291,7 +291,7 @@ class TitaniaVoiceOfGaeaTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, land.getId());
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, titania));
+                () -> harness.departures().toGraveyard(gd, titania));
         harness.passBothPriorities();
 
         assertThat(land.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
@@ -348,7 +348,7 @@ class TitaniaVoiceOfGaeaTest extends BaseCardTest {
         advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, argoth));
+                () -> harness.departures().toGraveyard(gd, argoth));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(titania).doesNotContain(argoth);

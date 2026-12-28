@@ -68,8 +68,7 @@ class FaithboundJudgeTest extends BaseCardTest {
         assertThat(judgment.getCard()).isInstanceOf(SinnersJudgment.class);
         assertThat(judgment.getAttachedTo()).isEqualTo(player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, judgment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, judgment));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards.stream().map(exiled -> exiled.card().getId()))

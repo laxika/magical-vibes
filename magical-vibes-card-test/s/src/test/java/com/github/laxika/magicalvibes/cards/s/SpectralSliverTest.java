@@ -55,7 +55,7 @@ class SpectralSliverTest extends BaseCardTest {
 
         assertThat(gs.getEffectiveActivatedAbilities(gd, sliver)).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, source));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, source));
 
         assertThat(gs.getEffectiveActivatedAbilities(gd, sliver)).isEmpty();
     }
@@ -115,7 +115,7 @@ class SpectralSliverTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         assertThat(gqs.getEffectivePower(gd, sliver)).isEqualTo(basePower);
         assertThat(gqs.getEffectivePower(gd, source)).isEqualTo(sourcePower);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, source));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, source));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, sliver)).isEqualTo(basePower + 1);

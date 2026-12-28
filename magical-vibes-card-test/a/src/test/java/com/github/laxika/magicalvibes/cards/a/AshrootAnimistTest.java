@@ -138,7 +138,7 @@ class AshrootAnimistTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, target.getId());
         PermanentGrants.setPowerBoost(gd, animist, 2);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, animist);
+        harness.departures().toGraveyard(gd, animist);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(8);
@@ -156,7 +156,7 @@ class AshrootAnimistTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, target.getId());
         assertThat(gqs.getEffectivePower(gd, animist)).isEqualTo(5);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, animist);
+        harness.departures().toGraveyard(gd, animist);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(7);

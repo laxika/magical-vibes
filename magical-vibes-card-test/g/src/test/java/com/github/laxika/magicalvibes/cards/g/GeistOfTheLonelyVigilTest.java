@@ -40,7 +40,7 @@ class GeistOfTheLonelyVigilTest extends BaseCardTest {
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(geist);
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -55,7 +55,7 @@ class GeistOfTheLonelyVigilTest extends BaseCardTest {
         beginDeclareAttackers();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of(index)));
+                () -> gs.declareAttackers(gd, player1, List.of(index), null, null));
 
         assertThat(geist.isAttacking()).isTrue();
     }
@@ -69,7 +69,7 @@ class GeistOfTheLonelyVigilTest extends BaseCardTest {
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(geist);
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -83,7 +83,7 @@ class GeistOfTheLonelyVigilTest extends BaseCardTest {
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(geist);
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -99,7 +99,7 @@ class GeistOfTheLonelyVigilTest extends BaseCardTest {
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(geist);
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -114,7 +114,7 @@ class GeistOfTheLonelyVigilTest extends BaseCardTest {
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(geist);
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -129,7 +129,7 @@ class GeistOfTheLonelyVigilTest extends BaseCardTest {
         beginDeclareAttackers();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of(index)));
+                () -> gs.declareAttackers(gd, player1, List.of(index), null, null));
 
         assertThat(geist.isAttacking()).isTrue();
     }

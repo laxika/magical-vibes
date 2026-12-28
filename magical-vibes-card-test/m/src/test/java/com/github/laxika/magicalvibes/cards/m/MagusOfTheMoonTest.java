@@ -23,7 +23,7 @@ class MagusOfTheMoonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HorizonCanopy());
         harness.addToBattlefield(player1, new MagusOfTheMoon());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(0);
@@ -46,7 +46,7 @@ class MagusOfTheMoonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SnowCoveredWastes());
         harness.addToBattlefield(player1, new MagusOfTheMoon());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(0);

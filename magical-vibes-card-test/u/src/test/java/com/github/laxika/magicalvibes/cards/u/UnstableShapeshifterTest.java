@@ -89,8 +89,7 @@ class UnstableShapeshifterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent entering = findPermanent(player1, "Wind Drake");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, entering));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, entering));
         harness.passBothPriorities();
 
         assertThat(shifter.getCard().getName()).isEqualTo("Wind Drake");
@@ -140,8 +139,7 @@ class UnstableShapeshifterTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(entering.getCard().getName()).isEqualTo("Wind Drake");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, entering));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, entering));
         harness.passBothPriorities();
 
         assertThat(shifter.getCard().getName()).isEqualTo("Wind Drake");
@@ -162,8 +160,7 @@ class UnstableShapeshifterTest extends BaseCardTest {
                 .filter(permanent -> !permanent.getId().equals(shifter.getId()))
                 .findFirst().orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, shifter));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, shifter));
         harness.passBothPriorities();
 
         harness.castFromHand(player1, new JackalPup(), "{R}");

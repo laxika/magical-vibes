@@ -46,7 +46,7 @@ class CyclopsOfEternalFuryTest extends BaseCardTest {
         Permanent creature = harness.enterBattlefieldAndReturn(player1, new RottedHulk());
         assertThat(als.canAttack(gd, creature, player1.getId())).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, cyclops));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, cyclops));
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HASTE)).isFalse();
         assertThat(als.canAttack(gd, creature, player1.getId())).isFalse();
@@ -60,7 +60,7 @@ class CyclopsOfEternalFuryTest extends BaseCardTest {
         Permanent creature = harness.enterBattlefieldAndReturn(player1, new RottedHulk());
         assertThat(als.canAttack(gd, creature, player1.getId())).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
 
         assertThat(als.canAttack(gd, second, player1.getId())).isTrue();
         assertThat(als.canAttack(gd, creature, player1.getId())).isTrue();

@@ -45,7 +45,7 @@ class NyleasEmissaryTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent emissary = findPermanent(player1, "Nylea's Emissary");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(emissary);
@@ -79,7 +79,7 @@ class NyleasEmissaryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 6);
 
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 

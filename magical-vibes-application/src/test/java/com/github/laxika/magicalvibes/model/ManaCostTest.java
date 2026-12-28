@@ -163,7 +163,9 @@ class ManaCostTest {
             cost.payResolutionCost(pool);
 
             assertThat(pool.getTotalAllMana()).isZero();
-            assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isZero();
+            assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.COLORLESS
+                    && unit.expiry() == ManaExpiry.END_OF_TURN
+                    && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isZero();
         }
 
         @Test
@@ -251,7 +253,9 @@ class ManaCostTest {
             new ManaCost("{1}").payForSpecialAction(pool, ManaSpendContext.NONE);
 
             assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
-            assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(1);
+            assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.COLORLESS
+                    && unit.expiry() == ManaExpiry.END_OF_TURN
+                    && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(1);
         }
 
         @Test

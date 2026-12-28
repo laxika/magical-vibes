@@ -95,7 +95,7 @@ class MagmaOpusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, Map.of(damageTarget.getId(), 4)))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).damageAssignments(Map.of(damageTarget.getId(), 4)).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

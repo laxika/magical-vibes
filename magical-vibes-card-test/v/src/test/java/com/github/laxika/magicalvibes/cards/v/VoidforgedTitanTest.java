@@ -21,8 +21,7 @@ class VoidforgedTitanTest extends BaseCardTest {
     void drawsAndLosesLifeAfterNonlandPermanentLeaves() {
         addReadyTitan();
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new StarfieldShepherd());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         Card drawn = new Forest();
         harness.setLife(player1, 20);
         harness.setLibrary(player1, List.of(drawn));
@@ -73,8 +72,7 @@ class VoidforgedTitanTest extends BaseCardTest {
     void doesNotTriggerAfterOnlyLandLeaves() {
         addReadyTitan();
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         Card remaining = new Forest();
         harness.setLife(player1, 20);
         harness.setLibrary(player1, List.of(remaining));
@@ -89,8 +87,7 @@ class VoidforgedTitanTest extends BaseCardTest {
     @Test
     void countsDepartureBeforeTitanEnters() {
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new StarfieldShepherd());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         addReadyTitan();
         Card drawn = new Forest();
         harness.setLibrary(player1, List.of(drawn));
@@ -108,8 +105,8 @@ class VoidforgedTitanTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new StarfieldShepherd());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new StarfieldShepherd());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
         });
         Card drawn = new Forest();
         Card remaining = new Forest();
@@ -127,8 +124,7 @@ class VoidforgedTitanTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsEndStep() {
         addReadyTitan();
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new StarfieldShepherd());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         Card remaining = new Forest();
         harness.setLibrary(player1, List.of(remaining));
         harness.setLife(player1, 20);
@@ -155,8 +151,7 @@ class VoidforgedTitanTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_STEP);
         assertThat(gd.stack).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -169,8 +164,7 @@ class VoidforgedTitanTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         Permanent titan = harness.addToBattlefieldAndReturn(player1, new VoidforgedTitan());
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new StarfieldShepherd());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         Card drawn = new Forest();
         harness.setLibrary(player1, List.of(drawn));
         harness.setLife(player1, 20);
@@ -179,8 +173,7 @@ class VoidforgedTitanTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, titan));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, titan));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);

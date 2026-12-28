@@ -214,7 +214,7 @@ class TravelPreparationsTest extends BaseCardTest {
         Permanent remaining = gd.playerBattlefields.get(player2.getId()).getFirst();
 
         harness.castSorcery(player1, 0, List.of(removed.getId(), remaining.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, removed);
+        harness.departures().toGraveyard(gd, removed);
         harness.passBothPriorities();
 
         assertThat(remaining.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -230,7 +230,7 @@ class TravelPreparationsTest extends BaseCardTest {
         Permanent target = gd.playerBattlefields.get(player1.getId()).getFirst();
 
         harness.castFlashback(player1, 0, List.of(target.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+        harness.departures().toGraveyard(gd, target);
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

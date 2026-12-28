@@ -14,11 +14,6 @@ public interface TokenCreationReplacementEffect extends CardEffect {
     /** Applies this replacement to the current count of tokens in the creation event. */
     int replaceTokenCount(int currentCount);
 
-    /** Determines the deterministic order used when several token-count replacements apply. */
-    default int replacementOrder() {
-        return 0;
-    }
-
     /** Whether this replacement applies to token creation events controlled by any player. */
     default boolean appliesToAllPlayers() {
         return false;

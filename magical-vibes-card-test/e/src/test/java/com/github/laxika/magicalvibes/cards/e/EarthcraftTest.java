@@ -177,8 +177,7 @@ class EarthcraftTest extends BaseCardTest {
         land.tap();
 
         harness.activateAbility(player1, 0, null, land.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, earthcraft));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, earthcraft));
         harness.passBothPriorities();
 
         assertThat(creature.isTapped()).isTrue();
@@ -196,8 +195,7 @@ class EarthcraftTest extends BaseCardTest {
         land.tap();
 
         harness.activateAbility(player1, 0, null, land.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
 
         assertThat(creature.isTapped()).isTrue();

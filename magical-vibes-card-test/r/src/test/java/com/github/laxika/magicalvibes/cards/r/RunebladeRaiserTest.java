@@ -84,7 +84,7 @@ class RunebladeRaiserTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(graveyardCard -> graveyardCard.getId().equals(card.getId()));
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, cage);
+        harness.departures().toGraveyard(gd, cage);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

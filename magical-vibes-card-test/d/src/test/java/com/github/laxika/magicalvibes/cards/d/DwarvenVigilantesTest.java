@@ -91,8 +91,7 @@ class DwarvenVigilantesTest extends BaseCardTest {
 
         advanceToUnblockedTargetChoice();
         harness.handlePermanentChosen(player1, victim.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, attacker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, attacker));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -196,8 +195,7 @@ class DwarvenVigilantesTest extends BaseCardTest {
 
         advanceToUnblockedTargetChoice();
         harness.handlePermanentChosen(player1, victim.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, victim));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, victim));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isNull();
         resolveCombat();

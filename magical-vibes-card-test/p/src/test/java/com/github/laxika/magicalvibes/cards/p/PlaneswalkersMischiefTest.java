@@ -73,7 +73,7 @@ class PlaneswalkersMischiefTest extends BaseCardTest {
         addAbilityMana();
 
         activateMischief();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mischief));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mischief));
         harness.castFromExile(player1, implode.getId(), city.getId());
         harness.passBothPriorities();
 
@@ -210,7 +210,7 @@ class PlaneswalkersMischiefTest extends BaseCardTest {
         addAbilityMana();
 
         activateMischief();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mischief));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mischief));
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         resolveAllTriggers();
 

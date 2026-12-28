@@ -38,8 +38,7 @@ class BaithookAnglerTest extends BaseCardTest {
     void drifterIsExiledInsteadOfGraveyard() {
         Permanent drifter = castWithDisturb();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, drifter));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, drifter));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -52,8 +51,7 @@ class BaithookAnglerTest extends BaseCardTest {
     void frontFaceGoesToGraveyardNormally() {
         Permanent angler = harness.addToBattlefieldAndReturn(player1, new BaithookAngler());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, angler));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, angler));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(angler.getOriginalCard());
         assertThat(gd.exiledCards).isEmpty();
@@ -100,8 +98,7 @@ class BaithookAnglerTest extends BaseCardTest {
 
         Permanent angler = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(angler.isTransformed()).isFalse();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, angler));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, angler));
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(drifter.getOriginalCard());
         assertThat(gd.exiledCards).isEmpty();
     }

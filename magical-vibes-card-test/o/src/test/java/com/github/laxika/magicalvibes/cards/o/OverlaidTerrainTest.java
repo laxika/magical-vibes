@@ -94,8 +94,7 @@ class OverlaidTerrainTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         Permanent terrain = gd.playerBattlefields.get(player1.getId()).getFirst();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, terrain));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, terrain));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)

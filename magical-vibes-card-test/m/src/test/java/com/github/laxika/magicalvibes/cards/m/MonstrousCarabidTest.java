@@ -27,7 +27,7 @@ class MonstrousCarabidTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }
@@ -45,7 +45,7 @@ class MonstrousCarabidTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
     }
@@ -88,7 +88,7 @@ class MonstrousCarabidTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(carabid.isAttacking()).isFalse();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
@@ -104,7 +104,7 @@ class MonstrousCarabidTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(carabid.isAttacking()).isFalse();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);

@@ -164,9 +164,9 @@ class GallifreyFallsNoMoreTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 6);
 
         assertThatThrownBy(() -> harness.getSpellCastingService()
-                .castDuringResolution(gd, player1,
-                        CastRequest.forCard(card.getId()).xValue(FUSE).targetIds(List.of(target.getId())).build(),
-                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)))
+                .castDuringResolution(gd, player1, CastRequest.forCard(card.getId()).xValue(FUSE).targetIds(List.of(target.getId())).build(),
+                harness.getSpellCastingService().resolutionSource(gd, player1.getId(), card.getId(),
+                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST))))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

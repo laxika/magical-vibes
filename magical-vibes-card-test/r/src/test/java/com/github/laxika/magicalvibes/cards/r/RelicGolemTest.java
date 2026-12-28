@@ -34,7 +34,7 @@ class RelicGolemTest extends BaseCardTest {
         beginAttackerDeclaration(player1);
 
         int relicGolemIndex = gd.playerBattlefields.get(player1.getId()).indexOf(relicGolem);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(relicGolemIndex)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(relicGolemIndex), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -49,7 +49,7 @@ class RelicGolemTest extends BaseCardTest {
         beginAttackerDeclaration(player1);
 
         int relicGolemIndex = gd.playerBattlefields.get(player1.getId()).indexOf(relicGolem);
-        gs.declareAttackers(gd, player1, List.of(relicGolemIndex));
+        gs.declareAttackers(gd, player1, List.of(relicGolemIndex), null, null);
 
         assertThat(relicGolem.isAttacking()).isTrue();
     }
@@ -176,7 +176,7 @@ class RelicGolemTest extends BaseCardTest {
 
         beginAttackerDeclaration(player1);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of(1)));
+                () -> gs.declareAttackers(gd, player1, List.of(1), null, null));
 
         assertThat(attacker.isAttacking()).isTrue();
     }
@@ -188,7 +188,7 @@ class RelicGolemTest extends BaseCardTest {
         fillGraveyard(player2, 7);
         beginAttackerDeclaration(player1);
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
         assertThat(golem.isAttacking()).isFalse();

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BullHippo;
 import com.github.laxika.magicalvibes.cards.c.CoralMerfolk;
 import com.github.laxika.magicalvibes.cards.e.EliteArchers;
 import com.github.laxika.magicalvibes.cards.s.ShivanHellkite;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -114,7 +115,7 @@ class VenomousFangsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playCard(gd, player1, 0, 0, source.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(source.getId()).build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Venomous Fangs").getAttachedTo()).isEqualTo(source.getId());

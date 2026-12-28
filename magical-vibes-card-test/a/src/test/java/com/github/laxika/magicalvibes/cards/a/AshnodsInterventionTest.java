@@ -174,7 +174,7 @@ class AshnodsInterventionTest extends BaseCardTest {
         assertThat(returnedCreature.getCard().getId()).isEqualTo(creatureCard.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, returnedCreature));
+                harness.departures().sacrifice(gd, returnedCreature));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getId).contains(creatureCard.getId());

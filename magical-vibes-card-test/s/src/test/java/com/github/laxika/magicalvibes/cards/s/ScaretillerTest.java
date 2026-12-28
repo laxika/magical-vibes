@@ -83,7 +83,7 @@ class ScaretillerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(scaretiller.isTapped()).isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();

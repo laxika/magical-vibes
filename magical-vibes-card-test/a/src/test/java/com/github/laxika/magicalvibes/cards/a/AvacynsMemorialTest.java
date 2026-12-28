@@ -109,7 +109,7 @@ class AvacynsMemorialTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, banner, Keyword.INDESTRUCTIBLE)).isTrue();
 
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, memorial);
+        harness.departures().sacrifice(gd, memorial);
         harness.assertInGraveyard(player1, "Avacyn's Memorial");
         harness.assertNotOnBattlefield(player1, "Avacyn's Memorial");
 

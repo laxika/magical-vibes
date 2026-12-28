@@ -48,8 +48,7 @@ class MysterioMasterOfIllusionTest extends BaseCardTest {
         List<Permanent> tokens = findPermanents(player1, "Illusion Villain");
         assertThat(tokens).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, mysterio));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mysterio));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Illusion Villain")).isEmpty();
@@ -65,8 +64,7 @@ class MysterioMasterOfIllusionTest extends BaseCardTest {
         Permanent mysterio = findPermanent(player1, "Mysterio, Master of Illusion");
         assertThat(findPermanents(player1, "Illusion Villain")).hasSize(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, mysterio));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mysterio));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Illusion Villain")).isEmpty();
@@ -80,8 +78,7 @@ class MysterioMasterOfIllusionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent token = findPermanents(player1, "Illusion Villain").getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Mysterio, Master of Illusion")).hasSize(1);
@@ -96,8 +93,7 @@ class MysterioMasterOfIllusionTest extends BaseCardTest {
         Permanent mysterio = findPermanent(player1, "Mysterio, Master of Illusion");
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, mysterio));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mysterio));
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -111,8 +107,7 @@ class MysterioMasterOfIllusionTest extends BaseCardTest {
         harness.castFromHand(player1, new MysterioMasterOfIllusion(), "{3}{U}");
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, docOck));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, docOck));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Illusion Villain")).hasSize(1);
@@ -135,8 +130,7 @@ class MysterioMasterOfIllusionTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.hasLostAllAbilities(gd, mysterio)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, mysterio));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mysterio));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Illusion Villain")).isEmpty();

@@ -98,7 +98,7 @@ class GlarewielderTest extends BaseCardTest {
 
         harness.castCreature(player1, 0, List.of(bear1.getId(), bear2.getId()));
         harness.passBothPriorities();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear1);
+        harness.departures().toGraveyard(gd, bear1);
         resolveAllTriggers();
 
         assertThat(gd.hasFloatingEffectOnPermanent(bear2.getId(), CantBlockEffect.class)).isTrue();
@@ -115,7 +115,7 @@ class GlarewielderTest extends BaseCardTest {
 
         harness.castCreatureWithEvoke(player1, 0, creature.getId());
         harness.passBothPriorities();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+        harness.departures().toGraveyard(gd, creature);
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Glarewielder");

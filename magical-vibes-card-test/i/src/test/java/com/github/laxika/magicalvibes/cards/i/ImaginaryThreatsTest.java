@@ -29,7 +29,7 @@ class ImaginaryThreatsTest extends BaseCardTest {
 
         castImaginaryThreats(player2.getId());
 
-        assertThat(als.getMustAttackRequirementCount(gd, enemyBear)).isPositive();
+        assertThat(als.attackRequirements(gd, enemyBear).size()).isPositive();
         assertThat(enemyBear.isTapped()).isFalse();
         enemyBear.tap();
         advanceToNextTurn(player1);
@@ -44,7 +44,7 @@ class ImaginaryThreatsTest extends BaseCardTest {
 
         castImaginaryThreats(player2.getId());
 
-        assertThat(als.getMustAttackRequirementCount(gd, ownBear)).isZero();
+        assertThat(als.attackRequirements(gd, ownBear).size()).isZero();
         assertThat(WaitingEffects.nextUntapStepsSkipped(gd, ownBear.getId())).isZero();
         assertThat(WaitingEffects.nextUntapStepsSkipped(gd, enemyArtifact.getId())).isZero();
     }
@@ -78,7 +78,7 @@ class ImaginaryThreatsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ImaginaryThreats()));
         harness.addMana(player1, ManaColor.BLUE, 4);
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        assertThat(als.getMustAttackRequirementCount(gd, enemyBear)).isPositive();
+        assertThat(als.attackRequirements(gd, enemyBear).size()).isPositive();
 
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
@@ -90,7 +90,7 @@ class ImaginaryThreatsTest extends BaseCardTest {
                 .getMustAttackIndices(gd, player2.getId(), attackable)).contains(0);
 
         // Declaring no attackers is illegal — the creature must attack.
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -168,7 +168,7 @@ class ImaginaryThreatsTest extends BaseCardTest {
 
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player2.getId())).contains(0);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 

@@ -89,8 +89,7 @@ class TromellSeymoursButlerTest extends BaseCardTest {
         Permanent bears = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, bears));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

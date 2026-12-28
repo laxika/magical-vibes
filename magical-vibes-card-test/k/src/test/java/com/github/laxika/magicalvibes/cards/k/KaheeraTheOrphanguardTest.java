@@ -113,7 +113,7 @@ class KaheeraTheOrphanguardTest extends BaseCardTest {
         int boostedToughness = gqs.getEffectiveToughness(gd, cat);
         assertThat(gqs.hasKeyword(gd, cat, Keyword.VIGILANCE)).isTrue();
 
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, kaheera);
+        harness.departures().destroy(gd, kaheera);
 
         assertThat(gqs.getEffectivePower(gd, cat)).isEqualTo(boostedPower - 1);
         assertThat(gqs.getEffectiveToughness(gd, cat)).isEqualTo(boostedToughness - 1);

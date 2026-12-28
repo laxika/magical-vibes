@@ -77,7 +77,7 @@ class GarzaZolPlagueQueenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, blocker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, blocker));
         harness.passBothPriorities();
 
         assertThat(garza.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -89,7 +89,7 @@ class GarzaZolPlagueQueenTest extends BaseCardTest {
         Permanent garza = addCreatureReady(player1, new GarzaZolPlagueQueen());
         Permanent creature = addCreatureReady(player2, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(garza.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -111,7 +111,7 @@ class GarzaZolPlagueQueenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(blocker.getMarkedDamage()).isZero();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, blocker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, blocker));
         harness.passBothPriorities();
 
         assertThat(garza.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -180,7 +180,7 @@ class GarzaZolPlagueQueenTest extends BaseCardTest {
         harness.setHand(player1, List.of());
 
         harness.resolveCombatDamage();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, garza));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, garza));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -207,7 +207,7 @@ class GarzaZolPlagueQueenTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player1.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(garza);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, blocker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, blocker));
         harness.passBothPriorities();
 
         assertThat(garza.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

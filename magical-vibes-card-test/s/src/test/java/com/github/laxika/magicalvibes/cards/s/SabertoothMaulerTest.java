@@ -53,8 +53,8 @@ class SabertoothMaulerTest extends BaseCardTest {
         mauler.tap();
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new SabertoothMauler());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new SabertoothMauler());
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, ownCreature);
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, opposingCreature);
+        harness.departures().sacrifice(gd, ownCreature);
+        harness.departures().sacrifice(gd, opposingCreature);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -112,7 +112,7 @@ class SabertoothMaulerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(TurnStep.END_STEP);
         assertThat(gd.stack).isEmpty();
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, opposingCreature);
+        harness.departures().sacrifice(gd, opposingCreature);
 
         assertThat(gd.stack).isEmpty();
         assertThat(mauler.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -130,7 +130,7 @@ class SabertoothMaulerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, mauler);
+        harness.departures().sacrifice(gd, mauler);
         Permanent otherMauler = addReadyMauler();
         otherMauler.tap();
         harness.passBothPriorities();

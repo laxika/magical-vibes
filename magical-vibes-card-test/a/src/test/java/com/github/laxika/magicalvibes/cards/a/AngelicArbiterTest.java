@@ -41,7 +41,7 @@ class AngelicArbiterTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(creature.isTapped()).isTrue();
     }
@@ -61,7 +61,7 @@ class AngelicArbiterTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -79,7 +79,7 @@ class AngelicArbiterTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(arbiter)));
+        gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(arbiter)), null, null);
 
         assertThat(arbiter.isTapped()).isTrue();
     }
@@ -120,7 +120,7 @@ class AngelicArbiterTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Should throw because player cast a spell and opponent has Angelic Arbiter
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -143,7 +143,7 @@ class AngelicArbiterTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Should succeed — no spell was cast. The call not throwing proves the creature can attack.
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
     }
 
     @Test
@@ -211,7 +211,7 @@ class AngelicArbiterTest extends BaseCardTest {
 
         // Angelic Arbiter is at index 0 (summoning sick), RuneclawBear is at index 1
         // The call succeeding proves the controller is not restricted by their own Arbiter
-        gs.declareAttackers(gd, player1, List.of(1));
+        gs.declareAttackers(gd, player1, List.of(1), null, null);
     }
 
     @Test
@@ -252,7 +252,7 @@ class AngelicArbiterTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
     }
 
     @Test
@@ -281,7 +281,7 @@ class AngelicArbiterTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         harness.addToBattlefield(player2, new AngelicArbiter());
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -308,7 +308,7 @@ class AngelicArbiterTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
     }
 
     @Test
@@ -318,7 +318,7 @@ class AngelicArbiterTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.setHand(player1, List.of(new LightningBolt()));

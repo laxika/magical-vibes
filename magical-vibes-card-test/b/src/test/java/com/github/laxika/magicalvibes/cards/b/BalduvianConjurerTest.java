@@ -146,7 +146,7 @@ class BalduvianConjurerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, snowLand.getId());
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 1))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 1, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(snowLand.isTapped()).isFalse();
     }

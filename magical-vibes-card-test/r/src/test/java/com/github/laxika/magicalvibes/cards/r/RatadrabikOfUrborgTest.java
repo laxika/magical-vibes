@@ -89,7 +89,7 @@ class RatadrabikOfUrborgTest extends BaseCardTest {
     void doesNotCreateCopyOfItselfWhenItDies() {
         Permanent ratadrabik = harness.addToBattlefieldAndReturn(player1, new RatadrabikOfUrborg());
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ratadrabik);
+        harness.departures().toGraveyard(gd, ratadrabik);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Ratadrabik of Urborg")).isEmpty();
@@ -102,7 +102,7 @@ class RatadrabikOfUrborgTest extends BaseCardTest {
         Permanent zombie = harness.addToBattlefieldAndReturn(player1, new GluttonousZombie());
         assertThat(gqs.hasKeyword(gd, zombie, Keyword.VIGILANCE)).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ratadrabik);
+        harness.departures().toGraveyard(gd, ratadrabik);
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, zombie, Keyword.VIGILANCE)).isFalse();

@@ -43,7 +43,7 @@ class RavingOniSlaveTest extends BaseCardTest {
         Permanent slave = harness.addToBattlefieldAndReturn(player1, new RavingOniSlave());
         harness.setLife(player1, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, slave));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, slave));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -59,7 +59,7 @@ class RavingOniSlaveTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RazorjawOni());
         harness.setLife(player1, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, slave));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, slave));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -87,7 +87,7 @@ class RavingOniSlaveTest extends BaseCardTest {
         Permanent slave = harness.addToBattlefieldAndReturn(player1, new RavingOniSlave());
         harness.setLife(player1, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, slave));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, slave));
         harness.addToBattlefield(player1, new RazorjawOni());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -120,7 +120,7 @@ class RavingOniSlaveTest extends BaseCardTest {
 
         harness.castFromHand(player1, new RavingOniSlave(), "{1}{B}");
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, demon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, demon));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 17);
@@ -133,8 +133,8 @@ class RavingOniSlaveTest extends BaseCardTest {
         Permanent demon = harness.addToBattlefieldAndReturn(player1, new RazorjawOni());
         harness.setLife(player1, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, slave));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, demon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, slave));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, demon));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

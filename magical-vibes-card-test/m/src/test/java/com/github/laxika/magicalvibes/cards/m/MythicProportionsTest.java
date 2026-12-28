@@ -119,7 +119,7 @@ class MythicProportionsTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, creature.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+                harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -138,7 +138,7 @@ class MythicProportionsTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, creature, Keyword.TRAMPLE)).isTrue();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstAura));
+                harness.departures().toGraveyard(gd, firstAura));
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(10);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(11);

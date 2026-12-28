@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.c.CylianElf;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -24,7 +25,7 @@ class SigilOfDistinctionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SigilOfDistinction()));
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         Permanent sigil = findPermanent(player1, "Sigil of Distinction");
@@ -102,7 +103,7 @@ class SigilOfDistinctionTest extends BaseCardTest {
     void castingWithZeroXEntersWithoutCounters() {
         harness.setHand(player1, List.of(new SigilOfDistinction()));
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Sigil of Distinction")

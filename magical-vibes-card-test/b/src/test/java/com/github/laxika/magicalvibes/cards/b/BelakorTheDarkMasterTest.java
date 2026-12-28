@@ -91,7 +91,7 @@ class BelakorTheDarkMasterTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         var belakor = harness.enterBattlefieldAndReturn(player1, new BelakorTheDarkMaster());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, belakor));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, belakor));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -105,7 +105,7 @@ class BelakorTheDarkMasterTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         var belakor = harness.enterBattlefieldAndReturn(player1, new BelakorTheDarkMaster());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, belakor));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, belakor));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -154,7 +154,7 @@ class BelakorTheDarkMasterTest extends BaseCardTest {
         harness.passBothPriorities();
         var demon = findPermanent(player1, "Plague Drone");
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, demon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, demon));
         resolveAllTriggers();
 
         harness.assertLife(player2, 17);
@@ -174,7 +174,7 @@ class BelakorTheDarkMasterTest extends BaseCardTest {
         harness.passBothPriorities();
         var demon = findPermanent(player1, "Plague Drone");
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, demon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, demon));
         resolveAllTriggers();
 
         harness.assertLife(player2, 17);

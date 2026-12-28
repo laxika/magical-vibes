@@ -38,7 +38,7 @@ class TideShaperTest extends BaseCardTest {
 
         assertThat(gqs.effectiveBasicLandTypes(gd, mountain)).containsExactly(CardSubtype.ISLAND);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, tideShaper);
+        harness.departures().toGraveyard(gd, tideShaper);
 
         assertThat(gqs.effectiveBasicLandTypes(gd, mountain)).containsExactly(CardSubtype.MOUNTAIN);
     }

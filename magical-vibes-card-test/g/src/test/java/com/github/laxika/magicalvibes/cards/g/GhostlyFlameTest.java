@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.w.WellLaidPlans;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -151,7 +152,7 @@ class GhostlyFlameTest extends BaseCardTest {
 
         addGhostlyFlame();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, redWard.getId(), null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(redWard.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection from red");
     }

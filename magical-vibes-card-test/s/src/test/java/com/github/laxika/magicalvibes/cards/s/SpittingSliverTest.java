@@ -50,8 +50,7 @@ class SpittingSliverTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, otherSliver, Keyword.FIRST_STRIKE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         assertThat(gqs.hasKeyword(gd, otherSliver, Keyword.FIRST_STRIKE)).isFalse();
     }
@@ -67,15 +66,13 @@ class SpittingSliverTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, ownSliver, Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, opponentSliver, Keyword.FIRST_STRIKE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ownSource));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ownSource));
 
         assertThat(gqs.hasKeyword(gd, ownSliver, Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, opponentSliver, Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, opponentSource, Keyword.FIRST_STRIKE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, opponentSource));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opponentSource));
 
         assertThat(gqs.hasKeyword(gd, ownSliver, Keyword.FIRST_STRIKE)).isFalse();
         assertThat(gqs.hasKeyword(gd, opponentSliver, Keyword.FIRST_STRIKE)).isFalse();

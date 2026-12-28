@@ -40,7 +40,7 @@ class TheCauldronOfEternityTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheCauldronOfEternity());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new Gingerbrute());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -56,7 +56,7 @@ class TheCauldronOfEternityTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheCauldronOfEternity());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new Gingerbrute());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         gd.playerGraveyards.get(player1.getId()).remove(creature.getCard());
         gd.playerGraveyards.get(player1.getId()).add(creature.getCard());
         gd.markGraveyardEntry(creature.getCard());
@@ -75,8 +75,7 @@ class TheCauldronOfEternityTest extends BaseCardTest {
         Permanent stolenCreature = harness.addToBattlefieldAndReturn(player2, new Gingerbrute());
         setOwnerAndController(stolenCreature, player2, player1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, stolenCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, stolenCreature));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId()))
@@ -155,8 +154,7 @@ class TheCauldronOfEternityTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheCauldronOfEternity());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new Gingerbrute());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(creature.getCard());
@@ -166,8 +164,7 @@ class TheCauldronOfEternityTest extends BaseCardTest {
     void deathTriggerDoesNothingIfCreatureLeavesGraveyard() {
         harness.addToBattlefield(player1, new TheCauldronOfEternity());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new Gingerbrute());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         assertThat(gd.stack).hasSize(1);
         gd.playerGraveyards.get(player1.getId()).remove(creature.getCard());
         harness.setExile(player1, List.of(creature.getCard()));
@@ -280,10 +277,8 @@ class TheCauldronOfEternityTest extends BaseCardTest {
         Permanent cauldron = harness.addToBattlefieldAndReturn(player1, new TheCauldronOfEternity());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new Gingerbrute());
         harness.setLibrary(player1, List.of(new Forest()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, cauldron));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, cauldron));
 
         harness.passBothPriorities();
 
@@ -296,16 +291,13 @@ class TheCauldronOfEternityTest extends BaseCardTest {
         Permanent cauldron = harness.addToBattlefieldAndReturn(player1, new TheCauldronOfEternity());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new Gingerbrute());
         harness.setLibrary(player1, List.of(new Forest()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         assertThat(gd.stack).hasSize(1);
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removeCardFromGraveyardById(gd, creature.getCard().getId()));
         Permanent returnedCreature = harness.enterBattlefieldAndReturn(player1, creature.getCard());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, cauldron));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returnedCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, cauldron));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returnedCreature));
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();

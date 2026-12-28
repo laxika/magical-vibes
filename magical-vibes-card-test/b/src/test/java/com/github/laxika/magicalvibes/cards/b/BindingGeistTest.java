@@ -74,7 +74,7 @@ class BindingGeistTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent aura = castWithDisturb(bears.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
@@ -98,7 +98,7 @@ class BindingGeistTest extends BaseCardTest {
         Permanent aura = castWithDisturb(bears.getId());
         UUID cardId = aura.getOriginalCard().getId();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards.stream().map(exiled -> exiled.card().getId())).contains(cardId);
@@ -129,7 +129,7 @@ class BindingGeistTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, opponent.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, geist));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, geist));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Binding Geist");
@@ -145,7 +145,7 @@ class BindingGeistTest extends BaseCardTest {
         UUID cardId = gd.playerGraveyards.get(player1.getId()).getFirst().getId();
         harness.castFlashback(player1, 0, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -161,7 +161,7 @@ class BindingGeistTest extends BaseCardTest {
         UUID cardId = aura.getOriginalCard().getId();
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();

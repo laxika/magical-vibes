@@ -49,8 +49,7 @@ class GrothamaAllDevouringTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, grothama));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, grothama));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

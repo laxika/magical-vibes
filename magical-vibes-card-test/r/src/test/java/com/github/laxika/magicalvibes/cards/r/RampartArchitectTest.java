@@ -54,8 +54,7 @@ class RampartArchitectTest extends BaseCardTest {
         Permanent wall = findPermanents(player1, "Wall").getFirst();
         harness.setLibrary(player1, List.of(new Plains(), new Forest(), new Island(), new GrizzlyBears()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(harness.getGameData(), wall));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(harness.getGameData(), wall));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -77,8 +76,7 @@ class RampartArchitectTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RampartArchitect());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(harness.getGameData(), bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(harness.getGameData(), bears));
         harness.passBothPriorities();
 
         assertThat(harness.getGameData().interaction.activeInteraction()).isNull();
@@ -96,8 +94,7 @@ class RampartArchitectTest extends BaseCardTest {
         Permanent wall = findPermanents(player1, "Wall").getFirst();
         harness.setLibrary(player1, List.of(new Forest()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, wall));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wall));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -114,10 +111,8 @@ class RampartArchitectTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent wall = findPermanents(player2, "Wall").getFirst();
         Permanent opposingArchitect = findPermanent(player2, "Rampart Architect");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, opposingArchitect));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, wall));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opposingArchitect));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wall));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -132,8 +127,7 @@ class RampartArchitectTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.setLibrary(player1, List.of(new Forest()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, architect));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, architect));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);

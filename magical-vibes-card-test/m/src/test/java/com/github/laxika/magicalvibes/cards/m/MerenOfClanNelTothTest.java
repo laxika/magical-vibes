@@ -26,8 +26,7 @@ class MerenOfClanNelTothTest extends BaseCardTest {
         addMeren();
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerExperienceCounters).containsEntry(player1.getId(), 1);
@@ -142,8 +141,7 @@ class MerenOfClanNelTothTest extends BaseCardTest {
     @Test
     void doesNotGainExperienceForItsOwnDeath() {
         Permanent meren = addMeren();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, meren));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, meren));
         harness.passBothPriorities();
 
         assertThat(gd.playerExperienceCounters.getOrDefault(player1.getId(), 0)).isZero();
@@ -153,8 +151,7 @@ class MerenOfClanNelTothTest extends BaseCardTest {
     void doesNotGainExperienceForOpponentsCreatureDeath() {
         addMeren();
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerExperienceCounters.getOrDefault(player1.getId(), 0)).isZero();
@@ -170,8 +167,7 @@ class MerenOfClanNelTothTest extends BaseCardTest {
         chooseTarget(target);
 
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
         assertThat(gd.playerExperienceCounters).containsEntry(player1.getId(), 2);
         harness.passBothPriorities();
@@ -189,8 +185,7 @@ class MerenOfClanNelTothTest extends BaseCardTest {
         gd.playerExperienceCounters.put(player1.getId(), 2);
         advanceToEndStep();
         chooseTarget(target);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, meren));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, meren));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");

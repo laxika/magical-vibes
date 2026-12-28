@@ -134,8 +134,7 @@ class TalesOfMasterSeshiroTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new BearerOfMemory());
         advanceToNextChapter();
         harness.handlePermanentChosen(player1, creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         resolveAllTriggers();
 
@@ -169,8 +168,7 @@ class TalesOfMasterSeshiroTest extends BaseCardTest {
     void finalChapterDoesNotReturnSagaThatAlreadyLeftBattlefield() {
         Permanent saga = addSagaWithLore(2);
         advanceToNextChapter();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         resolveAllTriggers();
 

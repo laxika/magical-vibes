@@ -107,8 +107,7 @@ class ChatzukMightyGuitaristTest extends BaseCardTest {
         Permanent bandmate = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackersInBand();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bandmate));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bandmate));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, chatzuk)).isEqualTo(3);

@@ -130,8 +130,7 @@ class IntegrityInterventionTest extends BaseCardTest {
         prepareIntervention();
 
         harness.castInstant(player1, 0, 1, creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 15);

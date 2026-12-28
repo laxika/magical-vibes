@@ -163,12 +163,8 @@ class BoomBoxTest extends BaseCardTest {
         Permanent otherCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        var first = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, boomBox.getCard(), boomBox.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(),
-                player1.getId(), 0, List.of());
-        var second = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, boomBox.getCard(), boomBox.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(),
-                player1.getId(), 0, List.of(creature.getId()));
+        var first = harness.getValidTargetService().computeValidTargetsForAbility(gd, boomBox.getCard(), boomBox.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), 0, List.of(), null);
+        var second = harness.getValidTargetService().computeValidTargetsForAbility(gd, boomBox.getCard(), boomBox.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), 0, List.of(creature.getId()), null);
 
         assertThat(first.validPermanentIds()).contains(artifact.getId(), creature.getId(), land.getId());
         assertThat(second.validPermanentIds()).contains(artifact.getId(), land.getId())

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.f.Fog;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -60,7 +61,7 @@ class LiesaShroudOfDuskTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player1.getId());
 
         gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 2 * previousCasts);
         harness.passBothPriorities();
@@ -78,7 +79,7 @@ class LiesaShroudOfDuskTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player1.getId());
 
         gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 2 * previousCasts);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS))

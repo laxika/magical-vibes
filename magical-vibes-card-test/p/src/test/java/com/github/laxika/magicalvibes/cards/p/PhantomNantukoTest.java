@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.f.FlaringPain;
 import com.github.laxika.magicalvibes.cards.h.HaplessResearcher;
 import com.github.laxika.magicalvibes.cards.l.LavaDart;
 import com.github.laxika.magicalvibes.cards.q.QuestingBeast;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -31,7 +32,7 @@ class PhantomNantukoTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PhantomNantuko()));
         harness.addMana(player1, ManaColor.GREEN, 4);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         Permanent nantuko = findPermanent(player1, "Phantom Nantuko");

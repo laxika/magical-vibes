@@ -32,8 +32,7 @@ class TheDoctorsTombTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         harness.setLife(player2, 10);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         assertThat(gd.findExiledCard(creature.getCard().getId())).isNotNull();
         assertThat(gd.playerGraveyards.get(player2.getId()))

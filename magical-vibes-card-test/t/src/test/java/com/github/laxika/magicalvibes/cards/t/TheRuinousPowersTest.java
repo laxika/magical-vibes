@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.Biophagus;
 import com.github.laxika.magicalvibes.cards.b.Broodlord;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -93,8 +94,7 @@ class TheRuinousPowersTest extends BaseCardTest {
     void lifeLossSurvivesSourceLeavingBattlefield() {
         Card topCard = ownedByPlayer2(new Biophagus());
         Permanent source = resolveUpkeepTrigger(topCard);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -118,7 +118,7 @@ class TheRuinousPowersTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 6);
         int lifeBefore = gd.getLife(player2.getId());
 
-        gs.playCardFromExile(gd, player1, topCard.getId(), 2, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(topCard.getId()).xValue(2).build());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 6);

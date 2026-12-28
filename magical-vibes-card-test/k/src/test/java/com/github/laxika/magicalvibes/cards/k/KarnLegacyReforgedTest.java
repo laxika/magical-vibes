@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.k;
 
 import java.util.Set;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -45,7 +46,9 @@ class KarnLegacyReforgedTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
-        assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(2);
+        assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.COLORLESS
+                && unit.expiry() == ManaExpiry.END_OF_TURN
+                && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(2);
 
         pool.drainNonPersistent(Set.of());
         assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
@@ -65,7 +68,7 @@ class KarnLegacyReforgedTest extends BaseCardTest {
 
         harness.setHand(player1, java.util.List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 1);
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.setHand(player1, java.util.List.of(new MindStone()));

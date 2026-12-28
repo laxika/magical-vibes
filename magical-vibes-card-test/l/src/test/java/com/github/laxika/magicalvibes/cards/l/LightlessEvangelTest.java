@@ -124,8 +124,7 @@ class LightlessEvangelTest extends BaseCardTest {
         Permanent evangel = harness.addToBattlefieldAndReturn(player1, new LightlessEvangel());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new LightlessEvangel());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, creature));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Lightless Evangel");
@@ -139,8 +138,7 @@ class LightlessEvangelTest extends BaseCardTest {
 
         sacrifice(player1, artifact);
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, evangel));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, evangel));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Lightless Evangel");

@@ -33,14 +33,13 @@ class LegionWarbossTest extends BaseCardTest {
                 .orElseThrow();
         beginDeclareAttackers(player1);
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
-                List.of(gd.playerBattlefields.get(player1.getId()).indexOf(warboss))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(warboss)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
 
         gs.declareAttackers(gd, player1, List.of(
                 gd.playerBattlefields.get(player1.getId()).indexOf(warboss),
-                gd.playerBattlefields.get(player1.getId()).indexOf(token)));
+                gd.playerBattlefields.get(player1.getId()).indexOf(token)), null, null);
 
         assertThat(token.isAttacking()).isTrue();
     }

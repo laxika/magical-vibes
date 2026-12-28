@@ -103,7 +103,7 @@ class NobleQuarryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 6);
         harness.castWithAlternateCost(player1, 0, host.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.passBothPriorities();
 
         Permanent quarry = findPermanent(player1, "Noble Quarry");
@@ -121,7 +121,7 @@ class NobleQuarryTest extends BaseCardTest {
         Permanent quarry = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent != host).findFirst().orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(quarry);

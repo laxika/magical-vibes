@@ -121,8 +121,7 @@ class FleetingAvenTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateHandAbility(player1, 0, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, fleetingAven));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, fleetingAven));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Fleeting Aven");

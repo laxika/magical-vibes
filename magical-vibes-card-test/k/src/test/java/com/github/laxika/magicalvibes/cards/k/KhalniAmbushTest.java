@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -93,7 +94,7 @@ class KhalniAmbushTest extends BaseCardTest {
     void territoryEntersTappedAndProducesGreenMana() {
         harness.setHand(player1, List.of(new KhalniAmbush()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.getCard()).isInstanceOf(KhalniTerritory.class);

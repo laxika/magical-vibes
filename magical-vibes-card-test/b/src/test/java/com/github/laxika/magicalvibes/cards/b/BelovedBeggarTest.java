@@ -37,7 +37,7 @@ class BelovedBeggarTest extends BaseCardTest {
         Permanent soul = castWithDisturb();
         UUID soulId = soul.getOriginalCard().getId();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, soul));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, soul));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();

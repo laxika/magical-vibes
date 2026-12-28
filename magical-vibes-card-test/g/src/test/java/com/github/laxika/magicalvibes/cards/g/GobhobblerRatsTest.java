@@ -108,7 +108,7 @@ class GobhobblerRatsTest extends BaseCardTest {
         rats.setAttacking(true);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().tryDestroyPermanent(gd, rats));
+                harness.departures().destroy(gd, rats));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(rats);
         assertThat(gd.regenerationShieldCount(rats.getId())).isZero();

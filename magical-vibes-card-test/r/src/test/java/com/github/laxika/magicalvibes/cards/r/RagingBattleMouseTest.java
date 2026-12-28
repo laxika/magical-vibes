@@ -174,7 +174,7 @@ class RagingBattleMouseTest extends BaseCardTest {
         castRagingBattleMouse();
         Permanent mouse = findPermanent(player1, "Raging Battle Mouse");
         Permanent bear = castGrizzlyBears();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear);
+        harness.departures().toGraveyard(gd, bear);
 
         advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, mouse.getId());
@@ -192,7 +192,7 @@ class RagingBattleMouseTest extends BaseCardTest {
         Permanent bear = castGrizzlyBears();
         advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, bear.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mouse);
+        harness.departures().toGraveyard(gd, mouse);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);

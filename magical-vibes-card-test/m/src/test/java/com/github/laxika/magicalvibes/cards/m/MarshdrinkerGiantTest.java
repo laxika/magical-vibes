@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.w.WickerboughElder;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -117,7 +118,7 @@ class MarshdrinkerGiantTest extends BaseCardTest {
             harness.setHand(player1, List.of(new MarshdrinkerGiant()));
             harness.addMana(player1, ManaColor.GREEN, 5);
 
-            assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, ownIslandId, null))
+            assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(ownIslandId).build()))
                     .isInstanceOf(IllegalStateException.class);
         }
 
@@ -129,7 +130,7 @@ class MarshdrinkerGiantTest extends BaseCardTest {
             harness.setHand(player1, List.of(new MarshdrinkerGiant()));
             harness.addMana(player1, ManaColor.GREEN, 5);
 
-            assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, creatureId, null))
+            assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(creatureId).build()))
                     .isInstanceOf(IllegalStateException.class);
         }
     }

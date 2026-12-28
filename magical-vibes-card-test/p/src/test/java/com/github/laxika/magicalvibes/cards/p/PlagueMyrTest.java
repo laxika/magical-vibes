@@ -23,7 +23,7 @@ class PlagueMyrTest extends BaseCardTest {
     void tappingProducesColorlessMana() {
         Permanent perm = addCreatureReady(player1, new PlagueMyr());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(perm.isTapped()).isTrue();
@@ -67,7 +67,7 @@ class PlagueMyrTest extends BaseCardTest {
         Permanent myr = harness.addToBattlefieldAndReturn(player1, new PlagueMyr());
         myr.setSummoningSick(true);
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("summoning sickness");
 
@@ -79,9 +79,9 @@ class PlagueMyrTest extends BaseCardTest {
     @DisplayName("Tapped Plague Myr cannot produce mana a second time")
     void cannotTapTwiceForMana() {
         addCreatureReady(player1, new PlagueMyr());
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
 

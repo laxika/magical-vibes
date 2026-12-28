@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HeartlessAct;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -61,7 +62,7 @@ class PatagiaTigerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PatagiaTiger()));
         harness.addMana(player1, ManaColor.WHITE, 5);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, human.getId(), null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(human.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -72,7 +73,7 @@ class PatagiaTigerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PatagiaTiger()));
         harness.addMana(player1, ManaColor.WHITE, 5);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, creature.getId(), null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(creature.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

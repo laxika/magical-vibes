@@ -57,7 +57,7 @@ class IcefallTest extends BaseCardTest {
         Permanent druid = harness.addToBattlefieldAndReturn(player1, new BorealDruid());
         harness.addMana(player1, ManaColor.RED, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -74,7 +74,7 @@ class IcefallTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(icefall));
         Permanent druid = harness.addToBattlefieldAndReturn(player1, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -90,7 +90,7 @@ class IcefallTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(icefall));
         Permanent druid = harness.addToBattlefieldAndReturn(player2, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -105,7 +105,7 @@ class IcefallTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(icefall));
         Permanent land = harness.addToBattlefieldAndReturn(player1, new SnowCoveredForest());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -122,7 +122,7 @@ class IcefallTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
@@ -151,8 +151,8 @@ class IcefallTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 5);
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstDruid);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondDruid);
+            harness.departures().toGraveyard(gd, firstDruid);
+            harness.departures().toGraveyard(gd, secondDruid);
         });
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();

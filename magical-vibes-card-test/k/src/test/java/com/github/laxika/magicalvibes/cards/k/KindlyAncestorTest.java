@@ -65,8 +65,7 @@ class KindlyAncestorTest extends BaseCardTest {
         Permanent aura = castWithDisturb(wolf.getId());
         UUID cardId = aura.getOriginalCard().getId();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards.stream().map(exiled -> exiled.card().getId())).contains(cardId);
@@ -183,8 +182,7 @@ class KindlyAncestorTest extends BaseCardTest {
         Permanent wolf = harness.addToBattlefieldAndReturn(player1, new SnarlingWolf());
         beginDisturb(wolf.getId());
         UUID ancestorId = gd.stack.getFirst().getCard().getId();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, wolf));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wolf));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Ancestor's Embrace");
@@ -197,8 +195,7 @@ class KindlyAncestorTest extends BaseCardTest {
         Permanent wolf = harness.addToBattlefieldAndReturn(player1, new SnarlingWolf());
         Permanent aura = castWithDisturb(wolf.getId());
         UUID ancestorId = aura.getOriginalCard().getId();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, wolf));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wolf));
         harness.runStateBasedActions();
 
         harness.assertNotOnBattlefield(player1, "Ancestor's Embrace");
@@ -209,8 +206,7 @@ class KindlyAncestorTest extends BaseCardTest {
     @Test
     void frontFaceGoesToGraveyardNormally() {
         Permanent ancestor = harness.addToBattlefieldAndReturn(player1, new KindlyAncestor());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ancestor));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ancestor));
 
         harness.assertInGraveyard(player1, "Kindly Ancestor");
         assertThat(gd.exiledCards).isEmpty();

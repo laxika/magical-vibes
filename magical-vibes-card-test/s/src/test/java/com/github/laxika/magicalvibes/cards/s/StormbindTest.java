@@ -182,7 +182,7 @@ class StormbindTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, battlefieldIndex(player1, "Stormbind"), null, player2.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, stormbind);
+        harness.departures().toGraveyard(gd, stormbind);
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);

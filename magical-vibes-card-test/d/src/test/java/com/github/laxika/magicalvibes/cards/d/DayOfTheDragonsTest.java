@@ -83,8 +83,7 @@ class DayOfTheDragonsTest extends BaseCardTest {
         harness.addToBattlefield(player2, new DragonMage());
         Permanent day = findPermanent(player1, "Day of the Dragons");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, day));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, day));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Day of the Dragons");
@@ -116,8 +115,7 @@ class DayOfTheDragonsTest extends BaseCardTest {
         castAndResolveDayOfTheDragons();
 
         Permanent day = findPermanent(player1, "Day of the Dragons");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, day));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, day));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Noble Templar");
@@ -134,8 +132,7 @@ class DayOfTheDragonsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new NobleTemplar());
 
         Permanent day = findPermanent(player1, "Day of the Dragons");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, day));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, day));
         harness.passBothPriorities();
         for (int i = 0; i < 3; i++) {
             harness.passBothPriorities();
@@ -161,14 +158,12 @@ class DayOfTheDragonsTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         assertThat(findPermanents(player1, "Dragon")).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, secondDay));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondDay));
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Dragon")).isEmpty();
         harness.assertNotOnBattlefield(player1, "Noble Templar");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firstDay));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstDay));
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Noble Templar");
         assertThat(findPermanents(player1, "Dragon")).isEmpty();
@@ -185,8 +180,7 @@ class DayOfTheDragonsTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent day = findPermanent(player1, "Day of the Dragons");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, day));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, day));
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Dragon Mage");
         harness.assertOnBattlefield(player1, "Noble Templar");

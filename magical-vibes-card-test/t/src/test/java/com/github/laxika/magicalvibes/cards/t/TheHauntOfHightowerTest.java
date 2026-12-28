@@ -44,8 +44,7 @@ class TheHauntOfHightowerTest extends BaseCardTest {
         Permanent haunt = harness.addToBattlefieldAndReturn(player1, new TheHauntOfHightower());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, opponentCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opponentCreature));
         resolveAllTriggers();
 
         assertThat(haunt.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -57,8 +56,7 @@ class TheHauntOfHightowerTest extends BaseCardTest {
         Permanent haunt = harness.addToBattlefieldAndReturn(player1, new TheHauntOfHightower());
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ownCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ownCreature));
         resolveAllTriggers();
 
         assertThat(haunt.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

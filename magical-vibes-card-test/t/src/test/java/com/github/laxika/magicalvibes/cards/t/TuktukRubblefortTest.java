@@ -51,8 +51,7 @@ class TuktukRubblefortTest extends BaseCardTest {
         Permanent rubblefort = harness.enterBattlefieldAndReturn(player1, new TuktukRubblefort());
         assertThat(als.canAttack(gd, bears, player1.getId())).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, rubblefort));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, rubblefort));
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.HASTE)).isFalse();
         assertThat(als.canAttack(gd, bears, player1.getId())).isFalse();

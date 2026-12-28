@@ -605,7 +605,7 @@ ended as the turn after it begins (CR 724.1, so it covers the cleanup steps); Se
 `DURING_AFFECTED_CONTROLLERS_NEXT_COMBAT`; Word of Command's is ended where its window closes. A new one on a player
 ends the older ones, begun or not, keeping an older promised extra turn when the new one promises one too (CR 724.1a;
 Emrakul, the Promised End). `mindControlledPlayerId()` / `mindControllerPlayerId()` read the newest begun one;
-`pendingTurnControl()` the waiting ones.
+the waiting ones are in `scheduledFloatingEffects` (tests read them with `WaitingEffects.turnControl`).
 `ActingSeat` (`service/`) says whose decision a message is: a controller's message decides for the controlled player while
 that player is the one deciding, and a controlled player's own decision is refused (CR 724.5). `GameService.act` applies
 it to every decision command; conceding is not a decision, so a controlled player may still concede and their

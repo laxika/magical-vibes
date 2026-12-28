@@ -104,8 +104,7 @@ class ChronostutterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 6);
         harness.castInstant(player1, 0, bear.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(top);

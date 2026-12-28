@@ -96,8 +96,7 @@ class WitchHuntTest extends BaseCardTest {
         advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, witchHunt));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, witchHunt));
         resolveAllTriggers();
 
         harness.assertLife(player1, 16);
@@ -107,8 +106,7 @@ class WitchHuntTest extends BaseCardTest {
     @Test
     void lifeGainResumesAfterWitchHuntLeaves() {
         var witchHunt = harness.addToBattlefieldAndReturn(player1, new WitchHunt());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, witchHunt));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, witchHunt));
 
         harness.castFromHand(player1, new RenewedFaith(), "{2}{W}");
         harness.passBothPriorities();
@@ -124,8 +122,7 @@ class WitchHuntTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, witchHunt));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, witchHunt));
         harness.addToBattlefield(player1, new WitchHunt());
         resolveAllTriggers();
 

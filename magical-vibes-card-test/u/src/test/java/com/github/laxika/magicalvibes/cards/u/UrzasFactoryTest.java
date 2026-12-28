@@ -20,7 +20,7 @@ class UrzasFactoryTest extends BaseCardTest {
     void tappingProducesColorlessMana() {
         Permanent factory = addCreatureReady(player1, new UrzasFactory());
 
-        gs.tapPermanent(gd, player1, battlefieldIndex(factory));
+        gs.tapPermanent(gd, player1, battlefieldIndex(factory), null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(factory.isTapped()).isTrue();
@@ -88,7 +88,7 @@ class UrzasFactoryTest extends BaseCardTest {
     void tappedFactoryCannotCreateToken() {
         Permanent factory = addCreatureReady(player1, new UrzasFactory());
         harness.addMana(player1, ManaColor.COLORLESS, 6);
-        gs.tapPermanent(gd, player1, battlefieldIndex(factory));
+        gs.tapPermanent(gd, player1, battlefieldIndex(factory), null);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(factory), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);

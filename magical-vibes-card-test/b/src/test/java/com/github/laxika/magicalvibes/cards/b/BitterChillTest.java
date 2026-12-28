@@ -49,7 +49,7 @@ class BitterChillTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -73,7 +73,7 @@ class BitterChillTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -125,7 +125,7 @@ class BitterChillTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard, nextCard));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         gs.handleInteractionAnswer(gd, player1,
@@ -166,7 +166,7 @@ class BitterChillTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(topCard, nextCard));
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player2, true);
         gs.handleInteractionAnswer(gd, player2,
@@ -210,7 +210,7 @@ class BitterChillTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard, nextCard));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);

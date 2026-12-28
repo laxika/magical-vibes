@@ -134,8 +134,7 @@ class SalvationColossusTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> declareAttackers(List.of(1)));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, colossus));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, colossus));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Salvation Colossus");
@@ -164,8 +163,7 @@ class SalvationColossusTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent returned = findPermanent(player1, "Salvation Colossus");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, returned));
 
         harness.assertNotOnBattlefield(player1, "Salvation Colossus");
         harness.assertNotInGraveyard(player1, "Salvation Colossus");

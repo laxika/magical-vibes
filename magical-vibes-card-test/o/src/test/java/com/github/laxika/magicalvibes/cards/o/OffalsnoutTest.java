@@ -111,7 +111,7 @@ class OffalsnoutTest extends BaseCardTest {
         Permanent offalsnout = harness.addToBattlefieldAndReturn(player1, new Offalsnout());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, offalsnout));
+                () -> harness.departures().toGraveyard(gd, offalsnout));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -133,7 +133,7 @@ class OffalsnoutTest extends BaseCardTest {
         Permanent offalsnout = harness.addToBattlefieldAndReturn(player1, new Offalsnout());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, offalsnout));
+                () -> harness.departures().toGraveyard(gd, offalsnout));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

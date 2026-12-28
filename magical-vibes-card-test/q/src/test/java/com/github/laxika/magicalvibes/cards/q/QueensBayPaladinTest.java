@@ -120,8 +120,7 @@ class QueensBayPaladinTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(vampire.getId()));
         harness.passBothPriorities();
         Permanent returned = findPermanentByCardId(vampire.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
 
         harness.assertNotOnBattlefield(player1, "Vampire Noble");
         harness.assertNotInGraveyard(player1, "Vampire Noble");
@@ -161,7 +160,7 @@ class QueensBayPaladinTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
     }
 
     private Permanent findPermanentByCardId(UUID cardId) {

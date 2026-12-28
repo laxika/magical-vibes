@@ -40,7 +40,7 @@ class YesManPersonalSecuritronTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent yesMan = findPermanent(player2, "Yes Man, Personal Securitron");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, yesMan));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yesMan));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -78,7 +78,7 @@ class YesManPersonalSecuritronTest extends BaseCardTest {
         harness.setHand(player1, List.of());
 
         harness.activateAbility(player1, 0, null, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, yesMan));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yesMan));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -92,7 +92,7 @@ class YesManPersonalSecuritronTest extends BaseCardTest {
         yesMan.setCounterCount(CounterType.QUEST, 3);
         yesMan.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, yesMan));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yesMan));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Soldier")).hasSize(3).allMatch(Permanent::isTapped);

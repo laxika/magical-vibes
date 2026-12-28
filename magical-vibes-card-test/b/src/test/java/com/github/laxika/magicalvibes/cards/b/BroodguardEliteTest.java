@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -26,7 +27,7 @@ class BroodguardEliteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         Permanent elite = findPermanent(player1, "Broodguard Elite");
@@ -132,7 +133,7 @@ class BroodguardEliteTest extends BaseCardTest {
         harness.setHand(player1, List.of(eliteCard));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, recipient.getId());
         harness.passBothPriorities();
@@ -143,7 +144,7 @@ class BroodguardEliteTest extends BaseCardTest {
 
     private void removeElite(Permanent elite) {
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, elite));
+                () -> harness.departures().toGraveyard(gd, elite));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

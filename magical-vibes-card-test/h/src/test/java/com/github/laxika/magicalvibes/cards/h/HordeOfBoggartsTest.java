@@ -73,8 +73,7 @@ class HordeOfBoggartsTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, secondHorde)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, secondHorde)).isEqualTo(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, secondHorde));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondHorde));
 
         assertThat(gqs.getEffectivePower(gd, horde)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, horde)).isEqualTo(1);

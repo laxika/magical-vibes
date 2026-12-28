@@ -165,8 +165,7 @@ class InvasionOfGobakhanTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleCardChosen(player1, 0);
         Permanent battle = findPermanent(player1, "Invasion of Gobakhan");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, battle));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, battle));
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

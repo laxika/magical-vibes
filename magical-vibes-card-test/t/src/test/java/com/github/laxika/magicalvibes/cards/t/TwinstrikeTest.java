@@ -74,7 +74,7 @@ class TwinstrikeTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, List.of(zeppelid.getId(), ragworm.getId()));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ragworm));
+                harness.departures().toGraveyard(gd, ragworm));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Assault Zeppelid");
@@ -126,7 +126,7 @@ class TwinstrikeTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, List.of(zeppelid.getId(), ragworm.getId()));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ragworm));
+                harness.departures().toGraveyard(gd, ragworm));
         harness.passBothPriorities();
 
         assertThat(zeppelid.getMarkedDamage()).isEqualTo(2);

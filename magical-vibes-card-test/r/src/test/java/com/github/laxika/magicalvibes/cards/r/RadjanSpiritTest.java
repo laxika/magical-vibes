@@ -69,8 +69,7 @@ class RadjanSpiritTest extends BaseCardTest {
         Permanent elemental = addCreatureReady(player2, new AirElemental());
 
         harness.activateAbility(player1, 0, null, elemental.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, elemental));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, elemental));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(elemental.getCard());
@@ -95,8 +94,7 @@ class RadjanSpiritTest extends BaseCardTest {
         Permanent elemental = addCreatureReady(player2, new AirElemental());
 
         harness.activateAbility(player1, 0, null, elemental.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, spirit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spirit));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(spirit.getCard());

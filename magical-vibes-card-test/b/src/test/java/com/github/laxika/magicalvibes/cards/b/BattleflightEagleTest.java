@@ -166,8 +166,7 @@ class BattleflightEagleTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
 
         Permanent eagle = findPermanent(player1, "Battleflight Eagle");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, eagle));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, eagle));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);

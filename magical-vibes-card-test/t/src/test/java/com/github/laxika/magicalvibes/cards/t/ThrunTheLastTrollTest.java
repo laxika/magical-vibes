@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.q.QuilledSlagwurm;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SpiketailHatchling;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -80,7 +81,7 @@ class ThrunTheLastTrollTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         harness.passPriority(player1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player2, 0, 0, thrunPerm.getId(), null))
+        assertThatThrownBy(() -> gs.playCard(gd, player2, CastRequest.forCard(0).xValue(0).targetId(thrunPerm.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("hexproof");
     }

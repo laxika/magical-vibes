@@ -97,8 +97,7 @@ class DonatelloGadgetMasterTest extends BaseCardTest {
 
         resolveCombat();
         harness.handlePermanentChosen(player1, mine.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, donatello));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, donatello));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Howling Mine")).hasSize(2);
@@ -115,8 +114,7 @@ class DonatelloGadgetMasterTest extends BaseCardTest {
 
         resolveCombat();
         harness.handlePermanentChosen(player1, mine.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, mine));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mine));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Howling Mine")).isEmpty();

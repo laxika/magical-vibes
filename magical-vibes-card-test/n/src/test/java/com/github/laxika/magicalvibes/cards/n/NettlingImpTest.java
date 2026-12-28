@@ -62,11 +62,11 @@ class NettlingImpTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
 
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
 
         assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), target.getId())).isTrue();
     }

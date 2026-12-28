@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.l.LeafDancer;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -27,7 +28,7 @@ class PrimalFrenzyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PrimalFrenzy()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        gs.playCard(gd, player1, 0, 0, creature.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(creature.getId()).build());
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ENCHANTMENT_SPELL);
 
         harness.passBothPriorities();

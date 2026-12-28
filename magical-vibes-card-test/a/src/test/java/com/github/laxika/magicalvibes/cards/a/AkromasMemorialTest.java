@@ -114,8 +114,7 @@ class AkromasMemorialTest extends BaseCardTest {
         Permanent creature = findPermanent(player1, "Imperiosaur");
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, memorial));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, memorial));
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.e.Excruciator;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -25,7 +26,7 @@ class MagmaPummelerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         Permanent pummeler = findPermanent(player1, "Magma Pummeler");
@@ -75,7 +76,7 @@ class MagmaPummelerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MagmaPummeler()));
         harness.addMana(player1, ManaColor.RED, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Magma Pummeler");

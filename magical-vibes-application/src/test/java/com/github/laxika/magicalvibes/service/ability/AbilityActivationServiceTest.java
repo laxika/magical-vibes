@@ -254,8 +254,6 @@ class AbilityActivationServiceTest {
                         eq(gameData), any()))
                 .thenReturn(CastingCostService.ImposedSacrificeRequirement.none());
         // No Angel of Jubilation — life payments and creature sacrifices are legal ability costs.
-        lenient().when(gameQueryService.canPayLifeOrSacrificeCreaturesForCosts(gameData))
-                .thenReturn(true);
         lenient().when(gameQueryService.canPayLifeForCosts(gameData)).thenReturn(true);
         lenient().when(gameQueryService.canPayLifeForCosts(gameData, false)).thenReturn(true);
         lenient().when(gameQueryService.canPayLifeForCosts(gameData, true)).thenReturn(true);

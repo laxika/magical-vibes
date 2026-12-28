@@ -25,8 +25,7 @@ class ReflectionNetTest extends BaseCardTest {
         assertThat(gd.findExiledCard(exiledCreature.getOriginalCard().getId()).sourcePermanentId())
                 .isEqualTo(net.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, net));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, net));
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .anyMatch(permanent -> permanent.getOriginalCard() == exiledCreature.getOriginalCard());
@@ -93,8 +92,7 @@ class ReflectionNetTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         Permanent net = findPermanent(player1, "Reflection Net");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, net));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, net));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -110,8 +108,7 @@ class ReflectionNetTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, net));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, net));
 
         assertThat(target.getCard().getName()).isEqualTo("Hill Giant");
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -127,8 +124,7 @@ class ReflectionNetTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, null, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, net));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, net));
         harness.passBothPriorities();
 
         assertThat(target.getCard()).isSameAs(target.getOriginalCard());

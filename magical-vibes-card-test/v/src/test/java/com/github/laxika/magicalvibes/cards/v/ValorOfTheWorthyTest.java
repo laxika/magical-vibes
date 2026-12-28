@@ -44,7 +44,7 @@ class ValorOfTheWorthyTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new ValorOfTheWorthy());
         aura.setAttachedTo(bears.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -112,14 +112,14 @@ class ValorOfTheWorthyTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new ValorOfTheWorthy());
         aura.setAttachedTo(bears.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
         assertThat(findPermanents(player1, "Spirit")).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Spirit")).isEmpty();
     }

@@ -16,9 +16,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext.TriggerTarget
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -157,8 +155,7 @@ class TriggerRecordHolderTest extends BaseCardTest {
         }
 
         assertThat(gd.stackEntriesAndTriggerRecords()).anySatisfy(entry -> assertThat(entry).isSameAs(trigger));
-        PermanentRemovalService removal = GameTestEngineContext.get().getBean(PermanentRemovalService.class);
-        harness.inMutationScope(() -> removal.tryDestroyPermanent(gd, bears));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bears));
 
         assertThat(trigger.getLastKnownPermanentPowers()).containsEntry(bears.getId(), 5);
     }

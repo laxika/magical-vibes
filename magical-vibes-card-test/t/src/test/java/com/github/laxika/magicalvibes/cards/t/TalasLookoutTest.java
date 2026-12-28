@@ -28,8 +28,7 @@ class TalasLookoutTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(chosen, other));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, lookout));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, lookout));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
@@ -53,8 +52,7 @@ class TalasLookoutTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(onlyCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, lookout));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, lookout));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(onlyCard);
@@ -73,8 +71,7 @@ class TalasLookoutTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(first, second, remaining));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, lookout));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, lookout));
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
@@ -99,8 +96,7 @@ class TalasLookoutTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, lookout));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, lookout));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

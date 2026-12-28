@@ -111,7 +111,7 @@ class VermiculosTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, frogmite));
+                harness.departures().destroy(gd, frogmite));
         harness.assertInGraveyard(player2, "Frogmite");
         resolveAllTriggers();
 

@@ -148,8 +148,7 @@ class RatKingPalePiperTest extends BaseCardTest {
     }
 
     private void removeFromBattlefield(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         resolveAllTriggers();
     }
 }

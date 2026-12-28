@@ -51,7 +51,7 @@ class BronzeSwordTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, bear.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, sword));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, sword));
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
     }
@@ -115,7 +115,7 @@ class BronzeSwordTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, firstBear.getId());
         harness.passBothPriorities();
         harness.activateAbility(player1, 0, null, secondBear.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, secondBear));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, secondBear));
         harness.passBothPriorities();
 
         assertThat(sword.getAttachedTo()).isEqualTo(firstBear.getId());

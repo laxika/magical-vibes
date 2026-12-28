@@ -67,7 +67,7 @@ class TundraKavuTest extends BaseCardTest {
 
         assertThat(gqs.effectiveLandTypes(gd, land)).containsExactly(CardSubtype.ISLAND);
         assertThat(gqs.hasLostPrintedAbilities(gd, land)).isTrue();
-        assertThat(gqs.getOverriddenLandManaColor(gd, land)).isEqualTo(ManaColor.BLUE);
+        assertThat(gqs.getOverriddenLandManaColors(gd, land)).containsExactly(ManaColor.BLUE);
     }
 
     @Test

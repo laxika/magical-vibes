@@ -61,7 +61,7 @@ class TheFallenTest extends BaseCardTest {
         harness.inMutationScope(new Runnable() {
             @Override
             public void run() {
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, fallen);
+                harness.departures().toGraveyard(gd, fallen);
             }
         });
         harness.passBothPriorities();
@@ -127,7 +127,7 @@ class TheFallenTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveCombat();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, fallen));
+                harness.departures().toGraveyard(gd, fallen));
         gd.playerGraveyards.get(player1.getId()).remove(card);
         harness.enterBattlefieldAndReturn(player1, card);
 

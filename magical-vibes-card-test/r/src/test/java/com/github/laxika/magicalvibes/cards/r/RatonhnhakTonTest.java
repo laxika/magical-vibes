@@ -100,8 +100,7 @@ class RatonhnhakTonTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent assassin = findPermanent(player1, "Assassin");
         harness.handleMultipleCardsChosen(player1, List.of(equipment.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, assassin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, assassin));
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Brotherhood Regalia").getAttachedTo()).isNull();

@@ -215,8 +215,7 @@ class GlintHawkTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, hawkId);
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, coating));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, coating));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -237,8 +236,7 @@ class GlintHawkTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, artifact));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Glint Hawk");
@@ -256,8 +254,7 @@ class GlintHawkTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent hawk = findPermanent(player1, "Glint Hawk");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, hawk));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, hawk));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, artifact.getId());

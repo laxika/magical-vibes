@@ -156,8 +156,7 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent saga = findPermanent(player1, "The Princess Takes Flight");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, saga));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "The Princess Takes Flight");
@@ -177,8 +176,7 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 2);
         advanceToNextChapter();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, saga));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Besotted Knight");

@@ -188,8 +188,7 @@ class WitchHunterTest extends BaseCardTest {
         Permanent hunter = addCreatureReady(player1, new WitchHunter());
 
         harness.activateAbility(player1, 0, null, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, hunter));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hunter));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Witch Hunter");
@@ -204,8 +203,7 @@ class WitchHunterTest extends BaseCardTest {
         addBounceMana(player1);
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, hunter));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hunter));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Witch Hunter");

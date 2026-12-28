@@ -33,7 +33,7 @@ class ApothecaryInitiateTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        gs.tapPermanent(gd, player1, 1);
+        gs.tapPermanent(gd, player1, 1, null);
         harness.handleMayAbilityChosen(player1, true);
 
         harness.assertLife(player1, lifeBefore + 1);

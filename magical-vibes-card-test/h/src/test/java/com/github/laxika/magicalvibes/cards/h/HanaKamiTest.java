@@ -60,9 +60,7 @@ class HanaKamiTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(ownBreath, new IsamaruHoundOfKonda()));
         harness.setGraveyard(player2, List.of(opponentBreath));
 
-        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, kami.getCard(), kami.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(),
-                player1.getId(), gd.playerBattlefields.get(player1.getId()).indexOf(kami));
+        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(gd, kami.getCard(), kami.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), gd.playerBattlefields.get(player1.getId()).indexOf(kami), List.of(), null);
 
         assertThat(response.validGraveyardCardIds()).containsExactly(ownBreath.getId());
     }

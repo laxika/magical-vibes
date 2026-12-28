@@ -158,8 +158,7 @@ class SwordDancerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 0, null, attacker.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, swordDancer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, swordDancer));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

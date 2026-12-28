@@ -147,7 +147,7 @@ class SyrVondamSunstarExemplarTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, blade));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, blade));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
@@ -165,7 +165,7 @@ class SyrVondamSunstarExemplarTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, blade));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, blade));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
@@ -177,7 +177,7 @@ class SyrVondamSunstarExemplarTest extends BaseCardTest {
         Permanent vondam = harness.addToBattlefieldAndReturn(player1, new SyrVondamSunstarExemplar());
         Permanent ally = harness.addToBattlefieldAndReturn(player1, new IntrepidTenderfoot());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ally));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ally));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, vondam));
         harness.passBothPriorities();
 
@@ -246,7 +246,7 @@ class SyrVondamSunstarExemplarTest extends BaseCardTest {
     }
 
     private void removeToGraveyard(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
     }
 

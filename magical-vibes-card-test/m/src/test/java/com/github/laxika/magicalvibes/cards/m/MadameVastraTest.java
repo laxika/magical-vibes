@@ -180,8 +180,7 @@ class MadameVastraTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Clue")).isEmpty();
         assertThat(findPermanents(player1, "Food")).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, blocker));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, blocker));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "The Second Doctor");
@@ -194,8 +193,7 @@ class MadameVastraTest extends BaseCardTest {
         addCreatureReady(player1, new MadameVastra());
         Permanent other = addCreatureReady(player2, new TheSecondDoctor());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, other));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, other));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "The Second Doctor");
@@ -216,8 +214,7 @@ class MadameVastraTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Madame Vastra");
         harness.assertOnBattlefield(player2, "The Second Doctor");
         harness.addToBattlefield(player2, new DressDown());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, blocker));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, blocker));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "The Second Doctor");

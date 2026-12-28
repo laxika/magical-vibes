@@ -77,7 +77,7 @@ class CrimeNovelistTest extends BaseCardTest {
         Permanent novelist = harness.addToBattlefieldAndReturn(player1, new CrimeNovelist());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new MagnifyingGlass());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, artifact));
         resolveAllTriggers();
 
         assertThat(novelist.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -90,7 +90,7 @@ class CrimeNovelistTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new MagnifyingGlass());
 
         sacrifice(artifact);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, novelist));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, novelist));
         resolveAllTriggers();
 
         assertThat(novelist.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

@@ -82,7 +82,7 @@ class QuickDrawTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, List.of(ownCreature.getId(), player2.getId()));
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ownCreature);
+        harness.departures().toGraveyard(gd, ownCreature);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, firstStrikeCreature, Keyword.FIRST_STRIKE)).isFalse();

@@ -50,8 +50,7 @@ class PlagueBoilerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(boiler.getCounterCount(CounterType.PLAGUE)).isEqualTo(3);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, boiler));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, boiler));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Plague Boiler");

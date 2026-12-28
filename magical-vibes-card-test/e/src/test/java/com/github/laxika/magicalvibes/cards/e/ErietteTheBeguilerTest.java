@@ -36,8 +36,7 @@ class ErietteTheBeguilerTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
 
         Permanent aura = findPermanent(player1, "Zephid's Embrace");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(target);
@@ -65,8 +64,7 @@ class ErietteTheBeguilerTest extends BaseCardTest {
 
         castZephidsEmbrace(target);
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, eriette));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, eriette));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
@@ -82,8 +80,7 @@ class ErietteTheBeguilerTest extends BaseCardTest {
         castZephidsEmbrace(target);
         harness.passBothPriorities();
         Permanent aura = findPermanent(player1, "Zephid's Embrace");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -115,8 +112,7 @@ class ErietteTheBeguilerTest extends BaseCardTest {
 
         castZephidsEmbrace(target);
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, eriette));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, eriette));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
@@ -132,8 +128,7 @@ class ErietteTheBeguilerTest extends BaseCardTest {
         castZephidsEmbrace(target);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, eriette));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, eriette));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);

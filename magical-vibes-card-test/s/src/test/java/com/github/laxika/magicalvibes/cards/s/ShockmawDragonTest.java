@@ -66,7 +66,7 @@ class ShockmawDragonTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Shockmaw Dragon");

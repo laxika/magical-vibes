@@ -84,11 +84,6 @@ public sealed interface TriggerCause {
             combatDamageToPlayer = List.copyOf(combatDamageToPlayer);
             damaged = List.copyOf(damaged);
         }
-
-        /** Combat damage {@code toPlayer} to a player, no permanent dealt damage. */
-        public static Damage toPlayer(CombatDamageToPlayer toPlayer) {
-            return new Damage(List.of(toPlayer), List.of());
-        }
     }
 
     /**

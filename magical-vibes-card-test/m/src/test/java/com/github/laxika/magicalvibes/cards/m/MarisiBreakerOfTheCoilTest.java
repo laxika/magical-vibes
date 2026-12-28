@@ -55,9 +55,9 @@ class MarisiBreakerOfTheCoilTest extends BaseCardTest {
         resolveCombat();
         resolveAllTriggers();
 
-        assertThat(als.getMustAttackRequirementCount(gd, damagedCreature)).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, otherDamagedCreature)).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, ownCreature)).isZero();
+        assertThat(als.attackRequirements(gd, damagedCreature).size()).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, otherDamagedCreature).size()).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, ownCreature).size()).isZero();
     }
     @Test
     void opponentsCanCastOutsideCombat() {
@@ -85,9 +85,9 @@ class MarisiBreakerOfTheCoilTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent afterResolution = addCreatureReady(player2, new GrizzlyBears());
 
-        assertThat(als.getMustAttackRequirementCount(gd, original)).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, beforeResolution)).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, afterResolution)).isZero();
+        assertThat(als.attackRequirements(gd, original).size()).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, beforeResolution).size()).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, afterResolution).size()).isZero();
     }
 
     @Test
@@ -103,7 +103,7 @@ class MarisiBreakerOfTheCoilTest extends BaseCardTest {
         resolveCombat();
         resolveAllTriggers();
 
-        assertThat(als.getMustAttackRequirementCount(gd, defender)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, defender).size()).isEqualTo(1);
     }
 
     @Test
@@ -116,9 +116,9 @@ class MarisiBreakerOfTheCoilTest extends BaseCardTest {
         resolveAllTriggers();
 
         advanceToNextTurn(player1);
-        assertThat(als.getMustAttackRequirementCount(gd, defender)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, defender).size()).isEqualTo(1);
         advanceToNextTurn(player2);
-        assertThat(als.getMustAttackRequirementCount(gd, defender)).isZero();
+        assertThat(als.attackRequirements(gd, defender).size()).isZero();
     }
 
     @Test
@@ -133,7 +133,7 @@ class MarisiBreakerOfTheCoilTest extends BaseCardTest {
         resolveCombat();
         resolveAllTriggers();
 
-        assertThat(als.getMustAttackRequirementCount(gd, defender)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, defender).size()).isEqualTo(1);
     }
 
     private void advanceToNextTurn(Player currentActivePlayer) {

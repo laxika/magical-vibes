@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StaticAbility;
@@ -103,7 +101,7 @@ class AdditionalSpellCostServiceTest {
             AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(
                     new ArrayList<>(List.of(RepeatableAdditionalManaCost.multikicker(List.of("{1}{G}")))));
 
-            assertThat(costs.any()).isTrue();
+            assertThat(costs.hasNonEscalateCost()).isTrue();
             assertThat(costs.hasCostBesidesRepeatableOrEscalate()).isFalse();
         }
 
@@ -207,8 +205,6 @@ class AdditionalSpellCostServiceTest {
 
             assertThat(costs.lifeOrManaCost().units()).containsExactly(printed, granted);
             assertThat(costs.lifeOrManaCost().positions()).containsExactly(0, 2);
-            assertThat(costs.lifeOrManaCost().lifeAmount()).isEqualTo(7);
-            assertThat(costs.lifeOrManaCost().manaCost()).isEqualTo("{2}{W}");
             assertThat(costs.anyOfCost()).isSameAs(sacrificeOrMana);
             assertThat(effects).isEmpty();
         }

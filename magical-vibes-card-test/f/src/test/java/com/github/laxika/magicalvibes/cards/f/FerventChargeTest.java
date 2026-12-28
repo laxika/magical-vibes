@@ -40,7 +40,7 @@ class FerventChargeTest extends BaseCardTest {
         declareAttackers(List.of(1));
         assertThat(gd.stack).hasSize(1);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, charge);
+        harness.departures().toGraveyard(gd, charge);
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Fervent Charge");

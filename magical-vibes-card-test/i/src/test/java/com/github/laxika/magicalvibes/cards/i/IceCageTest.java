@@ -56,7 +56,7 @@ class IceCageTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -166,7 +166,7 @@ class IceCageTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         // Remove Ice Cage (simulating destruction)
@@ -176,7 +176,7 @@ class IceCageTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
     }
 
     @Test

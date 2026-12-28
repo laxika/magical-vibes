@@ -33,8 +33,8 @@ class InstigatorTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, targetCreature)).isPositive();
-        assertThat(als.getMustAttackRequirementCount(gd, ownCreature)).isZero();
+        assertThat(als.attackRequirements(gd, targetCreature).size()).isPositive();
+        assertThat(als.attackRequirements(gd, ownCreature).size()).isZero();
         assertThat(instigator.isTapped()).isTrue();
         harness.assertInGraveyard(player1, "Fresh Volunteers");
     }
@@ -51,7 +51,7 @@ class InstigatorTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, targetCreature)).isPositive();
+        assertThat(als.attackRequirements(gd, targetCreature).size()).isPositive();
     }
 
     @Test
@@ -81,7 +81,7 @@ class InstigatorTest extends BaseCardTest {
         assertThatThrownBy(() -> declareAttackers(player2, List.of()))
                 .isInstanceOf(IllegalStateException.class);
 
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
 
         assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), targetCreature.getId())).isTrue();
     }

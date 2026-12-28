@@ -328,7 +328,7 @@ class AmoeboidChangelingTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -348,7 +348,7 @@ class AmoeboidChangelingTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         assertThat(gd.stack).hasSize(1);
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));

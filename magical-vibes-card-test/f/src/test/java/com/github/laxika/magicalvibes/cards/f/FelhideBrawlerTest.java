@@ -103,7 +103,7 @@ class FelhideBrawlerTest extends BaseCardTest {
         Permanent other = addCreatureReady(player2, new KragmaButcher());
         addCreatureReady(player1, new PainSeer());
         declareAttackersAndPrepareBlockers(List.of(0));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, other);
+        harness.departures().toGraveyard(gd, other);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
                 List.of(new BlockerAssignment(0, 0))))

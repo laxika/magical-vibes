@@ -149,8 +149,7 @@ class TheCaveOfTwoLoversTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "The Cave of Two Lovers");
         harness.assertInGraveyard(player1, "The Cave of Two Lovers");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, land));
         harness.assertInGraveyard(player1, "Mountain");
         harness.passBothPriorities();
 

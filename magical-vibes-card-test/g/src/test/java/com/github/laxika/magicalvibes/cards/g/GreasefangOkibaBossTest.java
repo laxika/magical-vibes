@@ -110,7 +110,7 @@ class GreasefangOkibaBossTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GreasefangOkibaBoss());
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.handleMultipleCardsChosen(player1, List.of(vehicle.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd,
+        harness.departures().toGraveyard(gd,
                 findPermanent(player1, "Greasefang, Okiba Boss"));
 
         harness.passBothPriorities();
@@ -152,7 +152,7 @@ class GreasefangOkibaBossTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(vehicle.getId()));
         harness.passBothPriorities();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd,
+        harness.departures().toGraveyard(gd,
                 findPermanent(player1, "Brute Suit"));
         harness.setGraveyard(player1, List.of());
         harness.addToBattlefield(player1, vehicle);

@@ -71,7 +71,7 @@ class FlitterstepEidolonTest extends BaseCardTest {
         Permanent eidolon = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent != bear).findFirst().orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(eidolon);
@@ -88,7 +88,7 @@ class FlitterstepEidolonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 6);
         harness.castWithAlternateCost(player1, 0, bear.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -109,7 +109,7 @@ class FlitterstepEidolonTest extends BaseCardTest {
         Permanent eidolon = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent != bear).findFirst().orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, eidolon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, eidolon));
         harness.runStateBasedActions();
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);

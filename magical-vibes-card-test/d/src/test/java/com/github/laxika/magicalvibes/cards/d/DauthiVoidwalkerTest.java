@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
@@ -178,7 +179,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(exiled.getId()));
 
         harness.ensurePriority(player1);
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, exiled.getId(), 3, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(exiled.getId()).xValue(3).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
     }

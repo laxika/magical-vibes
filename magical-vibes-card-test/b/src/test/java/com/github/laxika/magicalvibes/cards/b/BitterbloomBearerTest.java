@@ -95,8 +95,7 @@ class BitterbloomBearerTest extends BaseCardTest {
     void triggerResolvesAfterSourceLeaves() {
         Permanent bearer = harness.addToBattlefieldAndReturn(player1, new BitterbloomBearer());
         advanceToUpkeep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bearer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bearer));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Bitterbloom Bearer");

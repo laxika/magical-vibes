@@ -126,7 +126,7 @@ class ProfessorsWarningTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.castInstant(player1, 0, mode, spirit.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spirit);
+        harness.departures().toGraveyard(gd, spirit);
         harness.passBothPriorities();
 
         assertThat(spirit.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

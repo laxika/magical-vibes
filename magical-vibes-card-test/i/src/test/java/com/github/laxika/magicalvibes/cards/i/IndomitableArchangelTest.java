@@ -158,7 +158,7 @@ class IndomitableArchangelTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GoldMyr());
         assertThat(gqs.hasKeyword(gd, artifact, Keyword.SHROUD)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, archangel));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, archangel));
         harness.setHand(player2, List.of(new Shatter()));
         harness.addMana(player2, ManaColor.RED, 2);
         harness.castAndResolveInstant(player2, 0, artifact.getId());

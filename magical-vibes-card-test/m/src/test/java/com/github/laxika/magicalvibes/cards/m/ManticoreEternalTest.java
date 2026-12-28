@@ -56,7 +56,7 @@ class ManticoreEternalTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }
@@ -124,7 +124,7 @@ class ManticoreEternalTest extends BaseCardTest {
         manticore.tap();
         prepareAttackerDeclaration();
 
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(manticore.isAttacking()).isFalse();
     }
@@ -135,7 +135,7 @@ class ManticoreEternalTest extends BaseCardTest {
         manticore.setSummoningSick(true);
         prepareAttackerDeclaration();
 
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(manticore.isAttacking()).isFalse();
     }

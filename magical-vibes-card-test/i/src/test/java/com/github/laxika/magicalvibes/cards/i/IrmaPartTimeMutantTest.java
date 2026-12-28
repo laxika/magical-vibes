@@ -147,7 +147,7 @@ class IrmaPartTimeMutantTest extends BaseCardTest {
         assertThat(irma.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.AttackerDeclaration.class);
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         harness.enterBattlefieldAndReturn(player1, new EvolvingWilds());
         harness.passBothPriorities();

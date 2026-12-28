@@ -64,12 +64,12 @@ class FeastOfTheVictoriousDeadTest extends BaseCardTest {
         Permanent survivor = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent firstDeath = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent laterDeath = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, firstDeath);
+        harness.departures().destroy(gd, firstDeath);
 
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
         advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, laterDeath);
+        harness.departures().destroy(gd, laterDeath);
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 2);
 
@@ -83,7 +83,7 @@ class FeastOfTheVictoriousDeadTest extends BaseCardTest {
     void gainsLifeEvenWhenNoControlledCreaturesRemain() {
         harness.addToBattlefield(player1, new FeastOfTheVictoriousDead());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, creature);
+        harness.departures().destroy(gd, creature);
 
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
         advanceToEndStep(player1);
@@ -101,8 +101,8 @@ class FeastOfTheVictoriousDeadTest extends BaseCardTest {
         Permanent recipient = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent firstDeath = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent secondDeath = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, firstDeath);
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, secondDeath);
+        harness.departures().destroy(gd, firstDeath);
+        harness.departures().destroy(gd, secondDeath);
 
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
         advanceToEndStep(player1);
@@ -121,7 +121,7 @@ class FeastOfTheVictoriousDeadTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FeastOfTheVictoriousDead());
         Permanent survivor = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, creature);
+        harness.departures().destroy(gd, creature);
 
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
         advanceToEndStep(player2);
@@ -138,7 +138,7 @@ class FeastOfTheVictoriousDeadTest extends BaseCardTest {
 
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
         advanceToEndStep(player1);
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, creature);
+        harness.departures().destroy(gd, creature);
 
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player1, lifeBefore);

@@ -115,7 +115,7 @@ class TractorBeamTest extends BaseCardTest {
         Permanent aura = findPermanent(player1, "Tractor Beam");
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, aura));
+                harness.departures().destroy(gd, aura));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(creature);

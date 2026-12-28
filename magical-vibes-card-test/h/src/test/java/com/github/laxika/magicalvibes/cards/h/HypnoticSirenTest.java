@@ -60,7 +60,7 @@ class HypnoticSirenTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent siren = findPermanent(player1, "Hypnotic Siren");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(siren);
@@ -88,7 +88,7 @@ class HypnoticSirenTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 7);
 
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -108,7 +108,7 @@ class HypnoticSirenTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent siren = findPermanent(player1, "Hypnotic Siren");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, siren));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, siren));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(host);

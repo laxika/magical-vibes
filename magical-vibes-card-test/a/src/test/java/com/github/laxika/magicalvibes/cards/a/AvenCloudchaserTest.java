@@ -81,8 +81,7 @@ class AvenCloudchaserTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
 
         Permanent source = findPermanent(player1, "Aven Cloudchaser");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Aven Cloudchaser");
@@ -205,8 +204,7 @@ class AvenCloudchaserTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, targetId);
 
         // Remove target before ETB resolves
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         // Resolve ETB → fizzles
         harness.passBothPriorities();

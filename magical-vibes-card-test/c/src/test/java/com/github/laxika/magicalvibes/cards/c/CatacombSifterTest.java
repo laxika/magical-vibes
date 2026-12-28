@@ -38,7 +38,7 @@ class CatacombSifterTest extends BaseCardTest {
         Card topCard = new GrizzlyBears();
         harness.setLibrary(player1, List.of(topCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, bears));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bears));
         harness.passBothPriorities();
 
         PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
@@ -53,7 +53,7 @@ class CatacombSifterTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, bears));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bears));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -89,7 +89,7 @@ class CatacombSifterTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.setLibrary(player1, List.of(new CatacombSifter()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, sifter));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, sifter));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();

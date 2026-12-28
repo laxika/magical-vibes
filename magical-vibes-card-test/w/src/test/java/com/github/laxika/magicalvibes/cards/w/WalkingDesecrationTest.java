@@ -36,10 +36,10 @@ class WalkingDesecrationTest extends BaseCardTest {
 
         assertThat(walkingDesecration.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
-        assertThat(als.getMustAttackRequirementCount(gd, walkingDesecration)).isPositive();
-        assertThat(als.getMustAttackRequirementCount(gd, ownZombie)).isPositive();
-        assertThat(als.getMustAttackRequirementCount(gd, opponentZombie)).isPositive();
-        assertThat(als.getMustAttackRequirementCount(gd, human)).isZero();
+        assertThat(als.attackRequirements(gd, walkingDesecration).size()).isPositive();
+        assertThat(als.attackRequirements(gd, ownZombie).size()).isPositive();
+        assertThat(als.attackRequirements(gd, opponentZombie).size()).isPositive();
+        assertThat(als.attackRequirements(gd, human).size()).isZero();
     }
 
     @Test
@@ -54,8 +54,8 @@ class WalkingDesecrationTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "GOBLIN");
 
-        assertThat(als.getMustAttackRequirementCount(gd, changeling)).isPositive();
-        assertThat(als.getMustAttackRequirementCount(gd, human)).isZero();
+        assertThat(als.attackRequirements(gd, changeling).size()).isPositive();
+        assertThat(als.attackRequirements(gd, human).size()).isZero();
     }
 
     @Test
@@ -88,7 +88,7 @@ class WalkingDesecrationTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_STEP);
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, opponentZombie)).isZero();
+        assertThat(als.attackRequirements(gd, opponentZombie).size()).isZero();
     }
 
     @Test

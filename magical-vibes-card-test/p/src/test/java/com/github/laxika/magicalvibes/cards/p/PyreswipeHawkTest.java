@@ -49,8 +49,7 @@ class PyreswipeHawkTest extends BaseCardTest {
 
         assertThat(gqs.findPermanentController(gd, lotus.getId())).isEqualTo(player1.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, hawk));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hawk));
 
         assertThat(gqs.findPermanentController(gd, lotus.getId())).isEqualTo(player2.getId());
     }

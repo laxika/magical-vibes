@@ -55,8 +55,7 @@ class WernogRidersChaplainTest extends BaseCardTest {
     @DisplayName("An opponent can investigate when Wernog dies")
     void deathAllowsOpponentToInvestigate() {
         Permanent wernog = harness.addToBattlefieldAndReturn(player1, new WernogRidersChaplain());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, wernog));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wernog));
         resolveAllTriggers();
 
         harness.handleMayAbilityChosen(player2, true);

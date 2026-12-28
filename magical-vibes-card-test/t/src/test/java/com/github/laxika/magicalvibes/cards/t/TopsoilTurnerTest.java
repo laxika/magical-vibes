@@ -117,7 +117,7 @@ class TopsoilTurnerTest extends BaseCardTest {
 
         harness.inMutationScope(() -> {
             harness.getPermanentRemovalService().removePermanentToHand(gd, firstEntry);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, turner);
+            harness.departures().toGraveyard(gd, turner);
         });
         harness.playLand(player1, 0);
         Permanent returned = gd.playerBattlefields.get(player1.getId()).getFirst();

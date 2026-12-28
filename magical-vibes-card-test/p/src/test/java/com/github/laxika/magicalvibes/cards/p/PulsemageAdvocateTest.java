@@ -98,14 +98,11 @@ class PulsemageAdvocateTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
 
         var ability = advocate.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst();
-        ValidTargetsResponse firstTargets = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, advocate.getCard(), ability, player1.getId(), index(advocate));
+        ValidTargetsResponse firstTargets = harness.getValidTargetService().computeValidTargetsForAbility(gd, advocate.getCard(), ability, player1.getId(), index(advocate), List.of(), null);
         assertThat(firstTargets.validGraveyardCardIds()).containsExactlyInAnyOrder(
                 first.getId(), second.getId(), third.getId());
 
-        ValidTargetsResponse creatureTargets = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, advocate.getCard(), ability, player1.getId(), index(advocate),
-                List.of(first.getId(), second.getId(), third.getId()));
+        ValidTargetsResponse creatureTargets = harness.getValidTargetService().computeValidTargetsForAbility(gd, advocate.getCard(), ability, player1.getId(), index(advocate), List.of(first.getId(), second.getId(), third.getId()), null);
         assertThat(creatureTargets.validGraveyardCardIds()).containsExactly(creature.getId());
     }
 

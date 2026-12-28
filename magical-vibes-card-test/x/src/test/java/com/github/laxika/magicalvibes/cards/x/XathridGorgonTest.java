@@ -106,7 +106,7 @@ class XathridGorgonTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new LlanowarElves());
         activatePetrify(target);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, gorgon);
+        harness.departures().toGraveyard(gd, gorgon);
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.DEFENDER)).isTrue();
         assertThat(gqs.isArtifact(gd, target)).isTrue();

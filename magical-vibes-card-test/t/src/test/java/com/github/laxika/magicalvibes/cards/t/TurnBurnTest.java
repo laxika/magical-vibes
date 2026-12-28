@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
@@ -189,7 +190,7 @@ class TurnBurnTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, FUSE, player2.getId()))
+        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().xValue(FUSE).targetId(player2.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("only be cast from hand");
     }

@@ -154,7 +154,7 @@ class SevenLayerTest extends BaseCardTest {
     }
 
     private int tapLandAndCount(Player player, int landIndex, ManaColor color) {
-        gs.tapPermanent(gd, player, landIndex);
+        gs.tapPermanent(gd, player, landIndex, null);
         return gd.playerManaPools.get(player.getId()).get(color);
     }
 

@@ -120,9 +120,7 @@ class GauntletsOfChaosTest extends BaseCardTest {
         Permanent matching = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
         Permanent nonMatching = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, gauntlets.getCard(), gauntlets.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(),
-                player1.getId(), 0, List.of(own.getId()));
+        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(gd, gauntlets.getCard(), gauntlets.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), 0, List.of(own.getId()), null);
 
         assertThat(response.validPermanentIds())
                 .containsExactly(matching.getId())

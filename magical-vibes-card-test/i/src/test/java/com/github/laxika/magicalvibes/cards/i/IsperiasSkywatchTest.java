@@ -109,8 +109,7 @@ class IsperiasSkywatchTest extends BaseCardTest {
         castSkywatch("Towering Indrik");
         harness.passBothPriorities();
         Permanent skywatch = findPermanent(player1, "Isperia's Skywatch");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, skywatch));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, skywatch));
 
         harness.passBothPriorities();
 

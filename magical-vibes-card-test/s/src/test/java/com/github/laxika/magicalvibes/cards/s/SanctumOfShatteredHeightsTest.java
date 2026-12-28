@@ -123,7 +123,7 @@ class SanctumOfShatteredHeightsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.handleCardChosen(player1, 0);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(1);
@@ -138,7 +138,7 @@ class SanctumOfShatteredHeightsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.handleCardChosen(player1, 0);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();

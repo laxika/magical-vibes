@@ -216,7 +216,7 @@ class AshnodsAltarTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, elves.getId());
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
-        gs.activateAbility(gd, player1, 0, null, null, null, null);
+        gs.activateAbility(gd, player1, 0, null, null, null, null, null, null, null, null);
 
         var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.options()).containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");

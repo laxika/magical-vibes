@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -115,7 +116,7 @@ class BlackbloomRogueTest extends BaseCardTest {
     void landFaceEntersTappedAndProducesBlackMana() {
         harness.setHand(player1, List.of(new BlackbloomRogue()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.getCard()).isInstanceOf(BlackbloomBog.class);
@@ -133,12 +134,12 @@ class BlackbloomRogueTest extends BaseCardTest {
     void landFaceUsesLandDrop() {
         harness.setHand(player1, List.of(new BlackbloomRogue(), new BlackbloomRogue()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
     }

@@ -113,7 +113,7 @@ class ChiefWargsCompanyTest extends BaseCardTest {
         assertThatThrownBy(() -> declareAttackers(player1, List.of(0)))
                 .isInstanceOf(IllegalStateException.class);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of()));
+                () -> gs.declareAttackers(gd, player1, List.of(), null, null));
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();

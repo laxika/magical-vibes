@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -63,7 +64,7 @@ class BrinebarrowIntruderTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BrinebarrowIntruder()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, targetId, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(targetId).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -120,8 +121,7 @@ class BrinebarrowIntruderTest extends BaseCardTest {
 
         castIntruder(target.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(1);

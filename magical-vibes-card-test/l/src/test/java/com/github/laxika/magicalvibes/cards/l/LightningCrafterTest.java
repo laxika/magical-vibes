@@ -85,7 +85,7 @@ class LightningCrafterTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, goblinId);
         Permanent crafter = findPermanent(player1, "Lightning Crafter");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, crafter));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, crafter));
 
         harness.assertNotOnBattlefield(player1, "Lightning Crafter");
         harness.assertNotOnBattlefield(player1, "Prickly Boggart");
@@ -127,7 +127,7 @@ class LightningCrafterTest extends BaseCardTest {
         Permanent crafter = addCreatureReady(player1, new LightningCrafter());
         harness.setLife(player2, 20);
         harness.activateAbility(player1, 0, null, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, crafter));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, crafter));
 
         resolveAllTriggers();
 

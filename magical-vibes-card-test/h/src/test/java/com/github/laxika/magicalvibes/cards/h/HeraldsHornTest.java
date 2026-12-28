@@ -190,8 +190,7 @@ class HeraldsHornTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, horn));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, horn));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);

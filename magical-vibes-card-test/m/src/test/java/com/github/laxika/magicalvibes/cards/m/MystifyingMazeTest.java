@@ -91,8 +91,7 @@ class MystifyingMazeTest extends BaseCardTest {
     void abilityFizzlesIfTargetLeavesBeforeResolution() {
         var attacker = prepareOpponentAttack();
         activateExile(attacker);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, attacker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, attacker));
 
         harness.passBothPriorities();
         harness.passUntil(player2, TurnStep.END_STEP);
@@ -108,8 +107,7 @@ class MystifyingMazeTest extends BaseCardTest {
         var maze = findPermanent(player1, "Mystifying Maze");
         activateExile(attacker);
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, maze));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, maze));
 
         harness.passUntil(player2, TurnStep.END_STEP);
         harness.passBothPriorities();

@@ -41,7 +41,7 @@ class SuperMutantScavengerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bonesplitter));
         Permanent scavenger = addCreatureReady(player1, new SuperMutantScavenger());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, scavenger));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, scavenger));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
@@ -99,7 +99,7 @@ class SuperMutantScavengerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(aura));
         Permanent scavenger = addCreatureReady(player1, new SuperMutantScavenger());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, scavenger));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, scavenger));
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
         harness.passBothPriorities();
@@ -180,7 +180,7 @@ class SuperMutantScavengerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new Bonesplitter()));
         Permanent scavenger = addCreatureReady(player1, new SuperMutantScavenger());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, scavenger));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, scavenger));
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();

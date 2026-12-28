@@ -56,7 +56,7 @@ class LaunchTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new Launch());
         aura.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Launch");
@@ -74,7 +74,7 @@ class LaunchTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, launch);
         aura.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Launch");
@@ -138,7 +138,7 @@ class LaunchTest extends BaseCardTest {
         Launch launch = new Launch();
         Permanent aura = harness.addToBattlefieldAndReturn(player1, launch);
         aura.setAttachedTo(creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         // Model an intervening graveyard-to-hand return followed by a discard before resolution.
         gd.playerGraveyards.get(player1.getId()).remove(launch);

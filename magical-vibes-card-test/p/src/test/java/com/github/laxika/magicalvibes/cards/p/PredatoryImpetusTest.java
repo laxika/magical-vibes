@@ -34,7 +34,7 @@ class PredatoryImpetusTest extends BaseCardTest {
         assertThat(aura.getAttachedTo()).isEqualTo(creature.getId());
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(5);
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
     }
 
     @Test
@@ -62,13 +62,13 @@ class PredatoryImpetusTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(5);
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
 
         gd.playerBattlefields.get(player1.getId()).remove(aura);
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(0);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(0);
     }
 
     @Test

@@ -94,7 +94,7 @@ class CharmedStrayTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         harness.assertLife(player1, 22);
         harness.assertLife(player2, 18);

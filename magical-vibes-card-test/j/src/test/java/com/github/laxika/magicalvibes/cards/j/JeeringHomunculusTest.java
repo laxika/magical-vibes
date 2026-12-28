@@ -25,7 +25,7 @@ class JeeringHomunculusTest extends BaseCardTest {
 
         resolveGoad(bears);
 
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(1);
     }
 
     @Test
@@ -39,7 +39,7 @@ class JeeringHomunculusTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isZero();
+        assertThat(als.attackRequirements(gd, bears).size()).isZero();
     }
 
     @Test
@@ -69,7 +69,7 @@ class JeeringHomunculusTest extends BaseCardTest {
 
         assertThat(gqs.isGoaded(gd, homunculus)).isTrue();
         // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
-        assertThat(als.getMustAttackRequirementCount(gd, homunculus)).isEqualTo(2);
+        assertThat(als.attackRequirements(gd, homunculus).size()).isEqualTo(2);
     }
 
     @Test
@@ -112,7 +112,7 @@ class JeeringHomunculusTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.UPKEEP);
         assertThat(gqs.isGoaded(gd, bears)).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isZero();
+        assertThat(als.attackRequirements(gd, bears).size()).isZero();
     }
 
     private void resolveGoad(Permanent target) {

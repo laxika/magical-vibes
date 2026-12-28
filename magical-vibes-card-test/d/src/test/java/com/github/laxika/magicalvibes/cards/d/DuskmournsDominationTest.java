@@ -121,8 +121,7 @@ class DuskmournsDominationTest extends BaseCardTest {
         Permanent fear = harness.addToBattlefieldAndReturn(player2, new FearOfLostTeeth());
         castDomination(fear);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, fear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, fear));
         harness.runStateBasedActions();
 
         assertThat(gd.stack).isEmpty();

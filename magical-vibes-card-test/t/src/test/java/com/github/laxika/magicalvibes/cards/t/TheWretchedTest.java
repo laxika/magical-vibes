@@ -70,7 +70,7 @@ class TheWretchedTest extends BaseCardTest {
 
         // The Wretched leaves; its "for as long as you control this creature" control ends.
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, wretched));
+                harness.departures().toGraveyard(gd, wretched));
         harness.passUntil(player1, TurnStep.END_STEP);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
@@ -88,7 +88,7 @@ class TheWretchedTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.END_OF_COMBAT);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, wretched));
+                harness.departures().toGraveyard(gd, wretched));
         leaveEndOfCombat();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);

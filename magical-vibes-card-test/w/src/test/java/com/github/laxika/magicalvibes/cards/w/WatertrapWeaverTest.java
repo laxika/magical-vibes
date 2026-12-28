@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.d.DeeprootChampion;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -88,7 +89,7 @@ class WatertrapWeaverTest extends BaseCardTest {
             harness.setHand(player1, List.of(new WatertrapWeaver()));
             harness.addMana(player1, ManaColor.BLUE, 3);
 
-            assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, ownBearId, null))
+            assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(ownBearId).build()))
                     .isInstanceOf(IllegalStateException.class);
         }
     }

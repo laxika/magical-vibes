@@ -63,7 +63,7 @@ class SpinneretSliverTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, ownSliver, Keyword.REACH)).isTrue();
         assertThat(gqs.hasKeyword(gd, opponentSliver, Keyword.REACH)).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
 
         harness.assertInGraveyard(player2, "Spinneret Sliver");
         assertThat(gqs.hasKeyword(gd, ownSliver, Keyword.REACH)).isFalse();
@@ -78,11 +78,11 @@ class SpinneretSliverTest extends BaseCardTest {
         Permanent secondSource = addCreatureReady(player2, new SpinneretSliver());
 
         assertThat(gqs.hasKeyword(gd, sliver, Keyword.REACH)).isTrue();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstSource);
+        harness.departures().toGraveyard(gd, firstSource);
         assertThat(gqs.hasKeyword(gd, sliver, Keyword.REACH)).isTrue();
         assertThat(gqs.hasKeyword(gd, secondSource, Keyword.REACH)).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondSource);
+        harness.departures().toGraveyard(gd, secondSource);
         assertThat(gqs.hasKeyword(gd, sliver, Keyword.REACH)).isFalse();
     }
 }

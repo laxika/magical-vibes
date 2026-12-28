@@ -77,7 +77,7 @@ class AngrathsMaraudersTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(1)); // bear is at index 1 (Marauders at 0)
+        gs.declareAttackers(gd, player1, List.of(1), null, null); // bear is at index 1 (Marauders at 0)
 
         // 2 combat damage doubled to 4
         harness.assertLife(player2, 16);
@@ -180,7 +180,7 @@ class AngrathsMaraudersTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(2)); // bear at index 2 (two Marauders at 0, 1)
+        gs.declareAttackers(gd, player1, List.of(2), null, null); // bear at index 2 (two Marauders at 0, 1)
 
         // 2 combat damage * 4 = 8
         harness.assertLife(player2, 12);
@@ -269,7 +269,7 @@ class AngrathsMaraudersTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         harness.assertLife(player2, 12);
     }
@@ -397,7 +397,7 @@ class AngrathsMaraudersTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(1));
+        gs.declareAttackers(gd, player1, List.of(1), null, null);
 
         harness.assertLife(player2, 18);
     }

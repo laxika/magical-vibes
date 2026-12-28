@@ -133,7 +133,7 @@ class SafeholdEliteTest extends BaseCardTest {
         Permanent melded = harness.addToBattlefieldAndReturn(player1, card);
         melded.getMeldComponentCards().addAll(List.of(card, new MidnightScavengers()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, melded));
         harness.passBothPriorities();
 
         for (String name : List.of("Safehold Elite", "Midnight Scavengers")) {

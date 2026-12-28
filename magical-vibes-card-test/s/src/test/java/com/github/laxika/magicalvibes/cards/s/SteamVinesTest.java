@@ -111,8 +111,7 @@ class SteamVinesTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         harness.tapPermanent(player1, 0);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
@@ -218,8 +217,7 @@ class SteamVinesTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(land);
 
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(land));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, annex));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, annex));
         harness.runStateBasedActions();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(land);
         return land;

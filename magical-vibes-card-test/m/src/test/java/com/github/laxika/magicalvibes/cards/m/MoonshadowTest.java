@@ -38,7 +38,7 @@ class MoonshadowTest extends BaseCardTest {
         Permanent moonshadow = addMoonshadowWithCounters(2);
         Permanent spellbook = harness.addToBattlefieldAndReturn(player1, new Spellbook());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spellbook));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spellbook));
         resolveAllTriggers();
 
         assertThat(moonshadow.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
@@ -64,7 +64,7 @@ class MoonshadowTest extends BaseCardTest {
         Permanent moonshadow = addMoonshadowWithCounters(2);
         Permanent spellbook = harness.addToBattlefieldAndReturn(player2, new Spellbook());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spellbook));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spellbook));
 
         assertThat(gd.stack).isEmpty();
         assertThat(moonshadow.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
@@ -76,7 +76,7 @@ class MoonshadowTest extends BaseCardTest {
         Permanent moonshadow = addMoonshadowWithCounters(1);
         Permanent spellbook = harness.addToBattlefieldAndReturn(player1, new Spellbook());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spellbook));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spellbook));
         moonshadow.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 0);
         resolveAllTriggers();
 
@@ -89,7 +89,7 @@ class MoonshadowTest extends BaseCardTest {
         Permanent moonshadow = addMoonshadowWithCounters(0);
         Permanent spellbook = harness.addToBattlefieldAndReturn(player1, new Spellbook());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spellbook));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spellbook));
 
         assertThat(gd.stack).isEmpty();
         assertThat(moonshadow.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
@@ -133,8 +133,8 @@ class MoonshadowTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new Spellbook());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new Spellbook());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, second));
 
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
@@ -149,7 +149,7 @@ class MoonshadowTest extends BaseCardTest {
         tokenCard.setToken(true);
         Permanent token = harness.addToBattlefieldAndReturn(player1, tokenCard);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
 
         assertThat(gd.stack).isEmpty();
         assertThat(moonshadow.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);

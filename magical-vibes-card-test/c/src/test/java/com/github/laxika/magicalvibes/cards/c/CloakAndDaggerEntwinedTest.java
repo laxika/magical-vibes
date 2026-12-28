@@ -50,7 +50,7 @@ class CloakAndDaggerEntwinedTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(opponentBear);
         Permanent source = findPermanent(player1, "Cloak and Dagger, Entwined");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .extracting(permanent -> permanent.getCard().getName())
@@ -66,8 +66,7 @@ class CloakAndDaggerEntwinedTest extends BaseCardTest {
         castCloakAndDagger();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(opponentBear.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, opponentBear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opponentBear));
         harness.passBothPriorities();
 
         harness.handleListChoice(player1, "Exile a nonland card from their hand.");
@@ -92,7 +91,7 @@ class CloakAndDaggerEntwinedTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         Permanent source = findPermanent(player1, "Cloak and Dagger, Entwined");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         assertThat(gd.playerHands.get(player2.getId())).contains(shock);
         assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(shock);
@@ -137,7 +136,7 @@ class CloakAndDaggerEntwinedTest extends BaseCardTest {
         castCloakAndDagger();
         harness.handlePermanentChosen(player1, player2.getId());
         Permanent source = findPermanent(player1, "Cloak and Dagger, Entwined");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
 
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice) {
@@ -158,7 +157,7 @@ class CloakAndDaggerEntwinedTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         Permanent source = findPermanent(player1, "Cloak and Dagger, Entwined");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
 
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice) {

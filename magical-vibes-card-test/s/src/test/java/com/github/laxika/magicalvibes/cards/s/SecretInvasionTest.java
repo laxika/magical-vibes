@@ -160,7 +160,7 @@ class SecretInvasionTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(2);
 
         Permanent aura = findPermanent(player1, "Secret Invasion");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         harness.assertOnBattlefield(player2, "Graf Rats");
         harness.assertOnBattlefield(player2, "Midnight Scavengers");

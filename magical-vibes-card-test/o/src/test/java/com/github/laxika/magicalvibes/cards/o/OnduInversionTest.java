@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RoilingVortex;
 import com.github.laxika.magicalvibes.cards.s.SpareSupplies;
 import com.github.laxika.magicalvibes.cards.t.TazeemRoilmage;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -49,7 +50,7 @@ class OnduInversionTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new OnduInversion()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.getCard()).isInstanceOf(OnduSkyruins.class);
@@ -117,7 +118,7 @@ class OnduInversionTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new OnduInversion(), new OnduInversion()));
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN,
-                () -> gs.playCard(gd, player1, 0, 1, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build()));
         harness.addToBattlefield(player2, new TazeemRoilmage());
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
@@ -139,7 +140,7 @@ class OnduInversionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new OnduInversion(), new Forest()));
 
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN,
-                () -> gs.playCard(gd, player1, 0, 1, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build()));
 
         harness.assertOnBattlefield(player1, "Ondu Skyruins");
         assertThat(gd.stack).isEmpty();

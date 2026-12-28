@@ -69,7 +69,7 @@ class GeralfVisionaryStitcherTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, opposingZombie, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, geralf, Keyword.FLYING)).isFalse();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, geralf);
+        harness.departures().toGraveyard(gd, geralf);
 
         assertThat(gqs.hasKeyword(gd, ownZombie, Keyword.FLYING)).isFalse();
     }
@@ -85,7 +85,7 @@ class GeralfVisionaryStitcherTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         harness.assertInGraveyard(player1, "Repository Skaab");
         assertThat(countPermanents(player1, "Zombie")).isZero();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, geralf);
+        harness.departures().toGraveyard(gd, geralf);
         harness.passBothPriorities();
 
         Permanent zombie = findPermanent(player1, "Zombie");

@@ -80,8 +80,7 @@ class JovensFerretsTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ferrets));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ferrets));
 
         harness.passUntil(TurnStep.END_OF_COMBAT);
         harness.passBothPriorities();
@@ -140,8 +139,7 @@ class JovensFerretsTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
         harness.passUntil(TurnStep.END_OF_COMBAT);
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ferrets));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ferrets));
         resolveAllTriggers();
 
         assertThat(blocker.isTapped()).isTrue();

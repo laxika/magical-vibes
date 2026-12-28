@@ -177,7 +177,7 @@ class SqueesEmbraceTest extends BaseCardTest {
         melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
         harness.addToBattlefieldAndReturn(player1, new SqueesEmbrace()).setAttachedTo(melded.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, melded));
         harness.runStateBasedActions();
         resolveAllTriggers();
 

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.k.KolvoriGodOfKinship;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.s.SawItComing;
 import com.github.laxika.magicalvibes.cards.t.TheRinghartCrest;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -165,7 +166,7 @@ class BohnBeguilingBalladeerTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.ensurePriority(player1);
-        gs.playCardFromExile(gd, player1, kolvori.getId(), 1, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(kolvori.getId()).xValue(1).build());
 
         assertThat(gd.findExiledCard(kolvori.getId())).isNull();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();

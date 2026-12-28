@@ -310,7 +310,7 @@ class NecroskitterTest extends BaseCardTest {
         melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
         melded.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, melded));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

@@ -54,7 +54,7 @@ class KrovikanMistTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, mist)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, mist)).isEqualTo(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, illusion));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, illusion));
 
         assertThat(gqs.getEffectivePower(gd, mist)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, mist)).isEqualTo(1);

@@ -55,13 +55,13 @@ class IchorAberrationTest extends BaseCardTest {
         Permanent aberration = addReadyAberration();
         beginAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
 
         aberration.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of(0)));
+                () -> gs.declareAttackers(gd, player1, List.of(0), null, null));
 
         assertThat(aberration.isAttacking()).isTrue();
     }
@@ -71,8 +71,7 @@ class IchorAberrationTest extends BaseCardTest {
     void battlefieldTriggerGivesTheDeadCardNoPermission() {
         Permanent aberration = addReadyAberration();
         castContentiousPlan();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, aberration));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, aberration));
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -145,7 +144,7 @@ class IchorAberrationTest extends BaseCardTest {
         aberration.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
         beginAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
         assertThat(aberration.isAttacking()).isFalse();
@@ -184,8 +183,7 @@ class IchorAberrationTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, aberration));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, aberration));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectiveCardPower(gd, aberration.getCard())).isEqualTo(3);

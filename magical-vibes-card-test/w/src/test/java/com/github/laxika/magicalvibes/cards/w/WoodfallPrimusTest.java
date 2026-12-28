@@ -143,8 +143,7 @@ class WoodfallPrimusTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
         UUID landId = harness.getPermanentId(player2, "Forest");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, primus));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, primus));
         harness.assertInGraveyard(player1, "Woodfall Primus");
         resolveAllTriggers();
 
@@ -156,8 +155,7 @@ class WoodfallPrimusTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertInGraveyard(player2, "Forest");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, returned));
         resolveAllTriggers();
         harness.assertNotOnBattlefield(player1, "Woodfall Primus");
         harness.assertInGraveyard(player1, "Woodfall Primus");
@@ -169,8 +167,7 @@ class WoodfallPrimusTest extends BaseCardTest {
         Permanent primus = harness.addToBattlefieldAndReturn(player1, new WoodfallPrimus());
         primus.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, primus));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, primus));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Woodfall Primus");
@@ -182,8 +179,7 @@ class WoodfallPrimusTest extends BaseCardTest {
     void persistDoesNothingIfCardLeavesGraveyardBeforeResolution() {
         WoodfallPrimus card = new WoodfallPrimus();
         Permanent primus = harness.addToBattlefieldAndReturn(player1, card);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, primus));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, primus));
         harness.setGraveyard(player1, List.of());
         harness.setExile(player1, List.of(card));
 
@@ -216,8 +212,7 @@ class WoodfallPrimusTest extends BaseCardTest {
         card.setOwnerId(player1.getId());
         Permanent primus = harness.addToBattlefieldAndReturn(player2, card);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, primus));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, primus));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Woodfall Primus");

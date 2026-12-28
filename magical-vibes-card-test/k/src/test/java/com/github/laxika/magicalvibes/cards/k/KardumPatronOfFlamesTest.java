@@ -178,7 +178,7 @@ class KardumPatronOfFlamesTest extends BaseCardTest {
         Card hidden = new LlanowarElves();
         harness.inMutationScope(() -> gd.addToExile(player1.getId(), hidden, kardum.getId(), true));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, kardum));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kardum));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(hidden);

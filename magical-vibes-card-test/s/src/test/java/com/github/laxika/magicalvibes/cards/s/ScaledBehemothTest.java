@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -26,7 +27,7 @@ class ScaledBehemothTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         harness.passPriority(player1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player2, 0, 0, behemothPerm.getId(), null))
+        assertThatThrownBy(() -> gs.playCard(gd, player2, CastRequest.forCard(0).xValue(0).targetId(behemothPerm.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("hexproof");
     }

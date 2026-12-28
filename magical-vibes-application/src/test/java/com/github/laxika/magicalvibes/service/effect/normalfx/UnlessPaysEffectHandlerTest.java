@@ -110,7 +110,6 @@ class UnlessPaysEffectHandlerTest {
         StackEntry entry = counterEntry(effect);
         payerIsTheSpellsController(entry, effect);
 
-        assertThat(handler.cannotBePaid(gd, entry, effect)).isFalse();
         handler.resolve(gd, entry, effect);
 
         assertThat(gd.resolvingMayEffectFromStack).isTrue();
@@ -131,7 +130,7 @@ class UnlessPaysEffectHandlerTest {
         StackEntry entry = counterEntry(effect);
         payerIsTheSpellsController(entry, effect);
 
-        assertThat(handler.cannotBePaid(gd, entry, effect)).isTrue();
+        assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.NOT_PAID);
     }
 
     @Test
@@ -142,7 +141,7 @@ class UnlessPaysEffectHandlerTest {
         when(subjectResolutionService.spellOnStack(gd, entry, Subjects.targetSpell()))
                 .thenReturn(null);
 
-        assertThat(handler.cannotBePaid(gd, entry, effect)).isFalse();
+        assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.NOTHING);
         handler.resolve(gd, entry, effect);
 
         assertThat(gd.pendingMayAbilities).isEmpty();
@@ -159,7 +158,6 @@ class UnlessPaysEffectHandlerTest {
         when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(3);
         when(gameQueryService.canPlayerLoseLife(gd, player1Id)).thenReturn(true);
 
-        assertThat(handler.cannotBePaid(gd, entry, effect)).isFalse();
         handler.resolve(gd, entry, effect);
 
         PendingMayAbility ability = gd.pendingMayAbilities.getFirst();
@@ -178,7 +176,7 @@ class UnlessPaysEffectHandlerTest {
         when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(3);
         when(gameQueryService.canPlayerLoseLife(gd, player1Id)).thenReturn(false);
 
-        assertThat(handler.cannotBePaid(gd, entry, effect)).isTrue();
+        assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.NOT_PAID);
     }
 
     @Test
@@ -188,11 +186,11 @@ class UnlessPaysEffectHandlerTest {
         StackEntry entry = counterEntry(effect);
         entry.setXValue(2);
 
-        UnlessPaysEffectHandler.Ransom ransom = handler.ransom(gd, entry, effect);
+        UnlessPaysEffectHandler.Ransom ransom = handler.alternatives(gd, entry, effect).getFirst();
 
         assertThat(ransom.manaCost()).isEqualTo("{2}");
         assertThat(ransom.xCost()).isTrue();
-        assertThat(ransom.text()).isEqualTo("{2}");
+        assertThat(ransom.action()).isEqualTo("Pay {2}");
     }
 
     @Test
@@ -208,7 +206,7 @@ class UnlessPaysEffectHandlerTest {
         when(amountEvaluationService.evaluate(eq(gd), eq(new CountersOnSource(CounterType.VERSE)), any()))
                 .thenReturn(2);
 
-        UnlessPaysEffectHandler.Ransom ransom = handler.ransom(gd, entry, effect);
+        UnlessPaysEffectHandler.Ransom ransom = handler.alternatives(gd, entry, effect).getFirst();
 
         assertThat(ransom.manaCost()).isEqualTo("{2}");
         verify(amountEvaluationService).evaluate(eq(gd), eq(new CountersOnSource(CounterType.VERSE)),
@@ -220,9 +218,9 @@ class UnlessPaysEffectHandlerTest {
     void manaAndLifeReadAsOneCost() {
         UnlessPaysEffect effect = UnlessPaysEffect.counterUnlessPays(2, 2);
 
-        UnlessPaysEffectHandler.Ransom ransom = handler.ransom(gd, counterEntry(effect), effect);
+        UnlessPaysEffectHandler.Ransom ransom = handler.alternatives(gd, counterEntry(effect), effect).getFirst();
 
-        assertThat(ransom.text()).isEqualTo("{2} and 2 life");
+        assertThat(ransom.action()).isEqualTo("Pay {2} and 2 life");
     }
 
     @Test
@@ -296,7 +294,7 @@ class UnlessPaysEffectHandlerTest {
         UnlessPaysEffect effect = UnlessPaysEffect.youMayPay(
                 AllOfCost.of(new PayManaCost("{1}"), new DiscardCardTypeCost(null, null)), new DrawCardEffect(1));
 
-        UnlessPaysEffectHandler.Ransom ransom = handler.ransom(gd, counterEntry(effect), effect);
+        UnlessPaysEffectHandler.Ransom ransom = handler.alternatives(gd, counterEntry(effect), effect).getFirst();
 
         assertThat(ransom.action()).isEqualTo("Pay {1} and discard a card");
         assertThat(ransom.manaCost()).isEqualTo("{1}");
@@ -312,7 +310,7 @@ class UnlessPaysEffectHandlerTest {
         when(amountEvaluationService.evaluate(eq(gd),
                 eq(new com.github.laxika.magicalvibes.model.amount.SourcePower()), any())).thenReturn(5);
 
-        UnlessPaysEffectHandler.Ransom ransom = handler.ransom(gd, entry, effect);
+        UnlessPaysEffectHandler.Ransom ransom = handler.alternatives(gd, entry, effect).getFirst();
 
         assertThat(ransom.cost()).isEqualTo(DamageFromSourceCost.of(5));
         assertThat(ransom.action()).isEqualTo("Have Spiketail Hatchling deal 5 damage to you");
@@ -465,8 +463,8 @@ class UnlessPaysEffectHandlerTest {
         when(amountEvaluationService.evaluate(eq(gd), eq(new CountersOnSource(CounterType.WIND)), any()))
                 .thenReturn(3, 0);
 
-        assertThat(handler.ransom(gd, entry, effect).manaCost()).isEqualTo("{G}{G}{G}");
-        assertThat(handler.ransom(gd, entry, effect).manaCost()).isEqualTo("{0}");
+        assertThat(handler.alternatives(gd, entry, effect).getFirst().manaCost()).isEqualTo("{G}{G}{G}");
+        assertThat(handler.alternatives(gd, entry, effect).getFirst().manaCost()).isEqualTo("{0}");
     }
 
     @Test
@@ -474,7 +472,7 @@ class UnlessPaysEffectHandlerTest {
     void otherRansomsAskInTheirOwnWords() {
         StackEntry entry = counterEntry(UnlessPaysEffect.counterUnlessPays(1));
         java.util.function.Function<com.github.laxika.magicalvibes.model.effect.CostEffect, String> action =
-                cost -> handler.ransom(gd, entry, UnlessPaysEffect.unlessYouPay(cost, new SacrificeSelfEffect()))
+                cost -> handler.alternatives(gd, entry, UnlessPaysEffect.unlessYouPay(cost, new SacrificeSelfEffect())).getFirst()
                         .action();
 
         assertThat(action.apply(com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost.youControl(
@@ -519,7 +517,7 @@ class UnlessPaysEffectHandlerTest {
         StackEntry entry = upkeepEntry(effect, ornithopter);
         when(gameQueryService.findPermanentById(gd, ornithopter.getId())).thenReturn(ornithopter);
 
-        UnlessPaysEffectHandler.Ransom ransom = handler.ransom(gd, entry, effect);
+        UnlessPaysEffectHandler.Ransom ransom = handler.alternatives(gd, entry, effect).getFirst();
 
         assertThat(ransom.unpayable()).isFalse();
         assertThat(ransom.manaCost()).isEqualTo("{0}{G}");
@@ -534,7 +532,7 @@ class UnlessPaysEffectHandlerTest {
         StackEntry entry = upkeepEntry(effect, bauble);
         entry.setSourcePermanentSnapshot(bauble);
 
-        assertThat(handler.ransom(gd, entry, effect).manaCost()).isEqualTo("{2}");
+        assertThat(handler.alternatives(gd, entry, effect).getFirst().manaCost()).isEqualTo("{2}");
     }
 
     @Test
@@ -547,21 +545,21 @@ class UnlessPaysEffectHandlerTest {
         when(gameQueryService.findPermanentById(gd, token.getId())).thenReturn(token);
         when(subjectResolutionService.players(gd, entry, effect, effect.payer())).thenReturn(List.of(player1Id));
 
-        assertThat(handler.ransom(gd, entry, effect).unpayable()).isTrue();
+        assertThat(handler.alternatives(gd, entry, effect).getFirst().unpayable()).isTrue();
         assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.NOT_PAID);
 
         Permanent faceDown = permanentCosting("Krosan Cloudscraper", "{7}{G}{G}{G}");
         faceDown.setFaceDown(2, 2, java.util.Set.of(CardType.CREATURE));
         StackEntry faceDownEntry = upkeepEntry(effect, faceDown);
         when(gameQueryService.findPermanentById(gd, faceDown.getId())).thenReturn(faceDown);
-        assertThat(handler.ransom(gd, faceDownEntry, effect).unpayable()).isTrue();
+        assertThat(handler.alternatives(gd, faceDownEntry, effect).getFirst().unpayable()).isTrue();
     }
 
     @Test
     @DisplayName("A life-only ransom, \"another\" and a counted sacrifice ask in the Oracle text's words")
     void lifeAnotherAndCountedSacrificesAskInTheirWords() {
         StackEntry entry = counterEntry(UnlessPaysEffect.counterUnlessPays(1));
-        java.util.function.Function<UnlessPaysEffect, String> action = effect -> handler.ransom(gd, entry, effect)
+        java.util.function.Function<UnlessPaysEffect, String> action = effect -> handler.alternatives(gd, entry, effect).getFirst()
                 .action();
         when(amountEvaluationService.evaluate(eq(gd), eq(new com.github.laxika.magicalvibes.model.amount.Fixed(1)), any()))
                 .thenReturn(1);
@@ -580,7 +578,7 @@ class UnlessPaysEffectHandlerTest {
     void forcedCostRansomsAskInTheirWords() {
         StackEntry entry = counterEntry(UnlessPaysEffect.counterUnlessPays(1));
         java.util.function.Function<com.github.laxika.magicalvibes.model.effect.CostEffect, String> action =
-                cost -> handler.ransom(gd, entry, UnlessPaysEffect.unlessYouPay(cost, new SacrificeSelfEffect()))
+                cost -> handler.alternatives(gd, entry, UnlessPaysEffect.unlessYouPay(cost, new SacrificeSelfEffect())).getFirst()
                         .action();
         when(amountEvaluationService.evaluate(eq(gd), eq(new com.github.laxika.magicalvibes.model.amount.Fixed(2)), any()))
                 .thenReturn(2);
@@ -641,7 +639,7 @@ class UnlessPaysEffectHandlerTest {
     void cumulativeUpkeepRansomsAskInTheirWords() {
         StackEntry entry = counterEntry(UnlessPaysEffect.counterUnlessPays(1));
         java.util.function.Function<com.github.laxika.magicalvibes.model.effect.CostEffect, String> action =
-                cost -> handler.ransom(gd, entry, UnlessPaysEffect.unlessYouPay(cost, new SacrificeSelfEffect()))
+                cost -> handler.alternatives(gd, entry, UnlessPaysEffect.unlessYouPay(cost, new SacrificeSelfEffect())).getFirst()
                         .action();
 
         assertThat(action.apply(new com.github.laxika.magicalvibes.model.effect.FlipCoinsCost(2)))

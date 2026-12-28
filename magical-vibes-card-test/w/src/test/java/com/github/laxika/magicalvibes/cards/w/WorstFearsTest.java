@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -81,7 +82,7 @@ class WorstFearsTest extends BaseCardTest {
         harness.setHand(player2, List.of(new WorstFears()));
         harness.addMana(player2, ManaColor.BLACK, 8);
 
-        gs.playCard(gd, player1, 0, 0, player1.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(player1.getId()).build());
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player2.getId());
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
@@ -104,7 +105,7 @@ class WorstFearsTest extends BaseCardTest {
         harness.setHand(player2, List.of(new WorstFears()));
         harness.addMana(player2, ManaColor.BLACK, 8);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player2, 0, 0, player1.getId(), null))
+        assertThatThrownBy(() -> gs.playCard(gd, player2, CastRequest.forCard(0).xValue(0).targetId(player1.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player2, "Worst Fears");

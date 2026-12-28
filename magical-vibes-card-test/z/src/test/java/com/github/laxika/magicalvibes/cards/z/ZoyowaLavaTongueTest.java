@@ -178,8 +178,7 @@ class ZoyowaLavaTongueTest extends BaseCardTest {
         advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, zoyowa));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, zoyowa));
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(17);
@@ -223,8 +222,7 @@ class ZoyowaLavaTongueTest extends BaseCardTest {
     }
     private void descend(Player player) {
         Permanent fodder = harness.addToBattlefieldAndReturn(player, new PanickedAltisaur());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, fodder));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, fodder));
     }
 
     private void resolveTrigger() {

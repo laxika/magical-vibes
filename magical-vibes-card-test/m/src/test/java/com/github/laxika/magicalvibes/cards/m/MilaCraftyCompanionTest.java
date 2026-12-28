@@ -217,9 +217,9 @@ class MilaCraftyCompanionTest extends BaseCardTest {
         int secondIndex = gd.playerBattlefields.get(player2.getId()).indexOf(second);
 
         harness.beginAttackerDeclarationInput();
-        harness.inMutationScope(() -> harness.getCombatAttackService().declareAttackers(
-                gd, player2, List.of(firstIndex, secondIndex),
-                Map.of(firstIndex, attacked.getId(), secondIndex, attacked.getId())));
+        harness.inMutationScope(() -> harness.getCombatAttackService()
+                .declareAttackers(gd, player2, List.of(firstIndex, secondIndex),
+                Map.of(firstIndex, attacked.getId(), secondIndex, attacked.getId()), null));
         harness.passBothPriorities();
 
         assertThat(attacked.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
@@ -343,8 +343,8 @@ class MilaCraftyCompanionTest extends BaseCardTest {
     private void declareAttackers(Permanent attacker, java.util.UUID targetId) {
         harness.beginAttackerDeclarationInput();
         int attackerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(attacker);
-        harness.inMutationScope(() -> harness.getCombatAttackService().declareAttackers(
-                gd, player2, List.of(attackerIndex), Map.of(attackerIndex, targetId)));
+        harness.inMutationScope(() -> harness.getCombatAttackService()
+                .declareAttackers(gd, player2, List.of(attackerIndex), Map.of(attackerIndex, targetId), null));
     }
 
     @Test

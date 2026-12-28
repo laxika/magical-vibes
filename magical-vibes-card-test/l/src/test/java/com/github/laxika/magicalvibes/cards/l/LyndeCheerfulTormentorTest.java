@@ -25,7 +25,7 @@ class LyndeCheerfulTormentorTest extends BaseCardTest {
         Permanent curse = harness.addToBattlefieldAndReturn(player1, new CurseOfClingingWebs());
         curse.setAttachedTo(player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, curse));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, curse));
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Lynde, Cheerful Tormentor"));
 
         harness.passBothPriorities();
@@ -52,7 +52,7 @@ class LyndeCheerfulTormentorTest extends BaseCardTest {
         Permanent curse = harness.addToBattlefieldAndReturn(player2, card);
         curse.setAttachedTo(player1.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, curse));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, curse));
 
         harness.assertInGraveyard(player1, "Curse of Clinging Webs");
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Lynde, Cheerful Tormentor"));
@@ -67,7 +67,7 @@ class LyndeCheerfulTormentorTest extends BaseCardTest {
         Permanent curse = harness.addToBattlefieldAndReturn(player1, card);
         curse.setAttachedTo(player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, curse));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, curse));
 
         harness.assertInGraveyard(player2, "Curse of Clinging Webs");
         assertThat(gd.stack).isEmpty();
@@ -80,16 +80,16 @@ class LyndeCheerfulTormentorTest extends BaseCardTest {
         CurseOfClingingWebs card = new CurseOfClingingWebs();
         Permanent curse = harness.addToBattlefieldAndReturn(player1, card);
         curse.setAttachedTo(player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, curse));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, curse));
         harness.passBothPriorities();
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lynde);
+            harness.departures().toGraveyard(gd, lynde);
             harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, card.getId());
         });
         Permanent reentered = harness.addToBattlefieldAndReturn(player1, card);
         reentered.setAttachedTo(player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, reentered));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, reentered));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -184,7 +184,7 @@ class LyndeCheerfulTormentorTest extends BaseCardTest {
         CurseOfClingingWebs card = new CurseOfClingingWebs();
         Permanent curse = harness.addToBattlefieldAndReturn(player1, card);
         curse.setAttachedTo(player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, curse));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, curse));
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Lynde, Cheerful Tormentor"));
 
         // The card leaves the graveyard and is put into it again: a new object (CR 400.7).

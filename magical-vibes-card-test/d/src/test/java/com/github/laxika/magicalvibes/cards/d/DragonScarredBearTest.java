@@ -127,16 +127,16 @@ class DragonScarredBearTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(bear.getId())).isEqualTo(2);
         bear.setMarkedDamage(1);
         harness.inMutationScope(() ->
-                assertThat(harness.getPermanentRemovalService().tryDestroyPermanent(gd, bear)).isFalse());
+                assertThat(harness.departures().destroy(gd, bear)).isFalse());
         assertThat(gd.regenerationShieldCount(bear.getId())).isEqualTo(1);
         assertThat(bear.getMarkedDamage()).isZero();
         assertThat(bear.isTapped()).isTrue();
         harness.inMutationScope(() ->
-                assertThat(harness.getPermanentRemovalService().tryDestroyPermanent(gd, bear)).isFalse());
+                assertThat(harness.departures().destroy(gd, bear)).isFalse());
         assertThat(gd.regenerationShieldCount(bear.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bear);
         harness.inMutationScope(() ->
-                assertThat(harness.getPermanentRemovalService().tryDestroyPermanent(gd, bear)).isTrue());
+                assertThat(harness.departures().destroy(gd, bear)).isTrue());
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bear);
     }
 

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.i.InnerFlameAcolyte;
 import com.github.laxika.magicalvibes.cards.k.Krakilin;
 import com.github.laxika.magicalvibes.cards.w.Willbender;
 import com.github.laxika.magicalvibes.cards.w.WindDrake;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -177,7 +178,7 @@ class AlurenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Aluren());
         harness.setHand(player1, List.of(new Krakilin()));
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -218,7 +219,7 @@ class AlurenTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Krakilin()));
         harness.addMana(player1, ManaColor.GREEN, 3);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

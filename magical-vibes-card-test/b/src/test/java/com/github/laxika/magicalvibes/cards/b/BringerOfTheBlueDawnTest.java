@@ -119,8 +119,7 @@ class BringerOfTheBlueDawnTest extends BaseCardTest {
         int before = gd.playerHands.get(player1.getId()).size();
 
         advanceToUpkeep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bringer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bringer));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();

@@ -101,8 +101,7 @@ class MagneticSnufflerTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(axe.getId()));
 
         Permanent snuffler = findPermanent(player1, "Magnetic Snuffler");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, snuffler));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, snuffler));
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Darksteel Axe").getAttachedTo()).isNull();
@@ -131,8 +130,7 @@ class MagneticSnufflerTest extends BaseCardTest {
         Permanent snuffler = harness.addToBattlefieldAndReturn(player1, new MagneticSnuffler());
         Permanent skullbomb = harness.addToBattlefieldAndReturn(player1, new FurnaceSkullbomb());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, skullbomb));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, skullbomb));
         resolveAllTriggers();
 
         assertThat(snuffler.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

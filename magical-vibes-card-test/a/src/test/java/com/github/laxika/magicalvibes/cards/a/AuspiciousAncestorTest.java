@@ -102,7 +102,7 @@ class AuspiciousAncestorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        gs.tapPermanent(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(plains));
+        gs.tapPermanent(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(plains), null);
         harness.handleMayAbilityChosen(player1, true);
 
         harness.assertLife(player1, startingLife + 1);

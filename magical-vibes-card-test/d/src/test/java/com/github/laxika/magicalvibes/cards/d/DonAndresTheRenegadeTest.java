@@ -81,8 +81,7 @@ class DonAndresTheRenegadeTest extends BaseCardTest {
         assertThat(gqs.hasEffectiveSubtype(gd, stolenCreature, CardSubtype.PIRATE)).isTrue();
         assertThat(gqs.hasEffectiveSubtype(gd, stolenCreature, CardSubtype.BEAR)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, donAndres));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, donAndres));
 
         assertThat(gqs.getEffectivePower(gd, stolenCreature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, stolenCreature)).isEqualTo(2);
@@ -110,8 +109,7 @@ class DonAndresTheRenegadeTest extends BaseCardTest {
         harness.castFromHand(player1, spell, "{2}{U}");
 
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, donAndres));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, donAndres));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(2)

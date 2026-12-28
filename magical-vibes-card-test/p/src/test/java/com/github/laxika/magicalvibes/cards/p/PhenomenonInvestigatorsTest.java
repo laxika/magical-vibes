@@ -77,8 +77,7 @@ class PhenomenonInvestigatorsTest extends BaseCardTest {
         castAndChoose("Believe");
         Permanent investigators = findPermanent(player1, "Phenomenon Investigators");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, investigators));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, investigators));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Phenomenon Investigators");
@@ -99,8 +98,7 @@ class PhenomenonInvestigatorsTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, horror)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, horror)).isEqualTo(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, horror));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, horror));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Horror")).isEmpty();

@@ -44,7 +44,7 @@ class IllusionsOfGrandeurTest extends BaseCardTest {
         Permanent illusions = harness.addToBattlefieldAndReturn(player1, new IllusionsOfGrandeur());
         harness.setLife(player1, 40);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, illusions));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, illusions));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

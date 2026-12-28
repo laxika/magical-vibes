@@ -71,7 +71,7 @@ class IlhargTheRazeBoarTest extends BaseCardTest {
         Permanent ilharg = harness.addToBattlefieldAndReturn(player1, new IlhargTheRazeBoar());
         Card ilhargCard = ilharg.getCard();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ilharg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ilharg));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -121,7 +121,7 @@ class IlhargTheRazeBoarTest extends BaseCardTest {
     @Test
     void mayDeclineReturningFromGraveyardToLibrary() {
         Permanent ilharg = harness.addToBattlefieldAndReturn(player1, new IlhargTheRazeBoar());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ilharg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ilharg));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -146,7 +146,7 @@ class IlhargTheRazeBoarTest extends BaseCardTest {
         Card top = new GrizzlyBears();
         harness.setLibrary(player1, List.of(top));
         Permanent ilharg = harness.addToBattlefieldAndReturn(player1, new IlhargTheRazeBoar());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ilharg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ilharg));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -175,7 +175,7 @@ class IlhargTheRazeBoarTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
         Permanent bears = findPermanent(player1, "Grizzly Bears");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         harness.passUntil(TurnStep.END_STEP);
         resolveAllTriggers();
@@ -247,10 +247,10 @@ class IlhargTheRazeBoarTest extends BaseCardTest {
     void oldDeathTriggerCannotMoveIlhargAfterItReturnsAndDiesAgain() {
         Permanent ilharg = harness.addToBattlefieldAndReturn(player1, new IlhargTheRazeBoar());
         Card card = ilharg.getCard();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ilharg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ilharg));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, card.getId()));
         Permanent returned = harness.enterBattlefieldAndReturn(player1, card);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);

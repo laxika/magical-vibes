@@ -124,8 +124,7 @@ class KambalConsulOfAllocationTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.castFromHand(player2, new PropheticPrism(), "{2}");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, kambal));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kambal));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Kambal, Consul of Allocation");

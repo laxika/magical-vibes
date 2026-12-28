@@ -214,8 +214,7 @@ class IronHillsTest extends BaseCardTest {
         addCounterAbilityMana();
         harness.activateAbility(player1, 0, 1, null, dwarf.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, dwarf));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, dwarf));
         harness.passBothPriorities();
 
         assertThat(dwarf.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

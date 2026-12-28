@@ -116,8 +116,7 @@ class WolfPackTest extends BaseCardTest {
         prepareDeclareBlockers();
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
                 () -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, blocker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, blocker));
         resolveCombat();
 
         harness.assertLife(player2, 20);

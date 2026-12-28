@@ -61,8 +61,7 @@ class KrangShredderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent leavingPermanent = addCreatureReady(player1, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, leavingPermanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, leavingPermanent));
 
         advanceToEndStep();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -80,8 +79,7 @@ class KrangShredderTest extends BaseCardTest {
         GrizzlyBears nonland = new GrizzlyBears();
         harness.setLibrary(player2, List.of(nonland));
         Permanent source = harness.enterBattlefieldAndReturn(player1, new KrangShredder());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         harness.passBothPriorities();
 
@@ -97,8 +95,7 @@ class KrangShredderTest extends BaseCardTest {
         Permanent source = harness.enterBattlefieldAndReturn(player1, new KrangShredder());
         harness.passBothPriorities();
         Permanent leaving = addCreatureReady(player1, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, leaving));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, leaving));
 
         advanceToEndStep();
 
@@ -115,8 +112,7 @@ class KrangShredderTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new KrangShredder());
         harness.passBothPriorities();
         Permanent opposingPermanent = addCreatureReady(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, opposingPermanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opposingPermanent));
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(player1, TurnStep.END_STEP);
@@ -133,8 +129,7 @@ class KrangShredderTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new KrangShredder());
         harness.passBothPriorities();
         Permanent leaving = addCreatureReady(player1, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, leaving));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, leaving));
         advanceToEndStep();
 
         harness.handleMayAbilityChosen(player1, false);
@@ -154,8 +149,7 @@ class KrangShredderTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         Permanent leaving = addCreatureReady(player1, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, leaving));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, leaving));
         advanceToEndStep();
 
         harness.handleMayAbilityChosen(player1, true);

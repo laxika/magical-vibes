@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NicolBolasPlaneswalker;
 import com.github.laxika.magicalvibes.cards.w.WalkingBallista;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -162,7 +163,7 @@ class VialSmasherTheFierceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WalkingBallista()));
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 14);
@@ -173,7 +174,7 @@ class VialSmasherTheFierceTest extends BaseCardTest {
     void zeroManaValueFirstSpellDoesNotAllowSecondSpellToTrigger() {
         harness.addToBattlefield(player1, new VialSmasherTheFierce());
         harness.setHand(player1, List.of(new WalkingBallista()));
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -190,7 +191,7 @@ class VialSmasherTheFierceTest extends BaseCardTest {
         WalkingBallista ballista = new WalkingBallista();
         harness.setHand(player1, List.of(ballista));
         harness.addMana(player1, ManaColor.COLORLESS, 6);
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.setHand(player2, List.of(new Counterspell()));
         harness.addMana(player2, ManaColor.BLUE, 2);
 

@@ -98,8 +98,7 @@ class PalazzoArchersTest extends BaseCardTest {
 
         declareAttackers(player2, List.of(0));
         archers.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, archers));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, archers));
         resolveTrigger();
 
         assertThat(attacker.getMarkedDamage()).isEqualTo(3);

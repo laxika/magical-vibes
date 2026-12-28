@@ -99,7 +99,7 @@ class DisorderInTheCourtTest extends BaseCardTest {
         addMana(2);
 
         harness.castInstantForX(player1, 0, 2, List.of(first.getId(), second.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
+        harness.departures().toGraveyard(gd, first);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player2, "Grizzly Bears")).isEmpty();
@@ -121,7 +121,7 @@ class DisorderInTheCourtTest extends BaseCardTest {
         addMana(1);
 
         harness.castInstantForX(player1, 0, 1, List.of(creature.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+        harness.departures().toGraveyard(gd, creature);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Clue")).isEmpty();

@@ -83,8 +83,7 @@ class CreosoteHeathTest extends BaseCardTest {
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         Permanent land = findPermanent(player1, "Creosote Heath");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Creosote Heath");

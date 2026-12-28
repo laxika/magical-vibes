@@ -145,7 +145,7 @@ class MarthaJonesTest extends BaseCardTest {
                 gd.playerBattlefields.get(player1.getId()).indexOf(clue), null, null);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+        harness.departures().toGraveyard(gd, target);
         resolveAllTriggers();
 
         assertThat(gqs.hasCantBeBlocked(gd, martha)).isFalse();
@@ -163,7 +163,7 @@ class MarthaJonesTest extends BaseCardTest {
                 gd.playerBattlefields.get(player1.getId()).indexOf(clue), null, null);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, martha);
+        harness.departures().toGraveyard(gd, martha);
         resolveAllTriggers();
 
         assertThat(gqs.hasCantBeBlocked(gd, target)).isTrue();

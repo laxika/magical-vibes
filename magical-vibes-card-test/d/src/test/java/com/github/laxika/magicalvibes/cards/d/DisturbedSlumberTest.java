@@ -103,7 +103,7 @@ class DisturbedSlumberTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
         gs.declareAttackers(gd, player1, List.of(
                 gd.playerBattlefields.get(player1.getId()).indexOf(land),
-                gd.playerBattlefields.get(player1.getId()).indexOf(otherAttacker)));
+                gd.playerBattlefields.get(player1.getId()).indexOf(otherAttacker)), null, null);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         harness.beginBlockerDeclarationInput();
@@ -154,7 +154,7 @@ class DisturbedSlumberTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         gs.declareAttackers(gd, player2, List.of(
-                gd.playerBattlefields.get(player2.getId()).indexOf(flyer)));
+                gd.playerBattlefields.get(player2.getId()).indexOf(flyer)), null, null);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         harness.beginBlockerDeclarationInput();
@@ -200,7 +200,7 @@ class DisturbedSlumberTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(land)));
+        gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(land)), null, null);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         harness.beginBlockerDeclarationInput();

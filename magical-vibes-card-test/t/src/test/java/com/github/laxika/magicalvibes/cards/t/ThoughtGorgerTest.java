@@ -46,8 +46,7 @@ class ThoughtGorgerTest extends BaseCardTest {
         Permanent gorger = harness.addToBattlefieldAndReturn(player1, new ThoughtGorger());
         gorger.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, gorger));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gorger));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -125,8 +124,7 @@ class ThoughtGorgerTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent gorger = findPermanent(player1, "Thought Gorger");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, gorger));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gorger));
         harness.passBothPriorities();
         harness.passBothPriorities();
 

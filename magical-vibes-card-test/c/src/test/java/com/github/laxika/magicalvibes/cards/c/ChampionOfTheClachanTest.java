@@ -43,8 +43,7 @@ class ChampionOfTheClachanTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, otherKithkin)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, otherKithkin)).isEqualTo(3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, champion));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, champion));
 
         assertThat(gd.findExiledCard(beheldCard.getId())).isNotNull();
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(beheldCard);
@@ -72,8 +71,7 @@ class ChampionOfTheClachanTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bystander);
         Permanent champion = findPermanent(player1, "Champion of the Clachan");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, champion));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, champion));
 
         assertThat(gd.findExiledCard(beheldCard.getId())).isNotNull();
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(beheldCard);
@@ -201,7 +199,7 @@ class ChampionOfTheClachanTest extends BaseCardTest {
     }
 
     private void putIntoGraveyard(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
     }
 
     @Test

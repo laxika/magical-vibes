@@ -53,7 +53,7 @@ class NyxbornWolfTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent wolf = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Nyxborn Wolf"));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(wolf);
@@ -86,7 +86,7 @@ class NyxbornWolfTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 5);
 
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 

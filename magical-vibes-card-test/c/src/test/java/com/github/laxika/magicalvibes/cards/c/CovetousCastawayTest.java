@@ -29,7 +29,7 @@ class CovetousCastawayTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top1, top2, top3, top4));
         Permanent castaway = harness.addToBattlefieldAndReturn(player1, new CovetousCastaway());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, castaway));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, castaway));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -97,7 +97,7 @@ class CovetousCastawayTest extends BaseCardTest {
         UUID castigatorId = castigator.getOriginalCard().getId();
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, castigator));
+                () -> harness.departures().toGraveyard(gd, castigator));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -154,7 +154,7 @@ class CovetousCastawayTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(opponentCard));
         Permanent castaway = harness.addToBattlefieldAndReturn(player1, new CovetousCastaway());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, castaway));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, castaway));
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();

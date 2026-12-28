@@ -89,7 +89,7 @@ class MightstonesAnimationTest extends BaseCardTest {
         Permanent aura = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof MightstonesAnimation)
                 .findFirst().orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gqs.isCreature(gd, creature)).isTrue();
         assertThat(gqs.isArtifact(creature)).isTrue();
@@ -112,7 +112,7 @@ class MightstonesAnimationTest extends BaseCardTest {
         Permanent aura = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof MightstonesAnimation)
                 .findFirst().orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gqs.isCreature(gd, artifact)).isFalse();
         assertThat(gqs.isArtifact(artifact)).isTrue();

@@ -47,7 +47,7 @@ class PrahvTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -117,7 +117,7 @@ class PrahvTest extends BaseCardTest {
     void declaringNoAttackersDoesNotPreventCasting() {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();

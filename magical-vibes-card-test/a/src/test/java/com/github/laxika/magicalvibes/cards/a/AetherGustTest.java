@@ -278,7 +278,6 @@ class AetherGustTest extends BaseCardTest {
         harness.castInstant(player2, 0, elemental.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, elemental));
 
-        assertThat(harness.getValidTargetService()
-                .hasValidTargetsForSpell(gd, new AetherGust(), player1.getId())).isFalse();
+        assertThat(harness.getValidTargetService().hasValidTargetsForSpell(gd, new AetherGust(), player1.getId(), null)).isFalse();
     }
 }

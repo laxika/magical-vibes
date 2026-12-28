@@ -96,7 +96,7 @@ class IronManModernMarvelTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         assertThat(gd.stack).hasSize(1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, memnite);
+        harness.departures().toGraveyard(gd, memnite);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
@@ -110,7 +110,7 @@ class IronManModernMarvelTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         assertThat(gd.stack).hasSize(1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ironMan);
+        harness.departures().toGraveyard(gd, ironMan);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);

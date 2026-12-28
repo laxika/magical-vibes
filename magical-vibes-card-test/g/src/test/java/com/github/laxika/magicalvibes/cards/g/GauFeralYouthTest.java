@@ -98,7 +98,7 @@ class GauFeralYouthTest extends BaseCardTest {
         advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
         gau.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, gau);
+        harness.departures().toGraveyard(gd, gau);
 
         harness.passBothPriorities();
 

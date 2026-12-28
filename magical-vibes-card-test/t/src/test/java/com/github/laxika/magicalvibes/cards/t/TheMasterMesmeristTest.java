@@ -34,7 +34,7 @@ class TheMasterMesmeristTest extends BaseCardTest {
 
         assertThat(master.isTapped()).isTrue();
         assertThat(gqs.hasKeyword(gd, target, Keyword.SKULK)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test
@@ -98,7 +98,7 @@ class TheMasterMesmeristTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.SKULK)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test
@@ -111,7 +111,7 @@ class TheMasterMesmeristTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.SKULK)).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isZero();
+        assertThat(als.attackRequirements(gd, target).size()).isZero();
     }
 
     @Test
@@ -129,7 +129,7 @@ class TheMasterMesmeristTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "The Master, Mesmerist");
         assertThat(gqs.hasKeyword(gd, target, Keyword.SKULK)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test
@@ -142,13 +142,13 @@ class TheMasterMesmeristTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.SKULK)).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.UPKEEP);
 
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isZero();
+        assertThat(als.attackRequirements(gd, target).size()).isZero();
     }
 
     @Test

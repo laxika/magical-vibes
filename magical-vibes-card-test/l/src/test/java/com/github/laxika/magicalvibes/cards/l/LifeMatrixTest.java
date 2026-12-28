@@ -176,8 +176,7 @@ class LifeMatrixTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, creature.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, matrix));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, matrix));
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.activateAbility(player1, 0, 1, null, null);

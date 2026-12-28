@@ -80,7 +80,7 @@ class NinjasKunaiTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Ninja's Kunai");
         harness.assertInGraveyard(player1, "Ninja's Kunai");
         harness.assertLife(player2, 20);
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, creature);
+        harness.departures().sacrifice(gd, creature);
         harness.passBothPriorities();
 
         harness.assertLife(player2, 17);

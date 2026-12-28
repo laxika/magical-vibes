@@ -95,7 +95,7 @@ class GreaterWerewolfTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, werewolf));
+                harness.departures().toGraveyard(gd, werewolf));
         leaveEndOfCombat();
 
         assertThat(blocker.getCounterCount(CounterType.MINUS_ZERO_MINUS_TWO)).isZero();
@@ -112,7 +112,7 @@ class GreaterWerewolfTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_OF_COMBAT);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, werewolf));
+                harness.departures().toGraveyard(gd, werewolf));
         harness.passBothPriorities();
 
         assertThat(blocker.getCounterCount(CounterType.MINUS_ZERO_MINUS_TWO)).isEqualTo(1);

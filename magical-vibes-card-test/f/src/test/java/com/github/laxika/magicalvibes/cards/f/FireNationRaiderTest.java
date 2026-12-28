@@ -75,8 +75,7 @@ class FireNationRaiderTest extends BaseCardTest {
         castRaider();
         harness.passBothPriorities();
         var raider = findPermanent(player1, "Fire Nation Raider");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, raider));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, raider));
 
         harness.passBothPriorities();
 

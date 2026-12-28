@@ -32,7 +32,7 @@ class MutableExplorerTest extends BaseCardTest {
         Permanent token = castAndGetToken();
         token.untap();
 
-        gs.tapPermanent(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(token));
+        gs.tapPermanent(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(token), null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
     }

@@ -133,16 +133,17 @@ class CardRevealEventVisibilityTest {
     }
 
     @Test
-    @DisplayName("A private look at a hand's creature cards reaches only the controller, with those cards")
-    void privateCreatureHandLookOnlyReachesControllerWithCreatureCards() {
+    @DisplayName("A private look at some cards of a hand reaches only the controller, with those cards")
+    void privateLookAtSomeHandCardsOnlyReachesControllerWithThoseCards() {
         Card creature = card("Hidden creature");
         creature.setType(CardType.CREATURE);
-        Card instant = card("Hidden instant");
+        Card instant = card("Instant nobody asked to see");
         instant.setType(CardType.INSTANT);
         gameData.playerHands.get(ownerId).addAll(List.of(creature, instant));
 
         coordinator.mutate(gameData, () ->
-                reveals.lookAtCreatureCardsInHand(gameData, controllerId, ownerId));
+                reveals.revealToPlayer(gameData, ownerId, GameEventFact.RevealZone.HAND,
+                        List.of(creature), controllerId));
 
         assertThat(messagesFor(controllerId))
                 .singleElement()

@@ -84,7 +84,7 @@ class StarlingAerialAllyTest extends BaseCardTest {
         Permanent starling = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof StarlingAerialAlly)
                 .findFirst().orElseThrow();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, starling);
+        harness.departures().toGraveyard(gd, starling);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.keywordsOf(gd, target)).contains(Keyword.FLYING);

@@ -107,7 +107,7 @@ class AzoriusArresterTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         Permanent bears = detain("Grizzly Bears");
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Azorius Arrester"));
 
         assertThatThrownBy(() -> declareAttack(bears))
@@ -122,7 +122,7 @@ class AzoriusArresterTest extends BaseCardTest {
         castArrester("Grizzly Bears");
         harness.passBothPriorities();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Azorius Arrester"));
         harness.passBothPriorities();
 
@@ -229,6 +229,6 @@ class AzoriusArresterTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         int index = gd.playerBattlefields.get(player2.getId()).indexOf(creature);
-        gs.declareAttackers(gd, player2, List.of(index));
+        gs.declareAttackers(gd, player2, List.of(index), null, null);
     }
 }

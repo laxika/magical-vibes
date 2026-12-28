@@ -29,7 +29,7 @@ class NettlingNuisanceTest extends BaseCardTest {
         Permanent pirate = findPermanent(player2, "Pirate");
         assertThat(countPermanents(player2, "Pirate")).isOne();
         assertThat(gqs.isGoaded(gd, pirate)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, pirate)).isOne();
+        assertThat(als.attackRequirements(gd, pirate).size()).isOne();
         assertThat(bls.canBlockAttacker(gd, pirate, nettlingNuisance,
                 gd.playerBattlefields.get(player2.getId()))).isFalse();
     }
@@ -51,8 +51,8 @@ class NettlingNuisanceTest extends BaseCardTest {
         gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
         gd.playerLifeTotals.put(thirdPlayerId, 20);
 
-        assertThat(als.getMustAttackRequirementCount(gd, pirate, player1.getId())).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, pirate, thirdPlayerId)).isEqualTo(2);
+        assertThat(attackRequirementCount(pirate, player1.getId())).isEqualTo(1);
+        assertThat(attackRequirementCount(pirate, thirdPlayerId)).isEqualTo(2);
     }
 
     @Test
@@ -66,5 +66,11 @@ class NettlingNuisanceTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(countPermanents(player2, "Pirate")).isZero();
+    }
+
+    /** How many requirements {@code creature} obeys by attacking {@code targetId} (CR 508.1d). */
+    private int attackRequirementCount(Permanent creature, UUID targetId) {
+        return (int) als.attackRequirements(gd, creature).stream()
+                .filter(targets -> targets.isEmpty() || targets.contains(targetId)).count();
     }
 }

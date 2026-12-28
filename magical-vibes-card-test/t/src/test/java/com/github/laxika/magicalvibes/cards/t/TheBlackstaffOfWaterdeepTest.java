@@ -173,7 +173,7 @@ class TheBlackstaffOfWaterdeepTest extends BaseCardTest {
         addMana();
 
         harness.activateAbility(player1, 0, null, dagger.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, staff));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, staff));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, dagger)).isFalse();
@@ -188,7 +188,7 @@ class TheBlackstaffOfWaterdeepTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, dagger.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, staff));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, staff));
 
         assertThat(gqs.isCreature(gd, dagger)).isFalse();
         assertThat(gqs.isArtifact(gd, dagger)).isTrue();
@@ -232,7 +232,7 @@ class TheBlackstaffOfWaterdeepTest extends BaseCardTest {
         addMana();
 
         harness.activateAbility(player1, 0, null, dagger.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dagger));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dagger));
         gd.playerGraveyards.get(player1.getId()).remove(dagger.getCard());
         Permanent returnedDagger = harness.addToBattlefieldAndReturn(player1, dagger.getCard());
         harness.passBothPriorities();

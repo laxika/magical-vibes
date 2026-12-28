@@ -222,7 +222,7 @@ class HeiBaiSpiritOfBalanceTest extends BaseCardTest {
 
     private void removeHeiBai(Permanent heiBai) {
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, heiBai));
+                () -> harness.departures().toGraveyard(gd, heiBai));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

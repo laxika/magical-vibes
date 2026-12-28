@@ -28,8 +28,7 @@ class WormfangMantaTest extends BaseCardTest {
     void leavingTheBattlefieldGivesExtraTurn() {
         Permanent manta = castManta();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, manta));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, manta));
         resolveAllTriggers();
 
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
@@ -42,8 +41,7 @@ class WormfangMantaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent manta = findPermanent(player1, "Wormfang Manta");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, manta));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, manta));
 
         harness.passBothPriorities();
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
@@ -76,8 +74,7 @@ class WormfangMantaTest extends BaseCardTest {
     @DisplayName("The pending turn skip consumes the extra turn before the next normal turn")
     void pendingSkipConsumesExtraTurn() {
         Permanent manta = castManta();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, manta));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, manta));
         resolveAllTriggers();
 
         advanceTurnForJudReview();
@@ -96,8 +93,7 @@ class WormfangMantaTest extends BaseCardTest {
         Permanent manta = harness.addToBattlefieldAndReturn(player1, new WormfangManta());
         setOwnerAndController(manta, player1, player2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, manta));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, manta));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Wormfang Manta");

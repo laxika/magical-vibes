@@ -198,8 +198,7 @@ class TreasureMapTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, map));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, map));
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Treasure")).isEqualTo(3);
@@ -215,8 +214,7 @@ class TreasureMapTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, map));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, map));
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Treasure")).isZero();

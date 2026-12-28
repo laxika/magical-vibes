@@ -183,7 +183,7 @@ class SubjectResolutionServiceTest extends BaseCardTest {
     }
 
     private void leaveBattlefield(Permanent permanent) {
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent);
+        harness.departures().toGraveyard(gd, permanent);
     }
 
     private Permanent attach(Player controller, Card aura, Permanent host) {

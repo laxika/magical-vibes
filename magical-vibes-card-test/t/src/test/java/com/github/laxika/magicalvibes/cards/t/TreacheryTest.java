@@ -145,8 +145,7 @@ class TreacheryTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent aura = findPermanent(player1, "Treachery");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(creature);
@@ -164,8 +163,7 @@ class TreacheryTest extends BaseCardTest {
         Permanent land = addTappedLands(player1, 1).getFirst();
 
         castTreachery(creature);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         assertThat(land.isTapped()).isTrue();

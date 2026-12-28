@@ -140,7 +140,7 @@ class SisaysIngenuityTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura);
+        harness.departures().toGraveyard(gd, aura);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "GREEN");
 
@@ -161,7 +161,7 @@ class SisaysIngenuityTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.castEnchantment(player1, 0, creature.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+        harness.departures().toGraveyard(gd, creature);
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Sisay's Ingenuity");

@@ -63,7 +63,7 @@ class SnakeUmbraTest extends BaseCardTest {
         aura.setAttachedTo(bears.getId());
         bears.setCounterCount(CounterType.SHIELD, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, bears));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bears));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears, aura);
         assertThat(bears.getCounterCount(CounterType.SHIELD)).isEqualTo(1);

@@ -49,7 +49,7 @@ class AkiriLineSlingerTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, akiri)).isEqualTo(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, akiri)).isZero();

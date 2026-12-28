@@ -140,8 +140,7 @@ class ChaosMutationTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
         prepareCard();
         harness.castInstant(player1, 0, List.of(bear.getId(), elves.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
 
         harness.passBothPriorities();
 

@@ -102,7 +102,7 @@ class CrumbAndGetItTest extends BaseCardTest {
         harness.castInstantWithGift(player1, 0, creature.getId(), true);
 
         harness.assertNotOnBattlefield(player2, "Food");
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+        harness.departures().toGraveyard(gd, creature);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Food");

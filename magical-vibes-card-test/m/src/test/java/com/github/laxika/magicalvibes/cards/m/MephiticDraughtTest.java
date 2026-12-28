@@ -62,8 +62,7 @@ class MephiticDraughtTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, permanent));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Mephitic Draught");

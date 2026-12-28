@@ -48,7 +48,7 @@ class ZenosYaeGalvusTest extends BaseCardTest {
         Permanent zenos = castZenos();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, chosen));
+                harness.departures().toGraveyard(gd, chosen));
         harness.passBothPriorities();
 
         assertThat(zenos.isTransformed()).isTrue();
@@ -74,7 +74,7 @@ class ZenosYaeGalvusTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent zenos = findPermanent(player1, "Zenos yae Galvus");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, zenos));
+                harness.departures().toGraveyard(gd, zenos));
 
         resolveAllTriggers();
 
@@ -90,7 +90,7 @@ class ZenosYaeGalvusTest extends BaseCardTest {
         Permanent unrelated = addCreatureReady(player1, new GrizzlyBears());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, unrelated));
+                harness.departures().toGraveyard(gd, unrelated));
 
         assertThat(gd.stack).isEmpty();
         assertThat(zenos.isTransformed()).isFalse();
@@ -129,7 +129,7 @@ class ZenosYaeGalvusTest extends BaseCardTest {
         Permanent chosen = addCreatureReady(player2, new GrizzlyBears());
         Permanent zenos = castZenos();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, chosen));
+                harness.departures().toGraveyard(gd, chosen));
         resolveAllTriggers();
         assertThat(zenos.isTransformed()).isTrue();
 
@@ -159,7 +159,7 @@ class ZenosYaeGalvusTest extends BaseCardTest {
         assertThat(bodyguard.getCard().getName()).isEqualTo("Zenos yae Galvus");
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, protectedAlly));
+                harness.departures().toGraveyard(gd, protectedAlly));
 
         assertThat(gd.stack).isEmpty();
     }
@@ -181,7 +181,7 @@ class ZenosYaeGalvusTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
         assertThat(zenos.getCard().getName()).isEqualTo("Zenos yae Galvus");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, chosen));
+                harness.departures().toGraveyard(gd, chosen));
         resolveAllTriggers();
 
         assertThat(zenos.isTransformed()).isTrue();

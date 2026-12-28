@@ -122,7 +122,7 @@ class BecomeThePilotTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+                harness.departures().toGraveyard(gd, aura));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
@@ -180,7 +180,7 @@ class BecomeThePilotTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, creature.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+                harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Become the Pilot");
@@ -203,7 +203,7 @@ class BecomeThePilotTest extends BaseCardTest {
                 gd.playerBattlefields.get(player2.getId()))).isFalse();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+                harness.departures().toGraveyard(gd, aura));
 
         assertThat(bls.canBlockAttacker(gd, blocker, creature,
                 gd.playerBattlefields.get(player2.getId()))).isTrue();

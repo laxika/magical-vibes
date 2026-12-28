@@ -229,7 +229,7 @@ class AlandraSkyDreamerTest extends BaseCardTest {
         Permanent alandra = harness.addToBattlefieldAndReturn(player1, new AlandraSkyDreamer());
         Permanent drake = drawFiveResolvingTheDrake();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, alandra));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, alandra));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, drake)).isEqualTo(7);

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -32,7 +33,7 @@ class KazanduMammothTest extends BaseCardTest {
     void valleyEntersTappedAndProducesGreenMana() {
         harness.setHand(player1, List.of(new KazanduMammoth()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         Permanent valley = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(valley.getCard()).isInstanceOf(KazanduValley.class);
@@ -96,7 +97,7 @@ class KazanduMammothTest extends BaseCardTest {
         Permanent mammoth = harness.addToBattlefieldAndReturn(player1, new KazanduMammoth());
         harness.setHand(player1, List.of(new KazanduMammoth()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         Permanent valley = findPermanent(player1, "Kazandu Valley");
         assertThat(valley.isTapped()).isTrue();

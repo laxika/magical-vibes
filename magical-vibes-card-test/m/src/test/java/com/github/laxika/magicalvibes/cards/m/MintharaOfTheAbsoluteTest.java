@@ -109,7 +109,6 @@ class MintharaOfTheAbsoluteTest extends BaseCardTest {
     }
 
     private void leaveBattlefield(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
     }
 }

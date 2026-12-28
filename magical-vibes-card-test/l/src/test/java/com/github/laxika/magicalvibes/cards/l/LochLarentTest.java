@@ -163,8 +163,7 @@ class LochLarentTest extends BaseCardTest {
     @Test
     void boonSurvivesSourceLeavingAndIgnoresControllersCreature() {
         Permanent land = resolveBoon();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

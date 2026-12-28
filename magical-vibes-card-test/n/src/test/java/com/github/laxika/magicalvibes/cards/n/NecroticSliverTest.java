@@ -107,8 +107,7 @@ class NecroticSliverTest extends BaseCardTest {
         Permanent source = addCreatureReady(player1, new NecroticSliver());
         Permanent sliver = addCreatureReady(player1, new SinewSliver());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         assertThat(gs.getEffectiveActivatedAbilities(gd, sliver)).isEmpty();
     }
@@ -124,8 +123,7 @@ class NecroticSliverTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.activateAbility(player1, 1, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Sinew Sliver");

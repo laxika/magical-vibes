@@ -165,8 +165,7 @@ class NaturesBlessingTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, creature.getId());
         harness.handleCardChosen(player1, 0);
         harness.assertInGraveyard(player1, "Nature's Blessing");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, blessing));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, blessing));
         harness.passBothPriorities();
         harness.handleListChoice(player1, FIRST_STRIKE_MODE);
 

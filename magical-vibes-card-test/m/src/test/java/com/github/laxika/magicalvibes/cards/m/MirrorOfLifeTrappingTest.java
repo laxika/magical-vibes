@@ -31,8 +31,7 @@ class MirrorOfLifeTrappingTest extends BaseCardTest {
         assertThat(gd.findExiledCard(secondCard.getId()).sourcePermanentId())
                 .isEqualTo(mirror.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, mirror));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mirror));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -65,8 +64,7 @@ class MirrorOfLifeTrappingTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent entering = findPermanent(player1, "Grizzly Bears");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, entering));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, entering));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -85,8 +83,7 @@ class MirrorOfLifeTrappingTest extends BaseCardTest {
         harness.castFromHand(player1, secondCard, "{1}{G}");
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, mirror));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mirror));
         assertThat(gd.findExiledCard(firstCard.getId())).isNotNull();
         resolveAllTriggers();
 

@@ -107,7 +107,7 @@ class HeraldOfTheFairTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent herald = findPermanent(player1, "Herald of the Fair");
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, herald);
+        harness.departures().toGraveyard(gd, herald);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);

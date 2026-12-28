@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.e.EmeriasCall;
 import com.github.laxika.magicalvibes.cards.e.ExpeditionHealer;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JwariDisruption;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -130,7 +131,7 @@ class ArchonOfEmeriaTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        gs.playCard(gd, player2, 0, 1, null, null);
+        gs.playCard(gd, player2, CastRequest.forCard(0).xValue(1).build());
         harness.handleMayAbilityChosen(player2, true);
 
         harness.assertLife(player2, 17);

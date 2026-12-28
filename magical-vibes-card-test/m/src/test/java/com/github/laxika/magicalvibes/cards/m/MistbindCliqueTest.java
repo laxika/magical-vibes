@@ -102,8 +102,7 @@ class MistbindCliqueTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent clique = findPermanent(player1, "Mistbind Clique");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, clique));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, clique));
 
         harness.assertNotOnBattlefield(player1, "Mistbind Clique");
         harness.assertNotOnBattlefield(player1, "Avian Changeling");
@@ -195,8 +194,7 @@ class MistbindCliqueTest extends BaseCardTest {
         championFaerie(faerie.getId());
         harness.handlePermanentChosen(player1, player2.getId());
         Permanent clique = findPermanent(player1, "Mistbind Clique");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, clique));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, clique));
 
         harness.assertNotOnBattlefield(player1, "Avian Changeling");
         assertThat(island.isTapped()).isFalse();

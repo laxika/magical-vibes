@@ -398,7 +398,7 @@ class UnpayableHandCastTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player1.getId());
 
         assertThatThrownBy(() -> gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null))).isInstanceOf(IllegalStateException.class);
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()))).isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore);
         assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(commander);

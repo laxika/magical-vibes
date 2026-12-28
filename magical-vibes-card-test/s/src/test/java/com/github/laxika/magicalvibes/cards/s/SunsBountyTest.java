@@ -41,7 +41,7 @@ class SunsBountyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -59,7 +59,7 @@ class SunsBountyTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bounty));
         Permanent druid = harness.addToBattlefieldAndReturn(player1, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -76,7 +76,7 @@ class SunsBountyTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bounty));
         Permanent druid = harness.addToBattlefieldAndReturn(player2, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bounty);
@@ -91,7 +91,7 @@ class SunsBountyTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bounty));
         Permanent shelf = harness.addToBattlefieldAndReturn(player1, new BorealShelf());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, shelf));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, shelf));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bounty);
@@ -107,7 +107,7 @@ class SunsBountyTest extends BaseCardTest {
         Permanent druid = harness.addToBattlefieldAndReturn(player1, new BorealDruid());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
@@ -123,7 +123,7 @@ class SunsBountyTest extends BaseCardTest {
         harness.setHand(player1, List.of(bounty));
         Permanent druid = harness.addToBattlefieldAndReturn(player1, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -142,8 +142,8 @@ class SunsBountyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 6);
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstDruid);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondDruid);
+            harness.departures().toGraveyard(gd, firstDruid);
+            harness.departures().toGraveyard(gd, secondDruid);
         });
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();

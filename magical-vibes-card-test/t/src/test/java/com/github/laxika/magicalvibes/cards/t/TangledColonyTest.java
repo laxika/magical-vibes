@@ -57,8 +57,7 @@ class TangledColonyTest extends BaseCardTest {
     void triggersWithNoDamage() {
         Permanent colony = harness.addToBattlefieldAndReturn(player1, new TangledColony());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, colony));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, colony));
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();
@@ -97,8 +96,7 @@ class TangledColonyTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, colony.getId());
         harness.assertOnBattlefield(player2, "Tangled Colony");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, colony));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, colony));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Tangled Colony");
@@ -116,8 +114,7 @@ class TangledColonyTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, colony.getId());
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, colony));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, colony));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Tangled Colony");

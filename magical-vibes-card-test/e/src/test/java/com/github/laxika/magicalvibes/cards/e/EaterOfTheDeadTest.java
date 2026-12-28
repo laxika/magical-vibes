@@ -147,7 +147,7 @@ class EaterOfTheDeadTest extends BaseCardTest {
 
         harness.activateAbility(player1, indexOf(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
         eater.tap();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, eater);
+        harness.departures().toGraveyard(gd, eater);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(eater);
@@ -165,7 +165,7 @@ class EaterOfTheDeadTest extends BaseCardTest {
 
         harness.activateAbility(player1, indexOf(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
         eater.untap();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, eater);
+        harness.departures().toGraveyard(gd, eater);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(eater);

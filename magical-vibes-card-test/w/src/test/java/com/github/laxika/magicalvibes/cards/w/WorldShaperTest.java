@@ -56,7 +56,7 @@ class WorldShaperTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(firstForest, nonland, secondForest));
         Permanent worldShaper = harness.addToBattlefieldAndReturn(player1, new WorldShaper());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, worldShaper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, worldShaper));
         harness.passBothPriorities();
 
         List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
@@ -114,7 +114,7 @@ class WorldShaperTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentsForest));
         Permanent worldShaper = harness.addToBattlefieldAndReturn(player1, new WorldShaper());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, worldShaper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, worldShaper));
         harness.setGraveyard(player1, List.of(worldShaper.getCard(), forest));
         harness.passBothPriorities();
 
@@ -134,7 +134,7 @@ class WorldShaperTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(nonland));
         Permanent worldShaper = harness.addToBattlefieldAndReturn(player1, new WorldShaper());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, worldShaper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, worldShaper));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();

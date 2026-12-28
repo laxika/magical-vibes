@@ -65,7 +65,7 @@ class SamuraisKatanaTest extends BaseCardTest {
         Permanent katana = findPermanent(player1, "Samurai's Katana");
         assertThat(countPermanents(player1, "Hero")).isZero();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, katana);
+        harness.departures().toGraveyard(gd, katana);
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Hero")).isEqualTo(1);

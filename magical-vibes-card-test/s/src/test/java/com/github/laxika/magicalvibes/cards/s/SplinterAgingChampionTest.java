@@ -57,7 +57,7 @@ class SplinterAgingChampionTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new LeonardoWorldlyWarrior()));
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, splinter));
+                () -> harness.departures().toGraveyard(gd, splinter));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -79,7 +79,7 @@ class SplinterAgingChampionTest extends BaseCardTest {
         Permanent splinter = harness.addToBattlefieldAndReturn(player1, new SplinterAgingChampion());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, splinter));
+                () -> harness.departures().toGraveyard(gd, splinter));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

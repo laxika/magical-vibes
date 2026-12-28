@@ -22,8 +22,7 @@ class HatchingPlansTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new DrownedRusalka(), new DrownedRusalka(), new DrownedRusalka()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, hatchingPlans));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hatchingPlans));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 3);
@@ -70,8 +69,7 @@ class HatchingPlansTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new DrownedRusalka(), new DrownedRusalka(), new DrownedRusalka()));
         harness.setLibrary(player2, List.of(firstDrawn, secondDrawn, thirdDrawn));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, hatchingPlans));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hatchingPlans));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(firstDrawn, secondDrawn, thirdDrawn);

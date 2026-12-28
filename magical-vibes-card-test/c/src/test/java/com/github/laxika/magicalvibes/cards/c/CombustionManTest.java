@@ -123,8 +123,7 @@ class CombustionManTest extends BaseCardTest {
 
         queueAttackTrigger(combustionMan, target);
         combustionMan.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, combustionMan));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, combustionMan));
         resolveDamageChoice(player2, true);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -138,8 +137,7 @@ class CombustionManTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Mountain());
 
         queueAttackTrigger(combustionMan, target);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> harness.passBothPriorities());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();

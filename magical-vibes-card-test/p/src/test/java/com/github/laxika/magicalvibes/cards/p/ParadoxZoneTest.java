@@ -80,8 +80,7 @@ class ParadoxZoneTest extends BaseCardTest {
         Permanent zone = harness.enterBattlefieldAndReturn(player1, new ParadoxZone());
         advanceToEndStep(player1);
         zone.setCounterCount(CounterType.GROWTH, 3);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, zone));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, zone));
 
         harness.passBothPriorities();
 

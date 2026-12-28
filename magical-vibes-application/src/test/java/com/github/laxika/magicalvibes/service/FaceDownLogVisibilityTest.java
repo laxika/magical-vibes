@@ -29,6 +29,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -57,8 +58,8 @@ class FaceDownLogVisibilityTest extends BaseCardTest {
 
             GameLogEntry line = append(GameLog.textCardText("Player2 targets ", angel.getCard(), "."));
 
-            assertThat(views.create(line, player1.getId()).segments().get(1).card().name()).isEqualTo("Exalted Angel");
-            assertThat(views.create(line, player2.getId()).segments())
+            assertThat(read(line, player1.getId()).segments().get(1).card().name()).isEqualTo("Exalted Angel");
+            assertThat(read(line, player2.getId()).segments())
                     .noneMatch(segment -> segment.card() != null)
                     .extracting(GameLogSegmentView::text)
                     .containsExactly("Player2 targets ", "a face-down permanent", ".");
@@ -88,10 +89,10 @@ class FaceDownLogVisibilityTest extends BaseCardTest {
 
             angel.turnFaceUp();
 
-            assertThat(views.create(line, player2.getId()).segments())
+            assertThat(read(line, player2.getId()).segments())
                     .extracting(GameLogSegmentView::text)
                     .containsExactly("A face-down permanent", " is destroyed.");
-            assertThat(views.create(line, player1.getId()).segments().getFirst().card()).isNotNull();
+            assertThat(read(line, player1.getId()).segments().getFirst().card()).isNotNull();
         }
 
         @Test
@@ -107,7 +108,7 @@ class FaceDownLogVisibilityTest extends BaseCardTest {
             assertThat(reconnectLog.getLast().segments())
                     .extracting(GameLogSegmentView::text)
                     .containsExactly("A face-down permanent", " is destroyed.");
-            assertThat(views.create(line, player2.getId())).isEqualTo(reconnectLog.getLast());
+            assertThat(read(line, player2.getId())).isEqualTo(reconnectLog.getLast());
         }
 
         @Test
@@ -117,9 +118,9 @@ class FaceDownLogVisibilityTest extends BaseCardTest {
 
             GameLogEntry line = append(GameLog.isDestroyed(bears.getCard()));
 
-            assertThat(views.create(line, player2.getId()).segments().getFirst().card().name())
+            assertThat(read(line, player2.getId()).segments().getFirst().card().name())
                     .isEqualTo("Grizzly Bears");
-            assertThat(views.create(line, null).segments().getFirst().card()).isNotNull();
+            assertThat(read(line, null).segments().getFirst().card()).isNotNull();
         }
 
         @Test
@@ -130,7 +131,7 @@ class FaceDownLogVisibilityTest extends BaseCardTest {
 
             GameLogEntry line = append(GameLog.isDestroyed(angel.getCard()));
 
-            assertThat(views.create(line, player2.getId()).segments().getFirst().card().name())
+            assertThat(read(line, player2.getId()).segments().getFirst().card().name())
                     .isEqualTo("Exalted Angel");
             assertThat(line.plainText()).isEqualTo("A face-down permanent is destroyed.");
         }
@@ -148,9 +149,9 @@ class FaceDownLogVisibilityTest extends BaseCardTest {
 
         GameLogEntry line = append(GameLog.textCardText("Player2 responds to ", survivalist, "."));
 
-        assertThat(views.create(line, player1.getId()).segments().get(1).card().name())
+        assertThat(read(line, player1.getId()).segments().get(1).card().name())
                 .isEqualTo("Ainok Survivalist");
-        assertThat(views.create(line, player2.getId()).segments().get(1))
+        assertThat(read(line, player2.getId()).segments().get(1))
                 .isEqualTo(GameLogSegmentView.text(StackEntry.FACE_DOWN_SPELL));
     }
 
@@ -164,9 +165,9 @@ class FaceDownLogVisibilityTest extends BaseCardTest {
 
         GameLogEntry line = append(GameLog.cardThen(raven, " is in exile."));
 
-        assertThat(views.create(line, player1.getId()).segments().getFirst().card().name())
+        assertThat(read(line, player1.getId()).segments().getFirst().card().name())
                 .isEqualTo("Augury Raven");
-        assertThat(views.create(line, player2.getId()).segments())
+        assertThat(read(line, player2.getId()).segments())
                 .extracting(GameLogSegmentView::text)
                 .containsExactly("A face-down card", " is in exile.");
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).noneMatch(text -> text.contains("Augury Raven"));
@@ -179,7 +180,7 @@ class FaceDownLogVisibilityTest extends BaseCardTest {
 
         GameLogEntry line = appendRevealing(GameLog.isDestroyed(angel.getCard()));
 
-        assertThat(views.create(line, player2.getId()).segments().getFirst().card().name())
+        assertThat(read(line, player2.getId()).segments().getFirst().card().name())
                 .isEqualTo("Exalted Angel");
     }
 
@@ -214,5 +215,9 @@ class FaceDownLogVisibilityTest extends BaseCardTest {
                 controller.getId(), new ControlPlayerEffect(controller.getId(), false), controlled.getId(),
                 Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN)));
         assertThat(gd.mindControllerPlayerId()).isEqualTo(controller.getId());
+    }
+
+    private GameLogEntryView read(GameLogEntry line, UUID viewerId) {
+        return views.createAll(List.of(line), viewerId, (card, view) -> view).getFirst();
     }
 }

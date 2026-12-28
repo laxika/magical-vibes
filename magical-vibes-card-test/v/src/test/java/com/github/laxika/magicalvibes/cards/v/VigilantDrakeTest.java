@@ -69,7 +69,7 @@ class VigilantDrakeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.activateAbility(player1, 0, null, null);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         Permanent replacement = addCreatureReady(player1, new VigilantDrake());
         replacement.tap();
 

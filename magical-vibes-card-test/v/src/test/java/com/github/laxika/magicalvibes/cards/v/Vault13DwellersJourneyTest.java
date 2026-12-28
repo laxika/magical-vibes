@@ -153,8 +153,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(findCardOnBattlefield(player2, creature.getCard().getId())).isNull();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         assertThat(findCardOnBattlefield(player2, creature.getCard().getId())).isNotNull();
         assertThat(gd.exiledCards).isEmpty();
@@ -168,8 +167,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         triggerChapter();
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
         harness.passBothPriorities();
 
         assertThat(findCardOnBattlefield(player2, creature.getCard().getId())).isNotNull();

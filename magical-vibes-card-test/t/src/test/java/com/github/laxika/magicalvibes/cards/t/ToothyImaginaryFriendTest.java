@@ -68,8 +68,7 @@ class ToothyImaginaryFriendTest extends BaseCardTest {
         Permanent toothy = harness.addToBattlefieldAndReturn(player1, new ToothyImaginaryFriend());
         toothy.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, toothy));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, toothy));
 
         resolveAllTriggers();
 
@@ -115,8 +114,7 @@ class ToothyImaginaryFriendTest extends BaseCardTest {
         Permanent toothy = harness.addToBattlefieldAndReturn(player1, new ToothyImaginaryFriend());
         toothy.setCounterCount(CounterType.CHARGE, 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, toothy));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, toothy));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -168,8 +166,7 @@ class ToothyImaginaryFriendTest extends BaseCardTest {
         toothy.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, toothy));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, toothy));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);

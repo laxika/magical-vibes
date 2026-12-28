@@ -119,7 +119,7 @@ class YukoraThePrisonerTest extends BaseCardTest {
     private void killYukora() {
         Permanent yukora = harness.addToBattlefieldAndReturn(player1, new YukoraThePrisoner());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(harness.getGameData(), yukora));
+                harness.departures().toGraveyard(harness.getGameData(), yukora));
         resolveAllTriggers();
     }
 }

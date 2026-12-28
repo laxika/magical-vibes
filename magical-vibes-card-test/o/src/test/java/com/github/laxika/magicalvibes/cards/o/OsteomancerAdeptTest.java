@@ -43,8 +43,7 @@ class OsteomancerAdeptTest extends BaseCardTest {
         assertThat(entered.getCounterCount(CounterType.FINALITY)).isEqualTo(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, entered));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, entered));
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(creature.getId()));
@@ -132,8 +131,7 @@ class OsteomancerAdeptTest extends BaseCardTest {
     void permissionSurvivesAdeptLeavingBattlefield() {
         Permanent adept = addReadyAdept();
         grantPermission(adept);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, adept));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, adept));
         harness.setGraveyard(player1, List.of(
                 new OsteomancerAdept(), new OsteomancerAdept(), new OsteomancerAdept(), adept.getCard()));
         addCreatureMana();

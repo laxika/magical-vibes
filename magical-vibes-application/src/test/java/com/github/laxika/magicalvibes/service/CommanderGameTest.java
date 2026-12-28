@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -32,7 +34,7 @@ class CommanderGameTest extends BaseCardTest {
         return card;
     }
     private void cast(Card card) {
-        gs.castCommander(gd, player1, card.getId(), () -> gs.playCard(gd, player1, 0, null, null, null));
+        gs.castCommander(gd, player1, card.getId(), () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
     }
     @Test void castsFromCommandWithoutChangingHandAndIncreasesTax() {
         Card card = commander();
@@ -125,7 +127,7 @@ class CommanderGameTest extends BaseCardTest {
         var setup = harness.getGameSetupService();
         Player creator = new Player(UUID.randomUUID(), "Commander creator");
         Player joiner = new Player(UUID.randomUUID(), "Commander joiner");
-        GameData game = setup.createGame("Commander setup", creator, "10e-white-theme-deck", false);
+        GameData game = setup.createGame("Commander setup", creator, "10e-white-theme-deck", false, null, false, DeckFormat.CASUAL);
         game.format = DeckFormat.COMMANDER;
         Card first = new Card(); first.setName("First commander"); first.setType(CardType.CREATURE);
         Card second = new Card(); second.setName("Second commander"); second.setType(CardType.CREATURE);
@@ -298,7 +300,7 @@ class CommanderGameTest extends BaseCardTest {
     void setupPutsBothCommandersIntoTheCommandZone() {
         var setup = harness.getGameSetupService();
         Player creator = new Player(UUID.randomUUID(), "Partners creator");
-        GameData game = setup.createGame("Partners setup", creator, "10e-white-theme-deck", false);
+        GameData game = setup.createGame("Partners setup", creator, "10e-white-theme-deck", false, null, false, DeckFormat.CASUAL);
         game.format = DeckFormat.COMMANDER;
         Card first = new Card(); first.setName("First commander"); first.setType(CardType.CREATURE);
         Card second = new Card(); second.setName("Second commander"); second.setType(CardType.CREATURE);
@@ -323,7 +325,7 @@ class CommanderGameTest extends BaseCardTest {
     void setupAppliesTheColorChosenForACommander() {
         var setup = harness.getGameSetupService();
         Player creator = new Player(UUID.randomUUID(), "Color creator");
-        GameData game = setup.createGame("Color setup", creator, "10e-white-theme-deck", false);
+        GameData game = setup.createGame("Color setup", creator, "10e-white-theme-deck", false, null, false, DeckFormat.CASUAL);
         game.format = DeckFormat.COMMANDER;
         Card chooser = new Card(); chooser.setName("Chooser"); chooser.setType(CardType.CREATURE);
         chooser.setCardText("If Chooser is your commander, choose a color before the game begins. Chooser is the chosen color.");

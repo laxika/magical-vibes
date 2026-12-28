@@ -150,8 +150,7 @@ class ConspiracyTest extends BaseCardTest {
                 .containsExactly(CardSubtype.GOBLIN);
 
         Permanent conspiracy = findPermanent(player1, "Conspiracy");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, conspiracy));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, conspiracy));
 
         assertThat(gqs.hasEffectiveSubtype(gd, creature, CardSubtype.GOBLIN)).isFalse();
         assertThat(gqs.hasEffectiveSubtype(gd, creature, CardSubtype.HORROR)).isTrue();

@@ -103,8 +103,7 @@ class ContinueTest extends BaseCardTest {
     void excludesOpponentsGraveyard() {
         Card ownCreature = addAndDestroyCreatures(1).getFirst().getCard();
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, opposingCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opposingCreature));
         castContinue();
         harness.castInstant(player1, 0);
 
@@ -147,7 +146,7 @@ class ContinueTest extends BaseCardTest {
             creatures.add(harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()));
         }
         harness.inMutationScope(() -> creatures.forEach(permanent ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent)));
+                harness.departures().toGraveyard(gd, permanent)));
         return creatures;
     }
 

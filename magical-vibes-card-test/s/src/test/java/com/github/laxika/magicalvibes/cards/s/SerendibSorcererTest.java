@@ -123,8 +123,7 @@ class SerendibSorcererTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new SerendibSorcerer());
 
         harness.activateAbility(player1, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sorcerer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sorcerer));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isZero();

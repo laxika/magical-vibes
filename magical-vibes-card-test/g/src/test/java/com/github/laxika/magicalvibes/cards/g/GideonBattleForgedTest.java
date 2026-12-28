@@ -50,7 +50,7 @@ class GideonBattleForgedTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         int bearIndex = gd.playerBattlefields.get(player2.getId()).indexOf(bear);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(bearIndex),
                 Map.of(bearIndex, player1.getId())))
@@ -79,7 +79,7 @@ class GideonBattleForgedTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player2, List.of());
+        gs.declareAttackers(gd, player2, List.of(), null, null);
 
         assertThat(bear.isAttacking()).isFalse();
     }

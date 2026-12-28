@@ -45,7 +45,7 @@ class SibsigsArtisanTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0, target.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

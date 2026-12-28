@@ -36,7 +36,7 @@ class NamelessOneTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, namelessOne)).isEqualTo(2);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, otherWizard));
+                harness.departures().toGraveyard(gd, otherWizard));
 
         assertThat(gqs.getEffectivePower(gd, namelessOne)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, namelessOne)).isEqualTo(1);

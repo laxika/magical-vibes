@@ -41,8 +41,7 @@ class SandbenderScavengersTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentTarget));
         harness.setGraveyard(player1, List.of(validTarget, tooExpensiveTarget, nonCreatureTarget));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, scavengersPermanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, scavengersPermanent));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -68,8 +67,7 @@ class SandbenderScavengersTest extends BaseCardTest {
         Permanent scavengersPermanent = addCreatureReady(player1, scavengers);
         harness.setGraveyard(player1, List.of(target));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, scavengersPermanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, scavengersPermanent));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -113,8 +111,7 @@ class SandbenderScavengersTest extends BaseCardTest {
         Card tooExpensive = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(tooExpensive));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();

@@ -96,7 +96,7 @@ class SwordOfTheMeekTest extends BaseCardTest {
         SwordOfTheMeek sword = new SwordOfTheMeek();
         harness.setGraveyard(player1, List.of(sword));
         Permanent creature = harness.enterBattlefieldAndReturn(player1, new SamiteCenserBearer());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         resolveMayAbility(true);
 
@@ -110,7 +110,7 @@ class SwordOfTheMeekTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new SwordOfTheMeek()));
         Permanent dread = harness.addToBattlefieldAndReturn(player1, new DreadOfNight());
         Permanent creature = harness.enterBattlefieldAndReturn(player1, new KnightOfSursi());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dread));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dread));
 
         resolveMayAbility(true);
 

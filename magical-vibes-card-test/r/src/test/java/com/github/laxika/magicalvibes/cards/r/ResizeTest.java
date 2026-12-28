@@ -72,8 +72,7 @@ class ResizeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
@@ -92,8 +91,7 @@ class ResizeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(resize));
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
@@ -112,8 +110,7 @@ class ResizeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(resize));
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(resize);
@@ -128,8 +125,7 @@ class ResizeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(resize));
         Permanent land = harness.addToBattlefieldAndReturn(player1, new BorealShelf());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(resize);
@@ -145,8 +141,7 @@ class ResizeTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BorealDruid());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -168,8 +163,8 @@ class ResizeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
         });
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

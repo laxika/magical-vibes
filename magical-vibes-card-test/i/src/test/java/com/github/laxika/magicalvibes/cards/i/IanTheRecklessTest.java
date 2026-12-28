@@ -165,7 +165,7 @@ class IanTheRecklessTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, target.getId());
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, target);
+        harness.departures().sacrifice(gd, target);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -183,7 +183,7 @@ class IanTheRecklessTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, player2.getId());
         ian.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, ian);
+        harness.departures().sacrifice(gd, ian);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

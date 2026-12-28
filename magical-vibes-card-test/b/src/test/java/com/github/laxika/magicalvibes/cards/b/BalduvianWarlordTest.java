@@ -271,8 +271,7 @@ class BalduvianWarlordTest extends BaseCardTest {
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new AjaniGoldmane());
         planeswalker.setCounterCount(CounterType.LOYALTY, 4);
         attackPermanentAndBlock(attacker, planeswalker, blocker);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, planeswalker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, planeswalker));
 
         harness.activateAbility(player2, indexOf(player2, warlord), null, blocker.getId());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, harness::passBothPriorities);

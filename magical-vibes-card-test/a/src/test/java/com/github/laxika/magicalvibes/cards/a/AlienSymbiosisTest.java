@@ -75,7 +75,7 @@ class AlienSymbiosisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null, bears.getId()))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Must discard exactly 1");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
@@ -207,7 +207,7 @@ class AlienSymbiosisTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
 
         Permanent aura = findPermanent(player1, "Alien Symbiosis");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         harness.assertInGraveyard(player1, "Alien Symbiosis");
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);

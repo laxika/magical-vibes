@@ -66,7 +66,7 @@ class GoblinFirebugTest extends BaseCardTest {
         Permanent firstForest = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent secondForest = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firebug));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firebug));
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(secondForest.getId()));
 
@@ -112,7 +112,7 @@ class GoblinFirebugTest extends BaseCardTest {
     void checksAvailableLandsAtResolution() {
         Permanent firebug = addCreatureReady(player1, new GoblinFirebug());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firebug));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firebug));
         harness.addToBattlefield(player1, new Forest());
         resolveAllTriggers();
 

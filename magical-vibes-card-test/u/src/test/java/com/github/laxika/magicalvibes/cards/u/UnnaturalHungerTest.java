@@ -197,7 +197,7 @@ class UnnaturalHungerTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         PermanentGrants.setPowerBoost(gd, enchanted, 2);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchanted);
+        harness.departures().toGraveyard(gd, enchanted);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 6);

@@ -292,9 +292,9 @@ class ComplicateTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, creature.getId());
 
         harness.assertNotInGraveyard(player1, "Glory Seeker");
-        gs.tapPermanent(gd, player1, 0);
-        gs.tapPermanent(gd, player1, 1);
-        gs.tapPermanent(gd, player1, 2);
+        gs.tapPermanent(gd, player1, 0, null);
+        gs.tapPermanent(gd, player1, 1, null);
+        gs.tapPermanent(gd, player1, 2, null);
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
@@ -325,7 +325,7 @@ class ComplicateTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.assertNotInGraveyard(player2, "Shock");
-        gs.tapPermanent(gd, player2, 0);
+        gs.tapPermanent(gd, player2, 0, null);
         harness.handleMayAbilityChosen(player2, true);
         resolveAllTriggers();
 

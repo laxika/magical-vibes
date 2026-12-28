@@ -82,8 +82,7 @@ class BalustradeWurmTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent returned = findPermanent(wurm);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
 
         harness.assertNotOnBattlefield(player1, "Balustrade Wurm");
         harness.assertNotInGraveyard(player1, "Balustrade Wurm");

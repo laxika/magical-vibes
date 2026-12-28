@@ -146,8 +146,7 @@ class FireImpTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent imp = findPermanent(player1, "Fire Imp");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, imp));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, imp));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Fire Imp");

@@ -201,7 +201,7 @@ class PhyrexianMetamorphTest extends BaseCardTest {
                 .findFirst().orElse(null);
         assertThat(metamorphPerm).isNotNull();
 
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, metamorphPerm);
+        harness.departures().destroy(gd, metamorphPerm);
 
         harness.assertInGraveyard(player1, "Phyrexian Metamorph");
         harness.assertNotInGraveyard(player1, "Grizzly Bears");

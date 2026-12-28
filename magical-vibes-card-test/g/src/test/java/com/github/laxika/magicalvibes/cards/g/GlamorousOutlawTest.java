@@ -105,7 +105,7 @@ class GlamorousOutlawTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.activateHandAbility(player1, 0, land.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land);
+        harness.departures().toGraveyard(gd, land);
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.castFromExile(player1, outlaw.getId()))

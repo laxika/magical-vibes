@@ -68,7 +68,7 @@ class BriselaVoiceOfNightmaresTest extends BaseCardTest {
     @Test
     void leavingBattlefieldRemovesCastingRestriction() {
         var brisela = harness.addToBattlefieldAndReturn(player1, new BriselaVoiceOfNightmares());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, brisela);
+        harness.departures().toGraveyard(gd, brisela);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 

@@ -62,7 +62,7 @@ class TormentorsTridentTest extends BaseCardTest {
 
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }
@@ -75,7 +75,7 @@ class TormentorsTridentTest extends BaseCardTest {
 
         beginDeclareAttackers();
 
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(creature.isAttacking()).isFalse();
     }
@@ -90,7 +90,7 @@ class TormentorsTridentTest extends BaseCardTest {
 
         beginDeclareAttackers();
 
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(creature.isAttacking()).isFalse();
     }
@@ -115,7 +115,7 @@ class TormentorsTridentTest extends BaseCardTest {
         trident.setAttachedTo(creature.getId());
 
         beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(creature.isAttacking()).isFalse();
     }
@@ -138,12 +138,12 @@ class TormentorsTridentTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, replacement)).isEqualTo(2);
 
         beginDeclareAttackers();
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
-                List.of(gd.playerBattlefields.get(player1.getId()).indexOf(original))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(original)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
-        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> gs.declareAttackers(gd, player1,
-                List.of(gd.playerBattlefields.get(player1.getId()).indexOf(replacement))));
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> gs.declareAttackers(gd, player1,
+                List.of(gd.playerBattlefields.get(player1.getId()).indexOf(replacement)), null, null));
 
         assertThat(original.isAttacking()).isFalse();
         assertThat(replacement.isAttacking()).isTrue();

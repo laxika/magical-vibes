@@ -26,7 +26,7 @@ class MinersGuidewingTest extends BaseCardTest {
         Card land = new Forest();
         harness.setLibrary(player1, List.of(land));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, guidewing));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, guidewing));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -43,7 +43,7 @@ class MinersGuidewingTest extends BaseCardTest {
         Card nonland = new MinersGuidewing();
         harness.setLibrary(player1, List.of(nonland));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, guidewing));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, guidewing));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -58,7 +58,7 @@ class MinersGuidewingTest extends BaseCardTest {
         Permanent guidewing = harness.addToBattlefieldAndReturn(player1, new MinersGuidewing());
         harness.addToBattlefield(player2, new MinersGuidewing());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, guidewing));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, guidewing));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
@@ -74,7 +74,7 @@ class MinersGuidewingTest extends BaseCardTest {
         Card next = new Forest();
         harness.setLibrary(player1, List.of(revealed, next));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, guidewing));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, guidewing));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -95,7 +95,7 @@ class MinersGuidewingTest extends BaseCardTest {
         Card next = new Forest();
         harness.setLibrary(player1, List.of(revealed, next));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, guidewing));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, guidewing));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -114,7 +114,7 @@ class MinersGuidewingTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new MinersGuidewing());
         harness.setLibrary(player1, List.of());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, guidewing));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, guidewing));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -131,7 +131,7 @@ class MinersGuidewingTest extends BaseCardTest {
         Card revealed = new Forest();
         harness.setLibrary(player1, List.of(revealed));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, guidewing));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, guidewing));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToExile(gd, target));

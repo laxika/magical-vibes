@@ -146,8 +146,7 @@ class AgentOfShaukuTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(0);
@@ -217,8 +216,7 @@ class AgentOfShaukuTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(0);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getId().equals(land.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, agent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, agent));
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(2);

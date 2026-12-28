@@ -156,11 +156,9 @@ class WhirlwindDenialTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(altar),
-                null, null, null, null);
+        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(altar), null, null, null, null, null, null, null, null);
         harness.handlePermanentChosen(player2, firstBears.getId());
-        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(altar),
-                null, null, null, null);
+        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(altar), null, null, null, null, null, null, null, null);
         harness.handleMayAbilityChosen(player2, true);
         harness.passBothPriorities();
 

@@ -32,7 +32,7 @@ class NekoTeTest extends BaseCardTest {
 
         assertThat(target.isTapped()).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, nekoTe);
+        harness.departures().toGraveyard(gd, nekoTe);
         advanceToUpkeep(player2);
 
         assertThat(target.isTapped()).isFalse();

@@ -188,7 +188,7 @@ class DesertWarfareTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.assertInHand(player1, "Hashep Oasis");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, warfare));
+                harness.departures().destroy(gd, warfare));
 
         harness.setHand(player1, List.of(new FaithlessLooting(), desert, new Forest()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -234,7 +234,7 @@ class DesertWarfareTest extends BaseCardTest {
         }
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, desert));
+                harness.departures().destroy(gd, desert));
 
         harness.passBothPriorities();
 
@@ -282,7 +282,7 @@ class DesertWarfareTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DesertWarfare());
         Permanent desert = harness.addToBattlefieldAndReturn(player1, new HashepOasis());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, desert));
+                harness.departures().destroy(gd, desert));
 
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();

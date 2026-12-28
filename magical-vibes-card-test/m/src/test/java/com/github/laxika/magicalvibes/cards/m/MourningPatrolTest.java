@@ -22,8 +22,7 @@ class MourningPatrolTest extends BaseCardTest {
         MourningPatrol patrol = new MourningPatrol();
         Permanent permanent = harness.addToBattlefieldAndReturn(player1, patrol);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(patrol);
         assertThat(gd.exiledCards).isEmpty();
@@ -91,8 +90,7 @@ class MourningPatrolTest extends BaseCardTest {
     void apparitionIsExiledInsteadOfGraveyard() {
         Permanent apparition = castWithDisturb();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, apparition));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, apparition));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();

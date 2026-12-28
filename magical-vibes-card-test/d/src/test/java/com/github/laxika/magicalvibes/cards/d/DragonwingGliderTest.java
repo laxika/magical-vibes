@@ -89,8 +89,7 @@ class DragonwingGliderTest extends BaseCardTest {
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
         Permanent glider = findPermanent(player1, "Dragonwing Glider");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, glider));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, glider));
         resolveAllTriggers();
 
         Permanent rebel = findPermanent(player1, "Rebel");
@@ -112,8 +111,7 @@ class DragonwingGliderTest extends BaseCardTest {
         Permanent rebel = findPermanent(player1, "Rebel");
         Permanent glider = findPermanent(player1, "Dragonwing Glider");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, glider));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, glider));
 
         assertThat(gqs.getEffectivePower(gd, rebel)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, rebel)).isEqualTo(2);

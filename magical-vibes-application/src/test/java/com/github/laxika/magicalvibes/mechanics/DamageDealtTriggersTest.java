@@ -111,7 +111,7 @@ class DamageDealtTriggersTest extends BaseCardTest {
         Card watcher = watcher(Triggers.creatureDealtDamage());
         Permanent watching = harness.addToBattlefieldAndReturn(player1, watcher);
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, watching));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, watching));
 
         shock(giant.getId());
 

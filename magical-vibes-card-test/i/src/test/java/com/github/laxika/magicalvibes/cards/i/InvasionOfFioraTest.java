@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MarchesaResoluteMonarch;
 import com.github.laxika.magicalvibes.cards.z.ZurgoHelmsmasher;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -226,6 +227,6 @@ class InvasionOfFioraTest extends BaseCardTest {
         harness.setHand(player1, List.of(invasion));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(player2.getId()).build());
     }
 }

@@ -129,8 +129,7 @@ class LadySunTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player2, "Forest Bear");
 
         harness.activateAbility(player1, 0, null, targetId);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, findPermanent(player2, "Forest Bear")));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, findPermanent(player2, "Forest Bear")));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Lady Sun");
@@ -147,8 +146,7 @@ class LadySunTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player2, "Forest Bear");
 
         harness.activateAbility(player1, 0, null, targetId);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, findPermanent(player1, "Lady Sun")));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, findPermanent(player1, "Lady Sun")));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Lady Sun");

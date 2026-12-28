@@ -36,8 +36,7 @@ class PetravarkTest extends BaseCardTest {
         castAndResolvePetravark(peak.getId());
         Permanent petravark = findPermanent(player1, "Petravark");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, petravark));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, petravark));
         harness.assertNotOnBattlefield(player2, "Tainted Peak");
         harness.passBothPriorities();
 
@@ -58,8 +57,7 @@ class PetravarkTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent petravark = findPermanent(player1, "Petravark");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, petravark));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, petravark));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player2, "Tainted Peak");
@@ -106,8 +104,7 @@ class PetravarkTest extends BaseCardTest {
         castAndResolvePetravark(peak.getId());
         Permanent petravark = findPermanent(player1, "Petravark");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, petravark));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, petravark));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Tainted Peak");
@@ -123,8 +120,7 @@ class PetravarkTest extends BaseCardTest {
         Permanent firstPetravark = findPermanent(player1, "Petravark");
         castAndResolvePetravark(secondLand.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firstPetravark));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstPetravark));
         resolveAllTriggers();
 
         assertThat(findPermanents(player2, "Tainted Peak"))
@@ -144,15 +140,13 @@ class PetravarkTest extends BaseCardTest {
         harness.castCreature(player1, 0, 0, peak.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, peak));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, peak));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Tainted Peak");
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         Permanent petravark = findPermanent(player1, "Petravark");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, petravark));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, petravark));
         resolveAllTriggers();
         harness.assertNotOnBattlefield(player2, "Tainted Peak");
         harness.assertInGraveyard(player2, "Tainted Peak");

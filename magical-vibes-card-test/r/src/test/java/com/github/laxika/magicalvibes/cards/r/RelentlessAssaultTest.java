@@ -292,7 +292,7 @@ class RelentlessAssaultTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(spider.isTapped()).isFalse();
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
 
         harness.assertLife(player2, 18);

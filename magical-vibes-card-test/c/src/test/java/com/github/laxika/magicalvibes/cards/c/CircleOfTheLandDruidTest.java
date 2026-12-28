@@ -63,7 +63,7 @@ class CircleOfTheLandDruidTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(land, nonland));
         Permanent druid = harness.addToBattlefieldAndReturn(player1, new CircleOfTheLandDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -122,7 +122,7 @@ class CircleOfTheLandDruidTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentsLand));
         Permanent druid = harness.addToBattlefieldAndReturn(player1, new CircleOfTheLandDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =

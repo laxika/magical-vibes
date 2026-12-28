@@ -28,7 +28,7 @@ class SkyknightVanguardTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            gs.declareAttackers(gd, player1, List.of(0));
+            gs.declareAttackers(gd, player1, List.of(0), null, null);
 
             assertThat(gd.stack).hasSize(1);
             harness.passBothPriorities();
@@ -55,7 +55,7 @@ class SkyknightVanguardTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -75,7 +75,7 @@ class SkyknightVanguardTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            gs.declareAttackers(gd, player1, List.of(0, 1));
+            gs.declareAttackers(gd, player1, List.of(0, 1), null, null);
 
             assertThat(gd.stack).hasSize(2);
             harness.passBothPriorities();
@@ -107,7 +107,7 @@ class SkyknightVanguardTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            gs.declareAttackers(gd, player1, List.of(0));
+            gs.declareAttackers(gd, player1, List.of(0), null, null);
 
             harness.castInstant(player2, 0, vanguard.getId());
             harness.passBothPriorities();

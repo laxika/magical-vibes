@@ -573,8 +573,7 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, bloodPet.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
-        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), 0, null,
-                null, null);
+        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), null, 0, null, null, null, null, null, null);
         harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(abrade.getId());

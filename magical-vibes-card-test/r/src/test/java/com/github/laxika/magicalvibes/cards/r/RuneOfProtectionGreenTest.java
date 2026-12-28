@@ -181,7 +181,7 @@ class RuneOfProtectionGreenTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, swine.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, swine));
+                harness.departures().toGraveyard(gd, swine));
         harness.assertInGraveyard(player2, "Argothian Swine");
         assertThat(Prevention.nextTime(gd)).anyMatch(s -> s.sourceId().equals(swine.getId()));
 

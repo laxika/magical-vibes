@@ -47,8 +47,7 @@ class SneeringShadewriterTest extends BaseCardTest {
         harness.setLife(player2, 20);
         var source = harness.enterBattlefieldAndReturn(player1, new SneeringShadewriter());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.assertInGraveyard(player1, "Sneering Shadewriter");
 
         harness.passBothPriorities();

@@ -62,7 +62,7 @@ class GutsplitterGangTest extends BaseCardTest {
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
         advanceToPrecombatMain(player1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, gang);
+        harness.departures().toGraveyard(gd, gang);
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);

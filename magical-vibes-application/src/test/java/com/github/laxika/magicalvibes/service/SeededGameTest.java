@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.cards.RandomDeckGenerator;
 import com.github.laxika.magicalvibes.cards.s.Shahrazad;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
@@ -70,7 +71,7 @@ class SeededGameTest {
     }
 
     private static GameData newGame(GameSetupService setup, boolean allRandom, String deckId) {
-        GameData game = setup.createGame("Seeded", new Player(UUID.randomUUID(), "Carol"), deckId, allRandom);
+        GameData game = setup.createGame("Seeded", new Player(UUID.randomUUID(), "Carol"), deckId, allRandom, null, false, DeckFormat.CASUAL);
         setup.joinGame(game, new Player(UUID.randomUUID(), "Dave"), deckId);
         GameTestEngineContext.get().getBean(GameRegistry.class).remove(game.id);
         return game;

@@ -83,7 +83,7 @@ class PressForAnswersTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castSorcery(player1, 0, bears.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Clue")).isEmpty();

@@ -188,8 +188,7 @@ class BitterWorkTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, land.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, land));
         harness.assertInGraveyard(player1, "Forest");
         resolveAllTriggers();
 

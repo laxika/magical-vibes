@@ -78,8 +78,7 @@ class ConqueringManticoreTest extends BaseCardTest {
         target.tap();
         castManticore(target.getId());
         Permanent source = findPermanent(player1, "Conquering Manticore");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         harness.passBothPriorities();
 
@@ -95,8 +94,7 @@ class ConqueringManticoreTest extends BaseCardTest {
         Permanent other = addCreature(new LagacLizard(), player2);
         other.tap();
         castManticore(target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         harness.passBothPriorities();
 

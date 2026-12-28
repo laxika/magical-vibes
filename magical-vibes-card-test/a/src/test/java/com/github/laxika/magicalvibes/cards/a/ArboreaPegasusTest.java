@@ -96,8 +96,7 @@ class ArboreaPegasusTest extends BaseCardTest {
         Permanent pegasus = harness.enterBattlefieldAndReturn(player1, new ArboreaPegasus());
         harness.handlePermanentChosen(player1, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, pegasus));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, pegasus));
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(1);
@@ -114,8 +113,7 @@ class ArboreaPegasusTest extends BaseCardTest {
         Permanent pegasus = harness.enterBattlefieldAndReturn(player1, new ArboreaPegasus());
         harness.handlePermanentChosen(player1, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isZero();

@@ -29,7 +29,7 @@ class ManaReflectionTest extends BaseCardTest {
     void baselineSingleMana() {
         harness.addToBattlefield(player1, new Forest());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
     }
@@ -40,7 +40,7 @@ class ManaReflectionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player1, new ManaReflection());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
     }
@@ -52,7 +52,7 @@ class ManaReflectionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ManaReflection());
         harness.addToBattlefield(player1, new ManaReflection());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(4);
     }
@@ -63,7 +63,7 @@ class ManaReflectionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player2, new ManaReflection());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
     }

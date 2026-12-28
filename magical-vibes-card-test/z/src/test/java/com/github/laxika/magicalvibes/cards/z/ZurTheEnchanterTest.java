@@ -165,7 +165,7 @@ class ZurTheEnchanterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new PhyrexianEtchings()));
 
         declareAttack();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, zur);
+        harness.departures().toGraveyard(gd, zur);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -184,7 +184,7 @@ class ZurTheEnchanterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(aura));
 
         declareAttack();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, zur);
+        harness.departures().toGraveyard(gd, zur);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);

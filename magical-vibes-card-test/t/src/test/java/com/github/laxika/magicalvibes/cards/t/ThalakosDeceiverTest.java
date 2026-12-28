@@ -90,8 +90,7 @@ class ThalakosDeceiverTest extends BaseCardTest {
 
         advanceToUnblockedMay();
         harness.handlePermanentChosen(player1, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Thalakos Deceiver");
@@ -109,8 +108,7 @@ class ThalakosDeceiverTest extends BaseCardTest {
 
         advanceToUnblockedMay();
         harness.handlePermanentChosen(player1, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, attacker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, attacker));
         harness.passBothPriorities();
 
         // CR 608.2d: the sacrifice is impossible once the source is gone, so no choice is offered.

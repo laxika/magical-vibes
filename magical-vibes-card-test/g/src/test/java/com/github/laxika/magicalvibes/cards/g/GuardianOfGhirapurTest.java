@@ -103,7 +103,7 @@ class GuardianOfGhirapurTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.inMutationScope(() -> harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Guardian of Ghirapur")));
         advanceToEndStep();
 

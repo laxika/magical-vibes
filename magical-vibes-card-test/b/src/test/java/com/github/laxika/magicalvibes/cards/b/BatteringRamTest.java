@@ -135,7 +135,7 @@ class BatteringRamTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ram);
+        harness.departures().toGraveyard(gd, ram);
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(wall);

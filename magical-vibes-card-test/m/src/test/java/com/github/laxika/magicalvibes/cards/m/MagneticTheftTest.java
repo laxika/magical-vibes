@@ -125,7 +125,7 @@ class MagneticTheftTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MagneticTheft()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, List.of(equipment.getId(), newCreature.getId()));
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, newCreature);
+        harness.departures().sacrifice(gd, newCreature);
 
         harness.passBothPriorities();
 

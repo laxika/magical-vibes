@@ -201,8 +201,7 @@ class DraugrRecruiterTest extends BaseCardTest {
         addBoastMana();
 
         harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(creature.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, recruiter));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, recruiter));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(creature);

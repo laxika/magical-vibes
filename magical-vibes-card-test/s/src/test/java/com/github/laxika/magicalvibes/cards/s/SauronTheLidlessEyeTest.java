@@ -143,7 +143,7 @@ class SauronTheLidlessEyeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sauron);
+        harness.departures().toGraveyard(gd, sauron);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();

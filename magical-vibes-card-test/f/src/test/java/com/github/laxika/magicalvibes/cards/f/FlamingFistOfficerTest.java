@@ -76,7 +76,7 @@ class FlamingFistOfficerTest extends BaseCardTest {
     void doesNotTriggerForItsOwnDeparture() {
         Permanent officer = addCreatureReady(player1, new FlamingFistOfficer());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, officer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, officer));
 
         assertThat(gd.stack).isEmpty();
         assertThat(officer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -96,7 +96,7 @@ class FlamingFistOfficerTest extends BaseCardTest {
     }
 
     private void removeFromBattlefield(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         resolveAllTriggers();
     }
 }

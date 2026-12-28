@@ -137,7 +137,7 @@ class DematerializeTest extends BaseCardTest {
 
         harness.castFlashback(player1, 0, target.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(harness.getGameData(), target));
+                harness.departures().toGraveyard(harness.getGameData(), target));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Forest");

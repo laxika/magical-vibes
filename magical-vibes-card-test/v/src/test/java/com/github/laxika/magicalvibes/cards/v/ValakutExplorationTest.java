@@ -168,8 +168,7 @@ class ValakutExplorationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(exiledCard));
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, exploration));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, exploration));
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -217,8 +216,7 @@ class ValakutExplorationTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, exploration));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, exploration));
 
         harness.passBothPriorities();
 

@@ -70,7 +70,7 @@ class SleepersGuileTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new SleepersGuile());
         aura.setAttachedTo(bears.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Sleeper's Guile");
@@ -88,7 +88,7 @@ class SleepersGuileTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         setOwnerAndController(aura, player1, player2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Sleeper's Guile");
@@ -106,7 +106,7 @@ class SleepersGuileTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, creature.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
 
         harness.assertInGraveyard(player1, "Sleeper's Guile");
@@ -126,7 +126,7 @@ class SleepersGuileTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.castEnchantment(player1, 0, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Sleeper's Guile");
@@ -144,7 +144,7 @@ class SleepersGuileTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new SleepersGuile());
         aura.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(aura.getCard());
@@ -158,7 +158,7 @@ class SleepersGuileTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GiantCockroach());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new SleepersGuile());
         aura.setAttachedTo(creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.assertInGraveyard(player1, "Sleeper's Guile");
 
         harness.setGraveyard(player1, List.of());
@@ -176,7 +176,7 @@ class SleepersGuileTest extends BaseCardTest {
         SleepersGuile card = new SleepersGuile();
         Permanent aura = harness.addToBattlefieldAndReturn(player1, card);
         aura.setAttachedTo(creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.assertInGraveyard(player1, "Sleeper's Guile");
 
         harness.setGraveyard(player1, List.of());

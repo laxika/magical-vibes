@@ -24,7 +24,7 @@ class BasaltMonolithTest extends BaseCardTest {
     void tappingProducesThreeColorlessMana() {
         addReadyMonolith(player1, false);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(3);
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isTrue();
@@ -58,11 +58,11 @@ class BasaltMonolithTest extends BaseCardTest {
     void canBeTappedAgainAfterUntapping() {
         Permanent monolith = addReadyMonolith(player1, false);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(monolith.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(3);

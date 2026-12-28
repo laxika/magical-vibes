@@ -93,7 +93,7 @@ class KollTheForgemasterTest extends BaseCardTest {
         Permanent token = addToken(player1);
         attachAura(token);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, token));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, token));
 
         harness.assertNotInHand(player1, "Axgard Cavalry");
         assertThat(gd.stack).isEmpty();
@@ -106,7 +106,7 @@ class KollTheForgemasterTest extends BaseCardTest {
         Permanent token = addToken(player1);
         attachEquipment(token);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, token));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, token));
 
         harness.assertNotInHand(player1, "Axgard Cavalry");
         assertThat(gd.stack).isEmpty();
@@ -207,8 +207,8 @@ class KollTheForgemasterTest extends BaseCardTest {
         Permanent equipment = findPermanent(player1, "Goldvein Pick");
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().tryDestroyPermanent(gd, creature);
-            harness.getPermanentRemovalService().tryDestroyPermanent(gd, equipment);
+            harness.departures().destroy(gd, creature);
+            harness.departures().destroy(gd, equipment);
         });
         resolveAllTriggers();
 
@@ -269,7 +269,7 @@ class KollTheForgemasterTest extends BaseCardTest {
     }
 
     private void destroyAndResolve(Permanent creature) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, creature));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, creature));
         resolveAllTriggers();
     }
 }

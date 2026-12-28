@@ -27,8 +27,7 @@ class SotheraTheSupervoidTest extends BaseCardTest {
         Permanent chosen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent remaining = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -49,8 +48,7 @@ class SotheraTheSupervoidTest extends BaseCardTest {
         Permanent secondChosen = harness.addToBattlefieldAndReturn(player3, new GrizzlyBears());
         harness.addToBattlefield(player3, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         harness.passBothPriorities();
 
         harness.handlePermanentChosen(player2, firstChosen.getId());
@@ -148,8 +146,7 @@ class SotheraTheSupervoidTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         advanceToEndStep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sothera));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sothera));
         harness.passBothPriorities();
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
@@ -166,8 +163,7 @@ class SotheraTheSupervoidTest extends BaseCardTest {
         Permanent dying = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
@@ -182,8 +178,7 @@ class SotheraTheSupervoidTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent dying = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownCreature);

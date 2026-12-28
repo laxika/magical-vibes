@@ -143,7 +143,7 @@ class ChromeshellCrabTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, own.getId());
         harness.handlePermanentChosen(player1, opponent.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, crab));
+                harness.departures().toGraveyard(gd, crab));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -174,7 +174,7 @@ class ChromeshellCrabTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, opponent.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, opponent));
+                harness.departures().toGraveyard(gd, opponent));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();

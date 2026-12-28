@@ -36,7 +36,7 @@ class GracefulAntelopeTest extends BaseCardTest {
 
         assertThat(gqs.effectiveBasicLandTypes(gd, mountain)).containsExactly(CardSubtype.PLAINS);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, antelope);
+        harness.departures().toGraveyard(gd, antelope);
 
         assertThat(gqs.effectiveBasicLandTypes(gd, mountain)).containsExactly(CardSubtype.MOUNTAIN);
     }
@@ -98,7 +98,7 @@ class GracefulAntelopeTest extends BaseCardTest {
 
         resolveCombatAndTrigger();
         harness.handlePermanentChosen(player1, mountain.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, antelope);
+        harness.departures().toGraveyard(gd, antelope);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -163,8 +163,7 @@ class GracefulAntelopeTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gqs.effectiveBasicLandTypes(gd, mountain)).containsExactly(CardSubtype.PLAINS);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, antelope));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, antelope));
         assertThat(gqs.effectiveBasicLandTypes(gd, mountain)).containsExactly(CardSubtype.ISLAND);
     }
 

@@ -167,7 +167,7 @@ class DelifsConeTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
         gs.declareBlockers(gd, player2, List.of());
 
-        assertThat(harness.getPermanentRemovalService().removePermanentToGraveyard(gd, attacker)).isTrue();
+        assertThat(harness.departures().toGraveyard(gd, attacker)).isTrue();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -211,7 +211,7 @@ class DelifsConeTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new IcatianPhalanx());
 
         harness.activateAbility(player1, 0, null, chosen.getId());
-        assertThat(harness.getPermanentRemovalService().removePermanentToGraveyard(gd, chosen)).isTrue();
+        assertThat(harness.departures().toGraveyard(gd, chosen)).isTrue();
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Delif's Cone");
 

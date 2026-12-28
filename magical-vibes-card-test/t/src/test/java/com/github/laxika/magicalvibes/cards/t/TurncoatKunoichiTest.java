@@ -35,8 +35,7 @@ class TurncoatKunoichiTest extends BaseCardTest {
                 .anyMatch(card -> card.getName().equals("Grizzly Bears"));
 
         Permanent kunoichi = findPermanent(player1, "Turncoat Kunoichi");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, kunoichi));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kunoichi));
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player2.getId()))
@@ -68,8 +67,7 @@ class TurncoatKunoichiTest extends BaseCardTest {
                 .anyMatch(card -> card.getName().equals("Grizzly Bears"));
 
         Permanent kunoichi = findPermanent(player1, "Turncoat Kunoichi");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, kunoichi));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kunoichi));
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player2.getId()))
@@ -119,8 +117,7 @@ class TurncoatKunoichiTest extends BaseCardTest {
             assertThat(kunoichi.isAttacking()).isTrue();
             assertThat(kunoichi.getAttackTarget()).isEqualTo(player2.getId());
         }
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, kunoichi));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kunoichi));
         resolveAllTriggers();
 
         if (sneak) {

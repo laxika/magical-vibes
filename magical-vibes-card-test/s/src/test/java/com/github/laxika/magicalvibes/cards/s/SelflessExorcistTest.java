@@ -155,8 +155,7 @@ class SelflessExorcistTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(firebeast));
 
         harness.activateAbility(player1, 0, null, firebeast.getId(), Zone.GRAVEYARD);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, exorcist));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, exorcist));
         harness.passBothPriorities();
 
         harness.assertNotInGraveyard(player2, "Goretusk Firebeast");

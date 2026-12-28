@@ -137,7 +137,7 @@ class FootMysticTest extends BaseCardTest {
         Permanent ninja = findPermanent(player1, "Ninja");
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, ninja));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, ninja));
 
         castFootMystic();
 

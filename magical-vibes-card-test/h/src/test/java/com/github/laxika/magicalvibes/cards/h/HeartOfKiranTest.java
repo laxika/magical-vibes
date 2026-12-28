@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.a.AjaniUnyielding;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.a.AetherChaser;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -211,7 +212,7 @@ class HeartOfKiranTest extends BaseCardTest {
         harness.resolveCombatDamage();
         assertThat(gd.commanderDamageReceived.get(player2.getId())).containsEntry(heart.getId(), 4);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.runStateBasedActions();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(heart);
@@ -228,7 +229,7 @@ class HeartOfKiranTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.COLORLESS, mana);
-        gs.castCommander(gd, player1, heart.getId(), () -> gs.playCard(gd, player1, 0, null, null, null));
+        gs.castCommander(gd, player1, heart.getId(), () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
         harness.passBothPriorities();
     }
 }

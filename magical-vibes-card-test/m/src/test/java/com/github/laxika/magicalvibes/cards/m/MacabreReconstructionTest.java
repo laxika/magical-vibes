@@ -56,7 +56,7 @@ class MacabreReconstructionTest extends BaseCardTest {
     void costsTwoLessAfterCreatureCardWasPutIntoYourGraveyard() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+                harness.departures().toGraveyard(gd, creature));
         harness.setHand(player1, List.of(new MacabreReconstruction()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -99,7 +99,7 @@ class MacabreReconstructionTest extends BaseCardTest {
     void doesNotReduceCostForCreaturePutIntoOpponentsGraveyard() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+                harness.departures().toGraveyard(gd, creature));
         harness.setHand(player1, List.of(new MacabreReconstruction()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -203,7 +203,7 @@ class MacabreReconstructionTest extends BaseCardTest {
     void doesNotReduceCostWhenOnlyANoncreatureCardEnteredTheGraveyard() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact));
+                harness.departures().toGraveyard(gd, artifact));
         harness.setHand(player1, List.of(new MacabreReconstruction()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

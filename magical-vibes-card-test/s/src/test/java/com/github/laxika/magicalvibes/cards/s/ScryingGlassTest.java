@@ -97,7 +97,7 @@ class ScryingGlassTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(glass),
                 0, null, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, glass));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, glass));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.XValueChoice.class);

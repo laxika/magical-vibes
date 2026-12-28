@@ -127,7 +127,7 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
                 .hasMessageContaining("Not enough mana to pay attack tax");
 
         harness.addMana(player2, ManaColor.COLORLESS, 1);
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
         assertThat(findPermanent(player2, "Baloth Gorger").isAttacking()).isTrue();
     }
@@ -202,7 +202,7 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
         harness.clearMessages();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(harness.getConn2().getMessagesContaining("AVAILABLE_ATTACKERS")).isNotEmpty();
@@ -222,7 +222,7 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         // Retry with 1 attacker — should succeed (state was preserved)
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
 
         Permanent gorger = gd.playerBattlefields.get(player2.getId()).get(0);
         assertThat(gorger.isAttacking()).isTrue();
@@ -242,11 +242,11 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Gorgers at index 0, Forest at index 1
-        gs.tapPermanent(gd, player2, 1);
+        gs.tapPermanent(gd, player2, 1, null);
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(1);
 
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
 
         Permanent gorger = findPermanent(player2, "Baloth Gorger");
         assertThat(gorger.isAttacking()).isTrue();
@@ -267,9 +267,9 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Gorgers at 0,1; Forest at index 2. Tap Forest for 1 mana — need 2 for both attackers
-        gs.tapPermanent(gd, player2, 2);
+        gs.tapPermanent(gd, player2, 2, null);
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0, 1)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0, 1), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana to pay attack tax");
     }
@@ -287,7 +287,7 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // player1 tries to tap their Forest — should fail (they're not the declarant)
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 1))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 1, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -303,7 +303,7 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Scout's tap ability is not a mana ability — should be blocked
-        assertThatThrownBy(() -> gs.activateAbility(gd, player2, 0, 0, null, null, null))
+        assertThatThrownBy(() -> gs.activateAbility(gd, player2, 0, null, 0, null, null, null, null, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Only mana abilities can be activated during attacker declaration");
     }
@@ -321,7 +321,7 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Powerstone Shard mana ability (index 1 = shard on battlefield) — should succeed
-        gs.activateAbility(gd, player2, 1, 0, null, null, null);
+        gs.activateAbility(gd, player2, 1, null, 0, null, null, null, null, null, null);
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(1);
     }
@@ -341,12 +341,12 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Gorgers at 0,1; Plains at 2,3
-        gs.tapPermanent(gd, player2, 2);
-        gs.tapPermanent(gd, player2, 3);
+        gs.tapPermanent(gd, player2, 2, null);
+        gs.tapPermanent(gd, player2, 3, null);
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(2);
 
-        gs.declareAttackers(gd, player2, List.of(0, 1));
+        gs.declareAttackers(gd, player2, List.of(0, 1), null, null);
 
         List<Permanent> gorgers = findPermanents(player2, "Baloth Gorger");
         assertThat(gorgers).hasSize(2);
@@ -457,7 +457,7 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
         Permanent battle = addBattleProtectedByPlayer1();
         beginPlayer2AttackerDeclaration();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
 

@@ -51,8 +51,7 @@ class ParameciaColoniexTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opposingCreature));
         harness.setLibrary(player1, List.of(libraryCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -86,8 +85,7 @@ class ParameciaColoniexTest extends BaseCardTest {
         Permanent permanent = addCreatureReady(player1, coloniex);
         harness.setGraveyard(player1, List.of(creature));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -124,8 +122,7 @@ class ParameciaColoniexTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(land));
         harness.setLibrary(player1, List.of(new Island()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
@@ -146,8 +143,7 @@ class ParameciaColoniexTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         harness.setLibrary(player1, List.of(libraryCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.setGraveyard(player1, List.of(creature));
         harness.setExile(player1, List.of(coloniex));
         resolveAllTriggers();
@@ -172,8 +168,7 @@ class ParameciaColoniexTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         harness.setLibrary(player1, List.of(libraryCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));

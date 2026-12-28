@@ -34,7 +34,7 @@ class WindreaderSphinxTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, attacker, List.of(indices));
+        gs.declareAttackers(gd, attacker, List.of(indices), null, null);
     }
 
     @Test

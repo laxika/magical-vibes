@@ -43,8 +43,7 @@ class AbyssalHarvesterTest extends BaseCardTest {
         harness.addToBattlefield(player1, oldNightmare);
         harness.addToBattlefield(player1, zombieToken);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dyingCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dyingCreature));
 
         int harvesterIndex = gd.playerBattlefields.get(player1.getId()).indexOf(harvester);
         harness.activateAbilityWithGraveyardTargets(player1, harvesterIndex, 0, List.of(dyingCreature.getCard().getId()));
@@ -83,8 +82,7 @@ class AbyssalHarvesterTest extends BaseCardTest {
         Permanent harvester = harness.addToBattlefieldAndReturn(player1, new AbyssalHarvester());
         harvester.setSummoningSick(false);
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Plains());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
 
         int harvesterIndex = gd.playerBattlefields.get(player1.getId()).indexOf(harvester);
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
@@ -101,7 +99,7 @@ class AbyssalHarvesterTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BearCub());
         Card nightmare = token("Old Nightmare", CardSubtype.NIGHTMARE);
         harness.addToBattlefield(player1, nightmare);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(creature.getCard().getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
@@ -123,10 +121,10 @@ class AbyssalHarvesterTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BearCub());
         Card opposingNightmare = token("Opposing Nightmare", CardSubtype.NIGHTMARE);
         harness.addToBattlefield(player2, opposingNightmare);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(creature.getCard().getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, harvester));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, harvester));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement()
@@ -146,7 +144,7 @@ class AbyssalHarvesterTest extends BaseCardTest {
         Permanent harvester = harness.addToBattlefieldAndReturn(player1, new AbyssalHarvester());
         harvester.setSummoningSick(false);
         Permanent angel = harness.addToBattlefieldAndReturn(player2, new DazzlingAngel());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, angel));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, angel));
         harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(angel.getCard().getId()));
         harness.passBothPriorities();
 
@@ -162,7 +160,7 @@ class AbyssalHarvesterTest extends BaseCardTest {
         Permanent harvester = harness.addToBattlefieldAndReturn(player1, new AbyssalHarvester());
         harvester.setSummoningSick(false);
         Permanent eagle = harness.addToBattlefieldAndReturn(player2, new EmpyreanEagle());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, eagle));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, eagle));
 
         harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(eagle.getCard().getId()));
         harness.passBothPriorities();
@@ -304,8 +302,7 @@ class AbyssalHarvesterTest extends BaseCardTest {
 
     private Card putIntoGraveyardFromBattlefield(Card card) {
         Permanent permanent = harness.addToBattlefieldAndReturn(player2, card);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         return card;
     }
 
@@ -317,8 +314,7 @@ class AbyssalHarvesterTest extends BaseCardTest {
         Card oldNightmare = token("Old Nightmare", CardSubtype.NIGHTMARE);
         harness.addToBattlefield(player1, oldNightmare);
         Permanent dyingCreature = harness.addToBattlefieldAndReturn(player2, new BearCub());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dyingCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dyingCreature));
 
         int harvesterIndex = gd.playerBattlefields.get(player1.getId()).indexOf(harvester);
         harness.activateAbilityWithGraveyardTargets(player1, harvesterIndex, 0,

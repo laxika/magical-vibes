@@ -36,8 +36,7 @@ class SummonIxionTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(opponentCreature);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(opponentCreature.getCard());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .anyMatch(permanent -> permanent.getCard().getName().equals("Grizzly Bears"));
@@ -105,8 +104,7 @@ class SummonIxionTest extends BaseCardTest {
         triggerChapter();
         harness.handlePermanentChosen(player1, opponentCreature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentCreature);
@@ -142,8 +140,7 @@ class SummonIxionTest extends BaseCardTest {
         triggerChapter();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -156,8 +153,7 @@ class SummonIxionTest extends BaseCardTest {
         triggerChapter();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId(), saga.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(saga.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

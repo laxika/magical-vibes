@@ -121,7 +121,7 @@ class AlchorsTombTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, apes.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLACK");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, tomb));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, tomb));
 
         harness.assertInGraveyard(player1, "Alchor's Tomb");
         assertThat(gqs.getEffectiveColors(gd, apes)).containsExactly(CardColor.BLACK);
@@ -135,7 +135,7 @@ class AlchorsTombTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 0, null, apes.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, tomb));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, tomb));
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLUE");
 

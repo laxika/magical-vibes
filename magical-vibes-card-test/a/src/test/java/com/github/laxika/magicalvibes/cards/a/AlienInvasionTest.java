@@ -47,7 +47,7 @@ class AlienInvasionTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Alien")).hasSize(1);
         harness.passUntil(TurnStep.DECLARE_ATTACKERS);
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, java.util.List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }

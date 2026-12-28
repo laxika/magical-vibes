@@ -181,7 +181,7 @@ class PyrogoyfTest extends BaseCardTest {
         Permanent lhurgoyf = findPermanent(player1, "Lhurgoyf");
         assertThat(gqs.getEffectivePower(gd, lhurgoyf)).isEqualTo(1);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lhurgoyf));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, lhurgoyf));
         resolveAllTriggers();
 
         harness.assertLife(player2, 19);

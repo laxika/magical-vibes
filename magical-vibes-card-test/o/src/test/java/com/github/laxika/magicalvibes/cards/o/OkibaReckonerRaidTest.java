@@ -74,8 +74,7 @@ class OkibaReckonerRaidTest extends BaseCardTest {
     void chapterIIStillDrainsAfterSagaLeavesBattlefield() {
         Permanent saga = addSagaWithLore(1);
         advanceToNextChapter();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         harness.passBothPriorities();
 
@@ -87,8 +86,7 @@ class OkibaReckonerRaidTest extends BaseCardTest {
     void chapterIIICannotReturnSagaThatAlreadyLeftBattlefield() {
         Permanent saga = addSagaWithLore(2);
         advanceToNextChapter();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         harness.passBothPriorities();
 
@@ -113,8 +111,7 @@ class OkibaReckonerRaidTest extends BaseCardTest {
         assertThat(captain.isSummoningSick()).isTrue();
         assertThat(gqs.hasKeyword(gd, vehicle, Keyword.MENACE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, captain));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, captain));
 
         assertThat(gqs.hasKeyword(gd, vehicle, Keyword.MENACE)).isFalse();
         harness.assertInGraveyard(player1, "Okiba Reckoner Raid");

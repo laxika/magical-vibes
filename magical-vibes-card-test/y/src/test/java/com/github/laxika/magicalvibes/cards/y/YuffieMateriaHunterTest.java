@@ -58,8 +58,7 @@ class YuffieMateriaHunterTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         Permanent yuffie = findPermanent(player1, "Yuffie, Materia Hunter");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, yuffie));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yuffie));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(equipment);
     }
@@ -137,7 +136,7 @@ class YuffieMateriaHunterTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
         castYuffie(target.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         resolveAllTriggers();
 
         assertThat(ownEquipment.getAttachedTo()).isNull();
@@ -152,7 +151,7 @@ class YuffieMateriaHunterTest extends BaseCardTest {
         castYuffie(equipment.getId());
         harness.passBothPriorities();
         Permanent yuffie = findPermanent(player1, "Yuffie, Materia Hunter");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, yuffie));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yuffie));
         resolveAllTriggers();
         if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
             harness.handleMayAbilityChosen(player1, false);

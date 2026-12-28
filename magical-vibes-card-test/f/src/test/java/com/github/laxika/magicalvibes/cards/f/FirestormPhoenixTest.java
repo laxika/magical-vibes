@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.m.MoonlitWake;
 import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -208,9 +209,9 @@ class FirestormPhoenixTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 3);
 
         assertThat(harness.publishedGameState(player1).playableCardIndices()).isEmpty();
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }

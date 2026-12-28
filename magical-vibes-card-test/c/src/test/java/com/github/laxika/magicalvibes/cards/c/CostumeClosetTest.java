@@ -56,7 +56,7 @@ class CostumeClosetTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         bears.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(closet.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -70,7 +70,7 @@ class CostumeClosetTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new Bonesplitter());
         equipment.setAttachedTo(bears.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(closet.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -84,7 +84,7 @@ class CostumeClosetTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new HolyStrength());
         aura.setAttachedTo(bears.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(closet.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -98,7 +98,7 @@ class CostumeClosetTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new HolyStrength());
         aura.setAttachedTo(bears.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(closet.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -195,7 +195,7 @@ class CostumeClosetTest extends BaseCardTest {
         Permanent closet = castCloset();
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(closet.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -208,7 +208,7 @@ class CostumeClosetTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(closet.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

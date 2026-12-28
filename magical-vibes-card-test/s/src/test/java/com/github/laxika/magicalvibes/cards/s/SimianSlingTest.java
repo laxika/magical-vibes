@@ -148,7 +148,7 @@ class SimianSlingTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         declareBlock(creature, blocker);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         harness.assertLife(player2, 19);
@@ -168,7 +168,7 @@ class SimianSlingTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         declareBlock(creature, blocker);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, planeswalker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, planeswalker));
         resolveAllTriggers();
 
         harness.assertLife(player2, 19);

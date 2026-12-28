@@ -121,7 +121,7 @@ class OrosTheAvengerTest extends BaseCardTest {
         harness.resolveCombatDamage();
         assertThat(gd.stack).hasSize(1);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, oros));
+                harness.departures().toGraveyard(gd, oros));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         resolveAllTriggers();

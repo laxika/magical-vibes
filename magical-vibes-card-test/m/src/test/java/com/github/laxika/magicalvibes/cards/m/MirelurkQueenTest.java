@@ -146,8 +146,7 @@ class MirelurkQueenTest extends BaseCardTest {
 
         harness.activateAbility(player1, 1, null, player2.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, queen));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, queen));
         Permanent replacement = harness.addToBattlefieldAndReturn(player1, new MirelurkQueen());
         resolveAllTriggers();
 

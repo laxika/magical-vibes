@@ -21,7 +21,7 @@ class DevotedDruidTest extends BaseCardTest {
     void tappingProducesGreenMana() {
         Permanent druid = addCreatureReady(player1, new DevotedDruid());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(druid.isTapped()).isTrue();
@@ -70,10 +70,10 @@ class DevotedDruidTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
         assertThat(druid.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);

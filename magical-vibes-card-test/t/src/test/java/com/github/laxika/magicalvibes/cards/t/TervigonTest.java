@@ -106,8 +106,7 @@ class TervigonTest extends BaseCardTest {
         Permanent tervigon = castTervigon(3);
         tervigon.setAttacking(true);
         harness.resolveCombatDamage();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, tervigon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, tervigon));
 
         resolveAllTriggers();
 
@@ -125,8 +124,7 @@ class TervigonTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent tervigon = findPermanent(player1, "Tervigon");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, tervigon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, tervigon));
 
         resolveAllTriggers();
 

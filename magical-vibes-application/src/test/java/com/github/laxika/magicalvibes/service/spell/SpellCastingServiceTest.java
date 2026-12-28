@@ -247,9 +247,10 @@ class SpellCastingServiceTest {
         var followUp = com.github.laxika.magicalvibes.model.GameData.ResolutionCastFollowUp.ifNotCast(ifNotCast);
         boolean[] cast = {true};
 
-        harness.inMutationScope(() -> cast[0] = harness.getSpellCastingService().castDuringResolution(
-                game, player, CastRequest.forCard(plunder.getId()).build(),
-                new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false, followUp)));
+        harness.inMutationScope(() -> cast[0] = harness.getSpellCastingService()
+                .castDuringResolution(game, player, CastRequest.forCard(plunder.getId()).build(),
+                harness.getSpellCastingService().resolutionSource(game, player.getId(), plunder.getId(),
+                        new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false, followUp))));
 
         assertThat(game.interaction.activeInteraction())
                 .isInstanceOf(com.github.laxika.magicalvibes.model.PendingInteraction.MultiGraveyardChoice.class);
@@ -273,10 +274,10 @@ class SpellCastingServiceTest {
         harness.addMana(player, ManaColor.GREEN, 2);
         boolean[] cast = {false};
 
-        harness.inMutationScope(() -> cast[0] = harness.getSpellCastingService().castDuringResolution(
-                game, player, CastRequest.forCard(bears.getId()).build(),
-                new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false,
-                        com.github.laxika.magicalvibes.model.GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)));
+        harness.inMutationScope(() -> cast[0] = harness.getSpellCastingService().castDuringResolution(game, player, CastRequest.forCard(bears.getId()).build(),
+                harness.getSpellCastingService().resolutionSource(game, player.getId(), bears.getId(),
+                        new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false,
+                        com.github.laxika.magicalvibes.model.GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST))));
 
         assertThat(cast[0]).isTrue();
         assertThat(game.playerManaPools.get(player.getId()).getTotalAllMana()).isZero();
@@ -296,10 +297,12 @@ class SpellCastingServiceTest {
         game.addToExile(player.getId(), shock);
         harness.addMana(player, ManaColor.RED, 1);
 
-        harness.inMutationScope(() -> harness.getSpellCastingService().castDuringResolution(
-                game, player, CastRequest.forCard(shock.getId()).targetId(harness.getPlayer2().getId()).build(),
-                new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false,
-                        com.github.laxika.magicalvibes.model.GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)));
+        harness.inMutationScope(() -> harness.getSpellCastingService()
+                .castDuringResolution(game, player, CastRequest.forCard(shock.getId())
+                .targetId(harness.getPlayer2().getId()).build(),
+                harness.getSpellCastingService().resolutionSource(game, player.getId(), shock.getId(),
+                        new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false,
+                        com.github.laxika.magicalvibes.model.GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST))));
 
         assertThat(game.stack).hasSize(2);
         assertThat(game.stack.getFirst().getCard()).isSameAs(shock);
@@ -316,7 +319,7 @@ class SpellCastingServiceTest {
                 new ChooseOneEffect.ChooseOneOption("First door", List.of()).withManaCost("{1}{W}"),
                 new ChooseOneEffect.ChooseOneOption("Second door", List.of()).withManaCost("{2}{W}")))));
 
-        svc.prepareModalSpellCast(room, spellEffects, 0);
+        svc.prepareModalSpellCast(null, null, room, spellEffects, 0, null, false);
 
         assertThat(spellEffects).isEmpty();
         assertThat(room.getSelectedRoomDoor()).isZero();
@@ -330,7 +333,7 @@ class SpellCastingServiceTest {
         gd.playerHands.get(player1Id).add(card);
         List<CardEffect> spellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
 
-        assertThatThrownBy(() -> svc.prepareModalSpellCast(gd, player1Id, card, spellEffects, 2))
+        assertThatThrownBy(() -> svc.prepareModalSpellCast(gd, player1Id, card, spellEffects, 2, null, false))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("This card has no fuse ability");
     }
@@ -340,21 +343,19 @@ class SpellCastingServiceTest {
     void fusedModeRequiresCastingFromOwnHand() {
         Card card = splitCard(Set.of(Keyword.FUSE));
 
-        assertThatThrownBy(() -> svc.prepareModalSpellCast(gd, player1Id, card,
-                new ArrayList<>(card.getCastingCostsAndSpellEffects()), 2))
+        assertThatThrownBy(() -> svc.prepareModalSpellCast(gd, player1Id, card, new ArrayList<>(card.getCastingCostsAndSpellEffects()), 2, null, false))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("This mode can only be cast from hand");
-        assertThatThrownBy(() -> svc.prepareModalSpellCast(gd, player1Id, card,
-                new ArrayList<>(card.getCastingCostsAndSpellEffects()), 2, false))
+        assertThatThrownBy(() -> svc.prepareModalSpellCast(gd, player1Id, card, new ArrayList<>(card.getCastingCostsAndSpellEffects()), 2, false, false))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("This mode can only be cast from hand");
 
         List<CardEffect> fromHand = new ArrayList<>(card.getCastingCostsAndSpellEffects());
-        svc.prepareModalSpellCast(gd, player1Id, card, fromHand, 2, true);
+        svc.prepareModalSpellCast(gd, player1Id, card, fromHand, 2, true, false);
         assertThat(fromHand).hasSize(2).allMatch(DrawCardEffect.class::isInstance);
 
         List<CardEffect> oneHalf = new ArrayList<>(card.getCastingCostsAndSpellEffects());
-        svc.prepareModalSpellCast(gd, player1Id, card, oneHalf, 0);
+        svc.prepareModalSpellCast(gd, player1Id, card, oneHalf, 0, null, false);
         assertThat(oneHalf).hasSize(1);
     }
 
@@ -1948,7 +1949,7 @@ class SpellCastingServiceTest {
             Card card = createLand("Test Land");
             addMana(player1Id, ManaColor.GREEN, 2);
 
-            assertThatThrownBy(() -> svc.paySpellManaCost(gd, player1Id, card, 0, List.of()))
+            assertThatThrownBy(() -> svc.paySpellManaCost(gd, player1Id, SpellManaCharge.manaCostOf(card, 0, List.of())))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Not enough mana to pay spell");
 
@@ -1961,7 +1962,7 @@ class SpellCastingServiceTest {
             Card card = createCreature("Test Creature", "{1}{G}");
             addMana(player1Id, ManaColor.GREEN, 2);
 
-            svc.paySpellManaCost(gd, player1Id, card, 0, List.of());
+            svc.paySpellManaCost(gd, player1Id, SpellManaCharge.manaCostOf(card, 0, List.of()));
 
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(0);
         }
@@ -1972,7 +1973,7 @@ class SpellCastingServiceTest {
             Card card = createInstant("Test X Spell", "{X}{R}");
             addMana(player1Id, ManaColor.RED, 4);
 
-            svc.paySpellManaCost(gd, player1Id, card, 3, List.of());
+            svc.paySpellManaCost(gd, player1Id, SpellManaCharge.manaCostOf(card, 3, List.of()));
 
             // Paid {R} (base) + 3 (X) = 4 total
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(0);
@@ -1984,7 +1985,7 @@ class SpellCastingServiceTest {
             Card card = createInstant("Test Fixed Cost Spell", "{3}{U}");
             addMana(player1Id, ManaColor.BLUE, 4);
 
-            svc.paySpellManaCost(gd, player1Id, card, 3, List.of());
+            svc.paySpellManaCost(gd, player1Id, SpellManaCharge.manaCostOf(card, 3, List.of()));
 
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
         }
@@ -2271,8 +2272,9 @@ class SpellCastingServiceTest {
 
             // A modal double-faced card's back face is selected with X = 1.
             svc.castDuringResolution(gd, player1, CastRequest.forCard(creature.getId()).xValue(1).build(),
-                    new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false,
-                            GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST));
+                    svc.resolutionSource(gd, player1Id, creature.getId(),
+                            new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false,
+                            GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)));
 
             StackEntry entry = gd.stack.getLast();
             assertThat(entry.getEntryType()).isEqualTo(StackEntryType.ARTIFACT_SPELL);

@@ -751,14 +751,6 @@ public class ValidTargetService {
                 .map(chosen -> modal.options().get(chosen.getFirst())).orElse(null);
     }
 
-    public ValidTargetsResponse computeValidTargetsForAbility(GameData gameData, Card sourceCard, ActivatedAbility ability, UUID controllerId, int permanentIndex) {
-        return computeValidTargetsForAbility(gameData, sourceCard, ability, controllerId, permanentIndex, List.of());
-    }
-
-    public ValidTargetsResponse computeValidTargetsForAbility(GameData gameData, Card sourceCard, ActivatedAbility ability, UUID controllerId, int permanentIndex, List<UUID> alreadySelectedIds) {
-        return computeValidTargetsForAbility(gameData, sourceCard, ability, controllerId, permanentIndex, alreadySelectedIds, null);
-    }
-
     /**
      * The legal new targets for {@code entry}, an activated or triggered ability on the stack or a copy of one, for
      * {@code controllerId} (CR 115.7, 707.10c). They are legal for its X, and judged from its source as it is on the
@@ -1696,14 +1688,6 @@ public class ValidTargetService {
     }
 
     /**
-     * Returns true if at least one legal target exists for the given spell.
-     * Per MTG rule 601.2c, a spell can't be cast unless a legal set of targets can be chosen for it.
-     */
-    public boolean hasValidTargetsForSpell(GameData gameData, Card card, UUID controllerId) {
-        return hasValidTargetsForSpell(gameData, card, controllerId, null);
-    }
-
-    /**
      * As above for an {@code {X}} spell whose caster could announce X up to {@code maxXValue}. X is
      * announced in CR 601.2b, before targets are chosen in CR 601.2c, so a castability pre-check has
      * to ask whether any announceable X leaves a legal target — asking only at X = 0 would report
@@ -1846,21 +1830,10 @@ public class ValidTargetService {
      * Computes valid graveyard card targets for a spell. Handles scope filtering (controller's
      * graveyard, opponent's, or all), card predicate filtering, and X-value mana value matching.
      */
-    /**
-     * Enumerates the legal cards for a graveyard target group that declares its own scope and card
-     * filter, excluding cards already chosen for an earlier group.
-     */
-    public List<UUID> computeValidGraveyardTargetsForFilter(GameData gameData, Card card,
-                                                            GraveyardCardPredicateTargetFilter filter,
-                                                            UUID controllerId, Set<UUID> excludeIds) {
-        return computeValidGraveyardTargetsForFilter(gameData, card, filter, controllerId, excludeIds,
-                card.getMultiTargetConstraint(), null);
-    }
-
-    private List<UUID> computeValidGraveyardTargetsForFilter(GameData gameData, Card card,
-                                                             GraveyardCardPredicateTargetFilter filter,
-                                                             UUID controllerId, Set<UUID> excludeIds,
-                                                             MultiTargetConstraint constraint, Integer xValue) {
+    List<UUID> computeValidGraveyardTargetsForFilter(GameData gameData, Card card,
+                                                     GraveyardCardPredicateTargetFilter filter,
+                                                     UUID controllerId, Set<UUID> excludeIds,
+                                                     MultiTargetConstraint constraint, Integer xValue) {
         return computeValidGraveyardTargetsForFilter(gameData, card, filter, controllerId, excludeIds, constraint,
                 xValue, null);
     }

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.g.GoForTheThroat;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HardenedScales;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -184,7 +185,7 @@ class AberrantTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gs.playCard(gd, player1, 0, 4, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(4).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Aberrant");
@@ -278,7 +279,7 @@ class AberrantTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, x + 1);
 
-        gs.playCard(gd, player1, 0, x, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(x).build());
         harness.passBothPriorities();
         harness.passBothPriorities();
     }

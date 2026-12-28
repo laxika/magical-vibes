@@ -178,7 +178,7 @@ class KuldothaFlamefiendTest extends BaseCardTest {
         castFlamefiend();
         harness.passBothPriorities();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears);
+        harness.departures().toGraveyard(gd, bears);
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -195,7 +195,7 @@ class KuldothaFlamefiendTest extends BaseCardTest {
         castFlamefiend();
         harness.passBothPriorities();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears);
+        harness.departures().toGraveyard(gd, bears);
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -211,7 +211,7 @@ class KuldothaFlamefiendTest extends BaseCardTest {
         castFlamefiend();
         harness.passBothPriorities();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd,
+        harness.departures().toGraveyard(gd,
                 findPermanent(player1, "Kuldotha Flamefiend"));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);

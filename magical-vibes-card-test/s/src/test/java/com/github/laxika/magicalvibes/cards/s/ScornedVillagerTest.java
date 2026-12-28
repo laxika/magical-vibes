@@ -25,7 +25,7 @@ class ScornedVillagerTest extends BaseCardTest {
     void tappingFrontFaceProducesOneGreenMana() {
         Permanent perm = addCreatureReady(player1, new ScornedVillager());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(perm.isTapped()).isTrue();
@@ -37,7 +37,7 @@ class ScornedVillagerTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player1, new ScornedVillager());
         advanceFromUntapToResolveUpkeepTrigger(player1);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
         assertThat(perm.isTapped()).isTrue();

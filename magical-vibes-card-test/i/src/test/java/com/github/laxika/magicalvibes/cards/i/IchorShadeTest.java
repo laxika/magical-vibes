@@ -23,7 +23,7 @@ class IchorShadeTest extends BaseCardTest {
     void getsCounterAfterArtifactIsPutIntoGraveyard() {
         Permanent shade = harness.addToBattlefieldAndReturn(player1, new IchorShade());
         Permanent prism = harness.addToBattlefieldAndReturn(player2, new PropheticPrism());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, prism));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, prism));
 
         resolveEndStepTrigger();
 
@@ -35,7 +35,7 @@ class IchorShadeTest extends BaseCardTest {
     void getsCounterAfterCreatureIsPutIntoGraveyard() {
         Permanent shade = harness.addToBattlefieldAndReturn(player1, new IchorShade());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         resolveEndStepTrigger();
 
@@ -47,7 +47,7 @@ class IchorShadeTest extends BaseCardTest {
     void doesNotGetCounterAfterLandIsPutIntoGraveyard() {
         Permanent shade = harness.addToBattlefieldAndReturn(player1, new IchorShade());
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, forest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, forest));
 
         resolveEndStepTrigger();
 
@@ -72,8 +72,8 @@ class IchorShadeTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new IchorShade());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new IchorShade());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
         });
 
         resolveEndStepTrigger();
@@ -84,7 +84,7 @@ class IchorShadeTest extends BaseCardTest {
     @Test
     void countsDeathBeforeShadeEnteredTheBattlefield() {
         Permanent dying = harness.addToBattlefieldAndReturn(player2, new IchorShade());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         Permanent shade = harness.addToBattlefieldAndReturn(player1, new IchorShade());
 
         resolveEndStepTrigger();
@@ -96,7 +96,7 @@ class IchorShadeTest extends BaseCardTest {
     void doesNotTriggerAtOpponentsEndStep() {
         Permanent shade = harness.addToBattlefieldAndReturn(player1, new IchorShade());
         Permanent dying = harness.addToBattlefieldAndReturn(player2, new IchorShade());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
@@ -116,7 +116,7 @@ class IchorShadeTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, forest.getId(), null);
         harness.passBothPriorities();
         assertThat(gqs.isCreature(gd, forest)).isTrue();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, forest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, forest));
 
         resolveEndStepTrigger();
 

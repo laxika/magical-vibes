@@ -67,7 +67,7 @@ class NighthowlerTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gqs.isCreature(gd, nighthowler)).isTrue();
@@ -122,7 +122,7 @@ class NighthowlerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Nighthowler()));
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.passBothPriorities();
 
         Permanent nighthowler = gd.playerBattlefields.get(player1.getId()).getFirst();

@@ -81,7 +81,7 @@ class FledglingDjinnTest extends BaseCardTest {
         advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, djinn);
+        harness.departures().toGraveyard(gd, djinn);
         resolveAllTriggers();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);

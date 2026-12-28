@@ -99,8 +99,7 @@ class DorotheaVengefulVictimTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent aura = castWithDisturb(creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards.stream().map(exiled -> exiled.card().getId()))
@@ -232,8 +231,7 @@ class DorotheaVengefulVictimTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent aura = castWithDisturb(creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(aura);
@@ -254,8 +252,7 @@ class DorotheaVengefulVictimTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castFlashback(player1, 0, creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         harness.passBothPriorities();
 

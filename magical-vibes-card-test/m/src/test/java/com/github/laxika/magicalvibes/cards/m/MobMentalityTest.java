@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RollingStones;
@@ -117,7 +118,7 @@ class MobMentalityTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MobMentality()));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        gs.playCard(gd, player1, 0, 0, bears.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(bears.getId()).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

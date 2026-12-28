@@ -192,7 +192,7 @@ class SacredGroundTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
         // Sacrificing Crystal Vein is its controller's own cost, not an effect of the opponent's resolving spell.
-        gs.activateAbility(gd, player1, 1, 1, null, null, null);
+        gs.activateAbility(gd, player1, 1, null, 1, null, null, null, null, null, null);
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 

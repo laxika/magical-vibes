@@ -101,7 +101,7 @@ class AsEntersInteractionServiceTest {
         gameData.playerBattlefields.get(controllerId).add(entering);
         when(gameQueryService.hasLostPrintedAbilities(gameData, entering)).thenReturn(true);
 
-        service.handleCreatureEnteredBattlefield(gameData, controllerId, card, null, false, 0, true);
+        service.handleCreatureEnteredBattlefield(gameData, controllerId, card, null, false, 0, true, List.of());
 
         verifyNoInteractions(playerInputService);
         assertThat(entering.isKicked()).isTrue();

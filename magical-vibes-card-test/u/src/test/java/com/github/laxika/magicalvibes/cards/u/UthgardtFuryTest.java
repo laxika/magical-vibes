@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -94,8 +93,7 @@ class UthgardtFuryTest extends BaseCardTest {
         cleanup.applyCleanupResets(gd);
         assertThat(creature.getMarkedDamage()).isEqualTo(2);
 
-        GameTestEngineContext.get().getBean(PermanentRemovalService.class)
-                .destroyPermanentToGraveyard(gd, fury);
+        harness.departures().destroy(gd, fury);
         assertThat(creature.getMarkedDamage()).isEqualTo(2);
         cleanup.applyCleanupResets(gd);
 

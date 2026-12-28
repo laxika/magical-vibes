@@ -141,7 +141,7 @@ class CemeteryProtectorTest extends BaseCardTest {
         Permanent protector = enterProtectorWith(new DawnhartDisciple());
         harness.castFromHand(player1, new DawnhartDisciple(), "{1}{G}");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, protector));
+                harness.departures().toGraveyard(gd, protector));
         harness.passBothPriorities();
 
         assertThat(humanTokens(player1)).hasSize(1);

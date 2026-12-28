@@ -124,7 +124,7 @@ class DispellingExhaleTest extends BaseCardTest {
         prepareExhale();
 
         harness.castInstantWithBehold(player2, 0, targetSpell.getId(), List.of(dragon.getId()), List.of());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");

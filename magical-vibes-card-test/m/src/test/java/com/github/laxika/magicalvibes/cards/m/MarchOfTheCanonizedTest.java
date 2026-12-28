@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BloodArtist;
 import com.github.laxika.magicalvibes.cards.c.CordialVampire;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -25,7 +26,7 @@ class MarchOfTheCanonizedTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MarchOfTheCanonized()));
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         resolveAllTriggers();
 
         List<Permanent> tokens = findPermanents(player1, "Vampire");
@@ -79,7 +80,7 @@ class MarchOfTheCanonizedTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MarchOfTheCanonized()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Vampire")).isEmpty();

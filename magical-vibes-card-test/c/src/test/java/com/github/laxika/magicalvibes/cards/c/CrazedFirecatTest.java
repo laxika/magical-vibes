@@ -58,7 +58,7 @@ class CrazedFirecatTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent firecat = findPermanent(player1, "Crazed Firecat");
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firecat);
+        harness.departures().toGraveyard(gd, firecat);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Crazed Firecat");

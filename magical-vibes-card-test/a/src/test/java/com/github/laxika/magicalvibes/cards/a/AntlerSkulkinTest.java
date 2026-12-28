@@ -101,8 +101,7 @@ class AntlerSkulkinTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
         resolveAllTriggers();
 
         Permanent returned = findPermanent(player2, "Ballynock Trapper");
@@ -121,8 +120,7 @@ class AntlerSkulkinTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Ballynock Trapper");
@@ -140,8 +138,7 @@ class AntlerSkulkinTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
 
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
@@ -207,8 +204,7 @@ class AntlerSkulkinTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
 
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getControllerId()).isEqualTo(player2.getId()));

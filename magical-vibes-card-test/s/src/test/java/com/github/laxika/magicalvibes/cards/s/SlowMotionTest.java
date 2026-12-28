@@ -62,7 +62,7 @@ class SlowMotionTest extends BaseCardTest {
         Permanent creature = addCreature(player1);
         Permanent aura = attachSlowMotion(player1, creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Slow Motion");
@@ -131,7 +131,7 @@ class SlowMotionTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         gd.playerBattlefields.get(player2.getId()).add(aura);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(card);
@@ -169,7 +169,7 @@ class SlowMotionTest extends BaseCardTest {
         Permanent aura = attachSlowMotion(player1, creature);
 
         advanceToUpkeep(player2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
         harness.assertInHand(player1, "Slow Motion");
         harness.passBothPriorities();
@@ -186,7 +186,7 @@ class SlowMotionTest extends BaseCardTest {
         Permanent creature = addCreature(player1);
         Permanent aura = attachSlowMotion(player1, creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(aura.getCard()).doesNotContain(otherCopy);

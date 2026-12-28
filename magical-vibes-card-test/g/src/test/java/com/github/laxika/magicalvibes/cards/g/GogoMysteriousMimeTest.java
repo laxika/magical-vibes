@@ -195,7 +195,7 @@ class GogoMysteriousMimeTest extends BaseCardTest {
         assertThat(gqs.isArtifact(gd, gogo)).isFalse();
         assertThat(gqs.getEffectivePower(gd, gogo)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, gogo)).isEqualTo(2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, gogo));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gogo));
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
@@ -211,7 +211,7 @@ class GogoMysteriousMimeTest extends BaseCardTest {
 
         resolveChoice(target);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, gogo));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gogo));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -229,7 +229,7 @@ class GogoMysteriousMimeTest extends BaseCardTest {
         harness.ensurePriority(player1);
         harness.passUntil(TurnStep.CLEANUP);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, gogo));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gogo));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

@@ -176,13 +176,13 @@ class ShiftingSkyTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, newerSky)).containsExactly(CardColor.BLACK);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, newerSky));
+                harness.departures().toGraveyard(gd, newerSky));
 
         assertThat(gqs.getEffectiveColors(gd, bear)).containsExactly(CardColor.WHITE);
         assertThat(gqs.getEffectiveColors(gd, olderSky)).containsExactly(CardColor.WHITE);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, olderSky));
+                harness.departures().toGraveyard(gd, olderSky));
 
         assertThat(gqs.getEffectiveColors(gd, bear)).containsExactly(CardColor.GREEN);
     }

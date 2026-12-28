@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.d.DragonlordDromoka;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -107,7 +108,7 @@ class CommandersInsigniaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);

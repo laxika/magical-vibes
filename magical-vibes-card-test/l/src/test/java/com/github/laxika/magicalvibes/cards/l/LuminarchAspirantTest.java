@@ -89,8 +89,7 @@ class LuminarchAspirantTest extends BaseCardTest {
 
         advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, healer.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aspirant));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aspirant));
         harness.passBothPriorities();
 
         assertThat(healer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -104,8 +103,7 @@ class LuminarchAspirantTest extends BaseCardTest {
 
         advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, healer.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, healer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, healer));
         harness.passBothPriorities();
 
         assertThat(healer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

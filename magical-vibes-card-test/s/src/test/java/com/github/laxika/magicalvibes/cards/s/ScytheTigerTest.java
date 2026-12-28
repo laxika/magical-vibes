@@ -155,8 +155,7 @@ class ScytheTigerTest extends BaseCardTest {
 
         var originalTiger = harness.getGameQueryService().findPermanentById(
                 gd, harness.getPermanentId(player1, "Scythe Tiger"));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, originalTiger));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, originalTiger));
         var returningCard = gd.playerGraveyards.get(player1.getId()).remove(0);
         var returnedTiger = harness.enterBattlefieldAndReturn(player1, returningCard);
 

@@ -50,8 +50,7 @@ class SwayOfIllusionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.castInstant(player1, 0, List.of(creature.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
@@ -111,8 +110,7 @@ class SwayOfIllusionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.castInstant(player1, 0, List.of(leavingCreature.getId(), remainingCreature.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, leavingCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, leavingCreature));
         harness.passBothPriorities();
         harness.handleListChoice(player1, "WHITE");
 

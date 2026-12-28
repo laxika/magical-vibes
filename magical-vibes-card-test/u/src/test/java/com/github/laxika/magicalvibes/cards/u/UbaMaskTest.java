@@ -113,8 +113,7 @@ class UbaMaskTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top));
 
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, mask));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mask));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

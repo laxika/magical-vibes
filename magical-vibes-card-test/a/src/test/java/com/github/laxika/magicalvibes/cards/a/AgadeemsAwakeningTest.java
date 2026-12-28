@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.cards.v.VerazolTheSplitCurrent;
 import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -169,7 +170,7 @@ class AgadeemsAwakeningTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setHand(player1, List.of(new AgadeemsAwakening()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
@@ -191,7 +192,7 @@ class AgadeemsAwakeningTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new AgadeemsAwakening()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isTrue();
@@ -201,7 +202,7 @@ class AgadeemsAwakeningTest extends BaseCardTest {
     @DisplayName("The land face returned to hand is the front face again")
     void returningTheLandFaceToHandRestoresTheFrontFace() {
         harness.setHand(player1, List.of(new AgadeemsAwakening()));
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         harness.handleMayAbilityChosen(player1, false);
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.setHand(player2, List.of(new Boomerang()));
@@ -315,7 +316,7 @@ class AgadeemsAwakeningTest extends BaseCardTest {
         harness.setLife(player1, 2);
         harness.setHand(player1, List.of(new AgadeemsAwakening()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement()

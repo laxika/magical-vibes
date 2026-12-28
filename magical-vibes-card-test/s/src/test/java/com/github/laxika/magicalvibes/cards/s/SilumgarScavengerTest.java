@@ -101,8 +101,7 @@ class SilumgarScavengerTest extends BaseCardTest {
         Permanent scavenger = harness.addToBattlefieldAndReturn(player1, new SilumgarScavenger());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new SilumgarScavenger());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .tryDestroyPermanent(gd, opponentCreature));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, opponentCreature));
 
         assertThat(scavenger.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gqs.hasKeyword(gd, scavenger, Keyword.HASTE)).isFalse();
@@ -155,7 +154,7 @@ class Mh1SilumgarScavengerTest extends BaseCardTest {
         Permanent scavenger = addReadyScavenger();
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, creature));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, creature));
         harness.passBothPriorities();
 
         assertThat(scavenger.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

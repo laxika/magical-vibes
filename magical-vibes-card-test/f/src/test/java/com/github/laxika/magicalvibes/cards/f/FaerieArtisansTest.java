@@ -116,8 +116,7 @@ class FaerieArtisansTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, artisans));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artisans));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(token);
@@ -157,8 +156,7 @@ class FaerieArtisansTest extends BaseCardTest {
     void copiesCreatureThatLeavesBeforeResolution() {
         harness.addToBattlefield(player1, new FaerieArtisans());
         Permanent creature = harness.enterBattlefieldAndReturn(player2, new PygmyRazorback());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         harness.passBothPriorities();
 

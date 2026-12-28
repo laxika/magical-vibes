@@ -66,7 +66,7 @@ class SeaSniddTest extends BaseCardTest {
         assertThat(gqs.hasEffectiveSubtype(gd, land, CardSubtype.LAIR)).isFalse();
 
         int landIndex = gd.playerBattlefields.get(player1.getId()).indexOf(land);
-        gs.tapPermanent(gd, player1, landIndex);
+        gs.tapPermanent(gd, player1, landIndex, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();

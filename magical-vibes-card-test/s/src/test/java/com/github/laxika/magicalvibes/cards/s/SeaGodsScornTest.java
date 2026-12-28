@@ -116,7 +116,7 @@ class SeaGodsScornTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SeaGodsScorn()));
         addMana();
         harness.castSorcery(player1, 0, List.of(removed.getId(), remaining.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, removed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, removed));
 
         harness.passBothPriorities();
 
@@ -134,7 +134,7 @@ class SeaGodsScornTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SeaGodsScorn()));
         addMana();
         harness.castSorcery(player1, 0, List.of(removed.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, removed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, removed));
 
         harness.passBothPriorities();
 

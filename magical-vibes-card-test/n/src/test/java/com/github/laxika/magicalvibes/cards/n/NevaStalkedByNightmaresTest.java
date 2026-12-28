@@ -75,8 +75,7 @@ class NevaStalkedByNightmaresTest extends BaseCardTest {
         Permanent neva = harness.addToBattlefieldAndReturn(player1, new NevaStalkedByNightmares());
         Permanent enchantment = harness.addToBattlefieldAndReturn(player1, new UpTheBeanstalk());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchantment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchantment));
         harness.passBothPriorities();
 
         assertThat(neva.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -93,8 +92,7 @@ class NevaStalkedByNightmaresTest extends BaseCardTest {
         Permanent neva = harness.addToBattlefieldAndReturn(player1, new NevaStalkedByNightmares());
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new UpTheBeanstalk());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchantment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchantment));
 
         assertThat(neva.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
@@ -137,8 +135,8 @@ class NevaStalkedByNightmaresTest extends BaseCardTest {
         Permanent enchantment = harness.addToBattlefieldAndReturn(player1, new UpTheBeanstalk());
         harness.setLibrary(player1, List.of(new Forest()));
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchantment);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, neva);
+            harness.departures().toGraveyard(gd, enchantment);
+            harness.departures().toGraveyard(gd, neva);
         });
 
         harness.passBothPriorities();

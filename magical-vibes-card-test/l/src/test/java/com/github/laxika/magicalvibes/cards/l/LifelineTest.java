@@ -311,7 +311,7 @@ class LifelineTest extends BaseCardTest {
         Permanent melded = harness.addToBattlefieldAndReturn(player2, new ChitteringHost());
         melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, melded));
         harness.passBothPriorities();
         advanceToEndStep();
 

@@ -50,8 +50,7 @@ class SandbendersStormTest extends BaseCardTest {
         Permanent land = addForest(player1);
         cast(1, land.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
 
         Permanent returned = findPermanent(player1, "Forest");

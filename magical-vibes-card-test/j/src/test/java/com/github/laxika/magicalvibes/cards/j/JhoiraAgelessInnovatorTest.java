@@ -139,7 +139,7 @@ class JhoiraAgelessInnovatorTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GoldenArgosy()));
 
         harness.activateAbility(player1, 0, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, jhoira));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, jhoira));
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 

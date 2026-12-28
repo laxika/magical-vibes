@@ -38,7 +38,7 @@ class YouthfulScholarTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new YouthfulScholar(), new YouthfulScholar()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, scholar);
+        harness.departures().sacrifice(gd, scholar);
 
         harness.assertInGraveyard(player1, "Youthful Scholar");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore);
@@ -59,7 +59,7 @@ class YouthfulScholarTest extends BaseCardTest {
         int ownerHandSize = gd.playerHands.get(player1.getId()).size();
         int controllerHandSize = gd.playerHands.get(player2.getId()).size();
 
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, scholar);
+        harness.departures().destroy(gd, scholar);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Youthful Scholar");

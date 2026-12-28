@@ -187,7 +187,7 @@ class FromUnderTheFloorboardsTest extends BaseCardTest {
     private void tapPlayer1Lands(int count) {
         for (int i = 0; i < count; i++) {
             int index = i;
-            harness.getGameService().tapPermanent(gd, player1, index);
+            harness.getGameService().tapPermanent(gd, player1, index, null);
         }
     }
 

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.cards.b.Boltfire;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -211,7 +212,7 @@ class TimeStopTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         // Choose player1 as the opponent protecting the Siege, then respond before it resolves.
-        gs.playCard(gd, player2, 0, 0, player1.getId(), null);
+        gs.playCard(gd, player2, CastRequest.forCard(0).xValue(0).targetId(player1.getId()).build());
         harness.passPriority(player2);
         harness.castInstant(player1, 0);
 
@@ -243,7 +244,7 @@ class TimeStopTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         harness.passPriority(player1);
         harness.castInstant(player2, 0);
         harness.passBothPriorities();

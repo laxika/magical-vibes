@@ -97,7 +97,7 @@ class OrcishSquattersTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, attacker));
+                () -> harness.departures().toGraveyard(gd, attacker));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(forest);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(forest);
@@ -198,7 +198,7 @@ class OrcishSquattersTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, forest.getId());
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, forest));
+                () -> harness.departures().toGraveyard(gd, forest));
         harness.passBothPriorities();
         resolveAllTriggers();
         resolveCombat();
@@ -219,7 +219,7 @@ class OrcishSquattersTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, forest.getId());
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, attacker));
+                () -> harness.departures().toGraveyard(gd, attacker));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();

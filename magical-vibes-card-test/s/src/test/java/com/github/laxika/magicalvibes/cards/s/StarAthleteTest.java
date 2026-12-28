@@ -58,7 +58,7 @@ class StarAthleteTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+        harness.departures().toGraveyard(gd, target);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();

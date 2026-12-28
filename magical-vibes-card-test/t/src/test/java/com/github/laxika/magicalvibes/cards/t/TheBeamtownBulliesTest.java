@@ -35,7 +35,7 @@ class TheBeamtownBulliesTest extends BaseCardTest {
 
         Permanent returned = findPermanent(player2, "Grizzly Bears");
         assertThat(PermanentGrants.keywordsOf(gd, returned)).contains(Keyword.HASTE);
-        assertThat(als.getMustAttackRequirementCount(gd, returned)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, returned).size()).isEqualTo(1);
         assertThat(gd.stolenCreatures).containsEntry(returned.getId(), player1.getId());
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .anyMatch(action -> action.permanentId().equals(returned.getId())
@@ -143,7 +143,7 @@ class TheBeamtownBulliesTest extends BaseCardTest {
 
         Permanent returned = findPermanent(player2, "Grizzly Bears");
         assertThat(als.canAttack(gd, returned, player2.getId())).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, returned)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, returned).size()).isEqualTo(1);
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
     }
 

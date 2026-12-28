@@ -190,7 +190,7 @@ class ParallaxNexusTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, nexus));
+                harness.departures().sacrifice(gd, nexus));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(nexus);
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(exiledCard);

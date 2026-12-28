@@ -180,8 +180,7 @@ class Mh1GiverOfRunesTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GiverOfRunes());
         harness.activateAbility(player1, 0, null, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, giver));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, giver));
         harness.passBothPriorities();
         harness.handleListChoice(player1, "GREEN");
 
@@ -212,8 +211,7 @@ class Mh1GiverOfRunesTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GiverOfRunes());
         harness.activateAbility(player1, 0, null, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

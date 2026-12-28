@@ -77,7 +77,7 @@ class LionsEyeDiamondTest extends BaseCardTest {
         assertThat(payment.playerId()).isEqualTo(player2.getId());
         assertThat(payment.manaCost()).isEqualTo("{U}");
 
-        assertThatThrownBy(() -> gs.activateAbility(gd, player2, 0, 0, null, null, null))
+        assertThatThrownBy(() -> gs.activateAbility(gd, player2, 0, null, 0, null, null, null, null, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player2, "Lion's Eye Diamond");

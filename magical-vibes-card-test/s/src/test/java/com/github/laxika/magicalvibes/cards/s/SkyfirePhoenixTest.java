@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -30,7 +31,7 @@ class SkyfirePhoenixTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

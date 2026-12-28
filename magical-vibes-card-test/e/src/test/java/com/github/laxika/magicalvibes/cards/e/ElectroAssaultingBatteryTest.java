@@ -110,7 +110,7 @@ class ElectroAssaultingBatteryTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, electro));
+                () -> harness.departures().toGraveyard(gd, electro));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -143,7 +143,7 @@ class ElectroAssaultingBatteryTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, electro));
+                () -> harness.departures().toGraveyard(gd, electro));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

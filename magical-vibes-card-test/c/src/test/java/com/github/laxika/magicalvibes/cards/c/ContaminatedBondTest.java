@@ -180,8 +180,8 @@ class ContaminatedBondTest extends BaseCardTest {
 
         // Remove both the enchanted creature and its now-orphaned Aura before the trigger resolves.
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura);
+            harness.departures().toGraveyard(gd, creature);
+            harness.departures().toGraveyard(gd, aura);
         });
 
         harness.passBothPriorities();

@@ -30,7 +30,7 @@ class HonoredCropCaptainTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0, 1));
+        gs.declareAttackers(gd, player1, List.of(0, 1), null, null);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, cheetah)).isEqualTo(1);
@@ -53,7 +53,7 @@ class HonoredCropCaptainTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0, 1));
+        gs.declareAttackers(gd, player1, List.of(0, 1), null, null);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, captain)).isEqualTo(0);
@@ -75,7 +75,7 @@ class HonoredCropCaptainTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Only the captain attacks; cheetah stays back.
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, cheetah)).isEqualTo(0);
@@ -96,7 +96,7 @@ class HonoredCropCaptainTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, oppCheetah)).isEqualTo(0);
@@ -115,7 +115,7 @@ class HonoredCropCaptainTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0, 1));
+        gs.declareAttackers(gd, player1, List.of(0, 1), null, null);
 
         assertThat(PermanentGrants.powerBoostOf(gd, first)).isZero();
         assertThat(PermanentGrants.powerBoostOf(gd, second)).isZero();
@@ -141,7 +141,7 @@ class HonoredCropCaptainTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0, 1));
+        gs.declareAttackers(gd, player1, List.of(0, 1), null, null);
 
         captain.setMarkedDamage(2);
         harness.runStateBasedActions();
@@ -166,7 +166,7 @@ class HonoredCropCaptainTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0, 1));
+        gs.declareAttackers(gd, player1, List.of(0, 1), null, null);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, cheetah)).isEqualTo(1);

@@ -216,7 +216,7 @@ class SarkhanTheMasterlessTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new WardscaleCrocodile());
         declareAttackers(player2, List.of(0));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
         resolveAllTriggers();
 
         assertThat(attacker.getMarkedDamage()).isZero();
@@ -230,7 +230,7 @@ class SarkhanTheMasterlessTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new WardscaleCrocodile());
         declareAttackers(player2, List.of(0));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sarkhan));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sarkhan));
         resolveAllTriggers();
 
         assertThat(attacker.getMarkedDamage()).isEqualTo(1);

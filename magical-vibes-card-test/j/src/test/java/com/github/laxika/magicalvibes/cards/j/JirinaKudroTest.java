@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -164,6 +165,6 @@ class JirinaKudroTest extends BaseCardTest {
     private void castCommander(Card commander, int mana) {
         harness.addMana(player1, ManaColor.COLORLESS, mana);
         gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
     }
 }

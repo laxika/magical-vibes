@@ -241,7 +241,7 @@ class BaboonSpiritTest extends BaseCardTest {
         addActivationMana(player1);
         harness.activateAbility(player1, 0, 0, null, creature.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, baboon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, baboon));
 
         advanceToNextEndStep();
         resolveAllTriggers();

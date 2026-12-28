@@ -193,8 +193,7 @@ class FieldOfRealityTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Field of Reality");

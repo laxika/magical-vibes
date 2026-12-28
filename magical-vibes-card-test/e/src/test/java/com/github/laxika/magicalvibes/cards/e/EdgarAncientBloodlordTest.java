@@ -90,7 +90,7 @@ class EdgarAncientBloodlordTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setLife(player1, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bears));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -103,7 +103,7 @@ class EdgarAncientBloodlordTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setLife(player1, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bears));
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(21);

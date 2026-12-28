@@ -82,7 +82,7 @@ class SylvokBattleChairTest extends BaseCardTest {
 
         Permanent chair = findPermanent(player1, "Sylvok Battle-Chair");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, chair));
+                harness.departures().destroy(gd, chair));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Sylvok Battle-Chair");

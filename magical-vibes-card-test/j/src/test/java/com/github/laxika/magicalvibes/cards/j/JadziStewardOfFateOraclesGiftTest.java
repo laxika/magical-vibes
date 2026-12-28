@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.v.VedalkenOrrery;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -53,7 +54,7 @@ class JadziStewardOfFateOraclesGiftTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.addMana(player1, ManaColor.BLUE, 5);
-        gs.playCardFromExile(gd, player1, copyId, 2, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(copyId).xValue(2).build());
         harness.passBothPriorities();
 
         List<Permanent> fractals = gd.playerBattlefields.get(player1.getId()).stream()
@@ -112,7 +113,7 @@ class JadziStewardOfFateOraclesGiftTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        gs.playCardFromExile(gd, player1, copyId, 0, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(copyId).xValue(0).build());
 
         assertThat(jadzi.isPrepared()).isFalse();
         assertThat(jadzi.getPreparedSpellCardId()).isNull();
@@ -129,7 +130,7 @@ class JadziStewardOfFateOraclesGiftTest extends BaseCardTest {
         Permanent opposingJadzi = castJadzi(player2);
         harness.forceActivePlayer(player2);
         harness.addMana(player2, ManaColor.BLUE, 5);
-        gs.playCardFromExile(gd, player2, opposingJadzi.getPreparedSpellCardId(), 2, null);
+        gs.playCardFromExile(gd, player2, CastRequest.forCard(opposingJadzi.getPreparedSpellCardId()).xValue(2).build());
         harness.passBothPriorities();
         Permanent opposingFractal = gd.playerBattlefields.get(player2.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken())
@@ -143,7 +144,7 @@ class JadziStewardOfFateOraclesGiftTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         Permanent jadzi = castJadzi();
         harness.addMana(player1, ManaColor.BLUE, 5);
-        gs.playCardFromExile(gd, player1, jadzi.getPreparedSpellCardId(), 2, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(jadzi.getPreparedSpellCardId()).xValue(2).build());
         harness.passBothPriorities();
 
         assertThat(existingFractal.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
@@ -164,7 +165,7 @@ class JadziStewardOfFateOraclesGiftTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent jadzi = findPermanent(player1, "Jadzi, Steward of Fate");
 
-        gs.playCardFromExile(gd, player1, jadzi.getPreparedSpellCardId(), 0, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(jadzi.getPreparedSpellCardId()).xValue(0).build());
         harness.passBothPriorities();
         assertThat(jadzi.isPrepared()).isFalse();
         harness.passBothPriorities();

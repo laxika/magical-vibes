@@ -73,7 +73,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -367,26 +366,8 @@ class CombatDamageServiceTest {
     private void stubDamageResolution() {
         lenient().when(gameQueryService.applyDamageReplacementEffects(eq(gameData), anyInt()))
                 .thenAnswer(inv -> (int) inv.getArgument(1));
-        lenient().when(gameQueryService.getEnchantedPlayerDamageMultiplier(eq(gameData), any(UUID.class)))
-                .thenReturn(1);
-        lenient().when(gameQueryService.getDamageToRecipientMultiplier(eq(gameData), any(UUID.class)))
-                .thenReturn(1);
-        lenient().when(gameQueryService.getDamageToRecipientMultiplier(
-                eq(gameData), any(UUID.class), any()))
-                .thenReturn(1);
-        lenient().when(gameQueryService.getDamageToRecipientMultiplier(
-                eq(gameData), any(UUID.class), any(), anyBoolean()))
-                .thenReturn(1);
-        lenient().when(gameQueryService.getDamageToRecipientMultiplier(
-                eq(gameData), any(UUID.class), org.mockito.ArgumentMatchers.nullable(UUID.class), any(UUID.class)))
-                .thenReturn(1);
         // The SBA check decides deaths from the live battlefield, so the removal mock must
         // actually remove — otherwise the casualty diff and the SBA repeat passes see ghosts.
-        lenient().doAnswer(inv -> {
-            Permanent dead = inv.getArgument(1);
-            gameData.playerBattlefields.values().forEach(bf -> bf.remove(dead));
-            return null;
-        }).when(permanentRemovalService).removePermanentToGraveyard(eq(gameData), any(Permanent.class));
         lenient().when(permanentRemovalService.canDepart(any(), any(), any())).thenReturn(true);
         lenient().when(permanentRemovalService.depart(
                 eq(gameData), any(Permanent.class), any(), any())).thenAnswer(inv -> {
@@ -429,24 +410,11 @@ class CombatDamageServiceTest {
         when(gameQueryService.canPlayerLoseLife(eq(gameData), any(UUID.class))).thenReturn(true);
     }
 
-    /** Stubs for infect damage to creatures (-1/-1 counters). */
-    private void stubInfectOnCreature() {
-        // Mirrors the production query: infect and wither both deal counter damage.
-        when(gameQueryService.dealsCounterDamageToCreatures(eq(gameData), any(Permanent.class)))
-                .thenAnswer(inv -> {
-                    Permanent perm = inv.getArgument(1);
-                    return perm.getCard().getKeywords().contains(Keyword.INFECT)
-                            || perm.getCard().getKeywords().contains(Keyword.WITHER);
-                });
-    }
-
     /** Stubs for infect damage to player (poison counters via accumulatePlayerDamage path). */
     private void stubInfectToPlayer() {
         when(gameQueryService.canPlayerGetPoisonCounters(eq(gameData), any(UUID.class)))
                 .thenReturn(true);
         when(gameQueryService.applyPoisonCounterReplacement(eq(gameData), any(UUID.class), anyInt()))
-                .thenAnswer(inv -> (int) inv.getArgument(2));
-        when(gameQueryService.replacePoisonCounters(eq(gameData), any(UUID.class), anyInt()))
                 .thenAnswer(inv -> (int) inv.getArgument(2));
     }
 
@@ -665,7 +633,6 @@ class CombatDamageServiceTest {
             stubCombatSetup();
             stubDamageResolution();
             stubBlockedCombat();
-            stubInfectOnCreature();
         }
 
         @Test
@@ -1002,7 +969,6 @@ class CombatDamageServiceTest {
             stubCombatSetup();
             stubDamageResolution();
             stubBlockedCombat();
-            stubInfectOnCreature();
 
             addAttacker("Mamba", 1, 1, Keyword.INFECT);
             Permanent blocker = addBlocker("Spider", 2, 4, 0);

@@ -98,8 +98,7 @@ class IndigoFaerieTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, wurm.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, faerie));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, faerie));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectiveColors(gd, wurm))
@@ -114,8 +113,7 @@ class IndigoFaerieTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, original.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, original));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, original));
         Permanent replacement = harness.addToBattlefieldAndReturn(player2, new DuskdaleWurm());
         harness.passBothPriorities();
 

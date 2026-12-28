@@ -84,8 +84,8 @@ class BomburGentleDreamerTest extends BaseCardTest {
         Permanent firstArtifact = harness.enterBattlefieldAndReturn(player1, new FountainOfYouth());
         Permanent secondArtifact = harness.enterBattlefieldAndReturn(player1, new FountainOfYouth());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstArtifact);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondArtifact);
+            harness.departures().toGraveyard(gd, firstArtifact);
+            harness.departures().toGraveyard(gd, secondArtifact);
         });
         bombur.tap();
 

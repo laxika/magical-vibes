@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.IntoTheRoil;
 import com.github.laxika.magicalvibes.cards.t.TajuruBlightblade;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -46,7 +47,7 @@ class VastwoodFortificationTest extends BaseCardTest {
     void landFaceEntersTappedAndProducesGreenMana() {
         harness.setHand(player1, List.of(new VastwoodFortification()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.getCard()).isInstanceOf(VastwoodThicket.class);
@@ -98,7 +99,7 @@ class VastwoodFortificationTest extends BaseCardTest {
     @Test
     void tappedLandFaceCannotProduceManaBeforeUntapping() {
         harness.setHand(player1, List.of(new VastwoodFortification()));
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -109,7 +110,7 @@ class VastwoodFortificationTest extends BaseCardTest {
     @Test
     void landFaceUsesNormalLandPlayAllowance() {
         harness.setHand(player1, List.of(new VastwoodFortification(), new Forest()));
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         assertThat(gd.stack).isEmpty();
         assertThatThrownBy(() -> harness.playLand(player1, 0))
@@ -126,7 +127,7 @@ class VastwoodFortificationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Vastwood Fortification");

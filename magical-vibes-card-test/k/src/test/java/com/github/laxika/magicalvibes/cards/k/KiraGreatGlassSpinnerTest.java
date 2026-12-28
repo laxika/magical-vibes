@@ -160,7 +160,7 @@ class KiraGreatGlassSpinnerTest extends BaseCardTest {
         UUID frostlingId = addFrostling();
 
         var kira = findPermanent(player1, "Kira, Great Glass-Spinner");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, kira));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kira));
 
         harness.setHand(player2, List.of(new FirstVolley()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -228,7 +228,7 @@ class KiraGreatGlassSpinnerTest extends BaseCardTest {
         harness.castInstant(player2, 0, frostlingId);
 
         var kira = findPermanent(player1, "Kira, Great Glass-Spinner");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, kira));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kira));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Frostling");

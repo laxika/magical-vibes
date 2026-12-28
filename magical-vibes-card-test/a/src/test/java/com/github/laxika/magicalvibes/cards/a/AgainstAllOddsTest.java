@@ -85,7 +85,7 @@ class AgainstAllOddsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, -2, instant.getId(), null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(-2).targetId(instant.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(-1)
                 .targetIds(List.of(harness.getPermanentId(player2, "Grizzly Bears"))).build()))

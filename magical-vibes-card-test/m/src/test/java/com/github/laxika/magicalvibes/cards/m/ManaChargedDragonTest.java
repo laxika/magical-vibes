@@ -155,11 +155,11 @@ class ManaChargedDragonTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        gs.tapPermanent(gd, player1, 1);
+        gs.tapPermanent(gd, player1, 1, null);
         harness.handleXValueChosen(player1, 1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        gs.tapPermanent(gd, player2, 0);
+        gs.tapPermanent(gd, player2, 0, null);
         harness.handleXValueChosen(player2, 1);
 
         assertThat(PermanentGrants.powerBoostOf(gd, dragon)).isEqualTo(2);

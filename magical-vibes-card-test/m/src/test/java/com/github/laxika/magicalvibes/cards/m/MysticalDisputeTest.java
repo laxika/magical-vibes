@@ -167,7 +167,7 @@ class MysticalDisputeTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
         for (int i = 0; i < 3; i++) {
-            gs.tapPermanent(gd, player1, i);
+            gs.tapPermanent(gd, player1, i, null);
         }
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();

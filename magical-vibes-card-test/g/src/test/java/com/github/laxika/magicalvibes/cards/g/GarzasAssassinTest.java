@@ -86,7 +86,7 @@ class GarzasAssassinTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(assassin));
         Permanent druid = harness.addToBattlefieldAndReturn(player1, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -104,7 +104,7 @@ class GarzasAssassinTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(assassin));
         Permanent druid = harness.addToBattlefieldAndReturn(player1, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -123,7 +123,7 @@ class GarzasAssassinTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(assassin));
         Permanent druid = harness.addToBattlefieldAndReturn(player1, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
@@ -139,7 +139,7 @@ class GarzasAssassinTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(assassin));
         Permanent druid = harness.addToBattlefieldAndReturn(player2, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -153,7 +153,7 @@ class GarzasAssassinTest extends BaseCardTest {
     void recoverDoesNotTriggerForItsOwnDeath() {
         Permanent assassin = harness.addToBattlefieldAndReturn(player1, new GarzasAssassin());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, assassin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, assassin));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -202,7 +202,7 @@ class GarzasAssassinTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(assassin));
         Permanent druid = harness.addToBattlefieldAndReturn(player1, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
         harness.setLife(player1, 13);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -233,13 +233,12 @@ class GarzasAssassinTest extends BaseCardTest {
         Card assassin = new GarzasAssassin();
         harness.setGraveyard(player1, List.of(assassin));
         Permanent druid = harness.addToBattlefieldAndReturn(player1, new BorealDruid());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removeCardFromGraveyardById(gd, assassin.getId()));
         Permanent returnedAssassin = harness.addToBattlefieldAndReturn(player1, assassin);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returnedAssassin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returnedAssassin));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);

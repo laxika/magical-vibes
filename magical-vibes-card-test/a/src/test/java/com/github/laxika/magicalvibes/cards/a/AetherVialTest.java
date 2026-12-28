@@ -173,7 +173,7 @@ class AetherVialTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
         vial.setCounterCount(CounterType.CHARGE, 2);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, vial);
+        harness.departures().toGraveyard(gd, vial);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -190,7 +190,7 @@ class AetherVialTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DroolingOgre(), new CrazedGoblin()));
 
         harness.activateAbility(player1, 0, 0, null, null);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, vial);
+        harness.departures().toGraveyard(gd, vial);
         Permanent replacement = harness.addToBattlefieldAndReturn(player1, new AetherVial());
         replacement.setCounterCount(CounterType.CHARGE, 1);
         harness.passBothPriorities();

@@ -67,8 +67,7 @@ class CompySwarmTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_STEP);
         assertThat(gd.stack).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, victim));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, victim));
 
         assertThat(gd.stack).isEmpty();
         assertThat(tokenCopies()).isEmpty();
@@ -80,8 +79,8 @@ class CompySwarmTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new CompySwarm());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new CompySwarm());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, second);
+            harness.departures().destroy(gd, first);
+            harness.departures().destroy(gd, second);
         });
 
         resolveControllerEndStep();
@@ -99,8 +98,7 @@ class CompySwarmTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, source));
         harness.passBothPriorities();
 
         assertThat(tokenCopies()).hasSize(1);

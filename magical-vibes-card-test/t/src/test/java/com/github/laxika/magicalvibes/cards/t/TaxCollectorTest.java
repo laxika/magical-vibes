@@ -59,7 +59,7 @@ class TaxCollectorTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         gd.rulesEvents.occur(new TurnEvent.Began(player1.getId()));

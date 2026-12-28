@@ -42,7 +42,7 @@ class ReachForTheSkyTest extends BaseCardTest {
         aura.setAttachedTo(bears.getId());
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);

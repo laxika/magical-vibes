@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -76,7 +77,7 @@ class BalaGedRecoveryTest extends BaseCardTest {
     void sanctuaryEntersTappedAndProducesGreenMana() {
         harness.setHand(player1, List.of(new BalaGedRecovery()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.getCard()).isInstanceOf(BalaGedSanctuary.class);
@@ -141,13 +142,13 @@ class BalaGedRecoveryTest extends BaseCardTest {
     void sanctuaryUsesALandPlayAndCannotTapWhileTapped() {
         harness.setHand(player1, List.of(new BalaGedRecovery(), new BalaGedRecovery()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         assertThat(gd.stack).isEmpty();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
     }

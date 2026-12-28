@@ -24,7 +24,7 @@ class ReturnedRevelerTest extends BaseCardTest {
         harness.setLibrary(player2, player2Library);
         Permanent reveler = harness.addToBattlefieldAndReturn(player1, new ReturnedReveler());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, reveler));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, reveler));
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(player1Library.get(3));
@@ -45,7 +45,7 @@ class ReturnedRevelerTest extends BaseCardTest {
         harness.setLibrary(player2, player2Library);
         Permanent reveler = harness.addToBattlefieldAndReturn(player1, new ReturnedReveler());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, reveler));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, reveler));
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(player1Library);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactlyElementsOf(player2Library);
         harness.passBothPriorities();
@@ -67,7 +67,7 @@ class ReturnedRevelerTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         Permanent reveler = harness.addToBattlefieldAndReturn(player2, new ReturnedReveler());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, reveler));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, reveler));
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();

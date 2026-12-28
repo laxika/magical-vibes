@@ -23,7 +23,7 @@ class RootriderFaunTest extends BaseCardTest {
     void tappingProducesGreenMana() {
         Permanent faun = addReadyFaun(player1);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(faun.isTapped()).isTrue();

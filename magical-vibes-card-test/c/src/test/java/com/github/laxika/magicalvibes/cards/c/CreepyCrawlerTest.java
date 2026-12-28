@@ -109,8 +109,7 @@ class CreepyCrawlerTest extends BaseCardTest {
         Permanent horror = addCreatureReady(player1, new Frightcrawler());
         addCreatureReady(player1, new CreepyCrawler());
         declareAttackersAndPrepareBlockers(List.of(0, 1));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, horror));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, horror));
         gs.declareBlockers(gd, player2, List.of());
 
         resolveCombat();
@@ -129,7 +128,7 @@ class CreepyCrawlerTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(drawnCard));
         Permanent horror = harness.enterBattlefieldAndReturn(player1, new Frightcrawler());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, horror);
+        harness.departures().toGraveyard(gd, horror);
         Permanent crawler = addCreatureReady(player1, new CreepyCrawler());
         crawler.setAttacking(true);
 

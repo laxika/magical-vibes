@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.s.SilentArbiter;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -31,7 +32,7 @@ class AcquiredMutationTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isOne();
+        assertThat(als.attackRequirements(gd, creature).size()).isOne();
     }
 
     @Test
@@ -55,13 +56,13 @@ class AcquiredMutationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playCard(gd, player1, 0, 0, creature.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(creature.getId()).build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Acquired Mutation").getAttachedTo()).isEqualTo(creature.getId());
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isOne();
+        assertThat(als.attackRequirements(gd, creature).size()).isOne();
     }
 
     @Test
@@ -101,7 +102,7 @@ class AcquiredMutationTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isZero();
+        assertThat(als.attackRequirements(gd, creature).size()).isZero();
     }
 
     @Test
@@ -175,7 +176,7 @@ class AcquiredMutationTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(6);
         // Each goad: "attacks each combat if able"; player1's also "attacks a player other than player1 if able".
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(3);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(3);
 
         declareAttackers(List.of(0));
         resolveAllTriggers();

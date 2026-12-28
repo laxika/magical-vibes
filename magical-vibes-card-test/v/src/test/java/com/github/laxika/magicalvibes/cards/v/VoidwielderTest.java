@@ -98,8 +98,7 @@ class VoidwielderTest extends BaseCardTest {
         castVoidwielder();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, findPermanent(player1, "Voidwielder")));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, findPermanent(player1, "Voidwielder")));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -115,8 +114,7 @@ class VoidwielderTest extends BaseCardTest {
         castVoidwielder();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Axebane Stag");

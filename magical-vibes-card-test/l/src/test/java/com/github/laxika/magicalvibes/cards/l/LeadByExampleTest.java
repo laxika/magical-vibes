@@ -96,7 +96,7 @@ class LeadByExampleTest extends BaseCardTest {
         addManaForLeadByExample();
         harness.castInstant(player1, 0, List.of(first.getId(), second.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
         harness.passBothPriorities();
 
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

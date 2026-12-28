@@ -55,8 +55,7 @@ class ProwlingGeistcatcherTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         sacrificeWithBloodthrone(vampire, bears);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, geistcatcher));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, geistcatcher));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(1);
@@ -117,8 +116,7 @@ class ProwlingGeistcatcherTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
         Permanent returnedSkeleton = findPermanent(player1, "Reassembling Skeleton");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returnedSkeleton));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returnedSkeleton));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Reassembling Skeleton");

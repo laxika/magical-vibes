@@ -123,8 +123,7 @@ class ExplosiveGetawayTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent survivor = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         castGetaway(target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Hill Giant");

@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -176,7 +177,7 @@ class MindslaverTest extends BaseCardTest {
 
         // Controller (player1) casts from controlled player's hand
         // Ornithopter costs {0}, so no mana needed
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         // The creature should be on player2's battlefield (controlled player's resources)
@@ -328,7 +329,7 @@ class MindslaverTest extends BaseCardTest {
         advanceTurn(player2);
         harness.setHand(player2, List.of(new Ornithopter()));
 
-        assertThatThrownBy(() -> gs.playCard(gd, player2, 0, 0, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player2, CastRequest.forCard(0).xValue(0).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
@@ -350,7 +351,7 @@ class MindslaverTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player2, 0, null, null))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player2, CastRequest.forCard(0).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInGraveyard(player2, "Think Twice");
@@ -364,7 +365,7 @@ class MindslaverTest extends BaseCardTest {
         controlPlayer2sTurnTargeting(player2);
         int sorcerer = addUntappable(player2, new ProdigalSorcerer());
 
-        assertThatThrownBy(() -> gs.activateAbility(gd, player2, sorcerer, 0, null, player1.getId(), null))
+        assertThatThrownBy(() -> gs.activateAbility(gd, player2, sorcerer, null, 0, null, player1.getId(), null, null, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Another player is making your decisions");
 
@@ -394,7 +395,7 @@ class MindslaverTest extends BaseCardTest {
         controlPlayer2sTurnTargeting(player2);
         int forest = addUntappable(player2, new Forest());
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player2, forest))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player2, forest, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Another player is making your decisions");
 
@@ -411,8 +412,8 @@ class MindslaverTest extends BaseCardTest {
         int forest = addUntappable(player2, new Forest());
         int sorcerer = addUntappable(player2, new ProdigalSorcerer());
 
-        gs.tapPermanent(gd, player1, forest);
-        gs.activateAbility(gd, player1, sorcerer, 0, null, player1.getId(), null);
+        gs.tapPermanent(gd, player1, forest, null);
+        gs.activateAbility(gd, player1, sorcerer, null, 0, null, player1.getId(), null, null, null, null);
 
         assertThat(gd.playerBattlefields.get(player2.getId()).get(forest).isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -433,7 +434,7 @@ class MindslaverTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> gs.passPriority(gd, player1));
         assertThat(gd.currentPriorityPlayerId()).isEqualTo(player1.getId());
 
-        gs.tapPermanent(gd, player1, ownForest);
+        gs.tapPermanent(gd, player1, ownForest, null);
 
         assertThat(gd.playerBattlefields.get(player1.getId()).get(ownForest).isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -455,7 +456,7 @@ class MindslaverTest extends BaseCardTest {
         assertThat(gd.mindControlledPlayerId()).isEqualTo(player1.getId());
         harness.setHand(player1, List.of(new Ornithopter()));
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Ornithopter");
@@ -556,7 +557,7 @@ class MindslaverTest extends BaseCardTest {
         Forest forest = new Forest();
         harness.setGraveyard(player2, List.of(forest));
 
-        assertThatThrownBy(() -> gs.playGraveyardLand(gd, player2, forest.getId()))
+        assertThatThrownBy(() -> gs.playGraveyardLand(gd, player2, forest.getId(), 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Another player is making your decisions");
 
@@ -653,7 +654,7 @@ class MindslaverTest extends BaseCardTest {
         Card commander = givePlayer2OrnithopterCommander();
 
         assertThatThrownBy(() -> gs.castCommander(gd, player2, commander.getId(),
-                () -> gs.playCard(gd, player2, 0, 0, null, null)))
+                () -> gs.playCard(gd, player2, CastRequest.forCard(0).xValue(0).build())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Another player is making your decisions");
 
@@ -667,7 +668,7 @@ class MindslaverTest extends BaseCardTest {
         controlPlayer2sTurnTargeting(player2);
         Card commander = givePlayer2OrnithopterCommander();
 
-        gs.castCommander(gd, player1, commander.getId(), () -> gs.playCard(gd, player1, 0, 0, null, null));
+        gs.castCommander(gd, player1, commander.getId(), () -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build()));
 
         assertThat(gd.playerCommandZones.get(player2.getId())).isEmpty();
         assertThat(gd.stack).hasSize(1);
@@ -681,7 +682,7 @@ class MindslaverTest extends BaseCardTest {
         controlPlayer2sTurnTargeting(player2);
         harness.setHand(player2, List.of(new Opt()));
         harness.addMana(player2, ManaColor.BLUE, 1);
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.Scry.class);
         InteractionAnswer keepOnTop = new InteractionAnswer.ScryOrder(List.of(0), List.of());
@@ -705,7 +706,7 @@ class MindslaverTest extends BaseCardTest {
         Permanent hawk = harness.addToBattlefieldAndReturn(player2, new SuntailHawk());
         harness.setHand(player2, List.of(new BraveTheElements()));
         harness.addMana(player2, ManaColor.WHITE, 1);
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.decidingPlayerId()).isEqualTo(player2.getId());
@@ -732,12 +733,12 @@ class MindslaverTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(bears)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(bears), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Another player is making your decisions");
         assertThat(gd.playerBattlefields.get(player2.getId()).get(bears).isAttacking()).isFalse();
 
-        gs.declareAttackers(gd, player1, List.of(bears));
+        gs.declareAttackers(gd, player1, List.of(bears), null, null);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore - 2);
     }

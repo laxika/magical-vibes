@@ -198,7 +198,7 @@ class RuneOfProtectionRedTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, goblin.getId());
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, goblin);
+        harness.departures().toGraveyard(gd, goblin);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 

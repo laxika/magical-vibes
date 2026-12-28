@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Omenspeaker;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -30,7 +31,7 @@ class MistcutterHydraTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         Permanent hydra = findPermanent(player1, "Mistcutter Hydra");
@@ -48,7 +49,7 @@ class MistcutterHydraTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Cancel()));
         harness.addMana(player2, ManaColor.BLUE, 3);
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passPriority(player1);
         harness.castInstant(player2, 0, hydra.getId());
         harness.passBothPriorities();
@@ -86,7 +87,7 @@ class MistcutterHydraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MistcutterHydra()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Mistcutter Hydra");
@@ -99,7 +100,7 @@ class MistcutterHydraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MistcutterHydra()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         declareAttackersAndPrepareBlockers(List.of(0));
@@ -116,7 +117,7 @@ class MistcutterHydraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MistcutterHydra()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
         addCreatureReady(player2, new Omenspeaker());
 
@@ -164,7 +165,7 @@ class MistcutterHydraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MistcutterHydra()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
         addCreatureReady(player2, new GrizzlyBears());
 

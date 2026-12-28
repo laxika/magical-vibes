@@ -79,8 +79,7 @@ class InfectiousBiteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castInstant(player1, 0, List.of(source.getId(), target.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departingTarget == 0 ? source : target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departingTarget == 0 ? source : target));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(departingTarget == 0 ? player2 : player1,
@@ -100,8 +99,8 @@ class InfectiousBiteTest extends BaseCardTest {
         harness.castInstant(player1, 0, List.of(source.getId(), target.getId()));
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+            harness.departures().toGraveyard(gd, source);
+            harness.departures().toGraveyard(gd, target);
         });
         harness.passBothPriorities();
 

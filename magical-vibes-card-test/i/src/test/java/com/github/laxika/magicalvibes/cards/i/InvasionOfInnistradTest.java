@@ -287,11 +287,9 @@ class InvasionOfInnistradTest extends BaseCardTest {
         @DisplayName("Divided damage removes defense counters instead of skipping the battle")
         void dividedDamageRemovesDefenseCounters() {
             Permanent battle = addBattle(5);
-            DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
             Card source = new Shock();
 
-            harness.inMutationScope(() -> damageSupport.dealDividedDamageToAnyTargets(
-                    gd, source, player1.getId(), Map.of(battle.getId(), 3)));
+            harness.dealDamage(source, player1, Map.of(battle.getId(), 3));
 
             assertThat(battle.getCounterCount(CounterType.DEFENSE)).isEqualTo(2);
         }

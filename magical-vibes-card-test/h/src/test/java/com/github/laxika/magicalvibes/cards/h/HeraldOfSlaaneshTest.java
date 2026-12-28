@@ -120,7 +120,7 @@ class HeraldOfSlaaneshTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, first, Keyword.HASTE)).isTrue();
         assertThat(gqs.hasKeyword(gd, second, Keyword.HASTE)).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
+        harness.departures().toGraveyard(gd, first);
 
         assertThat(gqs.hasKeyword(gd, second, Keyword.HASTE)).isFalse();
     }
@@ -132,7 +132,7 @@ class HeraldOfSlaaneshTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HeraldOfSlaanesh()));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, herald);
+        harness.departures().toGraveyard(gd, herald);
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);

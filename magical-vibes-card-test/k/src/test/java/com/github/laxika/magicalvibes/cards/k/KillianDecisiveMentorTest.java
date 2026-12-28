@@ -31,7 +31,7 @@ class KillianDecisiveMentorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test
@@ -83,7 +83,7 @@ class KillianDecisiveMentorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test
@@ -98,7 +98,7 @@ class KillianDecisiveMentorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isZero();
+        assertThat(als.attackRequirements(gd, target).size()).isZero();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
@@ -144,7 +144,7 @@ class KillianDecisiveMentorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isZero();
+        assertThat(als.attackRequirements(gd, target).size()).isZero();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }

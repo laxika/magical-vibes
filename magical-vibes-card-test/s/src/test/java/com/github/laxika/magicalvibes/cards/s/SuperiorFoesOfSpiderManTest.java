@@ -227,7 +227,7 @@ class SuperiorFoesOfSpiderManTest extends BaseCardTest {
         var source = harness.addToBattlefieldAndReturn(player1, new SuperiorFoesOfSpiderMan());
         castQualifyingSpellAndChoose(true);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.castFromExile(player1, top.getId());
 
         harness.assertOnBattlefield(player1, "Forest");

@@ -38,7 +38,7 @@ class HopefulVigilTest extends BaseCardTest {
     void scriesWhenPutIntoGraveyardFromBattlefield() {
         Permanent vigil = harness.addToBattlefieldAndReturn(player1, new HopefulVigil());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, vigil));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, vigil));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class)).isNotNull();
@@ -80,7 +80,7 @@ class HopefulVigilTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second, third));
         Permanent vigil = harness.addToBattlefieldAndReturn(player1, new HopefulVigil());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, vigil));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, vigil));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class).cards())
@@ -96,7 +96,7 @@ class HopefulVigilTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         Permanent vigil = harness.addToBattlefieldAndReturn(player1, new HopefulVigil());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, vigil));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, vigil));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class)).isNull();

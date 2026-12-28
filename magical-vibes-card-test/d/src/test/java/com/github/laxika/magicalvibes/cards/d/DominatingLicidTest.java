@@ -98,7 +98,7 @@ class DominatingLicidTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, host.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+                harness.departures().toGraveyard(gd, host));
         harness.passBothPriorities();
 
         assertThat(licid.getAttachedTo()).isNull();
@@ -156,7 +156,7 @@ class DominatingLicidTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+                harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(licid);
@@ -171,7 +171,7 @@ class DominatingLicidTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.activateAbility(player1, 0, null, host.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, licid));
+                harness.departures().toGraveyard(gd, licid));
         harness.passBothPriorities();
 
         assertThat(gd.findControllerOf(host)).isEqualTo(player2.getId());

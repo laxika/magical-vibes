@@ -124,7 +124,7 @@ class RacecourseFuryTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new DrudgeBeetle());
         Permanent aura = findPermanent(player1, "Racecourse Fury");
         harness.activateAbility(player1, 0, 0, null, creature.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura);
+        harness.departures().toGraveyard(gd, aura);
         harness.passBothPriorities();
 
         assertThat(land.isTapped()).isTrue();

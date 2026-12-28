@@ -47,8 +47,7 @@ class ArcaneArtisanTest extends BaseCardTest {
                 .orElseThrow();
         assertThat(token.getCard().hasType(CardType.CREATURE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, artisan));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artisan));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(token);
@@ -129,8 +128,7 @@ class ArcaneArtisanTest extends BaseCardTest {
         harness.handleCardChosen(player2, 0);
         assertThat(findPermanents(player2, "Grizzly Bears")).hasSize(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, artisan));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artisan));
         resolveAllTriggers();
         advanceThroughEndStepTrigger();
 
@@ -156,8 +154,7 @@ class ArcaneArtisanTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(findPermanents(player2, "Grizzly Bears")).hasSize(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firstArtisan));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstArtisan));
         resolveAllTriggers();
         advanceThroughEndStepTrigger();
 

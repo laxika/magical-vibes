@@ -589,8 +589,7 @@ public class DepartureService {
     private DepartureBatch gatherInScope(GameData gameData, DepartureBatch batch, boolean canAsk,
                                          Map<Departing, Map<String, GameText>> questions) {
         DepartureBatch gathering = batch;
-        List<Departing> destroyed = locate(gameData, gathering,
-                intent -> intent.cause().isDestruction() && !intent.destructionReplacementsApplied())
+        List<Departing> destroyed = locate(gameData, gathering, intent -> intent.cause().isDestruction())
                 .stream().filter(departing -> !isUnaffected(gameData, departing)).toList();
         if (canAsk) {
             for (Departing departing : inApnapOrder(gameData, destroyed)) {

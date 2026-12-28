@@ -108,8 +108,7 @@ class AbductionTest extends BaseCardTest {
         castAbduction(player1, creature);
         Permanent aura = findPermanent(player1, "Abduction");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(creature);

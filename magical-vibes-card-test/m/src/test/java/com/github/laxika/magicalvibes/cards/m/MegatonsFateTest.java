@@ -60,7 +60,7 @@ class MegatonsFateTest extends BaseCardTest {
         addManaForMegatonsFate();
 
         harness.castSorcery(player1, 0, 0, artifact.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, artifact));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Treasure")).isEmpty();

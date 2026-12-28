@@ -102,7 +102,7 @@ class TitaniasSongTest extends BaseCardTest {
 
         Permanent song = findPermanent(player1, "Titania's Song");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, song));
+                harness.departures().toGraveyard(gd, song));
 
         assertThat(gqs.isCreature(gd, bottle)).isTrue();
         assertThat(gqs.getEffectivePower(gd, bottle)).isEqualTo(4);
@@ -166,7 +166,7 @@ class TitaniasSongTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, amulet, Keyword.FLYING)).isTrue();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, song));
+                harness.departures().toGraveyard(gd, song));
 
         assertThat(gqs.isCreature(gd, amulet)).isTrue();
         assertThat(gqs.hasKeyword(gd, amulet, Keyword.FLYING)).isTrue();
@@ -177,7 +177,7 @@ class TitaniasSongTest extends BaseCardTest {
     void affectsArtifactsEnteringAfterSongLeaves() {
         Permanent song = harness.addToBattlefieldAndReturn(player1, new TitaniasSong());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, song));
+                harness.departures().toGraveyard(gd, song));
         Permanent bottle = harness.addToBattlefieldAndReturn(player2, new BottleOfSuleiman());
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 

@@ -143,7 +143,7 @@ class BloodReckoningTest extends BaseCardTest {
 
         declareAttackers(player2, List.of(0));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchantment));
+                harness.departures().toGraveyard(gd, enchantment));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
         harness.assertLife(player2, 19);

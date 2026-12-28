@@ -171,8 +171,7 @@ class TeleportationCircleTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(TurnStep.END_STEP);
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, mindFlayer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mindFlayer));
         harness.runStateBasedActions();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
         harness.passBothPriorities();

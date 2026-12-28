@@ -37,7 +37,7 @@ class SerendibEfreetTest extends BaseCardTest {
         advanceToUpkeep(player1);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, efreet));
+                harness.departures().toGraveyard(gd, efreet));
         resolveAllTriggers();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);

@@ -107,7 +107,7 @@ class AvatarKyoshiEarthbenderTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         earthbend(land);
         harness.passUntil(TurnStep.DECLARE_ATTACKERS);
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gqs.isCreature(gd, land)).isTrue();
@@ -123,7 +123,7 @@ class AvatarKyoshiEarthbenderTest extends BaseCardTest {
         earthbend(land);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, land));
         resolveAllTriggers();
 
         assertReturnedAsOrdinaryTappedLand();
@@ -190,7 +190,7 @@ class AvatarKyoshiEarthbenderTest extends BaseCardTest {
         advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, land.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, land));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Forest");
@@ -220,9 +220,9 @@ class AvatarKyoshiEarthbenderTest extends BaseCardTest {
         earthbend(land);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, avatar));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, avatar));
         assertThat(gqs.isCreature(gd, land)).isTrue();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, land));
         resolveAllTriggers();
 
         assertReturnedAsOrdinaryTappedLand();
@@ -239,7 +239,7 @@ class AvatarKyoshiEarthbenderTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(land);
         earthbend(land);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, land));
         resolveAllTriggers();
         assertReturnedAsOrdinaryTappedLand();
         Permanent returned = findPermanent(player1, "Forest");

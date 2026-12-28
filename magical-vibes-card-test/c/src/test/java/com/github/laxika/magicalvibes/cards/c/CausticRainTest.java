@@ -66,7 +66,7 @@ class CausticRainTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0, target.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, target));
+                harness.departures().sacrifice(gd, target));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Godless Shrine");

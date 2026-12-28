@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.g.GoldmeadowHarrier;
 import com.github.laxika.magicalvibes.cards.n.NamelessInversion;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -93,7 +94,7 @@ class ProtectiveBubbleTest extends BaseCardTest {
         harness.setHand(player1, List.of(new NamelessInversion()));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, bears.getId(), null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(bears.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("shroud");
     }

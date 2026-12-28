@@ -81,8 +81,7 @@ class ChronozoaTest extends BaseCardTest {
         Permanent chronozoa = addCreatureReady(player1, new Chronozoa());
         chronozoa.setCounterCount(CounterType.TIME, 0);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, chronozoa));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, chronozoa));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Chronozoa")).hasSize(2);
@@ -97,8 +96,7 @@ class ChronozoaTest extends BaseCardTest {
         Permanent chronozoa = addCreatureReady(player1, new Chronozoa());
         chronozoa.setCounterCount(CounterType.TIME, 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, chronozoa));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, chronozoa));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Chronozoa")).isEmpty();

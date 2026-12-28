@@ -58,7 +58,7 @@ class SpearpointOreadTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent oread = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Spearpoint Oread"));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(oread);
@@ -74,7 +74,7 @@ class SpearpointOreadTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 6);
 
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 

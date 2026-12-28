@@ -189,7 +189,7 @@ class BebopSkullCrossbonesTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         harness.resolveCombatDamage();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bebop));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bebop));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 

@@ -109,7 +109,7 @@ class TorchTheWitnessTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.castSorcery(player1, 0, 3, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+        harness.departures().toGraveyard(gd, target);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Clue")).isEmpty();

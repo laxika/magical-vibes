@@ -109,7 +109,7 @@ class DragoonsLanceTest extends BaseCardTest {
 
         Permanent lance = findPermanent(player1, "Dragoon's Lance");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lance));
+                harness.departures().toGraveyard(gd, lance));
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Hero")).isEqualTo(1);

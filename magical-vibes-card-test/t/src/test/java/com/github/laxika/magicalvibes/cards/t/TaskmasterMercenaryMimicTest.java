@@ -181,7 +181,7 @@ class TaskmasterMercenaryMimicTest extends BaseCardTest {
 
         beginFirstMainPhase(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         resolveAllTriggers();
 
         assertThat(taskmaster.getCard().getToughness()).isEqualTo(5);

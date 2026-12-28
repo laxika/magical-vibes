@@ -52,7 +52,7 @@ class StitchersSupplierTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StitchersSupplier());
         Permanent supplier = gd.playerBattlefields.get(player1.getId()).getFirst();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, supplier));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, supplier));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -127,7 +127,7 @@ class StitchersSupplierTest extends BaseCardTest {
 
         Permanent supplier = gd.playerBattlefields.get(player1.getId()).getFirst();
         Card supplierCard = supplier.getCard();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, supplier));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, supplier));
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(library.get(6));

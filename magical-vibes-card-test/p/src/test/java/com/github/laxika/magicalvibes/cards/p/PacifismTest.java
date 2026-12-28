@@ -214,8 +214,7 @@ class PacifismTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0, turtlePerm.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, turtlePerm));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, turtlePerm));
 
         harness.passBothPriorities();
 
@@ -285,8 +284,7 @@ class PacifismTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, turtlePerm.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, turtlePerm));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, turtlePerm));
         harness.runStateBasedActions();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(pacifism);
@@ -318,16 +316,14 @@ class PacifismTest extends BaseCardTest {
         Permanent firstPacifism = attachPacifism(player2, creature);
         Permanent secondPacifism = attachPacifism(player2, creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firstPacifism));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstPacifism));
 
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player1.getId()))
                 .isEmpty();
         assertThat(harness.getCombatBlockService().getBlockableCreatureIndices(gd, player1.getId()))
                 .isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, secondPacifism));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondPacifism));
 
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player1.getId()))
                 .containsExactly(0);

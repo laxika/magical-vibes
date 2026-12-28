@@ -104,8 +104,7 @@ class ThoroughInvestigationTest extends BaseCardTest {
         investigateByAttacking(player1);
         Permanent clue = findPermanent(player1, "Clue");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, clue));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, clue));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Clue")).isEmpty();

@@ -99,7 +99,7 @@ class SmellerbeeRebelFighterTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, opponent, Keyword.HASTE)).isFalse();
         assertThat(gqs.hasKeyword(gd, smellerbee, Keyword.HASTE)).isFalse();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, smellerbee);
+        harness.departures().toGraveyard(gd, smellerbee);
 
         assertThat(gqs.hasKeyword(gd, ally, Keyword.HASTE)).isFalse();
     }
@@ -133,7 +133,7 @@ class SmellerbeeRebelFighterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn, new Mountain()));
 
         declareAttackers(List.of(0, 1));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, smellerbee);
+        harness.departures().toGraveyard(gd, smellerbee);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

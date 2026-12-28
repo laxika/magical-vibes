@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.d.DismalBackwater;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HinataDawnCrowned;
 import com.github.laxika.magicalvibes.cards.m.MarchOfSwirlingMist;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -136,7 +137,7 @@ class NashiMoonSagesScionTest extends BaseCardTest {
         resolveCombatAndTrigger();
         preparePostcombatMain();
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, aura.getId(), 3, nashi.getId()))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(aura.getId()).xValue(3).targetId(nashi.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

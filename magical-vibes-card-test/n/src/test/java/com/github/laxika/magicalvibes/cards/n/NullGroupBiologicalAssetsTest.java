@@ -112,8 +112,7 @@ class NullGroupBiologicalAssetsTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new NullGroupBiologicalAssets());
 
         declareAttackers(List.of(0));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, attacker));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, attacker));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);

@@ -57,7 +57,7 @@ class ArchfiendOfSorrowsTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, archfiend, Keyword.HASTE)).isTrue();
 
         harness.passUntil(TurnStep.DECLARE_ATTACKERS);
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
         harness.passUntil(TurnStep.END_STEP);
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Archfiend of Sorrows");

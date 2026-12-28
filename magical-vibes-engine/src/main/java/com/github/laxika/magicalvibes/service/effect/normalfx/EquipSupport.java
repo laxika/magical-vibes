@@ -26,9 +26,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Shared equip and attach helpers. {@link #canAttach} and {@link #attach} are the attach verb's legality and move for
- * any Aura, Equipment or Fortification (CR 701.3), {@link #attachTogether} the move of all that one instruction
- * attaches; the {@code canAttachEquipment} forms are the Equipment part.
+ * Shared equip and attach helpers. {@link #canAttach} is the attach verb's legality for any Aura, Equipment or
+ * Fortification (CR 701.3), {@link #attachTogether} the move of all that one instruction attaches; the {@code canAttachEquipment} forms are the Equipment part.
  */
 @Slf4j
 @Component
@@ -178,11 +177,6 @@ public class EquipSupport {
 
     /** An Aura, Equipment or Fortification and the object or player it is attached to. */
     public record Attachment(Permanent attachment, UUID hostId) {
-    }
-
-    /** {@link #attachTogether} for one attachment; returns whether it moved. */
-    public boolean attach(GameData gameData, Permanent attachment, UUID hostId) {
-        return !attachTogether(gameData, List.of(new Attachment(attachment, hostId))).isEmpty();
     }
 
     /**

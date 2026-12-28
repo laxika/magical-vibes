@@ -32,7 +32,7 @@ class VislorTurloughTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Vislor Turlough");
         harness.assertOnBattlefield(player2, "Vislor Turlough");
         Permanent vislor = findPermanent(player2, "Vislor Turlough");
-        assertThat(als.getMustAttackRequirementCount(gd, vislor)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, vislor).size()).isEqualTo(1);
     }
 
     @Test
@@ -52,7 +52,7 @@ class VislorTurloughTest extends BaseCardTest {
         harness.performUntapStep(player2);
 
         harness.assertOnBattlefield(player2, "Vislor Turlough");
-        assertThat(als.getMustAttackRequirementCount(gd, vislor)).isZero();
+        assertThat(als.attackRequirements(gd, vislor).size()).isZero();
     }
 
     @Test
@@ -73,7 +73,7 @@ class VislorTurloughTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Vislor Turlough");
         assertThat(gqs.isGoaded(gd, vislor)).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, vislor)).isZero();
+        assertThat(als.attackRequirements(gd, vislor).size()).isZero();
     }
 
     @Test
@@ -84,7 +84,7 @@ class VislorTurloughTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         Permanent vislor = findPermanent(player1, "Vislor Turlough");
-        assertThat(als.getMustAttackRequirementCount(gd, vislor)).isZero();
+        assertThat(als.attackRequirements(gd, vislor).size()).isZero();
     }
 
     @Test
@@ -126,7 +126,7 @@ class VislorTurloughTest extends BaseCardTest {
         Permanent vislor = findPermanent(player3, "Vislor Turlough");
         assertThat(gqs.isGoaded(gd, vislor)).isTrue();
         // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
-        assertThat(als.getMustAttackRequirementCount(gd, vislor)).isEqualTo(2);
+        assertThat(als.attackRequirements(gd, vislor).size()).isEqualTo(2);
     }
 
     @Test
@@ -156,8 +156,8 @@ class VislorTurloughTest extends BaseCardTest {
         gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
         gd.playerLifeTotals.put(thirdPlayerId, 20);
 
-        assertThat(als.getMustAttackRequirementCount(gd, vislor, player1.getId())).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, vislor, thirdPlayerId)).isEqualTo(2);
+        assertThat(attackRequirementCount(vislor, player1.getId())).isEqualTo(1);
+        assertThat(attackRequirementCount(vislor, thirdPlayerId)).isEqualTo(2);
     }
 
     @Test
@@ -185,8 +185,7 @@ class VislorTurloughTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
-        assertThat(als.getMustAttackRequirementCount(gd,
-                findPermanent(player2, "Vislor Turlough"))).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, findPermanent(player2, "Vislor Turlough")).size()).isEqualTo(1);
     }
 
     private void advanceToEndStep(Player activePlayer) {
@@ -194,5 +193,11 @@ class VislorTurloughTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(activePlayer, TurnStep.END_STEP);
         resolveAllTriggers();
+    }
+
+    /** How many requirements {@code creature} obeys by attacking {@code targetId} (CR 508.1d). */
+    private int attackRequirementCount(Permanent creature, UUID targetId) {
+        return (int) als.attackRequirements(gd, creature).stream()
+                .filter(targets -> targets.isEmpty() || targets.contains(targetId)).count();
     }
 }

@@ -88,7 +88,7 @@ class BashToBitsTest extends BaseCardTest {
 
         harness.castFlashback(player1, 0, target.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().tryDestroyPermanent(gd, target));
+                harness.departures().destroy(gd, target));
         harness.passBothPriorities();
 
         harness.assertNotInGraveyard(player1, "Bash to Bits");

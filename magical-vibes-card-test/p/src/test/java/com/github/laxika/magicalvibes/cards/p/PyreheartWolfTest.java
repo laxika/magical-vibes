@@ -88,7 +88,7 @@ class PyreheartWolfTest extends BaseCardTest {
     void undyingReturnsWithCounter() {
         Permanent wolf = addCreatureReady(player1, new PyreheartWolf());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, wolf));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, wolf));
         harness.passBothPriorities();
 
         harness.assertNotInGraveyard(player1, "Pyreheart Wolf");
@@ -105,7 +105,7 @@ class PyreheartWolfTest extends BaseCardTest {
         Permanent wolf = addCreatureReady(player1, new PyreheartWolf());
         wolf.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, wolf));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, wolf));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Pyreheart Wolf");
@@ -142,7 +142,7 @@ class PyreheartWolfTest extends BaseCardTest {
         wolf.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, wolf));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, wolf));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Pyreheart Wolf");
@@ -154,7 +154,7 @@ class PyreheartWolfTest extends BaseCardTest {
     void cagePreventsUndyingReturn() {
         harness.addToBattlefield(player2, new GrafdiggersCage());
         Permanent wolf = addCreatureReady(player1, new PyreheartWolf());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, wolf));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, wolf));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Pyreheart Wolf");

@@ -41,7 +41,7 @@ class SengirAutocratTest extends BaseCardTest {
         assertThat(serfTokens(player1)).hasSize(3);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, autocrat));
+                () -> harness.departures().toGraveyard(gd, autocrat));
         resolveAllTriggers();
 
         assertThat(serfTokens(player1)).isEmpty();
@@ -72,7 +72,7 @@ class SengirAutocratTest extends BaseCardTest {
         assertThat(serfTokens(player2)).hasSize(3);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, autocrat));
+                () -> harness.departures().toGraveyard(gd, autocrat));
         resolveAllTriggers();
 
         assertThat(serfTokens(player1)).isEmpty();
@@ -92,7 +92,7 @@ class SengirAutocratTest extends BaseCardTest {
         assertThat(serfTokens(player1)).hasSize(3);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, autocrat));
+                () -> harness.departures().toGraveyard(gd, autocrat));
         resolveAllTriggers();
 
         assertThat(serfTokens(player1)).isEmpty();
@@ -125,7 +125,7 @@ class SengirAutocratTest extends BaseCardTest {
         assertThat(serfTokens(player2)).hasSize(3);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, autocrat));
+                () -> harness.departures().toGraveyard(gd, autocrat));
         harness.passBothPriorities();
 
         assertThat(serfTokens(player1)).isEmpty();
@@ -144,7 +144,7 @@ class SengirAutocratTest extends BaseCardTest {
     void leaveTriggerIncludesSerfsCreatedWhileItIsPending() {
         Permanent autocrat = castAndResolveAutocrat(player1);
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, autocrat));
+                () -> harness.departures().toGraveyard(gd, autocrat));
 
         harness.enterBattlefieldAndReturn(player2, new SengirAutocrat());
         harness.passBothPriorities();

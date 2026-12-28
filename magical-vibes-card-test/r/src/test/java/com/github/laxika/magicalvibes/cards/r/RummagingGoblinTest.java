@@ -145,7 +145,7 @@ class RummagingGoblinTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Mountain");
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, goblin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, goblin));
 
         harness.passBothPriorities();
 

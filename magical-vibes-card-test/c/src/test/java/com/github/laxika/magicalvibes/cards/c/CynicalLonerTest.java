@@ -120,7 +120,7 @@ class CynicalLonerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new EnduringInnocence()));
 
         advanceToPostcombatMain();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, loner);
+        harness.departures().toGraveyard(gd, loner);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);

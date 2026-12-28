@@ -94,7 +94,7 @@ class HuntedDragonTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dragon));
+                harness.departures().toGraveyard(gd, dragon));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Hunted Dragon");

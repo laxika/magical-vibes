@@ -208,7 +208,7 @@ class IronStarTest extends BaseCardTest {
 
         // CR 605.3a: mana abilities may be activated while an effect asks for a mana payment.
         // Call the service directly — harness.tapPermanent force-clears the awaiting prompt.
-        harness.getGameService().tapPermanent(gd, player1, 1); // the Mountain
+        harness.getGameService().tapPermanent(gd, player1, 1, null); // the Mountain
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 1);
@@ -232,7 +232,7 @@ class IronStarTest extends BaseCardTest {
 
         // CR 605.3a: mana abilities may be activated while an effect asks for a mana payment.
         // Call the service directly — harness.tapPermanent force-clears the awaiting prompt.
-        harness.getGameService().tapPermanent(gd, player1, 1); // the Mountain
+        harness.getGameService().tapPermanent(gd, player1, 1, null); // the Mountain
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 1);
@@ -248,7 +248,7 @@ class IronStarTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.getGameService().tapPermanent(harness.getGameData(), player2, 0))
+        assertThatThrownBy(() -> harness.getGameService().tapPermanent(harness.getGameData(), player2, 0, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("awaiting input");
     }
@@ -263,7 +263,7 @@ class IronStarTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.getGameService().tapPermanent(harness.getGameData(), player2, 0))
+        assertThatThrownBy(() -> harness.getGameService().tapPermanent(harness.getGameData(), player2, 0, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("awaiting input");
     }
@@ -306,8 +306,7 @@ class IronStarTest extends BaseCardTest {
         harness.castFromHand(player1, new RagingGoblin(), "{R}");
 
         int lifeBefore = harness.getGameData().playerLifeTotals.get(player1.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(harness.getGameData(), ironStar));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(harness.getGameData(), ironStar));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -323,8 +322,7 @@ class IronStarTest extends BaseCardTest {
         harness.castFromHand(player1, new RagingGoblin(), "{R}");
 
         int lifeBefore = harness.getGameData().playerLifeTotals.get(player1.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(harness.getGameData(), ironStar));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(harness.getGameData(), ironStar));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

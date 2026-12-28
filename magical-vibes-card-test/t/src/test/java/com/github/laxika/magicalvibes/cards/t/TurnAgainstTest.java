@@ -118,8 +118,7 @@ class TurnAgainstTest extends BaseCardTest {
         addMana();
         harness.castInstant(player1, 0, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

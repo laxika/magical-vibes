@@ -42,7 +42,7 @@ class SpidersilkArmorTest extends BaseCardTest {
     void bonusIsRemovedWhenArmorLeaves() {
         Permanent armor = harness.addToBattlefieldAndReturn(player1, new SpidersilkArmor());
         Permanent volunteers = harness.addToBattlefieldAndReturn(player1, new FreshVolunteers());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, armor));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, armor));
 
         assertThat(gqs.getEffectiveToughness(gd, volunteers)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, volunteers, Keyword.REACH)).isFalse();
@@ -59,7 +59,7 @@ class SpidersilkArmorTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, volunteers)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, volunteers, Keyword.REACH)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstArmor));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstArmor));
 
         assertThat(gqs.getEffectiveToughness(gd, volunteers)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, volunteers, Keyword.REACH)).isTrue();
@@ -77,7 +77,7 @@ class SpidersilkArmorTest extends BaseCardTest {
 
         assertThat(bls.canBlockAttacker(gd, blocker, attacker, gd.playerBattlefields.get(player1.getId()))).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, armor));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, armor));
 
         assertThat(bls.canBlockAttacker(gd, blocker, attacker, gd.playerBattlefields.get(player1.getId()))).isFalse();
     }

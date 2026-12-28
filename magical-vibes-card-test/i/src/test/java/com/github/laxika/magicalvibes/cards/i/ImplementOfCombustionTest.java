@@ -106,8 +106,7 @@ class ImplementOfCombustionTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AetherChaser()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, implement));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, implement));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Implement of Combustion");

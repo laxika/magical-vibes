@@ -19,8 +19,7 @@ class HarriedSpearguardTest extends BaseCardTest {
     void createsANonblockingRatWhenItDies() {
         Permanent spearguard = harness.addToBattlefieldAndReturn(player1, new HarriedSpearguard());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, spearguard));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spearguard));
 
         assertThat(gd.stack).hasSize(1);
 
@@ -40,8 +39,7 @@ class HarriedSpearguardTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HarriedSpearguard());
         Permanent otherCreature = harness.addToBattlefieldAndReturn(player2, new ArmoryMice());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, otherCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, otherCreature));
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Rat")).isEmpty();
@@ -64,8 +62,7 @@ class HarriedSpearguardTest extends BaseCardTest {
         Permanent spearguard = harness.addToBattlefieldAndReturn(player1, new HarriedSpearguard());
         setOwnerAndController(spearguard, player1, player2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, spearguard));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spearguard));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Rat")).isEmpty();
@@ -87,13 +84,11 @@ class HarriedSpearguardTest extends BaseCardTest {
     @Test
     void ratDoesNotInheritSpearguardsDeathAbility() {
         Permanent spearguard = harness.addToBattlefieldAndReturn(player1, new HarriedSpearguard());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, spearguard));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spearguard));
         harness.passBothPriorities();
         Permanent rat = findPermanent(player1, "Rat");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, rat));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, rat));
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Rat")).isEmpty();
@@ -105,8 +100,8 @@ class HarriedSpearguardTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new HarriedSpearguard());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
         });
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();

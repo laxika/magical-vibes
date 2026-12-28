@@ -30,8 +30,8 @@ class PlanarVoidTest extends BaseCardTest {
         Permanent opponentPermanent = harness.addToBattlefieldAndReturn(player2, opponentCard);
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ownPermanent);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, opponentPermanent);
+            harness.departures().toGraveyard(gd, ownPermanent);
+            harness.departures().toGraveyard(gd, opponentPermanent);
         });
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(ownCard);
@@ -52,8 +52,7 @@ class PlanarVoidTest extends BaseCardTest {
         Card card = new ArgothianSwine();
         Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         gd.playerGraveyards.get(player1.getId()).remove(card);
         gd.playerHands.get(player1.getId()).add(card);
 
@@ -85,8 +84,7 @@ class PlanarVoidTest extends BaseCardTest {
     void doesNotExileItself() {
         Permanent planarVoid = harness.addToBattlefieldAndReturn(player1, new PlanarVoid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, planarVoid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, planarVoid));
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(planarVoid.getCard());
@@ -160,8 +158,8 @@ class PlanarVoidTest extends BaseCardTest {
         Card card = new ArgothianSwine();
         Permanent creature = harness.addToBattlefieldAndReturn(player1, card);
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, planarVoid);
+            harness.departures().toGraveyard(gd, creature);
+            harness.departures().toGraveyard(gd, planarVoid);
         });
 
         resolveAllTriggers();
@@ -177,13 +175,13 @@ class PlanarVoidTest extends BaseCardTest {
         Card card = new ArgothianSwine();
         Permanent creature = harness.addToBattlefieldAndReturn(player1, card);
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+            harness.departures().toGraveyard(gd, creature);
             harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, card.getId());
         });
         Permanent returnedCreature = harness.enterBattlefieldAndReturn(player1, card);
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, planarVoid);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, returnedCreature);
+            harness.departures().toGraveyard(gd, planarVoid);
+            harness.departures().toGraveyard(gd, returnedCreature);
         });
 
         resolveAllTriggers();

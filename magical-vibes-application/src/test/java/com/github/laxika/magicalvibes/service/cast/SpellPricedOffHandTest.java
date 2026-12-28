@@ -84,8 +84,8 @@ class SpellPricedOffHandTest extends BaseCardTest {
             List<Card> hand = gd.playerHands.get(player1.getId());
             Object board = gd.layeredBoardCache;
 
-            assertThatThrownBy(() -> costs.getCastCostModifier(gd, player1.getId(), nexus,
-                    (CastingCostService.CostModifierSnapshot) null, Zone.HAND))
+            assertThatThrownBy(() -> costs.getCastCostModifier(gd, player1.getId(), nexus, 
+                    (CastingCostService.CostModifierSnapshot) null, false))
                     .isInstanceOf(NullPointerException.class);
 
             assertThat(LayerSystemService.activePass()).isSameAs(scope);

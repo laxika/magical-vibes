@@ -154,7 +154,7 @@ class CaptainOfTheWatchTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Soldier")).isZero();
 
         Permanent captain = findPermanent(player1, "Captain of the Watch");
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, captain);
+        harness.departures().toGraveyard(gd, captain);
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Captain of the Watch");

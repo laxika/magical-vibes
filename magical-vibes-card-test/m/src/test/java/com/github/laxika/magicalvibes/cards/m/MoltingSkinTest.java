@@ -42,7 +42,7 @@ class MoltingSkinTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
         harness.inMutationScope(() ->
-                assertThat(harness.getPermanentRemovalService().tryDestroyPermanent(gd, target)).isFalse());
+                assertThat(harness.departures().destroy(gd, target)).isFalse());
 
         harness.assertOnBattlefield(player2, "Araba Mothrider");
         harness.assertNotInGraveyard(player2, "Araba Mothrider");
@@ -50,7 +50,7 @@ class MoltingSkinTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(target.getId())).isZero();
 
         harness.inMutationScope(() ->
-                assertThat(harness.getPermanentRemovalService().tryDestroyPermanent(gd, target)).isTrue());
+                assertThat(harness.departures().destroy(gd, target)).isTrue());
 
         harness.assertNotOnBattlefield(player2, "Araba Mothrider");
         harness.assertInGraveyard(player2, "Araba Mothrider");

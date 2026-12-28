@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -26,7 +27,7 @@ class GadwickTheWizenedTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GadwickTheWizened()));
         harness.addMana(player1, ManaColor.BLUE, 5);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
         harness.passBothPriorities();
 

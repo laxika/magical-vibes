@@ -62,9 +62,9 @@ class MasterWarcraftTest extends BaseCardTest {
 
         int firstAttackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(firstAttacker);
         int secondAttackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(secondAttacker);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(firstAttackerIndex)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(firstAttackerIndex), null, null))
                 .isInstanceOf(IllegalStateException.class);
-        gs.declareAttackers(gd, player1, List.of(firstAttackerIndex));
+        gs.declareAttackers(gd, player1, List.of(firstAttackerIndex), null, null);
 
         assertThat(firstAttacker.isAttacking()).isTrue();
         assertThat(secondAttacker.isAttacking()).isFalse();
@@ -98,7 +98,7 @@ class MasterWarcraftTest extends BaseCardTest {
 
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        gs.declareAttackers(gd, player1, List.of(attackerIndex));
+        gs.declareAttackers(gd, player1, List.of(attackerIndex), null, null);
 
         harness.clearPriorityPassed();
         harness.passBothPriorities();
@@ -129,9 +129,9 @@ class MasterWarcraftTest extends BaseCardTest {
         assertThat(attackerPrompt.choosingForOpponent()).isTrue();
 
         int attackerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(attacker);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(attackerIndex)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(attackerIndex), null, null))
                 .isInstanceOf(IllegalStateException.class);
-        gs.declareAttackers(gd, player1, List.of(attackerIndex));
+        gs.declareAttackers(gd, player1, List.of(attackerIndex), null, null);
 
         assertThat(attacker.isAttacking()).isTrue();
     }
@@ -151,7 +151,7 @@ class MasterWarcraftTest extends BaseCardTest {
         assertThat(firstPrompt.decidingPlayerId()).isEqualTo(player1.getId());
 
         int firstAttackerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(firstAttacker);
-        gs.declareAttackers(gd, player1, List.of(firstAttackerIndex));
+        gs.declareAttackers(gd, player1, List.of(firstAttackerIndex), null, null);
 
         assertThat(firstAttacker.isAttacking()).isTrue();
         assertThat(secondAttacker.isAttacking()).isFalse();
@@ -181,7 +181,7 @@ class MasterWarcraftTest extends BaseCardTest {
 
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
         int firstAttackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(firstAttacker);
-        gs.declareAttackers(gd, player1, List.of(firstAttackerIndex));
+        gs.declareAttackers(gd, player1, List.of(firstAttackerIndex), null, null);
 
         PhaseFixtures.addCombatPhases(gd, 1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
@@ -190,7 +190,7 @@ class MasterWarcraftTest extends BaseCardTest {
         gs.advanceStep(gd);
 
         int secondAttackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(secondAttacker);
-        gs.declareAttackers(gd, player1, List.of(secondAttackerIndex));
+        gs.declareAttackers(gd, player1, List.of(secondAttackerIndex), null, null);
 
         PendingInteraction.BlockerDeclaration secondPrompt =
                 gd.interaction.activeInteraction(PendingInteraction.BlockerDeclaration.class);
@@ -235,7 +235,7 @@ class MasterWarcraftTest extends BaseCardTest {
         castMasterWarcraft(player1);
 
         harness.passUntil(player2, TurnStep.DECLARE_ATTACKERS);
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(attacker.isAttacking()).isFalse();
         assertThat(attacker.isTapped()).isFalse();
@@ -252,7 +252,7 @@ class MasterWarcraftTest extends BaseCardTest {
 
         harness.passUntil(player2, TurnStep.DECLARE_ATTACKERS);
         int tappedIndex = gd.playerBattlefields.get(player2.getId()).indexOf(tappedCreature);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(tappedIndex)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(tappedIndex), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(attacker.isAttacking()).isFalse();
         assertThat(tappedCreature.isAttacking()).isFalse();

@@ -134,8 +134,7 @@ class MeltstridersResolveTest extends BaseCardTest {
 
         castAura(creature);
         harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, opponentCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opponentCreature));
         harness.passBothPriorities();
 
         assertThat(creature.getMarkedDamage()).isZero();
@@ -164,8 +163,7 @@ class MeltstridersResolveTest extends BaseCardTest {
 
         castAura(creature);
         harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 

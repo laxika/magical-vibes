@@ -45,8 +45,7 @@ class CryOfTheCarnariumTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(olderCreature, noncreature));
         Card recentCreature = new GrizzlyBears();
         Permanent recentPermanent = addCreatureReady(player2, recentCreature);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, recentPermanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, recentPermanent));
 
         harness.setHand(player1, List.of(new CryOfTheCarnarium()));
         harness.addMana(player1, ManaColor.BLACK, 3);
@@ -68,8 +67,7 @@ class CryOfTheCarnariumTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         Permanent giant = findPermanent(player2, "Hill Giant");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, giant));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, giant));
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(giantCard);
@@ -120,8 +118,7 @@ class CryOfTheCarnariumTest extends BaseCardTest {
     void exilesRecentCreatureCardsFromOwnGraveyard() {
         Card recentCreature = new HillGiant();
         Permanent recentPermanent = addCreatureReady(player1, recentCreature);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, recentPermanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, recentPermanent));
         harness.setHand(player1, List.of(new CryOfTheCarnarium()));
         harness.addMana(player1, ManaColor.BLACK, 3);
 

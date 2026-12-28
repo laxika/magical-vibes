@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -67,7 +68,7 @@ class SporocystTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 10);
 
-        gs.playCard(gd, player1, 0, 5, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(5).build());
         harness.passBothPriorities();
 
         assertThat(gd.stack).hasSize(2);
@@ -114,7 +115,7 @@ class SporocystTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Sporocyst()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Sporocyst");
         resolveAllTriggers();
@@ -131,7 +132,7 @@ class SporocystTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, x * 2);
 
-        gs.playCard(gd, player1, 0, x, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(x).build());
         resolveAllTriggers();
     }
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.e.EfficientConstruction;
 import com.github.laxika.magicalvibes.cards.m.ManaBloom;
@@ -90,7 +91,7 @@ class DemonOfFatesDesignTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> castForDemonsLife(() -> gs.playCard(gd, player1, 0, 3, null, null)))
+        assertThatThrownBy(() -> castForDemonsLife(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build())))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);

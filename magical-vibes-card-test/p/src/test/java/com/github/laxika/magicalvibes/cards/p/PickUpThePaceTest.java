@@ -84,7 +84,7 @@ class PickUpThePaceTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> declareAttackers(player1, List.of(1)));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, pace));
+                harness.departures().toGraveyard(gd, pace));
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
@@ -102,7 +102,7 @@ class PickUpThePaceTest extends BaseCardTest {
         declareAttackers(player1, List.of(1));
         harness.passBothPriorities();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, pace));
+                harness.departures().toGraveyard(gd, pace));
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

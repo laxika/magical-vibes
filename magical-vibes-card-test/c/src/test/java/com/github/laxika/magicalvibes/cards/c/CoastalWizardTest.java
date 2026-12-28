@@ -131,8 +131,7 @@ class CoastalWizardTest extends BaseCardTest {
         setupWizardOnMyTurn(TurnStep.PRECOMBAT_MAIN);
         var target = harness.addToBattlefieldAndReturn(player2, new RagingGoblin());
         harness.activateAbility(player1, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         harness.passBothPriorities();
 
@@ -150,8 +149,7 @@ class CoastalWizardTest extends BaseCardTest {
         var wizard = findPermanent(player1, "Coastal Wizard");
         harness.addToBattlefield(player2, new RagingGoblin());
         harness.activateAbility(player1, 0, null, harness.getPermanentId(player2, "Raging Goblin"));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, wizard));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wizard));
 
         harness.passBothPriorities();
 

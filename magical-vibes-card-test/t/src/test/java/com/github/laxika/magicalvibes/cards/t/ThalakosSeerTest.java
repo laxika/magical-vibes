@@ -24,7 +24,7 @@ class ThalakosSeerTest extends BaseCardTest {
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, seer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, seer));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
@@ -92,7 +92,7 @@ class ThalakosSeerTest extends BaseCardTest {
         int ownerHandBefore = gd.playerHands.get(player1.getId()).size();
         int controllerHandBefore = gd.playerHands.get(player2.getId()).size();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, seer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, seer));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(controllerHandBefore + 1);

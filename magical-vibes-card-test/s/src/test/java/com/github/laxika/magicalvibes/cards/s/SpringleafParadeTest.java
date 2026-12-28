@@ -109,8 +109,7 @@ class SpringleafParadeTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .findFirst().orElseThrow();
         token.setSummoningSick(false);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchantment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchantment));
 
         assertThatThrownBy(() -> harness.activateAbility(player1,
                 gd.playerBattlefields.get(player1.getId()).indexOf(token), null, null))
@@ -128,8 +127,7 @@ class SpringleafParadeTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 3);
         Permanent enchantment = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchantment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchantment));
 
         harness.passBothPriorities();
 

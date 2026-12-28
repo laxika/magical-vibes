@@ -103,12 +103,10 @@ class BloodthirsterTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.beginAttackerDeclarationInput();
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
-                List.of(gd.playerBattlefields.get(player1.getId()).indexOf(bloodthirster))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(bloodthirster)), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        gs.declareAttackers(gd, player1,
-                List.of(gd.playerBattlefields.get(player1.getId()).indexOf(bear)));
+        gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(bear)), null, null);
     }
 
     @Test

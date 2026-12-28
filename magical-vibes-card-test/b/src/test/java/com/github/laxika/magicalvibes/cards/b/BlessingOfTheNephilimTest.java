@@ -61,8 +61,7 @@ class BlessingOfTheNephilimTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
 
         Permanent aura = findPermanent(player1, "Blessing of the Nephilim");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(1);
@@ -115,8 +114,7 @@ class BlessingOfTheNephilimTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castEnchantment(player1, 0, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Blessing of the Nephilim");

@@ -70,7 +70,7 @@ class PersonalSanctuaryTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
 
         harness.assertLife(player1, 18);
     }

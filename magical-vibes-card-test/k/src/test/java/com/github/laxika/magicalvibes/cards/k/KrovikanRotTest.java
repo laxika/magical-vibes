@@ -78,8 +78,8 @@ class KrovikanRotTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
         });
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -101,7 +101,7 @@ class KrovikanRotTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -118,7 +118,7 @@ class KrovikanRotTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(rot));
         Permanent druid = harness.addToBattlefieldAndReturn(player1, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -134,7 +134,7 @@ class KrovikanRotTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(rot));
         Permanent druid = harness.addToBattlefieldAndReturn(player2, new BorealDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(rot);
@@ -148,7 +148,7 @@ class KrovikanRotTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(rot));
         Permanent shelf = harness.addToBattlefieldAndReturn(player1, new BorealShelf());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, shelf));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, shelf));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(rot);

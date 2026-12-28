@@ -123,7 +123,7 @@ class ZealousConscriptsTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent source = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(p -> p.getCard() instanceof ZealousConscripts).findFirst().orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         harness.passBothPriorities();
 

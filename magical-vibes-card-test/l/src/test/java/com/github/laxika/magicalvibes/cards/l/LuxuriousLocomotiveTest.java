@@ -35,8 +35,7 @@ class LuxuriousLocomotiveTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, crewer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, crewer));
         harness.runStateBasedActions();
 
         declareAttackers(player1, List.of(0));
@@ -104,8 +103,7 @@ class LuxuriousLocomotiveTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         declareAttackers(player1, List.of(0));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, vehicle));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, vehicle));
         harness.runStateBasedActions();
         resolveAllTriggers();
 

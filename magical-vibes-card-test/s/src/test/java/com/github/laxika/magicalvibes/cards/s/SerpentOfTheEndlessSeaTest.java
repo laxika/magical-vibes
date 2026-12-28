@@ -149,7 +149,7 @@ class SerpentOfTheEndlessSeaTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         int serpentIndex = gd.playerBattlefields.get(player1.getId()).indexOf(serpent);
-        gs.declareAttackers(gd, player1, List.of(serpentIndex));
+        gs.declareAttackers(gd, player1, List.of(serpentIndex), null, null);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isLessThan(20);
     }
@@ -166,7 +166,7 @@ class SerpentOfTheEndlessSeaTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         int serpentIndex = gd.playerBattlefields.get(player1.getId()).indexOf(serpent);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(serpentIndex)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(serpentIndex), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 

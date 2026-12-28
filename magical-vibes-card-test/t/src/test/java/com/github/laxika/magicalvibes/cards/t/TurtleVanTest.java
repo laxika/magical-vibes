@@ -136,7 +136,7 @@ class TurtleVanTest extends BaseCardTest {
         crewVan(crewer);
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, crewer.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, van);
+        harness.departures().toGraveyard(gd, van);
         harness.passBothPriorities();
 
         assertThat(crewer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

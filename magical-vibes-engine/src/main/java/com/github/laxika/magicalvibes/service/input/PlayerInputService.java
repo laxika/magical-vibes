@@ -372,18 +372,6 @@ public class PlayerInputService {
                 maxCount, context, prompt);
     }
 
-    /**
-     * {@link #beginMultiPermanentOrPlayerChoice(GameData, UUID, List, List, int, MultiPermanentChoiceContext, String)}
-     * with a prompt rendered for the player it is sent to (CR 708.6).
-     */
-    public void beginMultiPermanentOrPlayerChoice(GameData gameData, UUID playerId,
-                                                   List<UUID> validPermanentIds,
-                                                   List<UUID> validPlayerIds, int maxCount,
-                                                   MultiPermanentChoiceContext context, GameText prompt) {
-        beginMultiPermanentOrPlayerChoice(gameData, playerId, validPermanentIds, validPlayerIds, List.of(),
-                maxCount, context, prompt);
-    }
-
     /** Selects any mix of permanents, players and graveyard or exiled cards, up to {@code maxCount}. */
     public void beginMultiPermanentOrPlayerChoice(GameData gameData, UUID playerId,
                                                    List<UUID> validPermanentIds,
@@ -703,23 +691,6 @@ public class PlayerInputService {
         log.info("Game {} - Awaiting {} to choose a color (all lands produce that color)", gameData.id, playerName);
     }
 
-    public void beginProtectionColorChoice(GameData gameData, UUID playerId, UUID targetId, boolean includeArtifacts) {
-        beginProtectionColorChoice(gameData, playerId, List.of(targetId), includeArtifacts);
-    }
-
-    /**
-     * One protection pick shared by several targets (Prismatic Boon's "X target creatures gain
-     * protection from the chosen color").
-     */
-    public void beginProtectionColorChoice(GameData gameData, UUID playerId, List<UUID> targetIds, boolean includeArtifacts) {
-        beginProtectionColorChoice(gameData, playerId, targetIds, includeArtifacts, false);
-    }
-
-    public void beginProtectionColorChoice(GameData gameData, UUID playerId, List<UUID> targetIds,
-                                           boolean includeArtifacts, boolean includeColorless) {
-        beginProtectionColorChoice(gameData, playerId, targetIds, List.of(), includeArtifacts, includeColorless);
-    }
-
     /**
      * One protection pick shared by the permanents {@code targetIds} and the players {@code playerIds} ("you and each
      * permanent you control gain protection from the color of your choice", Faith's Shield).
@@ -1000,10 +971,6 @@ public class PlayerInputService {
                 gameData.playerIdToName.get(trigger.getControllerId()), trigger.getCard().getName());
     }
 
-    public void beginKeywordChoice(GameData gameData, UUID playerId, UUID targetId, List<Keyword> options) {
-        beginKeywordChoice(gameData, playerId, targetId, options, Duration.UNTIL_END_OF_TURN, null, null);
-    }
-
     public void beginKeywordChoice(GameData gameData, UUID playerId, UUID targetId, List<Keyword> options,
                                    Duration duration, String sourceCardName, UUID sourcePermanentId) {
         ChoiceContext.KeywordGrantChoice choiceContext = new ChoiceContext.KeywordGrantChoice(
@@ -1046,15 +1013,6 @@ public class PlayerInputService {
 
         String playerName = gameData.playerIdToName.get(playerId);
         log.info("Game {} - Awaiting {} to choose a basic land type for landwalk", gameData.id, playerName);
-    }
-
-    public void beginSubtypeChoice(GameData gameData, UUID playerId, UUID permanentId) {
-        beginSubtypeChoice(gameData, playerId, permanentId, List.of());
-    }
-
-    public void beginSubtypeChoice(GameData gameData, UUID playerId, UUID permanentId,
-                                   List<CardSubtype> allowedSubtypes) {
-        beginSubtypeChoice(gameData, playerId, permanentId, allowedSubtypes, false);
     }
 
     public void beginSubtypeChoice(GameData gameData, UUID playerId, UUID permanentId,
@@ -1268,10 +1226,6 @@ public class PlayerInputService {
 
         String playerName = gameData.playerIdToName.get(playerId);
         log.info("Game {} - Awaiting {} to choose a nonbasic land type", gameData.id, playerName);
-    }
-
-    public void beginSpellCardTypeChoice(GameData gameData, UUID playerId) {
-        beginSpellCardTypeChoice(gameData, playerId, List.of(CardType.values()));
     }
 
     public void beginSpellCardTypeChoice(GameData gameData, UUID playerId, List<CardType> allowedTypes) {
@@ -1645,19 +1599,6 @@ public class PlayerInputService {
 
         String playerName = gameData.playerIdToName.get(playerId);
         log.info("Game {} - Awaiting {} to choose a permanent type", gameData.id, playerName);
-    }
-
-    public void beginBasicLandTypeChoice(GameData gameData, UUID playerId, UUID permanentId) {
-        beginBasicLandTypeChoice(gameData, playerId, permanentId, false, false);
-    }
-
-    /**
-     * @param isSecondChoice   true when this is the second of two "as enters" land-type picks
-     * @param chainSecondAfter true when answering the first pick should immediately begin the second
-     */
-    public void beginBasicLandTypeChoice(GameData gameData, UUID playerId, UUID permanentId,
-                                         boolean isSecondChoice, boolean chainSecondAfter) {
-        beginBasicLandTypeChoice(gameData, playerId, permanentId, isSecondChoice, chainSecondAfter, List.of());
     }
 
     /**
@@ -2211,16 +2152,6 @@ public class PlayerInputService {
                         : "Choose any number of cards named \"" + cardNames + "\" to exile."),
                 new CardChoiceContext.ExileFoundCards(searchedPlayerId, cardNames, sourcePermanentId, null,
                         alwaysFoundIds, searchedZones, shufflesLibrary)));
-    }
-
-    public void beginImprintFromHandChoice(GameData gameData, UUID playerId, List<Integer> validIndices, String prompt, UUID sourcePermanentId) {
-        beginImprintFromHandChoice(gameData, playerId, validIndices, prompt, sourcePermanentId, false);
-    }
-
-    public void beginImprintFromHandChoice(GameData gameData, UUID playerId, List<Integer> validIndices, String prompt,
-                                           UUID sourcePermanentId, boolean grantCastPermission) {
-        beginImprintFromHandChoice(gameData, playerId, validIndices, prompt, sourcePermanentId,
-                grantCastPermission, false);
     }
 
     public void beginImprintFromHandChoice(GameData gameData, UUID playerId, List<Integer> validIndices, String prompt,

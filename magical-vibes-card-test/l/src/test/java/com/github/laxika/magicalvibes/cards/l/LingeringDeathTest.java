@@ -70,8 +70,7 @@ class LingeringDeathTest extends BaseCardTest {
         Permanent aura = findPermanent(player1, "Lingering Death");
 
         beginEndStep(player2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).noneMatch(
@@ -170,8 +169,7 @@ class LingeringDeathTest extends BaseCardTest {
         Permanent other = addCreatureReady(player2, new GoblinBrigand());
 
         beginEndStep(player2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(other);

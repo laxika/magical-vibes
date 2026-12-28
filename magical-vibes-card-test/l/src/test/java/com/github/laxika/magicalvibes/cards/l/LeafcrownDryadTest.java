@@ -56,7 +56,7 @@ class LeafcrownDryadTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(dryad);
@@ -72,7 +72,7 @@ class LeafcrownDryadTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
 
         harness.castWithAlternateCost(player1, 0, bear.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.passBothPriorities();
 
         Permanent dryad = gd.playerBattlefields.get(player1.getId()).getFirst();
@@ -98,7 +98,7 @@ class LeafcrownDryadTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, bear, Keyword.REACH)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(dryad);
@@ -133,7 +133,7 @@ class LeafcrownDryadTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dryad));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dryad));
         harness.runStateBasedActions();
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);

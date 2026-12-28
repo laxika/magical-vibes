@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.model.rules;
 import com.github.laxika.magicalvibes.model.Card;
 
 import java.util.UUID;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**

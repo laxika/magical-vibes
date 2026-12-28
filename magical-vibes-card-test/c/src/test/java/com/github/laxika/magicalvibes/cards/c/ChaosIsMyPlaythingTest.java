@@ -122,8 +122,9 @@ class ChaosIsMyPlaythingTest extends BaseCardTest {
     void cannotChooseZeroTargetsWhenAnOpponentHasNoPermanent() {
         ChaosIsMyPlaything scheme = new ChaosIsMyPlaything();
 
-        assertThat(harness.getTargetLegalityService().checkMultiSpellTargets(
-                gd, scheme, List.of(), player1.getId())).isPresent();
+        assertThat(harness.getTargetLegalityService()
+                .checkMultiSpellTargets(gd, scheme, List.of(), player1.getId(), 0, false, false,
+                scheme.getCastingCostsAndSpellEffects())).isPresent();
     }
 
     @Test

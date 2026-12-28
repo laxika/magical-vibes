@@ -68,7 +68,7 @@ class FlyingCarpetTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -131,7 +131,7 @@ class FlyingCarpetTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, carpet));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, carpet));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -146,7 +146,7 @@ class FlyingCarpetTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, carpet));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, carpet));
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();
         harness.forceStep(TurnStep.END_STEP);

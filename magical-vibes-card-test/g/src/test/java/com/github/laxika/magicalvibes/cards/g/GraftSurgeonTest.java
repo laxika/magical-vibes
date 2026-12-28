@@ -79,7 +79,7 @@ class GraftSurgeonTest extends BaseCardTest {
 
     private void removeSurgeon(Permanent surgeon) {
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, surgeon));
+                () -> harness.departures().toGraveyard(gd, surgeon));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

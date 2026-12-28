@@ -68,7 +68,7 @@ class TolarianEntrancerTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(knight);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, entrancer));
+                harness.departures().toGraveyard(gd, entrancer));
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
@@ -87,7 +87,7 @@ class TolarianEntrancerTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, entrancer));
+                harness.departures().toGraveyard(gd, entrancer));
         harness.passBothPriorities();
         leaveEndOfCombat();
 
@@ -155,7 +155,7 @@ class TolarianEntrancerTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, knight));
+                harness.departures().toGraveyard(gd, knight));
         resolveAllTriggers();
         leaveEndOfCombat();
 

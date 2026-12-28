@@ -33,8 +33,7 @@ class TriumphOfSaintKatherineTest extends BaseCardTest {
                 topCards.get(3), topCards.get(4), topCards.get(5), cardBelowPile));
         Permanent triumph = harness.addToBattlefieldAndReturn(player1, new TriumphOfSaintKatherine());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, triumph));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, triumph));
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(triumph.getCard());
@@ -56,8 +55,7 @@ class TriumphOfSaintKatherineTest extends BaseCardTest {
         harness.setLibrary(player1, library);
         Permanent triumph = harness.addToBattlefieldAndReturn(player1, new TriumphOfSaintKatherine());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, triumph));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, triumph));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(triumph.getCard());
@@ -74,8 +72,7 @@ class TriumphOfSaintKatherineTest extends BaseCardTest {
                 new Plains(), new Plains(), new Plains());
         harness.setLibrary(player2, library);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, triumph));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, triumph));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(triumph.getCard());
         assertThat(gd.stack).isEmpty();
@@ -89,8 +86,7 @@ class TriumphOfSaintKatherineTest extends BaseCardTest {
                 new Plains(), new Plains(), new Plains());
         harness.setLibrary(player1, library);
         Permanent triumph = harness.addToBattlefieldAndReturn(player1, new TriumphOfSaintKatherine());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, triumph));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, triumph));
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removeCardFromGraveyardByIdForExile(gd, triumph.getCard().getId()));
         harness.setExile(player1, List.of(triumph.getCard()));
@@ -108,8 +104,7 @@ class TriumphOfSaintKatherineTest extends BaseCardTest {
                 new Plains(), new Plains(), new Plains());
         harness.setLibrary(player1, library);
         Permanent triumph = harness.addToBattlefieldAndReturn(player1, new TriumphOfSaintKatherine());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, triumph));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, triumph));
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removeCardFromGraveyardByIdForExile(gd, triumph.getCard().getId()));
         harness.setHand(player1, List.of(triumph.getCard()));

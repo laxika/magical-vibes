@@ -60,7 +60,7 @@ class SpitebellowsTest extends BaseCardTest {
         Permanent spitebellows = harness.addToBattlefieldAndReturn(player1, new Spitebellows());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spitebellows));
+                () -> harness.departures().toGraveyard(gd, spitebellows));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -82,7 +82,7 @@ class SpitebellowsTest extends BaseCardTest {
         Permanent spitebellows = harness.addToBattlefieldAndReturn(player1, new Spitebellows());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spitebellows));
+                () -> harness.departures().toGraveyard(gd, spitebellows));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -104,7 +104,7 @@ class SpitebellowsTest extends BaseCardTest {
         Permanent spitebellows = harness.addToBattlefieldAndReturn(player1, new Spitebellows());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spitebellows));
+                () -> harness.departures().toGraveyard(gd, spitebellows));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

@@ -54,8 +54,7 @@ class USAgentJohnWalkerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent agent = findPermanent(player1, "U.S.Agent, John Walker");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, agent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, agent));
         harness.passBothPriorities();
 
         Permanent shield = findPermanent(player1, "Sturdy Shield");
@@ -70,8 +69,7 @@ class USAgentJohnWalkerTest extends BaseCardTest {
         Permanent agent = findPermanent(player1, "U.S.Agent, John Walker");
         Permanent shield = findPermanent(player1, "Sturdy Shield");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, agent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, agent));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(shield);

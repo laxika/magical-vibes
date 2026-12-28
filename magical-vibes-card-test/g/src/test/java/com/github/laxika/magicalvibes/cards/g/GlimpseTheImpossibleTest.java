@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.ScourFromExistence;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -49,7 +50,7 @@ class GlimpseTheImpossibleTest extends BaseCardTest {
         Card secondUnplayed = new Mountain();
 
         castGlimpse(played, unplayed, secondUnplayed);
-        gs.playCardFromExile(gd, player1, played.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(played.getId()).build());
         resolveNextEndStep();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -78,7 +79,7 @@ class GlimpseTheImpossibleTest extends BaseCardTest {
     void doesNotTriggerWhenNoExiledCardsRemain() {
         Card card = new Forest();
         castGlimpse(card);
-        gs.playCardFromExile(gd, player1, card.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(card.getId()).build());
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.END_STEP);

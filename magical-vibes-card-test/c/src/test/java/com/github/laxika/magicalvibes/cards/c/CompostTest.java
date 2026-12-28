@@ -297,8 +297,7 @@ class CompostTest extends BaseCardTest {
         RavenousRats tokenCard = new RavenousRats();
         tokenCard.setToken(true);
         Permanent token = harness.addToBattlefieldAndReturn(player2, tokenCard);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();

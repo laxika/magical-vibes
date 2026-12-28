@@ -153,7 +153,7 @@ class BumiKingOfThreeTrialsTest extends BaseCardTest {
     void earthbendedLandReturnsTappedAfterDying() {
         Permanent land = earthbendLand();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
 
         assertReturnedLand(land);

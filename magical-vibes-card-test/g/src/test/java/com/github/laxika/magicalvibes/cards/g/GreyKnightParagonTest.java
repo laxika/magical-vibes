@@ -135,7 +135,7 @@ class GreyKnightParagonTest extends BaseCardTest {
 
         Permanent source = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, source));
+                harness.departures().sacrifice(gd, source));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Grey Knight Paragon");

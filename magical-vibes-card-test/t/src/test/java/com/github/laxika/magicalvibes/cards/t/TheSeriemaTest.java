@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.i.IntrepidTenderfoot;
@@ -207,7 +208,7 @@ class TheSeriemaTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        gs.castCommander(gd, player1, seriema.getId(), () -> gs.playCard(gd, player1, 0, null, null, null));
+        gs.castCommander(gd, player1, seriema.getId(), () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
         harness.passBothPriorities();
         assertThat(gd.commanderTaxByCardId).containsEntry(seriema.getId(), 2);
 
@@ -220,7 +221,7 @@ class TheSeriemaTest extends BaseCardTest {
         harness.resolveCombatDamage();
         assertThat(gd.commanderDamageReceived.get(player2.getId())).containsEntry(seriema.getId(), 5);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.runStateBasedActions();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(seriema);

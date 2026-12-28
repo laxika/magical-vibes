@@ -49,8 +49,7 @@ class HylderbladeTest extends BaseCardTest {
         Permanent blade = addBladeReady(player1);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         advanceToEndStep();
 
@@ -81,8 +80,7 @@ class HylderbladeTest extends BaseCardTest {
         Permanent blade = addBladeReady(player1);
         addCreatureReady(player1, new GrizzlyBears());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
 
         advanceToEndStep();
 
@@ -122,8 +120,7 @@ class HylderbladeTest extends BaseCardTest {
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new KnightLuminary());
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new Hylderblade());
         blade.setAttachedTo(original.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         advanceToEndStep();
 
@@ -147,8 +144,7 @@ class HylderbladeTest extends BaseCardTest {
         Permanent blade = addBladeReady(player1);
         harness.addToBattlefield(player1, new KnightLuminary());
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new Hylderblade());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -165,13 +161,11 @@ class HylderbladeTest extends BaseCardTest {
         Permanent blade = addBladeReady(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new KnightLuminary());
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new Hylderblade());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         advanceToEndStep();
         harness.handlePermanentChosen(player1, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         resolveAllTriggers();
 
         assertThat(blade.getAttachedTo()).isNull();
@@ -183,8 +177,7 @@ class HylderbladeTest extends BaseCardTest {
         Permanent blade = addBladeReady(player1);
         harness.addToBattlefield(player2, new KnightLuminary());
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new Hylderblade());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         advanceToEndStep();
 

@@ -105,8 +105,7 @@ class HolyStrengthTest extends BaseCardTest {
         Permanent aura = findPermanent(player1, "Holy Strength");
         assertThat(aura.getAttachedTo()).isEqualTo(bears.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.runStateBasedActions();
 
         harness.assertInGraveyard(player1, "Holy Strength");

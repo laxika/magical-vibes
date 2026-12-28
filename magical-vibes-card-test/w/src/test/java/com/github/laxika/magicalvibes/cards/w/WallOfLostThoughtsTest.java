@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -141,7 +142,7 @@ class WallOfLostThoughtsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WallOfLostThoughts()));
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, player2.getId(), null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(player2.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Wall of Lost Thoughts");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);

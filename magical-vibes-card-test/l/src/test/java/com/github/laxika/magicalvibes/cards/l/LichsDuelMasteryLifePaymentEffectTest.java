@@ -132,7 +132,7 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AthreosGodOfPassage());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.b.BloomwielderDryads;
 import com.github.laxika.magicalvibes.cards.c.ChompingKavu;
 import com.github.laxika.magicalvibes.cards.v.VolcanicSpite;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -30,7 +31,7 @@ class InvasionOfMoagTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(player2.getId()).build());
         resolveAllTriggers();
 
         assertThat(friendly.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

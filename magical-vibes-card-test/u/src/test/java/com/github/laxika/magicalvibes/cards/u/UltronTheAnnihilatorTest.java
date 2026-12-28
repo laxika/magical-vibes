@@ -39,7 +39,7 @@ class UltronTheAnnihilatorTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent robot = robotTokens().getFirst();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, robot));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, robot));
         resolveAllTriggers();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(19);
@@ -71,7 +71,7 @@ class UltronTheAnnihilatorTest extends BaseCardTest {
         card.setOwnerId(player1.getId());
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, card);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Leonin Scimitar");
@@ -87,7 +87,7 @@ class UltronTheAnnihilatorTest extends BaseCardTest {
         card.setOwnerId(player2.getId());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, card);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Leonin Scimitar");
@@ -129,7 +129,7 @@ class UltronTheAnnihilatorTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new Fleshgrafter());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         harness.assertLife(player2, 20);
@@ -145,7 +145,7 @@ class UltronTheAnnihilatorTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(gqs.isArtifact(gd, creature)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Fleshgrafter");
@@ -187,7 +187,7 @@ class UltronTheAnnihilatorTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Leonin Scimitar");

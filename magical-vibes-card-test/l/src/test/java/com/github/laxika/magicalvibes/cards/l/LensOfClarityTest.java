@@ -87,7 +87,7 @@ class LensOfClarityTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new MasterOfPearls()));
         Permanent faceDownCreature = harness.addToBattlefieldAndReturn(player2, new MasterOfPearls());
         faceDownCreature.setFaceDown(2, 2, Set.of(CardType.CREATURE));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lens));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, lens));
         harness.clearMessages();
 
         harness.publishState();

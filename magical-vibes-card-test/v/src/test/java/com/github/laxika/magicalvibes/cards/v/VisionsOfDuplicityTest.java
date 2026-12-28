@@ -93,7 +93,7 @@ class VisionsOfDuplicityTest extends BaseCardTest {
         harness.setHand(player1, List.of(new VisionsOfDuplicity()));
         addManaForNormalCast();
         harness.castSorcery(player1, 0, List.of(first.getId(), second.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
 
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 

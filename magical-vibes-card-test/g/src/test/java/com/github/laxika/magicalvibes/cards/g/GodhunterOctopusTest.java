@@ -25,7 +25,7 @@ class GodhunterOctopusTest extends BaseCardTest {
 
         beginAttackersDeclaration();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -36,7 +36,7 @@ class GodhunterOctopusTest extends BaseCardTest {
         addGodhunterOctopus();
 
         beginAttackersDeclaration();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(15);
     }
@@ -54,7 +54,7 @@ class GodhunterOctopusTest extends BaseCardTest {
         aura.setAttachedTo(defenderCreature.getId());
 
         beginAttackersDeclaration();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(15);
     }
@@ -67,7 +67,7 @@ class GodhunterOctopusTest extends BaseCardTest {
 
         beginAttackersDeclaration();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -81,7 +81,7 @@ class GodhunterOctopusTest extends BaseCardTest {
 
         beginAttackersDeclaration();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -94,7 +94,7 @@ class GodhunterOctopusTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
 
         beginAttackersDeclaration();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         harness.assertLife(player2, 15);
     }
@@ -108,7 +108,7 @@ class GodhunterOctopusTest extends BaseCardTest {
 
         beginAttackersDeclaration();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 

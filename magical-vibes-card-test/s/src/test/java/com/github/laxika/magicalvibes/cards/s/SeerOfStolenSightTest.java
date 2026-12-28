@@ -43,8 +43,7 @@ class SeerOfStolenSightTest extends BaseCardTest {
         Card topCard = new Forest();
         harness.setLibrary(player1, List.of(topCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
@@ -60,8 +59,7 @@ class SeerOfStolenSightTest extends BaseCardTest {
         Card topCard = new Forest();
         harness.setLibrary(player1, List.of(topCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();

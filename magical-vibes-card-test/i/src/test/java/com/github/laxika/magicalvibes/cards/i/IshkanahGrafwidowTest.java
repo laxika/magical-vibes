@@ -166,8 +166,7 @@ class IshkanahGrafwidowTest extends BaseCardTest {
         addManaForAbility();
         harness.activateAbility(player1, 0, null, player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ishkanah));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ishkanah));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);
@@ -180,8 +179,7 @@ class IshkanahGrafwidowTest extends BaseCardTest {
         addManaForAbility();
         harness.activateAbility(player1, 0, null, player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ishkanah));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ishkanah));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);

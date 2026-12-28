@@ -56,8 +56,7 @@ class MartyrsBondTest extends BaseCardTest {
         harness.addToBattlefield(player2, new AngelicChorus());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bond));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bond));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Martyr's Bond");

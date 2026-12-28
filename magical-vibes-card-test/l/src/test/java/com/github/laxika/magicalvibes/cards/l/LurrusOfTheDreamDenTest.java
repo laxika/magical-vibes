@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.StonecoilSerpent;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -115,7 +116,7 @@ class LurrusOfTheDreamDenTest extends BaseCardTest {
         prepareMainPhase(player1);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, 3, null))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(3).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1);
         assertThat(gd.stack).isEmpty();
@@ -130,7 +131,7 @@ class LurrusOfTheDreamDenTest extends BaseCardTest {
         prepareMainPhase(player1);
         harness.ensurePriority(player1);
 
-        gs.playFlashbackSpell(gd, player1, 0, 2, null);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Stonecoil Serpent");

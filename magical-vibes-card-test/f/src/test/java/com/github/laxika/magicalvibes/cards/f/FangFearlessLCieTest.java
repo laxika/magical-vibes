@@ -124,7 +124,7 @@ class FangFearlessLCieTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         var fang = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, fang));
+                harness.departures().toGraveyard(gd, fang));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(returned, drawn);

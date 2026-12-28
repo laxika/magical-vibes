@@ -178,8 +178,7 @@ class SpiderClimbTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.castEnchantment(player1, 0, riverBoa.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, riverBoa));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, riverBoa));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Spider Climb");

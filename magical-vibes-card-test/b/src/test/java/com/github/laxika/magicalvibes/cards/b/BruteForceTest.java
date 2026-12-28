@@ -99,8 +99,7 @@ class BruteForceTest extends BaseCardTest {
 
         UUID targetId = target.getId();
         harness.castInstant(player1, 0, targetId);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         harness.passBothPriorities();
 

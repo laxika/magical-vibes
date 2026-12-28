@@ -58,7 +58,7 @@ class DoomedArtisanTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         int sculptureIndex = gd.playerBattlefields.get(player1.getId()).indexOf(sculpture);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(sculptureIndex)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(sculptureIndex), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         Permanent attacker = addCreatureReady(player2, new DoomedArtisan());

@@ -103,7 +103,7 @@ class LostInTheSpiritWorldTest extends BaseCardTest {
         prepareSpell();
         harness.castSorcery(player1, 0, target.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+                harness.departures().toGraveyard(gd, target));
 
         harness.passBothPriorities();
 

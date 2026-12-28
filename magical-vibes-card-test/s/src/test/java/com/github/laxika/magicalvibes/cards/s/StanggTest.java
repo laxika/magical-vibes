@@ -37,8 +37,7 @@ class StanggTest extends BaseCardTest {
     void leavingExilesTwin() {
         Permanent stangg = enterStangg();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, stangg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, stangg));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Stangg Twin");
@@ -52,8 +51,7 @@ class StanggTest extends BaseCardTest {
         enterStangg();
         Permanent twin = findPermanent(player1, "Stangg Twin");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, twin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, twin));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Stangg");
@@ -65,8 +63,7 @@ class StanggTest extends BaseCardTest {
     void enteringTriggerStillCreatesUnlinkedTwinAfterSourceLeaves() {
         Permanent stangg = castStangg();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, stangg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, stangg));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Stangg");
@@ -84,8 +81,7 @@ class StanggTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertOnBattlefield(player2, "Stangg");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, twin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, twin));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Stangg");
@@ -103,8 +99,7 @@ class StanggTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertOnBattlefield(player2, "Stangg Twin");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, twin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, twin));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1.getId());
@@ -122,8 +117,7 @@ class StanggTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertOnBattlefield(player2, "Stangg");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, stangg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, stangg));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1.getId());

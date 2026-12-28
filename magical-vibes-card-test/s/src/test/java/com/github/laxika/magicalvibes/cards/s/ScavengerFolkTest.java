@@ -153,7 +153,7 @@ class ScavengerFolkTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
 
         harness.passBothPriorities();
 

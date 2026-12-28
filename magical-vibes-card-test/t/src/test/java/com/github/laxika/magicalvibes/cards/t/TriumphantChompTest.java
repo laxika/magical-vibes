@@ -130,8 +130,7 @@ class TriumphantChompTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castSorcery(player1, 0, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dinosaur));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dinosaur));
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(2);

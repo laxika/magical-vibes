@@ -179,7 +179,7 @@ class SabSunenLuxaEmbodiedTest extends BaseCardTest {
         advanceToPrecombatMain(player1);
         int handBefore = gd.playerHands.get(player1.getId()).size();
         sabSunen.setCounterCount(CounterType.CHARGE, 1);
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, sabSunen);
+        harness.departures().sacrifice(gd, sabSunen);
 
         harness.passBothPriorities();
 

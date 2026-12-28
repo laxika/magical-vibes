@@ -80,7 +80,7 @@ class ShuriVibraniumTechnologistTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
 
         Permanent shuri = findPermanent(player1, "Shuri, Vibranium Technologist");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, shuri));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, shuri));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(libraryCard);

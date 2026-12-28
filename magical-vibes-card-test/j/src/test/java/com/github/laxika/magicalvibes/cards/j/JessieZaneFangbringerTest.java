@@ -55,8 +55,7 @@ class JessieZaneFangbringerTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
         Card drawnCard = new GrizzlyBears();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, findPermanent(player1, "Jessie Zane, Fangbringer")));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, findPermanent(player1, "Jessie Zane, Fangbringer")));
         harness.setLibrary(player1, List.of(drawnCard));
         harness.setHand(player1, List.of(conjuredViper));
         harness.addMana(player1, ManaColor.GREEN, 1);

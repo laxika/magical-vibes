@@ -64,8 +64,7 @@ class GandalfWanderingWizardTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
         harness.activateAbility(player1, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, gandalf));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gandalf));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);

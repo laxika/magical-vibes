@@ -58,7 +58,7 @@ class KelloggDangerousMindTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, kellogg));
+                harness.departures().toGraveyard(gd, kellogg));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(target);
@@ -77,7 +77,7 @@ class KelloggDangerousMindTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Treasure")).isZero();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, kellogg));
+                harness.departures().toGraveyard(gd, kellogg));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -164,7 +164,7 @@ class KelloggDangerousMindTest extends BaseCardTest {
         declareAttackers(List.of(0));
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, kellogg));
+                harness.departures().toGraveyard(gd, kellogg));
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Treasure")).isEqualTo(1);

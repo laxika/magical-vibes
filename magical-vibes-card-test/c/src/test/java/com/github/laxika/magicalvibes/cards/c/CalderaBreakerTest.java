@@ -67,7 +67,7 @@ class CalderaBreakerTest extends BaseCardTest {
         gd.addToExile(player2.getId(), returned, breaker.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, breaker));
+                harness.departures().toGraveyard(gd, breaker));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -131,7 +131,7 @@ class CalderaBreakerTest extends BaseCardTest {
         Permanent breaker = findPermanent(player1, "Caldera Breaker");
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, breaker));
+                harness.departures().toGraveyard(gd, breaker));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Mountain"))
@@ -154,7 +154,7 @@ class CalderaBreakerTest extends BaseCardTest {
         Permanent breaker = findPermanent(player1, "Caldera Breaker");
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, breaker));
+                harness.departures().toGraveyard(gd, breaker));
         resolveAllTriggers();
 
         assertThat(target.getMarkedDamage()).isEqualTo(2);

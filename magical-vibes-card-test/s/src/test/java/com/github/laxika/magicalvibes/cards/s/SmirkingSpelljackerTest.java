@@ -128,8 +128,7 @@ class SmirkingSpelljackerTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent source = findPermanent(player1, "Smirking Spelljacker");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(spell.getId())).isNotNull();
@@ -147,8 +146,7 @@ class SmirkingSpelljackerTest extends BaseCardTest {
         source.setSummoningSick(false);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();

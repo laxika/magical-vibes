@@ -43,11 +43,6 @@ public record MultiplyTokenCreationEffect(int multiplier, CardSubtype affectedSu
     }
 
     @Override
-    public int replacementOrder() {
-        return 1;
-    }
-
-    @Override
     public boolean isDoublingEffect() {
         return multiplier == 2;
     }

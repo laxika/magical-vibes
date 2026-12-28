@@ -36,9 +36,9 @@ class ThrillingEncoreTest extends BaseCardTest {
         Permanent player2Artifact = harness.addToBattlefieldAndReturn(player2, new Bonesplitter());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, player1Creature);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, player2Creature);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, player2Artifact);
+            harness.departures().toGraveyard(gd, player1Creature);
+            harness.departures().toGraveyard(gd, player2Creature);
+            harness.departures().toGraveyard(gd, player2Artifact);
         });
 
         castThrillingEncore();
@@ -78,8 +78,8 @@ class ThrillingEncoreTest extends BaseCardTest {
         Permanent fodder = harness.addToBattlefieldAndReturn(player1, new CourtArchers());
         Permanent survivor = harness.addToBattlefieldAndReturn(player1, new CourtArchers());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstViashino);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondViashino);
+            harness.departures().toGraveyard(gd, firstViashino);
+            harness.departures().toGraveyard(gd, secondViashino);
         });
 
         castThrillingEncore();

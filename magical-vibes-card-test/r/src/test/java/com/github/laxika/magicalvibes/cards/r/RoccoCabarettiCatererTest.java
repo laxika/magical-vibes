@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.c.ChromeCat;
 import com.github.laxika.magicalvibes.cards.g.GatherSpecimens;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -142,7 +143,7 @@ class RoccoCabarettiCatererTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, xValue);
-        gs.playCard(gd, player1, 0, xValue, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue).build());
     }
 
     private void resolveRoccoEtb() {

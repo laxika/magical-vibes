@@ -26,20 +26,17 @@ import static org.assertj.core.api.Assertions.assertThat;
  * damaged player, or the damaged permanent's controller, orders against every other replacement
  * and prevention effect (CR 616.1). The damage pool ({@code service/effect/replacement/damage/})
  * offers each of them as an option, so an effect that deals damage passes the unmodified amount to
- * {@code DamageSupport}. Calling {@code GameQueryService.applyDamageMultiplier} or
- * {@code applyCombatDamageMultiplier} first would apply them in a fixed order, and a second time
- * in the pool.
+ * {@code DamageSupport}. An {@code applyDamageMultiplier} or {@code applyCombatDamageMultiplier} would apply them in
+ * a fixed order, and a second time in the pool.
  *
- * <p>This test counts those call sites per engine source file, excluding {@code GameQueryService},
- * which defines them as predictions. It fails when a file's count rises above its baseline, or
- * drops below it, so the baseline stays honest.
+ * <p>This test counts the methods and call sites of those names per engine source file. It fails when a file's count
+ * rises above its baseline, or drops below it, so the baseline stays honest.
  */
 class DamageMultiplierRatchetTest {
 
     private static final String ENGINE_SRC =
             "magical-vibes-engine/src/main/java/com/github/laxika/magicalvibes";
 
-    private static final Set<String> SANCTIONED_FILES = Set.of("GameQueryService.java");
     private static final Pattern MULTIPLIER_CALL_RE =
             Pattern.compile("\\bapply(?:Combat)?DamageMultiplier\\s*\\(");
 
@@ -54,7 +51,6 @@ class DamageMultiplierRatchetTest {
         try (Stream<Path> files = Files.walk(root)) {
             for (Path path : (Iterable<Path>) files.filter(Files::isRegularFile)
                     .filter(file -> file.toString().endsWith(".java"))
-                    .filter(file -> !SANCTIONED_FILES.contains(file.getFileName().toString()))
                     .sorted()::iterator) {
                 Matcher matcher = MULTIPLIER_CALL_RE.matcher(Files.readString(path, StandardCharsets.UTF_8));
                 int count = 0;

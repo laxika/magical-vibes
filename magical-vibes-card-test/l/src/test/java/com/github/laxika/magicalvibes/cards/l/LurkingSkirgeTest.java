@@ -21,7 +21,7 @@ class LurkingSkirgeTest extends BaseCardTest {
         Permanent skirge = harness.addToBattlefieldAndReturn(player1, new LurkingSkirge());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, skirge)).isTrue();
@@ -39,12 +39,12 @@ class LurkingSkirgeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LurkingSkirge());
         Permanent firstBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstBears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstBears));
         harness.passBothPriorities();
 
         Permanent secondBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondBears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondBears));
 
         assertThat(gd.stack).isEmpty();
     }
@@ -55,7 +55,7 @@ class LurkingSkirgeTest extends BaseCardTest {
         Permanent skirge = harness.addToBattlefieldAndReturn(player1, new LurkingSkirge());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(gqs.isEnchantment(gd, skirge)).isTrue();
@@ -70,7 +70,7 @@ class LurkingSkirgeTest extends BaseCardTest {
         bearsCard.setOwnerId(player2.getId());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, bearsCard);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, skirge)).isTrue();
@@ -84,7 +84,7 @@ class LurkingSkirgeTest extends BaseCardTest {
         bearsCard.setOwnerId(player1.getId());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, bearsCard);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(gqs.isEnchantment(gd, skirge)).isTrue();
@@ -97,7 +97,7 @@ class LurkingSkirgeTest extends BaseCardTest {
         Permanent skirge = harness.addToBattlefieldAndReturn(player1, new LurkingSkirge());
         Permanent spellbook = harness.addToBattlefieldAndReturn(player2, new Spellbook());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spellbook));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spellbook));
         harness.passBothPriorities();
 
         assertThat(gqs.isEnchantment(gd, skirge)).isTrue();
@@ -111,8 +111,8 @@ class LurkingSkirgeTest extends BaseCardTest {
         Permanent firstBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent secondBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstBears));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondBears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstBears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondBears));
 
         assertThat(gd.stack).hasSize(2);
         assertThat(gqs.isEnchantment(gd, skirge)).isTrue();
@@ -133,10 +133,10 @@ class LurkingSkirgeTest extends BaseCardTest {
     void pendingTriggerDoesNotAnimateAnotherSkirge() {
         Permanent originalSkirge = harness.addToBattlefieldAndReturn(player1, new LurkingSkirge());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, originalSkirge));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, originalSkirge));
         Permanent newSkirge = harness.addToBattlefieldAndReturn(player1, new LurkingSkirge());
         harness.passBothPriorities();
 

@@ -787,13 +787,6 @@ public class GameService {
         act(gameData, player, MULLIGAN_PHASE_ONLY, actor -> mulliganService.mulligan(gameData, actor));
     }
 
-    /** Casts the hand card at {@code cardIndex} with X {@code xValue}, target {@code targetId} and nothing else. */
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                         Map<UUID, Integer> damageAssignments) {
-        playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .damageAssignments(damageAssignments).build());
-    }
-
     /**
      * Casts {@code request}'s card from hand, the command zone or a graveyard it is cast from through the hand's
      * route, with every cost and choice it announces (CR 601.2b); see
@@ -803,13 +796,6 @@ public class GameService {
         act(gameData, player, PRIORITY_DECISION, actor -> spellCastingService.playCard(gameData, actor, request));
     }
 
-    /** Casts the card at {@code graveyardCardIndex} of the player's graveyard with X, one target and nothing else. */
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
-                                   UUID targetId) {
-        playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).xValue(xValue)
-                .targetId(targetId).build());
-    }
-
     /**
      * Casts {@code request}'s card from a graveyard, with every cost and choice it announces (CR 601.2b); see
      * {@link SpellCastingService#playFlashbackSpell(GameData, Player, CastRequest)}.
@@ -817,10 +803,6 @@ public class GameService {
     public void playFlashbackSpell(GameData gameData, Player player, CastRequest request) {
         act(gameData, player, PRIORITY_DECISION,
                 actor -> spellCastingService.playFlashbackSpell(gameData, actor, request));
-    }
-
-    public void playGraveyardLand(GameData gameData, Player player, UUID graveyardCardId) {
-        playGraveyardLand(gameData, player, graveyardCardId, 0);
     }
 
     /**
@@ -859,14 +841,6 @@ public class GameService {
             spellCastingService.playCardWithSpellmorph(gameData, actor, battlefield.get(permanentIndex),
                     xValue, targetId, targetIds != null ? targetIds : List.of());
         });
-    }
-
-    public void turnFaceUp(GameData gameData, Player player, int permanentIndex) {
-        turnFaceUp(gameData, player, permanentIndex, null);
-    }
-
-    public void turnFaceUp(GameData gameData, Player player, int permanentIndex, Integer revealedHandCardIndex) {
-        turnFaceUp(gameData, player, permanentIndex, revealedHandCardIndex, List.of());
     }
 
     public void turnFaceUp(GameData gameData, Player player, int permanentIndex, Integer revealedHandCardIndex,
@@ -1401,11 +1375,6 @@ public class GameService {
                 actor -> spellCastingService.playFromHandOf(gameData, actor, handOwnerId, play));
     }
 
-    /** Casts the exiled card {@code exileCardId} with X {@code xValue}, target {@code targetId} and nothing else. */
-    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue, UUID targetId) {
-        playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).xValue(xValue).targetId(targetId).build());
-    }
-
     /**
      * Casts {@code request}'s exiled card, with every cost and choice it announces (CR 601.2b); see
      * {@link SpellCastingService#playCardFromExile(GameData, Player, CastRequest)}.
@@ -1415,11 +1384,6 @@ public class GameService {
                 actor -> spellCastingService.playCardFromExile(gameData, actor, request));
     }
 
-    /** Casts the top card of the first library open to the player with X and one target and nothing else. */
-    public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId) {
-        playCardFromLibraryTop(gameData, player, CastRequest.builder().xValue(xValue).targetId(targetId).build());
-    }
-
     /**
      * Casts the top card of a library as {@code request} names it, with every cost and choice it announces
      * (CR 601.2b); see {@link SpellCastingService#playCardFromLibraryTop(GameData, Player, CastRequest)}.
@@ -1427,10 +1391,6 @@ public class GameService {
     public void playCardFromLibraryTop(GameData gameData, Player player, CastRequest request) {
         act(gameData, player, PRIORITY_DECISION,
                 actor -> spellCastingService.playCardFromLibraryTop(gameData, actor, request));
-    }
-
-    public void tapPermanent(GameData gameData, Player player, int permanentIndex) {
-        tapPermanent(gameData, player, permanentIndex, null);
     }
 
     /**
@@ -1489,16 +1449,6 @@ public class GameService {
     public void payGuardianAngel(GameData gameData, Player player, UUID targetId) {
         act(gameData, player, PRIORITY_DECISION,
                 actor -> abilityActivationService.payGuardianAngel(gameData, actor, targetId));
-    }
-
-    /**
-     * Activates the ability at {@code abilityIndex} of the permanent at {@code permanentIndex} of the player's
-     * battlefield ({@link AbilityActivationService#findActivationSource}), with its X {@code xValue} and its one
-     * target {@code targetId} in {@code targetZone}.
-     */
-    public void activateAbility(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone) {
-        activateAbility(gameData, player, permanentIndex, null, abilityIndex, xValue, targetId, targetZone, null, null,
-                null);
     }
 
     /**
@@ -1846,15 +1796,6 @@ public class GameService {
         }
     }
 
-    public boolean canActivateAbility(
-            GameData gameData, UUID playerId, Permanent permanent, int abilityIndex,
-            ManaPool manaPool, UUID targetId, List<UUID> targetIds) {
-        synchronized (gameData) {
-            return abilityActivationService.canActivateAbility(
-                    gameData, playerId, permanent, abilityIndex, manaPool, targetId, targetIds);
-        }
-    }
-
     public int getActivatedAbilityAdditionalGenericCost(
             GameData gameData, UUID playerId, Permanent permanent, int abilityIndex,
             UUID targetId, List<UUID> targetIds) {
@@ -1994,10 +1935,6 @@ public class GameService {
         List<UUID> resolved = new ArrayList<>(ids.size());
         ids.forEach(id -> resolved.add(gameData.cardIdOfHiddenExile(id)));
         return resolved;
-    }
-
-    public void declareAttackers(GameData gameData, Player player, List<Integer> attackerIndices) {
-        declareAttackers(gameData, player, attackerIndices, null, null);
     }
 
     public void declareAttackers(GameData gameData, Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {

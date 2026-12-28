@@ -55,7 +55,7 @@ class EmpressGalinaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.activateAbility(player1, battlefieldIndex(player1, empress), null, target.getId());
         harness.passBothPriorities();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, empress);
+        harness.departures().toGraveyard(gd, empress);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
@@ -71,7 +71,7 @@ class EmpressGalinaTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.activateAbility(player1, battlefieldIndex(player1, empress), null, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, empress);
+        harness.departures().toGraveyard(gd, empress);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);

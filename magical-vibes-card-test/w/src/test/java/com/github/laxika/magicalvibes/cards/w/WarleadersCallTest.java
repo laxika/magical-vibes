@@ -107,7 +107,7 @@ class WarleadersCallTest extends BaseCardTest {
         harness.assertLife(player2, 20);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, call));
+                harness.departures().toGraveyard(gd, call));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Warleader's Call");

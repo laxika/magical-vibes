@@ -106,7 +106,7 @@ class BloomingStingerTest extends BaseCardTest {
 
         harness.castCreature(player1, 0, 0, target.getId());
         harness.passBothPriorities();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Blooming Stinger"));
         resolveAllTriggers();
 

@@ -73,8 +73,7 @@ class WarBargeTest extends BaseCardTest {
         harness.activateAbility(player1, indexOf(barge), 0, null, drowned.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, barge));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, barge));
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(barge.getCard());

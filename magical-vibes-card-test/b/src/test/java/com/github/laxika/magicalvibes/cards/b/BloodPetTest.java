@@ -90,7 +90,7 @@ class BloodPetTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, bears.getId());
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        gs.activateAbility(gd, player1, 0, null, null, null, null);
+        gs.activateAbility(gd, player1, 0, null, null, null, null, null, null, null, null);
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 

@@ -83,8 +83,7 @@ class LothlorienBladeTest extends BaseCardTest {
 
         declareAttack(player1, elf);
         harness.handlePermanentChosen(player1, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, blade));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, blade));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
         assertThat(target.getMarkedDamage()).isEqualTo(3);
@@ -100,8 +99,7 @@ class LothlorienBladeTest extends BaseCardTest {
         declareAttack(player1, elf);
         harness.handlePermanentChosen(player1, target.getId());
         PermanentGrants.setPowerBoost(gd, elf, 3);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, elf));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, elf));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
         assertThat(target.getMarkedDamage()).isEqualTo(4);

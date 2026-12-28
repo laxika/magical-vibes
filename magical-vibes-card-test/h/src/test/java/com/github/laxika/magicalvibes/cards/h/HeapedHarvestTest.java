@@ -79,7 +79,7 @@ class HeapedHarvestTest extends BaseCardTest {
     void nonsacrificeRemovalDoesNotTriggerSearch() {
         Permanent harvest = harness.addToBattlefieldAndReturn(player1, new HeapedHarvest());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, harvest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, harvest));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();

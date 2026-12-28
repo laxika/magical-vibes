@@ -125,7 +125,7 @@ class MindOverMatterTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.handleCardChosen(player1, 0);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -142,7 +142,7 @@ class MindOverMatterTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.handleCardChosen(player1, 0);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

@@ -150,7 +150,7 @@ class MaestrosConfluenceTest extends BaseCardTest {
         cast(new int[]{2, 2, 2}, List.of(player2.getId(), player2.getId(), player2.getId()));
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, affected)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, affected).size()).isEqualTo(1);
     }
 
     @Test

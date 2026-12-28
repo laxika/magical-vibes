@@ -94,8 +94,7 @@ class RhoxChargerTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> declareAttackers(List.of(1)));
         assertThat(gd.stack).hasSize(2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(5);

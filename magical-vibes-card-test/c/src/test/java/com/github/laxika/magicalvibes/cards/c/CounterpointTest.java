@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.h.HangarbackWalker;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.cards.v.VillageRites;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -224,7 +225,7 @@ class CounterpointTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.setHand(player2, List.of(new HangarbackWalker()));
         harness.addMana(player2, ManaColor.COLORLESS, 4);
-        gs.playCard(gd, player2, 0, 2, null, null);
+        gs.playCard(gd, player2, CastRequest.forCard(0).xValue(2).build());
 
         counterSpell(gd.stack.getFirst().getCard().getId());
 

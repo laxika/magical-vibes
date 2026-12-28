@@ -144,7 +144,7 @@ class VivienChampionOfTheWildsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, vivien);
+        harness.departures().destroy(gd, vivien);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castFromExile(player1, chosen.getId());
@@ -266,7 +266,7 @@ class VivienChampionOfTheWildsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, bear.getId());
         harness.passBothPriorities();
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, vivien);
+        harness.departures().destroy(gd, vivien);
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gqs.hasKeyword(gd, bear, Keyword.REACH)).isTrue();

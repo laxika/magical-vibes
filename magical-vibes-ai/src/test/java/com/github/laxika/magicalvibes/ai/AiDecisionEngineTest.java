@@ -1087,7 +1087,7 @@ class AiDecisionEngineTest {
         gd.status = GameStatus.RUNNING;
         harness.beginAttackerDeclarationInput();
         int spiderManIndex = gd.playerBattlefields.get(aiPlayer.getId()).indexOf(spiderMan);
-        harness.getGameService().declareAttackers(gd, aiPlayer, List.of(spiderManIndex));
+        harness.getGameService().declareAttackers(gd, aiPlayer, List.of(spiderManIndex), null, null);
 
         ai.handleEvent(AiDecisionKind.INTERACTION);
 
@@ -1110,7 +1110,7 @@ class AiDecisionEngineTest {
         gd.status = GameStatus.RUNNING;
         harness.beginAttackerDeclarationInput();
         int spiderManIndex = gd.playerBattlefields.get(aiPlayer.getId()).indexOf(spiderMan);
-        harness.getGameService().declareAttackers(gd, aiPlayer, List.of(spiderManIndex));
+        harness.getGameService().declareAttackers(gd, aiPlayer, List.of(spiderManIndex), null, null);
 
         ai.handleEvent(AiDecisionKind.INTERACTION);
 

@@ -53,27 +53,6 @@ public class ManaSpendRules {
     private final CastingPermissionService castingPermissionService;
 
     /**
-     * The restrictions among the mana units in {@code playerId}'s pool that casting {@code spell} meets, so its
-     * payment may spend those units.
-     */
-    public Set<ManaRestriction> acceptedForSpell(GameData gameData, UUID playerId, Card spell) {
-        return acceptedForSpell(gameData, playerId, spell, false);
-    }
-
-    /**
-     * The restrictions among the mana units in {@code playerId}'s pool that casting {@code spell}, kicked when
-     * {@code kicked}, meets, so its payment may spend those units.
-     */
-    public Set<ManaRestriction> acceptedForSpell(GameData gameData, UUID playerId, Card spell, boolean kicked) {
-        return acceptedFor(gameData, playerId, ManaPaidFor.Spell.kicked(spell, kicked));
-    }
-
-    /** The restrictions among the mana units in {@code playerId}'s pool that a payment for {@code paidFor} meets. */
-    public Set<ManaRestriction> acceptedFor(GameData gameData, UUID playerId, ManaPaidFor paidFor) {
-        return acceptedFor(gameData, playerId, gameData.playerManaPools.get(playerId), paidFor);
-    }
-
-    /**
      * The restrictions among the mana units in {@code pool}, {@code playerId}'s pool or a copy of it, that a payment
      * for {@code paidFor} meets. A spell that doesn't say where it is cast from is judged as the cast in progress
      * ({@link #castFacts}).
@@ -331,11 +310,6 @@ public class ManaSpendRules {
                     .allMatch(option -> matches(gameData, playerId, option, paidFor));
             case ManaPaymentPredicate.Not not -> !matches(gameData, playerId, not.negated(), paidFor);
         };
-    }
-
-    /** The riders on the mana in {@code playerId}'s pool that fire when that mana is spent to cast {@code spell}. */
-    public Set<ManaRider> firingForSpell(GameData gameData, UUID playerId, Card spell) {
-        return firingForSpell(gameData, playerId, gameData.playerManaPools.get(playerId), spell);
     }
 
     /** The riders on the mana in {@code pool} that fire when that mana is spent to cast {@code spell}. */

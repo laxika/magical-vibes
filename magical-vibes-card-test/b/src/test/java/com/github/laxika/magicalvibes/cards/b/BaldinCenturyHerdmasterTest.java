@@ -31,7 +31,7 @@ class BaldinCenturyHerdmasterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
         beginCombat(player1);
-        gs.declareAttackers(gd, player1, List.of(indexOf(player1, baldin)));
+        gs.declareAttackers(gd, player1, List.of(indexOf(player1, baldin)), null, null);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -94,7 +94,7 @@ class BaldinCenturyHerdmasterTest extends BaseCardTest {
         harness.setHand(player2, List.of());
 
         beginCombat(player1);
-        gs.declareAttackers(gd, player1, List.of(indexOf(player1, baldin)));
+        gs.declareAttackers(gd, player1, List.of(indexOf(player1, baldin)), null, null);
         harness.handleMultiplePermanentsChosen(player1, List.of(baldin.getId(), opposingTarget.getId()));
         harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.passBothPriorities();
@@ -111,7 +111,7 @@ class BaldinCenturyHerdmasterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
         beginCombat(player1);
-        gs.declareAttackers(gd, player1, List.of(indexOf(player1, baldin)));
+        gs.declareAttackers(gd, player1, List.of(indexOf(player1, baldin)), null, null);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -126,7 +126,7 @@ class BaldinCenturyHerdmasterTest extends BaseCardTest {
         harness.setHand(player1, List.of());
 
         beginCombat(player1);
-        gs.declareAttackers(gd, player1, List.of(indexOf(player1, baldin)));
+        gs.declareAttackers(gd, player1, List.of(indexOf(player1, baldin)), null, null);
         harness.handleMultiplePermanentsChosen(player1, List.of(baldin.getId()));
         harness.passBothPriorities();
 

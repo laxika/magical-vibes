@@ -25,8 +25,8 @@ class NiambiBelovedProtectorTest extends BaseCardTest {
         Permanent grizzly = addCreatureReady(player1, new GrizzlyBears());
         Permanent legendary = addCreatureReady(player1, new NiambiBelovedProtector());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, grizzly);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, legendary);
+            harness.departures().toGraveyard(gd, grizzly);
+            harness.departures().toGraveyard(gd, legendary);
         });
 
         castNiambi();
@@ -87,7 +87,7 @@ class NiambiBelovedProtectorTest extends BaseCardTest {
     void enteringWithoutBeingCastDoesNotReturnACreature() {
         Permanent grizzly = addCreatureReady(player1, new GrizzlyBears());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, grizzly));
+                harness.departures().toGraveyard(gd, grizzly));
 
         harness.enterBattlefieldAndReturn(player1, new NiambiBelovedProtector());
         resolveAllTriggers();
@@ -105,8 +105,8 @@ class NiambiBelovedProtectorTest extends BaseCardTest {
         Permanent ownGrizzly = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentsGrizzly = addCreatureReady(player2, new GrizzlyBears());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ownGrizzly);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, opponentsGrizzly);
+            harness.departures().toGraveyard(gd, ownGrizzly);
+            harness.departures().toGraveyard(gd, opponentsGrizzly);
         });
 
         castNiambi();
@@ -140,7 +140,7 @@ class NiambiBelovedProtectorTest extends BaseCardTest {
         Permanent grizzly = addCreatureReady(player1, new GrizzlyBears());
         Permanent cage = harness.addToBattlefieldAndReturn(player1, new GrafdiggersCage());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, grizzly));
+                harness.departures().toGraveyard(gd, grizzly));
         castNiambi();
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -151,7 +151,7 @@ class NiambiBelovedProtectorTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, cage);
+            harness.departures().toGraveyard(gd, cage);
             harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, grizzly.getCard().getId());
         });
         harness.castFromHand(player1, grizzly.getCard(), "{1}{G}");
@@ -175,7 +175,7 @@ class NiambiBelovedProtectorTest extends BaseCardTest {
     private Permanent returnGrizzly() {
         Permanent grizzly = addCreatureReady(player1, new GrizzlyBears());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, grizzly));
+                harness.departures().toGraveyard(gd, grizzly));
         castNiambi();
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);

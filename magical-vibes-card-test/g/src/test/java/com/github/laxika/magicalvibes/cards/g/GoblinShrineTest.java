@@ -85,7 +85,7 @@ class GoblinShrineTest extends BaseCardTest {
         Permanent nonGoblin = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent shrine = attachShrine(mountain);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, shrine));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, shrine));
         harness.passBothPriorities();
 
         assertThat(ownGoblin.getMarkedDamage()).isEqualTo(1);
@@ -147,14 +147,14 @@ class GoblinShrineTest extends BaseCardTest {
         Permanent secondShrine = attachShrine(mountain);
 
         assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(4);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstShrine));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstShrine));
         assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(3);
         assertThat(goblin.getMarkedDamage()).isZero();
         harness.passBothPriorities();
         assertThat(goblin.getMarkedDamage()).isEqualTo(1);
         harness.assertOnBattlefield(player1, "Goblin Elite Infantry");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondShrine));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondShrine));
         assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(2);
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Goblin Elite Infantry");
@@ -183,7 +183,7 @@ class GoblinShrineTest extends BaseCardTest {
         Permanent goblin = harness.addToBattlefieldAndReturn(player2, new GoblinEliteInfantry());
         attachShrine(mountain);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mountain));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mountain));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 

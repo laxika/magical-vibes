@@ -25,7 +25,7 @@ class CessationTest extends BaseCardTest {
         Permanent cessation = harness.addToBattlefieldAndReturn(player2, card);
         cessation.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, cessation));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, cessation));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId()).stream()
@@ -43,7 +43,7 @@ class CessationTest extends BaseCardTest {
         Permanent cessation = harness.addToBattlefieldAndReturn(player2, card);
         cessation.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, cessation));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, cessation));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player2.getId());
@@ -56,7 +56,7 @@ class CessationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.castEnchantment(player1, 0, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Cessation");
@@ -73,7 +73,7 @@ class CessationTest extends BaseCardTest {
         Permanent cessation = harness.addToBattlefieldAndReturn(player1, card);
         cessation.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, cessation));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, cessation));
         harness.assertNotInHand(player1, "Cessation");
         harness.passBothPriorities();
 
@@ -88,7 +88,7 @@ class CessationTest extends BaseCardTest {
         Permanent cessation = harness.addToBattlefieldAndReturn(player1, card);
         cessation.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, cessation));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, cessation));
         harness.setGraveyard(player1, List.of());
         harness.setExile(player1, List.of(card));
         harness.passBothPriorities();
@@ -140,7 +140,7 @@ class CessationTest extends BaseCardTest {
         Permanent cessation = harness.addToBattlefieldAndReturn(player1, new Cessation());
         cessation.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, cessation));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, cessation));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Cessation");
@@ -166,8 +166,7 @@ class CessationTest extends BaseCardTest {
         Permanent cessation = harness.addToBattlefieldAndReturn(player1, new Cessation());
         cessation.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 

@@ -39,7 +39,7 @@ class AetherworksMarvelTest extends BaseCardTest {
         addMarvel();
         Permanent token = harness.addToBattlefieldAndReturn(player1, tokenCreature());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
         harness.passBothPriorities();
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(1);
@@ -52,7 +52,7 @@ class AetherworksMarvelTest extends BaseCardTest {
         gd.playerEnergyCounters.put(player1.getId(), 0);
         Permanent token = harness.addToBattlefieldAndReturn(player2, tokenCreature());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
         harness.passBothPriorities();
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isZero();
@@ -101,7 +101,7 @@ class AetherworksMarvelTest extends BaseCardTest {
         Permanent marvel = addMarvel();
         gd.playerEnergyCounters.put(player1.getId(), 0);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, marvel));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, marvel));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Aetherworks Marvel");
@@ -114,7 +114,7 @@ class AetherworksMarvelTest extends BaseCardTest {
         addMarvel();
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(1);
@@ -224,7 +224,7 @@ class AetherworksMarvelTest extends BaseCardTest {
         Permanent skygate = harness.addToBattlefieldAndReturn(player2, new ConsulateSkygate());
         setOwnerAndController(skygate, player2, player1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, skygate));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, skygate));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Consulate Skygate");

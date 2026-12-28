@@ -104,8 +104,7 @@ class MomoRambunctiousRascalTest extends BaseCardTest {
         castMomo();
         harness.handlePermanentChosen(player1, creature.getId());
         Permanent momo = findPermanent(player1, "Momo, Rambunctious Rascal");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, momo));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, momo));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Momo, Rambunctious Rascal");

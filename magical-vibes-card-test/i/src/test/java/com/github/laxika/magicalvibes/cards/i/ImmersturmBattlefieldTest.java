@@ -56,13 +56,11 @@ class ImmersturmBattlefieldTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(6);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firstRealm));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstRealm));
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HASTE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, secondRealm));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondRealm));
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HASTE)).isFalse();
     }

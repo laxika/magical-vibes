@@ -57,7 +57,7 @@ class ThranLensTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, creature)).isEmpty();
         assertThat(gqs.getEffectiveColors(gd, enchantment)).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lens));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, lens));
 
         assertThat(gqs.getEffectiveColors(gd, creature)).containsExactly(CardColor.GREEN);
         assertThat(gqs.getEffectiveColors(gd, enchantment)).containsExactly(CardColor.BLUE);
@@ -70,10 +70,10 @@ class ThranLensTest extends BaseCardTest {
         Permanent firstLens = harness.addToBattlefieldAndReturn(player1, new ThranLens());
         Permanent secondLens = harness.addToBattlefieldAndReturn(player2, new ThranLens());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstLens));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstLens));
         assertThat(gqs.getEffectiveColors(gd, creature)).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondLens));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondLens));
         assertThat(gqs.getEffectiveColors(gd, creature)).containsExactly(CardColor.GREEN);
     }
 

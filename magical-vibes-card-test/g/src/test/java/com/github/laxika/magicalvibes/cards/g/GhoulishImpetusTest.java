@@ -32,7 +32,7 @@ class GhoulishImpetusTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.DEATHTOUCH)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
     }
 
     @Test
@@ -150,7 +150,7 @@ class GhoulishImpetusTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.DEATHTOUCH)).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isZero();
+        assertThat(als.attackRequirements(gd, creature).size()).isZero();
     }
 
     @Test

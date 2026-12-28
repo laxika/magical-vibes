@@ -104,7 +104,7 @@ class OmerKingOfRohanTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, omer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, omer));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);

@@ -330,8 +330,8 @@ class VigilForTheLostTest extends BaseCardTest {
 
         // CR 605.3a: tap the Plains while the prompt is open (battlefield after the
         // Bears died: Vigil 0, Plains 1, Plains 2)
-        harness.getGameService().tapPermanent(gd, player1, 1);
-        harness.getGameService().tapPermanent(gd, player1, 2);
+        harness.getGameService().tapPermanent(gd, player1, 1, null);
+        harness.getGameService().tapPermanent(gd, player1, 2, null);
         harness.handleXValueChosen(player1, 2);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 2);
@@ -350,7 +350,7 @@ class VigilForTheLostTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
 
         // Float one mana, then pay X=1
-        harness.getGameService().tapPermanent(gd, player1, 1);
+        harness.getGameService().tapPermanent(gd, player1, 1, null);
         harness.handleXValueChosen(player1, 1);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 1);
@@ -443,7 +443,7 @@ class VigilForTheLostTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.maxValue()).isEqualTo(4);
-        gs.activateAbility(gd, player1, 0, 0, null, null, null);
+        gs.activateAbility(gd, player1, 0, null, 0, null, null, null, null, null, null);
         harness.handleXValueChosen(player1, 4);
         harness.assertLife(player1, lifeBefore + 4);
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isZero();

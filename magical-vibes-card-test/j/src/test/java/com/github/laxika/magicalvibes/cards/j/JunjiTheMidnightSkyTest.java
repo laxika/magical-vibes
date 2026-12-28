@@ -168,7 +168,7 @@ class JunjiTheMidnightSkyTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard() instanceof JunjiTheMidnightSky)
                 .findFirst()
                 .orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, junji));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, junji));
         harness.passBothPriorities();
     }
 }

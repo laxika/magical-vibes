@@ -179,7 +179,7 @@ class ThoughtleechTest extends BaseCardTest {
 
         tap(island);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, thoughtleech));
+                harness.departures().toGraveyard(gd, thoughtleech));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

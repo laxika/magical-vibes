@@ -117,11 +117,11 @@ class DustAnimusTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(player2, TurnStep.DECLARE_ATTACKERS);
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player2, List.of());
+        gs.declareAttackers(gd, player2, List.of(), null, null);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         addPlains(5);
 

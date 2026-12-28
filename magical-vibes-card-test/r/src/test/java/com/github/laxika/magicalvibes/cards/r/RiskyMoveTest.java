@@ -138,7 +138,7 @@ class RiskyMoveTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(riskyMove);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, riskyMove));
+                harness.departures().toGraveyard(gd, riskyMove));
         resolveAllTriggers();
 
         assertThat(gameLogContains("coin flip for Risky Move")).isTrue();

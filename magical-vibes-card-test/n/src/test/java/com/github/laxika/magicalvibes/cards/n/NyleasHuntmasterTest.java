@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.cards.f.FinalDeath;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -77,8 +78,7 @@ class NyleasHuntmasterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new NyleasHuntmaster()));
         harness.addMana(player1, ManaColor.GREEN, 4);
 
-        assertThatThrownBy(() -> harness.getGameService().playCard(
-                gd, player1, 0, 0, opponentCreature.getId(), null))
+        assertThatThrownBy(() -> harness.getGameService().playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(opponentCreature.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("has no targets as it is cast");
     }

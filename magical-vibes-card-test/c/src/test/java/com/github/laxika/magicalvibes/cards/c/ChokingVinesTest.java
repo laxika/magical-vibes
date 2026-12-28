@@ -101,7 +101,7 @@ class ChokingVinesTest extends BaseCardTest {
         harness.castInstantForX(player2, 0, 2,
                 List.of(survivingAttacker.getId(), removedAttacker.getId()));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, removedAttacker));
+                harness.departures().toGraveyard(gd, removedAttacker));
         harness.passBothPriorities();
 
         assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, survivingAttacker)).isTrue();

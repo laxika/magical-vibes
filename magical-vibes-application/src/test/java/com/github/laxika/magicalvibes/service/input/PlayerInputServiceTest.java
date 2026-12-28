@@ -528,8 +528,7 @@ class PlayerInputServiceTest {
         @Test
         @DisplayName("A multi-permanent or player choice renders its prompt per recipient")
         void multiPermanentOrPlayerChoiceRendersForEachRecipient() {
-            svc.beginMultiPermanentOrPlayerChoice(gd, PLAYER1_ID, List.of(UUID.randomUUID()), List.of(PLAYER2_ID), 2,
-                    null, namingHiddenBears());
+            svc.beginMultiPermanentOrPlayerChoice(gd, PLAYER1_ID, List.of(UUID.randomUUID()), List.of(PLAYER2_ID), List.of(), 2, null, namingHiddenBears());
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validPlayerIds())
                     .containsExactly(PLAYER2_ID);
@@ -762,7 +761,7 @@ class PlayerInputServiceTest {
         void includesArtifactOption() {
             UUID targetId = UUID.randomUUID();
 
-            svc.beginProtectionColorChoice(gd, PLAYER1_ID, targetId, true);
+            svc.beginProtectionColorChoice(gd, PLAYER1_ID, List.of(targetId), List.of(), true, false);
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).containsExactly("ARTIFACT", "WHITE", "BLUE", "BLACK", "RED", "GREEN");
@@ -774,7 +773,7 @@ class PlayerInputServiceTest {
         void excludesArtifactOption() {
             UUID targetId = UUID.randomUUID();
 
-            svc.beginProtectionColorChoice(gd, PLAYER1_ID, targetId, false);
+            svc.beginProtectionColorChoice(gd, PLAYER1_ID, List.of(targetId), List.of(), false, false);
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).containsExactly("WHITE", "BLUE", "BLACK", "RED", "GREEN");
@@ -786,7 +785,7 @@ class PlayerInputServiceTest {
         void storesContext() {
             UUID targetId = UUID.randomUUID();
 
-            svc.beginProtectionColorChoice(gd, PLAYER1_ID, targetId, true);
+            svc.beginProtectionColorChoice(gd, PLAYER1_ID, List.of(targetId), List.of(), true, false);
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context()).isInstanceOf(ChoiceContext.ProtectionColorChoice.class);
             ChoiceContext.ProtectionColorChoice ctx = (ChoiceContext.ProtectionColorChoice) gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
@@ -800,7 +799,7 @@ class PlayerInputServiceTest {
             UUID first = UUID.randomUUID();
             UUID second = UUID.randomUUID();
 
-            svc.beginProtectionColorChoice(gd, PLAYER1_ID, List.of(first, second), false);
+            svc.beginProtectionColorChoice(gd, PLAYER1_ID, List.of(first, second), List.of(), false, false);
 
             ChoiceContext.ProtectionColorChoice ctx = (ChoiceContext.ProtectionColorChoice) gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
             assertThat(ctx.targetIds()).containsExactly(first, second);
@@ -836,7 +835,7 @@ class PlayerInputServiceTest {
             UUID targetId = UUID.randomUUID();
             List<Keyword> options = List.of(Keyword.FLYING, Keyword.TRAMPLE, Keyword.LIFELINK);
 
-            svc.beginKeywordChoice(gd, PLAYER1_ID, targetId, options);
+            svc.beginKeywordChoice(gd, PLAYER1_ID, targetId, options, Duration.UNTIL_END_OF_TURN, null, null);
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).containsExactly("FLYING", "TRAMPLE", "LIFELINK");
@@ -849,7 +848,7 @@ class PlayerInputServiceTest {
             UUID targetId = UUID.randomUUID();
             List<Keyword> options = List.of(Keyword.FLYING, Keyword.FIRST_STRIKE);
 
-            svc.beginKeywordChoice(gd, PLAYER1_ID, targetId, options);
+            svc.beginKeywordChoice(gd, PLAYER1_ID, targetId, options, Duration.UNTIL_END_OF_TURN, null, null);
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context()).isInstanceOf(ChoiceContext.KeywordGrantChoice.class);
             ChoiceContext.KeywordGrantChoice ctx = (ChoiceContext.KeywordGrantChoice) gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
@@ -871,7 +870,7 @@ class PlayerInputServiceTest {
         void excludesNonCreatureSubtypes() {
             UUID permId = UUID.randomUUID();
 
-            svc.beginSubtypeChoice(gd, PLAYER1_ID, permId);
+            svc.beginSubtypeChoice(gd, PLAYER1_ID, permId, List.of(), false);
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).doesNotContain("FOREST", "MOUNTAIN", "ISLAND", "PLAINS", "SWAMP", "AURA", "EQUIPMENT", "LOCUS",
@@ -884,7 +883,7 @@ class PlayerInputServiceTest {
         void storesContext() {
             UUID permId = UUID.randomUUID();
 
-            svc.beginSubtypeChoice(gd, PLAYER1_ID, permId);
+            svc.beginSubtypeChoice(gd, PLAYER1_ID, permId, List.of(), false);
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context()).isInstanceOf(ChoiceContext.SubtypeChoice.class);
             ChoiceContext.SubtypeChoice ctx = (ChoiceContext.SubtypeChoice) gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
@@ -961,7 +960,7 @@ class PlayerInputServiceTest {
         @Test
         @DisplayName("Sends every card type option")
         void sendsCardTypes() {
-            svc.beginSpellCardTypeChoice(gd, PLAYER1_ID);
+            svc.beginSpellCardTypeChoice(gd, PLAYER1_ID, List.of(CardType.values()));
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).containsExactly(
@@ -974,7 +973,7 @@ class PlayerInputServiceTest {
         @Test
         @DisplayName("Stores SpellCardTypeChoice context")
         void storesContext() {
-            svc.beginSpellCardTypeChoice(gd, PLAYER1_ID);
+            svc.beginSpellCardTypeChoice(gd, PLAYER1_ID, List.of(CardType.values()));
 
             PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
             assertThat(choice.context()).isInstanceOf(ChoiceContext.SpellCardTypeChoice.class);
@@ -996,7 +995,7 @@ class PlayerInputServiceTest {
         void sendsBasicLandTypes() {
             UUID permId = UUID.randomUUID();
 
-            svc.beginBasicLandTypeChoice(gd, PLAYER1_ID, permId);
+            svc.beginBasicLandTypeChoice(gd, PLAYER1_ID, permId, false, false, List.of());
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).containsExactly("PLAINS", "ISLAND", "SWAMP", "MOUNTAIN", "FOREST");
@@ -1008,7 +1007,7 @@ class PlayerInputServiceTest {
         void storesContext() {
             UUID permId = UUID.randomUUID();
 
-            svc.beginBasicLandTypeChoice(gd, PLAYER1_ID, permId);
+            svc.beginBasicLandTypeChoice(gd, PLAYER1_ID, permId, false, false, List.of());
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context()).isInstanceOf(ChoiceContext.BasicLandTypeChoice.class);
             ChoiceContext.BasicLandTypeChoice ctx = (ChoiceContext.BasicLandTypeChoice) gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
@@ -1341,7 +1340,7 @@ class PlayerInputServiceTest {
         void setsInteractionState() {
             UUID sourcePermId = UUID.randomUUID();
 
-            svc.beginImprintFromHandChoice(gd, PLAYER1_ID, List.of(0, 1), "Choose artifact", sourcePermId);
+            svc.beginImprintFromHandChoice(gd, PLAYER1_ID, List.of(0, 1), "Choose artifact", sourcePermId, false, false);
 
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ImprintFromHandChoice.class);
         }
@@ -1351,7 +1350,7 @@ class PlayerInputServiceTest {
         void sendsMessage() {
             UUID sourcePermId = UUID.randomUUID();
 
-            svc.beginImprintFromHandChoice(gd, PLAYER1_ID, List.of(0, 2), "Choose to imprint", sourcePermId);
+            svc.beginImprintFromHandChoice(gd, PLAYER1_ID, List.of(0, 2), "Choose to imprint", sourcePermId, false, false);
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.cardIndices()).containsExactly(0, 2);

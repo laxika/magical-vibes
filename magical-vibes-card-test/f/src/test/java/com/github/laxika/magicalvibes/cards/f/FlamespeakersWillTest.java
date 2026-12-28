@@ -129,7 +129,7 @@ class FlamespeakersWillTest extends BaseCardTest {
 
         resolveCombat();
         harness.handlePermanentChosen(player1, artifact.getId());
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, artifact);
+        harness.departures().sacrifice(gd, artifact);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -147,7 +147,7 @@ class FlamespeakersWillTest extends BaseCardTest {
 
         resolveCombat();
         harness.handlePermanentChosen(player1, artifact.getId());
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, aura);
+        harness.departures().sacrifice(gd, aura);
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
             harness.handleMayAbilityChosen(player1, true);

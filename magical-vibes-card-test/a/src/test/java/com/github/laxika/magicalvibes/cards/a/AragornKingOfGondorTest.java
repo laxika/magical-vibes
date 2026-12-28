@@ -169,7 +169,7 @@ class AragornKingOfGondorTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.handleMultiplePermanentsChosen(player1, List.of(targeted.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, targeted);
+        harness.departures().toGraveyard(gd, targeted);
         harness.passBothPriorities();
 
         assertThat(bls.canBlockAttacker(gd, other, aragorn,

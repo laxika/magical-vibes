@@ -32,8 +32,7 @@ class ExuberantFuselingTest extends BaseCardTest {
     void doesNotTriggerForOwnDeath() {
         Permanent fuseling = harness.addToBattlefieldAndReturn(player1, new ExuberantFuseling());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, fuseling));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, fuseling));
 
         assertThat(gd.stack).isEmpty();
     }
@@ -93,7 +92,7 @@ class ExuberantFuselingTest extends BaseCardTest {
     }
 
     private void putIntoGraveyard(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
     }
 

@@ -206,7 +206,7 @@ class SwordOfKaldraTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, giant.getId());
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, pyromancer));
+                () -> harness.departures().toGraveyard(gd, pyromancer));
         resolveAllTriggers();
 
         assertThat(giant.getMarkedDamage()).isEqualTo(1);

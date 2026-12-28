@@ -85,7 +85,7 @@ class Agent13SharonCarterTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         assertThat(gd.stack).hasSize(1);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sharon));
+                harness.departures().toGraveyard(gd, sharon));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Clue")).hasSize(1);

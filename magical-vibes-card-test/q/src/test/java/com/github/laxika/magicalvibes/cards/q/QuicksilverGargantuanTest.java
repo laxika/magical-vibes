@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.q;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -261,7 +262,7 @@ class QuicksilverGargantuanTest extends BaseCardTest {
     void copiesAnimatedArtifactWithoutAnimationOrCounters() {
         harness.setHand(player1, List.of(new ChimericMass(), new QuicksilverGargantuan()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
         Permanent mass = findPermanent(player1, "Chimeric Mass");
         harness.addMana(player1, ManaColor.COLORLESS, 1);

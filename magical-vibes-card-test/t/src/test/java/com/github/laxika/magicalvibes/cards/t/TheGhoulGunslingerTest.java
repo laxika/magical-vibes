@@ -93,7 +93,7 @@ class TheGhoulGunslingerTest extends BaseCardTest {
         token.setToken(true);
         Permanent zombie = addCreatureReady(player1, token);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, zombie));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, zombie));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -105,7 +105,7 @@ class TheGhoulGunslingerTest extends BaseCardTest {
         addCreatureReady(player1, new TheGhoulGunslinger());
         Permanent zombie = addCreatureReady(player2, new WalkingCorpse());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, zombie));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, zombie));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -116,7 +116,7 @@ class TheGhoulGunslingerTest extends BaseCardTest {
         addCreatureReady(player1, new TheGhoulGunslinger());
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, bear));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bear));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -159,7 +159,7 @@ class TheGhoulGunslingerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, zombie.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, zombie));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, zombie));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -167,7 +167,7 @@ class TheGhoulGunslingerTest extends BaseCardTest {
     }
 
     private void destroyAndResolve(Permanent permanent, com.github.laxika.magicalvibes.model.Player targetPlayer) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, permanent));
         if (gd.interaction.isAwaitingInput()) {
             harness.handlePermanentChosen(player1, targetPlayer.getId());
         }

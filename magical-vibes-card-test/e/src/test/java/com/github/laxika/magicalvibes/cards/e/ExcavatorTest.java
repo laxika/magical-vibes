@@ -165,7 +165,7 @@ class ExcavatorTest extends BaseCardTest {
         Permanent armodon = harness.addToBattlefieldAndReturn(player1, new TrainedArmodon());
 
         harness.activateAbility(player1, 0, null, armodon.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, excavator));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, excavator));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Excavator");
@@ -213,7 +213,7 @@ class ExcavatorTest extends BaseCardTest {
         Permanent other = harness.addToBattlefieldAndReturn(player1, new TrainedArmodon());
 
         harness.activateAbility(player1, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Forest");

@@ -61,7 +61,7 @@ class BarrowNaughtyTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, other, Keyword.LIFELINK)).isTrue();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, other));
+                harness.departures().toGraveyard(gd, other));
 
         assertThat(gqs.hasKeyword(gd, naughty, Keyword.LIFELINK)).isFalse();
     }

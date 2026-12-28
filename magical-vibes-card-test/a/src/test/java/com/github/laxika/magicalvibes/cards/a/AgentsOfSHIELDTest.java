@@ -126,8 +126,7 @@ class AgentsOfSHIELDTest extends BaseCardTest {
         Permanent remaining = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(player1, List.of(1, 2));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, removed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, removed));
         resolveAllTriggers();
 
         assertThat(PermanentGrants.powerBoostOf(gd, remaining)).isZero();
@@ -142,8 +141,7 @@ class AgentsOfSHIELDTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(1));
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, agents));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, agents));
         resolveAllTriggers();
 
         assertThat(PermanentGrants.powerBoostOf(gd, attacker)).isEqualTo(1);

@@ -76,8 +76,7 @@ class EnfeeblementTest extends BaseCardTest {
         harness.setHand(player1, List.of(enfeeblement));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.castEnchantment(player1, 0, armodon.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, armodon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, armodon));
 
         harness.passBothPriorities();
 
@@ -96,8 +95,7 @@ class EnfeeblementTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, armodon.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, armodon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, armodon));
         harness.runStateBasedActions();
 
         harness.assertInGraveyard(player1, "Enfeeblement");
@@ -137,8 +135,7 @@ class EnfeeblementTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.runStateBasedActions();
 
         harness.assertInGraveyard(player1, "Enfeeblement");

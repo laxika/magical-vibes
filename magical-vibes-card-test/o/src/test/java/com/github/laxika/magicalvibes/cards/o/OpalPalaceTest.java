@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.a.AdelizTheCinderWind;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -75,7 +76,7 @@ class OpalPalaceTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 7);
         gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
         harness.passBothPriorities();
 
         var permanent = findPermanent(player1, commander.getName());
@@ -89,7 +90,7 @@ class OpalPalaceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, commander.getName()).getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
@@ -105,7 +106,7 @@ class OpalPalaceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, commander.getName()).getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
@@ -169,7 +170,7 @@ class OpalPalaceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
         gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, commander.getName()).getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))

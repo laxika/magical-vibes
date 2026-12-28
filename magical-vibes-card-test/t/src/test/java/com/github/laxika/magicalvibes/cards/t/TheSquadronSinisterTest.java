@@ -106,7 +106,7 @@ class TheSquadronSinisterTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, villain, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, villain, Keyword.HASTE)).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
 
         assertThat(gqs.getEffectivePower(gd, villain)).isEqualTo(basePower);
         assertThat(gqs.getEffectiveToughness(gd, villain)).isEqualTo(baseToughness);
@@ -181,7 +181,7 @@ class TheSquadronSinisterTest extends BaseCardTest {
                 .filter(permanent -> permanent.getOriginalCard() == card)
                 .findFirst().orElseThrow();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 1);

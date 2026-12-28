@@ -101,8 +101,7 @@ class UndercityUprisingTest extends BaseCardTest {
         harness.castSorcery(player1, 0, List.of(turtle.getId(), giant.getId()));
 
         var removed = removeOwnCreature ? turtle : giant;
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, removed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, removed));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.DEATHTOUCH)).isTrue();
@@ -129,8 +128,8 @@ class UndercityUprisingTest extends BaseCardTest {
         harness.castSorcery(player1, 0, List.of(turtle.getId(), giant.getId()));
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, turtle);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, giant);
+            harness.departures().toGraveyard(gd, turtle);
+            harness.departures().toGraveyard(gd, giant);
         });
         harness.passBothPriorities();
 

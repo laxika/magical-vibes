@@ -112,8 +112,7 @@ class DreamStalkerTest extends BaseCardTest {
     void triggerResolvesAfterSourceLeaves() {
         UUID lensId = harness.addToBattlefieldAndReturn(player1, new PrismaticLens()).getId();
         castAndResolveSpell();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, findPermanent(player1, "Dream Stalker")));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, findPermanent(player1, "Dream Stalker")));
 
         resolveTriggerToChoice();
 
@@ -130,8 +129,7 @@ class DreamStalkerTest extends BaseCardTest {
     void noPermanentsAtResolution() {
         harness.addToBattlefield(player2, new PrismaticLens());
         castAndResolveSpell();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, findPermanent(player1, "Dream Stalker")));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, findPermanent(player1, "Dream Stalker")));
 
         resolveAllTriggers();
 

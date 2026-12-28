@@ -40,8 +40,7 @@ class BladewingsThrallTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, thrall, Keyword.FLYING)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
 
         assertThat(gqs.hasKeyword(gd, thrall, Keyword.FLYING)).isFalse();
     }
@@ -108,8 +107,7 @@ class BladewingsThrallTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new BladewingsThrall()));
         Permanent dragon = harness.enterBattlefieldAndReturn(player1, new DragonTyrant());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();

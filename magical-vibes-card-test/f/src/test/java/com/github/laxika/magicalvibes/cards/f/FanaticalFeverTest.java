@@ -111,7 +111,7 @@ class FanaticalFeverTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, bears.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, bears));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bears));
 
         harness.passBothPriorities();
 

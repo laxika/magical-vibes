@@ -30,7 +30,7 @@ class RootlessYewTest extends BaseCardTest {
 
         Permanent rootlessYew = harness.addToBattlefieldAndReturn(player1, new RootlessYew());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, rootlessYew));
+                harness.departures().toGraveyard(gd, rootlessYew));
 
         harness.forceActivePlayer(player1);
         harness.clearPriorityPassed();
@@ -56,7 +56,7 @@ class RootlessYewTest extends BaseCardTest {
 
         Permanent rootlessYew = harness.addToBattlefieldAndReturn(player1, new RootlessYew());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, rootlessYew));
+                harness.departures().toGraveyard(gd, rootlessYew));
 
         harness.forceActivePlayer(player1);
         harness.clearPriorityPassed();
@@ -74,7 +74,7 @@ class RootlessYewTest extends BaseCardTest {
 
         Permanent rootlessYew = harness.addToBattlefieldAndReturn(player1, new RootlessYew());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, rootlessYew));
+                harness.departures().toGraveyard(gd, rootlessYew));
         harness.forceActivePlayer(player1);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
@@ -95,7 +95,7 @@ class RootlessYewTest extends BaseCardTest {
 
         Permanent rootlessYew = harness.addToBattlefieldAndReturn(player1, new RootlessYew());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, rootlessYew));
+                harness.departures().toGraveyard(gd, rootlessYew));
         harness.forceActivePlayer(player1);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, -1);
@@ -118,7 +118,7 @@ class RootlessYewTest extends BaseCardTest {
 
         Permanent rootlessYew = harness.addToBattlefieldAndReturn(player1, new RootlessYew());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, rootlessYew));
+                harness.departures().toGraveyard(gd, rootlessYew));
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 

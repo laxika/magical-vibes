@@ -26,8 +26,8 @@ class BroughtBackTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
         Permanent secondBears = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondBears);
+            harness.departures().toGraveyard(gd, bears);
+            harness.departures().toGraveyard(gd, secondBears);
         });
 
         harness.setHand(player1, List.of(new BroughtBack()));
@@ -72,7 +72,7 @@ class BroughtBackTest extends BaseCardTest {
     void mayChooseZeroTargets() {
         Permanent sentinel = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sentinel));
+                harness.departures().toGraveyard(gd, sentinel));
         harness.setHand(player1, List.of(new BroughtBack()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 
@@ -91,8 +91,8 @@ class BroughtBackTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Plains());
         Permanent sentinel = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sentinel);
+            harness.departures().toGraveyard(gd, land);
+            harness.departures().toGraveyard(gd, sentinel);
         });
         harness.setHand(player1, List.of(new BroughtBack()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -115,8 +115,8 @@ class BroughtBackTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
         });
         harness.setHand(player1, List.of(new BroughtBack()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -143,8 +143,8 @@ class BroughtBackTest extends BaseCardTest {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new GreenwoodSentinel());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, own);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, opposing);
+            harness.departures().toGraveyard(gd, own);
+            harness.departures().toGraveyard(gd, opposing);
         });
         harness.setHand(player1, List.of(new BroughtBack()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -170,7 +170,7 @@ class BroughtBackTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new Pacifism());
         aura.setAttachedTo(creature.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+                harness.departures().toGraveyard(gd, aura));
         harness.setHand(player1, List.of(new BroughtBack()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 

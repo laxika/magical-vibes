@@ -77,7 +77,7 @@ class KeldonMantleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 1, 2, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.withAutoStop(gd.currentStep, harness::passBothPriorities);
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isTrue();
@@ -104,7 +104,7 @@ class KeldonMantleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 1, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.withAutoStop(gd.currentStep, harness::passBothPriorities);
 
         assertThat(gd.regenerationShieldCount(bears.getId())).isEqualTo(1);
@@ -118,7 +118,7 @@ class KeldonMantleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 1, 1, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.withAutoStop(gd.currentStep, harness::passBothPriorities);
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);

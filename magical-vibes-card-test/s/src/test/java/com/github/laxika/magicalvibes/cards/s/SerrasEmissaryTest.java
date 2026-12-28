@@ -156,7 +156,7 @@ class SerrasEmissaryTest extends BaseCardTest {
         Permanent emissary = addReadyEmissary(player1, CardType.INSTANT);
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, emissary));
+                harness.departures().toGraveyard(gd, emissary));
         harness.setHand(player1, List.of(new Shock(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 2);
 

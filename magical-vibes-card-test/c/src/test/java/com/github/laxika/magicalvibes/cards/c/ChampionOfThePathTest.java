@@ -35,8 +35,7 @@ class ChampionOfThePathTest extends BaseCardTest {
         assertThat(gd.findExiledCard(beheldCard.getId())).isNotNull();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, champion));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, champion));
 
         assertThat(gd.findExiledCard(beheldCard.getId())).isNotNull();
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(beheldCard);
@@ -94,8 +93,7 @@ class ChampionOfThePathTest extends BaseCardTest {
         harness.assertLife(player2, 20);
 
         Permanent champion = findPermanent(player1, "Champion of the Path");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, champion));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, champion));
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(beheldCard.getId())).isNull();
@@ -192,7 +190,7 @@ class ChampionOfThePathTest extends BaseCardTest {
         Permanent elemental = findPermanent(player1, "Air Elemental");
         harness.inMutationScope(() -> {
             elemental.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, elemental);
+            harness.departures().toGraveyard(gd, elemental);
         });
         harness.passBothPriorities();
 
@@ -216,8 +214,7 @@ class ChampionOfThePathTest extends BaseCardTest {
         harness.castInstant(player1, 0, elemental.getId());
         harness.passBothPriorities();
         int pumpedPower = gqs.getEffectivePower(gd, elemental);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, elemental));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, elemental));
         harness.passBothPriorities();
 
         assertThat(pumpedPower).isEqualTo(7);

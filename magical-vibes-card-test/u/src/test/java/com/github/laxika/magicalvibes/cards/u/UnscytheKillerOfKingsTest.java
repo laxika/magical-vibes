@@ -163,8 +163,7 @@ class UnscytheKillerOfKingsTest extends BaseCardTest {
         assertThat(blocker.getMarkedDamage()).isEqualTo(2);
         equipment.setAttachedTo(equippedId);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, blocker));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, blocker));
         harness.passBothPriorities();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handleMayAbilityChosen(player1, true);
@@ -184,8 +183,7 @@ class UnscytheKillerOfKingsTest extends BaseCardTest {
         Permanent replacement = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         equipment.setAttachedTo(replacement.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, blocker));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, blocker));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingMayAbilities).isEmpty();
@@ -222,8 +220,7 @@ class UnscytheKillerOfKingsTest extends BaseCardTest {
         harness.resolveCombatDamage();
         assertThat(blocker.getMarkedDamage()).isEqualTo(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, blocker));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, blocker));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingMayAbilities).isEmpty();

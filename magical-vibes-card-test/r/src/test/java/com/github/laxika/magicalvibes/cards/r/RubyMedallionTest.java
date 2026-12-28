@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
 import com.github.laxika.magicalvibes.cards.l.LowlandGiant;
 import com.github.laxika.magicalvibes.cards.s.SearingTouch;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -153,7 +154,7 @@ class RubyMedallionTest extends BaseCardTest {
         // Only Ice, a blue spell, is evaluated as it is cast (CR 709.3a), so its {1}{U} isn't reduced.
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, 1, bears.getId()))
+        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().xValue(1).targetId(bears.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(bears.isTapped()).isFalse();
@@ -174,7 +175,7 @@ class RubyMedallionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RubyMedallion());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, fireIce.getId(), 1, bears.getId()))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(fireIce.getId()).xValue(1).targetId(bears.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(bears.isTapped()).isFalse();
@@ -193,7 +194,7 @@ class RubyMedallionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RubyMedallion());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, 1, bears.getId()))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1).targetId(bears.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(bears.isTapped()).isFalse();

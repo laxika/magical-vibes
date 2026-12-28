@@ -83,8 +83,7 @@ class SigardasSummonsTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasEffectiveSubtype(gd, creature, CardSubtype.ANGEL)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, summons));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, summons));
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);

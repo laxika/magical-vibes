@@ -114,7 +114,7 @@ class MalametBrawlerTest extends BaseCardTest {
         declareAttackers(List.of(0, 1));
         harness.handlePermanentChosen(player1, attacker.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, brawler));
+                harness.departures().toGraveyard(gd, brawler));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Malamet Brawler");

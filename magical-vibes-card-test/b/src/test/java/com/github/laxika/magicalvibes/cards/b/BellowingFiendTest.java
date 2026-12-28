@@ -216,9 +216,7 @@ class BellowingFiendTest extends BaseCardTest {
             harness.setLife(player1, 20);
             harness.setLife(player2, 20);
 
-            DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
-            harness.inMutationScope(() -> damageSupport.dealDividedDamageToAnyTargets(
-                    gd, fiend.getCard(), player1.getId(), Map.of(chandra.getId(), 3)));
+            harness.dealDamage(fiend.getCard(), player1, Map.of(chandra.getId(), 3));
 
             assertThat(chandra.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
             assertThat(gd.stack).isEmpty();

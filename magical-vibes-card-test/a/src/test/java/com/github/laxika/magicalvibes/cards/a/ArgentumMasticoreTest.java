@@ -141,7 +141,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CopperLonglegs()));
 
         advanceToUpkeep(player1);
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, source);
+        harness.departures().sacrifice(gd, source);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);

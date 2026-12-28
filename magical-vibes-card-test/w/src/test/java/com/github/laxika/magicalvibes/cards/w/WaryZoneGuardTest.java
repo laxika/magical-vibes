@@ -212,7 +212,7 @@ class WaryZoneGuardTest extends BaseCardTest {
         advanceToPostcombatMain(player1);
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, guard));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, guard));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Forest");

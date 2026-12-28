@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.p.PacksongPup;
 import com.github.laxika.magicalvibes.cards.r.RuneboundWolf;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -112,7 +113,7 @@ class ChiefOfTheWildsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Thopter")).isEqualTo(2);

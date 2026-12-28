@@ -95,8 +95,8 @@ class TarriansSoulcleaverTest extends BaseCardTest {
         soulcleaver.setAttachedTo(creature.getId());
         Permanent victim = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, victim));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, soulcleaver));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, victim));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, soulcleaver));
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -132,7 +132,7 @@ class TarriansSoulcleaverTest extends BaseCardTest {
     }
 
     private void putIntoGraveyard(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
     }
 }

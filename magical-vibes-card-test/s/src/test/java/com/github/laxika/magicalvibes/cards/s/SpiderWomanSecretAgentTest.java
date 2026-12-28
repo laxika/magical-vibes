@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.ControlMagic;
 import com.github.laxika.magicalvibes.cards.t.Twiddle;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -56,7 +57,7 @@ class SpiderWomanSecretAgentTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SpiderWomanSecretAgent()));
         addManaForSpiderWoman();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, ownBears.getId(), null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(ownBears.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

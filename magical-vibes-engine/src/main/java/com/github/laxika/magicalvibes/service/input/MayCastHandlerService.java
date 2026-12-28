@@ -441,14 +441,6 @@ public class MayCastHandlerService {
                         asTheCard(card)).forGeneric(0), true);
     }
 
-    /**
-     * Builds a list of valid target UUIDs for a targeted spell, including permanents, players, and
-     * spells on the stack as appropriate based on the spell's effects and target filter.
-     */
-    List<UUID> buildValidSpellTargets(GameData gameData, Card card, List<CardEffect> spellEffects) {
-        return buildValidSpellTargets(gameData, card, spellEffects, card.getOwnerId());
-    }
-
     List<UUID> buildValidSpellTargets(GameData gameData, Card card, List<CardEffect> spellEffects,
                                       UUID controllerId) {
         return buildValidSpellTargets(gameData, card, spellEffects, controllerId, 0, false);

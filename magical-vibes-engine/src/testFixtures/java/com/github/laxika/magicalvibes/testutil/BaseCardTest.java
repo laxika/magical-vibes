@@ -428,7 +428,7 @@ public abstract class BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, harness.senderFor(player), attackerIndices);
+        gs.declareAttackers(gd, harness.senderFor(player), attackerIndices, null, null);
     }
 
     /** Declares attackers for {@link #player1}, the usual attacker in card tests. */

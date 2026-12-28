@@ -416,21 +416,6 @@ public class TargetLegalityService {
     }
 
     /**
-     * Validates that the given graveyard card IDs are legal targets for a multi-target graveyard ability.
-     * Each card must exist in an opponent's graveyard (not the controller's).
-     */
-    public Optional<GameText> checkMultiTargetGraveyardAbility(GameData gameData, UUID playerId,
-                                                                List<CardEffect> effects, List<UUID> targetCardIds) {
-        return checkMultiTargetGraveyardAbility(gameData, playerId, effects, targetCardIds, null);
-    }
-
-    public Optional<GameText> checkMultiTargetGraveyardAbility(GameData gameData, UUID playerId,
-                                                                List<CardEffect> effects, List<UUID> targetCardIds,
-                                                                UUID sourceCardId) {
-        return checkMultiTargetGraveyardAbility(gameData, playerId, effects, targetCardIds, sourceCardId, null);
-    }
-
-    /**
      * As {@link #checkMultiTargetGraveyardAbility(GameData, UUID, List, List, UUID, Integer, String)}, the targets
      * also meeting {@code constraint}.
      */
@@ -444,12 +429,6 @@ public class TargetLegalityService {
             return refusal;
         }
         return checkMultiTargetConstraint(gameData, constraint, targetCardIds);
-    }
-
-    public Optional<GameText> checkMultiTargetGraveyardAbility(GameData gameData, UUID playerId,
-                                                                List<CardEffect> effects, List<UUID> targetCardIds,
-                                                                UUID sourceCardId, Integer xValue) {
-        return checkMultiTargetGraveyardAbility(gameData, playerId, effects, targetCardIds, sourceCardId, xValue, null);
     }
 
     /**
@@ -1011,18 +990,6 @@ public class TargetLegalityService {
         int dynamicMaxTargets = amountEvaluationService.evaluate(gameData, ability.getDynamicMaxTargets(),
                 new AmountContext(controllerId, sourcePermanent, null, xValue, 0));
         return ability.getEffectiveMaxTargets(xValue, dynamicMaxTargets);
-    }
-
-    public Optional<GameText> checkMultiTargetAbility(GameData gameData, UUID playerId, ActivatedAbility ability, List<UUID> targetIds, Card sourceCard) {
-        return checkMultiTargetAbility(gameData, playerId, ability, targetIds, sourceCard, 0);
-    }
-
-    /**
-     * Validates a multi-target ability's chosen targets. {@code xValue} is the X paid for the
-     * ability's {@code {X}} cost and bounds the target count for X-scaled abilities (Runed Arch).
-     */
-    public Optional<GameText> checkMultiTargetAbility(GameData gameData, UUID playerId, ActivatedAbility ability, List<UUID> targetIds, Card sourceCard, int xValue) {
-        return checkMultiTargetAbility(gameData, playerId, ability, targetIds, sourceCard, xValue, ability.getEffects());
     }
 
     public Optional<GameText> checkMultiTargetAbility(GameData gameData, UUID playerId, ActivatedAbility ability,
@@ -1972,28 +1939,9 @@ public class TargetLegalityService {
         return validTargets;
     }
 
-    /**
-     * Validates a battlefield target against an explicit target filter, such as the filter a modal
-     * option declares for its own target. Non-permanent targets are left to the effect validation.
-     */
-    public Optional<GameText> checkPermanentTargetFilter(GameData gameData, TargetFilter filter, Card sourceCard,
-                                                         UUID targetId, UUID controllerId) {
-        Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-        if (filter == null || target == null) {
-            return Optional.empty();
-        }
-        return predicateEvaluationService.checkTargetFilter(filter, target,
-                filterContext(gameData, sourceCard.getId(), controllerId));
-    }
-
     public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, UUID targetId, Zone targetZone) {
         return targetValidationService.checkEffectTargets(card.getCastingCostsAndSpellEffects(),
                 new TargetValidationContext(gameData, targetId, targetZone, card));
-    }
-
-    public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, UUID targetId, Zone targetZone, int xValue) {
-        return targetValidationService.checkEffectTargets(card.getCastingCostsAndSpellEffects(),
-                new TargetValidationContext(gameData, targetId, targetZone, card, xValue));
     }
 
     public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, List<CardEffect> effects,
@@ -2015,16 +1963,6 @@ public class TargetLegalityService {
         return targetValidationService.checkEffectTargets(graveyardEffects,
                 new TargetValidationContext(gameData, targetId, Zone.GRAVEYARD, card, xValue,
                         sourceControllerId, null));
-    }
-
-    public Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds, UUID controllerId) {
-        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, 0, false);
-    }
-
-    public Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                                     UUID controllerId, int xValue, boolean kicked) {
-        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 0,
-                card.getCastingCostsAndSpellEffects());
     }
 
     public Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,

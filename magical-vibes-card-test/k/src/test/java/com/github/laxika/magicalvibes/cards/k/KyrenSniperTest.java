@@ -129,7 +129,7 @@ class KyrenSniperTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sniper);
+        harness.departures().toGraveyard(gd, sniper);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

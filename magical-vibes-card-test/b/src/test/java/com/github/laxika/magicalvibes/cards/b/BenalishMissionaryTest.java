@@ -87,7 +87,7 @@ class BenalishMissionaryTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.WHITE, 2);
 
         harness.activateAbility(player2, battlefieldIndex(player2, missionary), null, attacker.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, blocker));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, blocker));
         harness.passBothPriorities();
 
         assertThat(Prevention.preventedFromDealingCombat(gd)).contains(attacker.getId());
@@ -120,7 +120,7 @@ class BenalishMissionaryTest extends BaseCardTest {
 
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(1, 0)));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, blocker));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, blocker));
         harness.addMana(player2, ManaColor.WHITE, 2);
         harness.activateAbility(player2, battlefieldIndex(player2, missionary), null, attacker.getId());
         harness.passBothPriorities();
@@ -189,7 +189,7 @@ class BenalishMissionaryTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(1, 0)));
         harness.addMana(player2, ManaColor.WHITE, 2);
         harness.activateAbility(player2, battlefieldIndex(player2, missionary), null, attacker.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, missionary));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, missionary));
         harness.passBothPriorities();
         resolveCombat();
 

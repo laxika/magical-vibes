@@ -195,8 +195,7 @@ class EnergyChamberTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.handleListChoice(player1, PLUS_ONE_MODE);
         harness.handlePermanentChosen(player1, creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, chamber));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, chamber));
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -211,8 +210,7 @@ class EnergyChamberTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.handleListChoice(player1, CHARGE_MODE);
         harness.handlePermanentChosen(player1, artifact.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
         harness.passBothPriorities();
 
         assertThat(artifact.getCounterCount(CounterType.CHARGE)).isZero();

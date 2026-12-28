@@ -57,8 +57,7 @@ class DonatelloMutantMechanicTest extends BaseCardTest {
         relic.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         relic.setCounterCount(CounterType.CHARGE, 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, relic));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, relic));
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
@@ -73,8 +72,7 @@ class DonatelloMutantMechanicTest extends BaseCardTest {
         Permanent relic = harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
         relic.setCounterCount(CounterType.CHARGE, 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, relic));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, relic));
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
@@ -89,8 +87,7 @@ class DonatelloMutantMechanicTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DonatelloMutantMechanic());
         Permanent relic = harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, relic));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, relic));
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -103,8 +100,7 @@ class DonatelloMutantMechanicTest extends BaseCardTest {
         Permanent relic = harness.addToBattlefieldAndReturn(player2, new DarksteelRelic());
         relic.setCounterCount(CounterType.CHARGE, 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, relic));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, relic));
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -117,8 +113,7 @@ class DonatelloMutantMechanicTest extends BaseCardTest {
         Permanent relic = harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
         activate(donatello, relic);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, donatello));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, donatello));
         advanceToUpkeep(player2);
 
         assertThat(gqs.isCreature(gd, relic)).isTrue();

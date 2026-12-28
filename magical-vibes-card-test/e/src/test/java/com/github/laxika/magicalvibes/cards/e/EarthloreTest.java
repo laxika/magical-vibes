@@ -112,8 +112,7 @@ class EarthloreTest extends BaseCardTest {
         Permanent aura = findPermanent(player1, "Earthlore");
 
         harness.activateAbility(player1, 1, null, blocker.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Earthlore");

@@ -83,8 +83,7 @@ class OverwhelmedArchivistTest extends BaseCardTest {
         harness.castAndResolveFlashback(player1, 0, null);
 
         Permanent haunt = gd.playerBattlefields.get(player1.getId()).getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, haunt));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, haunt));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -141,8 +140,7 @@ class OverwhelmedArchivistTest extends BaseCardTest {
     void frontFaceDoesNotUseBackFaceExileReplacement() {
         Permanent archivist = harness.addToBattlefieldAndReturn(player1, new OverwhelmedArchivist());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, archivist));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, archivist));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(archivist.getOriginalCard());

@@ -25,7 +25,7 @@ class NetherTraitorTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new AshcoatBear());
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -43,7 +43,7 @@ class NetherTraitorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(traitor));
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new AshcoatBear());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -60,7 +60,7 @@ class NetherTraitorTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new AshcoatBear());
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -74,7 +74,7 @@ class NetherTraitorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(traitor));
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new AshcoatBear());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -108,7 +108,7 @@ class NetherTraitorTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, bearCard);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -135,8 +135,7 @@ class NetherTraitorTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Nether Traitor");
 
         Permanent returnedTraitor = findPermanent(player1, "Nether Traitor");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returnedTraitor));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returnedTraitor));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -152,7 +151,7 @@ class NetherTraitorTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new AshcoatBear());
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
 
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Nether Traitor");

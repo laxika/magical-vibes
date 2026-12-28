@@ -83,6 +83,6 @@ class MondassianColonyShipTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, List.of(index));
+        gs.declareAttackers(gd, player, List.of(index), null, null);
     }
 }

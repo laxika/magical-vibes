@@ -61,8 +61,7 @@ class WolfbatTest extends BaseCardTest {
         Permanent wolfbat = harness.addToBattlefieldAndReturn(player1, new Wolfbat());
         wolfbat.setCounterCount(CounterType.FINALITY, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, wolfbat));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wolfbat));
 
         harness.assertNotOnBattlefield(player1, "Wolfbat");
         harness.assertNotInGraveyard(player1, "Wolfbat");
@@ -130,8 +129,7 @@ class WolfbatTest extends BaseCardTest {
 
         gd.playerGraveyards.get(player1.getId()).remove(wolfbat);
         Permanent returned = harness.addToBattlefieldAndReturn(player1, wolfbat);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
 
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 

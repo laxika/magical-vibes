@@ -141,6 +141,6 @@ class ColossusOfAkrosTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(colossusIndex));
+        gs.declareAttackers(gd, player1, List.of(colossusIndex), null, null);
     }
 }

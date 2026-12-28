@@ -23,8 +23,7 @@ class KavaronSkywardenTest extends BaseCardTest {
     void putsCounterOnItAfterNonlandPermanentLeaves() {
         Permanent skywarden = addReadySkywarden();
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         advanceToEndStep();
 
@@ -60,8 +59,7 @@ class KavaronSkywardenTest extends BaseCardTest {
     void doesNotPutCounterAfterOnlyLandLeaves() {
         Permanent skywarden = addReadySkywarden();
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
 
         advanceToEndStep();
 
@@ -74,8 +72,8 @@ class KavaronSkywardenTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new KavaronSkywarden());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new KavaronSkywarden());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
         });
 
         advanceToEndStep();
@@ -99,8 +97,7 @@ class KavaronSkywardenTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsEndStep() {
         Permanent skywarden = addReadySkywarden();
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new KavaronSkywarden());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -121,8 +118,7 @@ class KavaronSkywardenTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.END_STEP);
         assertThat(gd.stack).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         assertThat(gd.stack).isEmpty();
         assertThat(skywarden.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -132,8 +128,7 @@ class KavaronSkywardenTest extends BaseCardTest {
     void pendingTriggerDoesNotPutCounterOnSourceThatLeftAndReturned() {
         Permanent skywarden = addReadySkywarden();
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new KavaronSkywarden());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();

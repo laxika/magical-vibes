@@ -76,34 +76,6 @@ public class GameSetupService {
         this.rulesEventPipeline = rulesEventPipeline;
     }
 
-    /**
-     * Creates and registers a new game seated with its creator. Returns the registered
-     * {@link GameData} so callers can build their own presentation/DTOs from it.
-     */
-    public GameData createGame(String gameName, Player player, String deckId) {
-        return createGame(gameName, player, deckId, false, null);
-    }
-
-    public GameData createGame(String gameName, Player player, String deckId, boolean allRandom) {
-        return createGame(gameName, player, deckId, allRandom, null);
-    }
-
-    /**
-     * Creates and registers a new game. When {@code allRandom} is set, the game runs in the
-     * "All Random" mode: every player's deck choice is ignored and replaced with a freshly
-     * generated {@link RandomDeckGenerator} deck. {@code randomSetCode} restricts the random decks
-     * to a single set (by set code); {@code null} means all sets. It is only consulted when
-     * {@code allRandom} is set.
-     */
-    public GameData createGame(String gameName, Player player, String deckId, boolean allRandom, String randomSetCode) {
-        return createGame(gameName, player, deckId, allRandom, randomSetCode, false);
-    }
-
-    public GameData createGame(String gameName, Player player, String deckId, boolean allRandom,
-                               String randomSetCode, boolean planechase) {
-        return createGame(gameName, player, deckId, allRandom, randomSetCode, planechase, com.github.laxika.magicalvibes.model.DeckFormat.CASUAL);
-    }
-
     public GameData createGame(String gameName, Player player, String deckId, boolean allRandom,
             String randomSetCode, boolean planechase, com.github.laxika.magicalvibes.model.DeckFormat format) {
         if (allRandom && format != com.github.laxika.magicalvibes.model.DeckFormat.CASUAL)

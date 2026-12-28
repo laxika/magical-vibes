@@ -41,8 +41,7 @@ class DireWolvesTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, wolves, Keyword.BANDING)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, plains));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, plains));
 
         assertThat(gqs.hasKeyword(gd, wolves, Keyword.BANDING)).isFalse();
     }
@@ -77,13 +76,11 @@ class DireWolvesTest extends BaseCardTest {
         Permanent secondPlains = harness.addToBattlefieldAndReturn(player1, new SnowCoveredPlains());
         harness.addToBattlefield(player2, new SnowCoveredPlains());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firstPlains));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstPlains));
 
         assertThat(gqs.hasKeyword(gd, wolves, Keyword.BANDING)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, secondPlains));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondPlains));
 
         assertThat(gqs.hasKeyword(gd, wolves, Keyword.BANDING)).isFalse();
     }

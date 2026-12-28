@@ -123,7 +123,7 @@ class RenegadeDoppelgangerTest extends BaseCardTest {
         Permanent spider = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof SporecapSpider)
                 .findFirst().orElseThrow();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spider);
+        harness.departures().toGraveyard(gd, spider);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);

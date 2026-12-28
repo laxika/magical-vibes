@@ -78,8 +78,7 @@ class BardsBowTest extends BaseCardTest {
 
         assertThat(countPermanents(player1, "Hero")).isZero();
         Permanent bow = findPermanent(player1, "Bard's Bow");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, bow));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bow));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Bard's Bow");
@@ -216,8 +215,7 @@ class BardsBowTest extends BaseCardTest {
         bow.setAttachedTo(first.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 6);
         harness.activateAbility(player1, 0, null, second.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, second));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, second));
         harness.passBothPriorities();
 
         assertThat(bow.getAttachedTo()).isEqualTo(first.getId());

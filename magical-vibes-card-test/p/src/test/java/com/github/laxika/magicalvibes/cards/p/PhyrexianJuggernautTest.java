@@ -43,7 +43,7 @@ class PhyrexianJuggernautTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }
@@ -63,7 +63,7 @@ class PhyrexianJuggernautTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Only Grizzly Bears can attack, Juggernaut has summoning sickness
-        gs.declareAttackers(gd, player1, List.of(1));
+        gs.declareAttackers(gd, player1, List.of(1), null, null);
 
         assertThat(gd.playerPoisonCounters.getOrDefault(player2.getId(), 0)).isEqualTo(0);
     }
@@ -133,7 +133,7 @@ class PhyrexianJuggernautTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(juggernaut.isAttacking()).isFalse();
     }
@@ -147,7 +147,7 @@ class PhyrexianJuggernautTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> gs.declareAttackers(gd, player1, List.of(0)));
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> gs.declareAttackers(gd, player1, List.of(0), null, null));
         assertThat(juggernaut.isAttacking()).isTrue();
 
         juggernaut.setAttacking(false);
@@ -156,7 +156,7 @@ class PhyrexianJuggernautTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }

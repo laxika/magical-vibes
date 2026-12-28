@@ -2264,8 +2264,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
     }
 
     private void destroy(Permanent permanent) {
-        PermanentRemovalService removal = bean(PermanentRemovalService.class);
-        harness.inMutationScope(() -> removal.tryDestroyPermanent(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, permanent));
     }
 
     /** Emits {@code event} as an occurrence of its own, as the service that makes the event happen does. */
@@ -2700,9 +2699,8 @@ class TriggerRouteRecordTest extends BaseCardTest {
     }
 
     private void removal(Consumer<PermanentRemovalService> move) {
-        PermanentRemovalService removal = bean(PermanentRemovalService.class);
         mainPhaseOf(player1);
-        harness.inMutationScope(() -> move.accept(removal));
+        harness.inMutationScope(() -> move.accept(bean(PermanentRemovalService.class)));
     }
 
     /** Player1's {@code step} has begun and the step's abilities are collected. */

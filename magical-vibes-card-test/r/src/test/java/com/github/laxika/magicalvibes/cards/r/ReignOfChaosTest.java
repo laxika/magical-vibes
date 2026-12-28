@@ -157,7 +157,7 @@ class ReignOfChaosTest extends BaseCardTest {
         Permanent knight = harness.addToBattlefieldAndReturn(player2, new ZhalfirinKnight());
 
         harness.castModalSorcery(player1, 0, 0, List.of(plains.getId(), knight.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, plains);
+        harness.departures().toGraveyard(gd, plains);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Zhalfirin Knight");

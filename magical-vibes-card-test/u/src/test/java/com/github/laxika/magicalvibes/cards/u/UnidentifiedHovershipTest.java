@@ -126,7 +126,7 @@ class UnidentifiedHovershipTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second));
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new Forest()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hovership));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hovership));
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(first, second);
@@ -155,7 +155,7 @@ class UnidentifiedHovershipTest extends BaseCardTest {
 
         Permanent hovership = findPermanent(player1, "Unidentified Hovership");
         assertThat(gd.getCardsExiledByPermanent(hovership.getId())).hasSize(2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hovership));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hovership));
         harness.passBothPriorities();
 
         Set<UUID> manifestingPlayers = new HashSet<>();
@@ -224,7 +224,7 @@ class UnidentifiedHovershipTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         resolveAllTriggers();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd,
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd,
                 findPermanent(player1, "Unidentified Hovership")));
         harness.passBothPriorities();
 

@@ -128,7 +128,7 @@ class CantorOfTheRefrainTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, firstReturn)).isEqualTo(3);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, firstReturn));
+                harness.departures().destroy(gd, firstReturn));
         harness.assertInGraveyard(player1, "Cantor of the Refrain");
 
         harness.castCreatureWithAlternateCost(player1, 0, List.of());

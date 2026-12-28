@@ -213,7 +213,7 @@ class GodEternalOketraTest extends BaseCardTest {
         Permanent melded = harness.addToBattlefieldAndReturn(player1, card);
         melded.getMeldComponentCards().addAll(List.of(card, new GrafRats()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, melded));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

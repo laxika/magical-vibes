@@ -244,7 +244,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         advanceToNextChapter();
         resolveAllTriggers();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, saga);
+        harness.departures().toGraveyard(gd, saga);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(creature), null, null))
                 .isInstanceOf(IllegalStateException.class);

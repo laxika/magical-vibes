@@ -700,15 +700,6 @@ public class AttackLegalityService {
     }
 
     /**
-     * Counts the attack requirements the given creature carries (CR 508.1d, {@link #attackRequirements}).
-     * The count — not a boolean — is what lets a declaration be checked for satisfying as many
-     * requirements as possible.
-     */
-    public int getMustAttackRequirementCount(GameData gameData, Permanent creature) {
-        return attackRequirements(gameData, creature).size();
-    }
-
-    /**
      * The attack requirements the given creature carries (CR 508.1d), one entry each: the legal attack targets of
      * which attacking any one obeys it, or an empty set when attacking anything does. A requirement that names
      * targets the creature can attack none of is left out. These are its {@link MustAttackEffect}s
@@ -718,7 +709,7 @@ public class AttackLegalityService {
      * others. A creature goaded more than once by one player has that player's requirements once (CR 701.15d); goads
      * by different players each count (CR 701.15c).
      */
-    List<Set<UUID>> attackRequirements(GameData gameData, Permanent creature) {
+    public List<Set<UUID>> attackRequirements(GameData gameData, Permanent creature) {
         List<Set<UUID>> requirements = new ArrayList<>();
         List<CardEffect> grantedEffects = gameQueryService.computeStaticBonus(gameData, creature).grantedEffects();
         for (BoundMustAttack bound : boundMustAttackRequirements(gameData, creature, grantedEffects)) {
@@ -903,27 +894,6 @@ public class AttackLegalityService {
     private boolean filterMatches(Permanent creature, MustAttackEffect requirement, FilterContext context) {
         return requirement.filter() == null
                 || predicateEvaluationService.matchesPermanentPredicate(creature, requirement.filter(), context);
-    }
-
-    /**
-     * Returns the number of attack requirements this creature can satisfy while attacking the
-     * given target. Requirements without a specified target are satisfied by any legal target.
-     */
-    public int getMustAttackRequirementCount(GameData gameData, Permanent creature, UUID targetId) {
-        return (int) attackRequirements(gameData, creature).stream()
-                .filter(targets -> targets.isEmpty() || (targetId != null && targets.contains(targetId)))
-                .count();
-    }
-
-    /**
-     * Returns, for each matching combat requirement that names specific attack targets, the legal ones among them
-     * (attacking any one satisfies that requirement). A requirement is omitted when it is inactive or the creature
-     * can attack none of its targets.
-     */
-    public List<Set<UUID>> getRequiredAttackTargetIds(GameData gameData, Permanent creature) {
-        return attackRequirements(gameData, creature).stream()
-                .filter(targets -> !targets.isEmpty())
-                .toList();
     }
 
     private boolean isCombatAttackRequirementApplicable(GameData gameData, Permanent creature,

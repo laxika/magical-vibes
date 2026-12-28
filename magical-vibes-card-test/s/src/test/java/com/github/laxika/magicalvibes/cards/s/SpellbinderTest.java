@@ -212,7 +212,7 @@ class SpellbinderTest extends BaseCardTest {
 
         Permanent spellbinder = findPermanent(player1, "Spellbinder");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, spellbinder));
+                harness.departures().destroy(gd, spellbinder));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);

@@ -107,13 +107,13 @@ class HowlpackResurgenceTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, wolf)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, wolf, Keyword.TRAMPLE)).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
+        harness.departures().toGraveyard(gd, first);
 
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, wolf)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, wolf, Keyword.TRAMPLE)).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+        harness.departures().toGraveyard(gd, second);
 
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, wolf)).isEqualTo(1);

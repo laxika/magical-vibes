@@ -194,7 +194,7 @@ class LimDLsPaladinTest extends BaseCardTest {
         Card topCard = gd.playerDecks.get(player1.getId()).getFirst();
 
         advanceToUpkeep(player1);
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, paladin);
+        harness.departures().sacrifice(gd, paladin);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 

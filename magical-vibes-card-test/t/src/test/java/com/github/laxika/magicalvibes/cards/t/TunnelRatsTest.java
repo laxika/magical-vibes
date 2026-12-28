@@ -108,7 +108,7 @@ class TunnelRatsTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.stack).hasSize(1);
         Permanent returned = findPermanent(player1, "Tunnel Rats");
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, returned);
+        harness.departures().sacrifice(gd, returned);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();

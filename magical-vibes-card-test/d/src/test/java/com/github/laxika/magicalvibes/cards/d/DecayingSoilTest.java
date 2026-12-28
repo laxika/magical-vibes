@@ -293,7 +293,7 @@ class DecayingSoilTest extends BaseCardTest {
     }
 
     private void putIntoGraveyard(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
     }
 
     private List<Card> graveyardWithSevenCards() {

@@ -105,8 +105,7 @@ class BaneOfBalaGedTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
         declareAttackers(player1, List.of(0));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, attacker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, attacker));
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(forest.getCard());
@@ -141,8 +140,7 @@ class BaneOfBalaGedTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new Forest());
 
         declareAttackAt(nissa);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, nissa));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, nissa));
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player2.getId()))

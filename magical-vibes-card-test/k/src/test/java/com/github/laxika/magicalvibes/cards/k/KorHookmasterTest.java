@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -126,7 +127,7 @@ class KorHookmasterTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.WHITE, 1);
             harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-            assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, ownBearId, null))
+            assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(ownBearId).build()))
                     .isInstanceOf(IllegalStateException.class);
         }
     }

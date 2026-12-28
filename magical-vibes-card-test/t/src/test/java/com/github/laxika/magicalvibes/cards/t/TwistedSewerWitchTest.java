@@ -47,8 +47,7 @@ class TwistedSewerWitchTest extends BaseCardTest {
 
         Permanent role = findPermanent(player1, "Wicked");
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, role));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, role));
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 1);
@@ -85,8 +84,7 @@ class TwistedSewerWitchTest extends BaseCardTest {
         int opponentLifeBefore = gd.playerLifeTotals.get(player2.getId());
         int controllerLifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, rat));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, rat));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 

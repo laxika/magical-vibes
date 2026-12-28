@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -33,7 +34,7 @@ class ZofConsumptionTest extends BaseCardTest {
     void bloodbogEntersTappedAndProducesBlackMana() {
         harness.setHand(player1, List.of(new ZofConsumption()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.getCard()).isInstanceOf(ZofBloodbog.class);
@@ -71,7 +72,7 @@ class ZofConsumptionTest extends BaseCardTest {
     void bloodbogUsesALandPlayAndCannotProduceManaWhileTapped() {
         harness.setHand(player1, List.of(new ZofConsumption(), new ZofConsumption()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player1, 20);
@@ -79,7 +80,7 @@ class ZofConsumptionTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);

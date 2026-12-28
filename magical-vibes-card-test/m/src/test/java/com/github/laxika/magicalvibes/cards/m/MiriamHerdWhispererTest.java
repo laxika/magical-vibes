@@ -116,8 +116,7 @@ class MiriamHerdWhispererTest extends BaseCardTest {
         Permanent mount = addCreatureReady(player1, new BridledBighorn());
 
         declareAttackers(player1, List.of(1));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, miriam));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, miriam));
         harness.runStateBasedActions();
         resolveAllTriggers();
 

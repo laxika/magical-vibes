@@ -27,7 +27,7 @@ class ScrapTrawlerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(artifact, equalManaValueArtifact));
         Permanent trawler = addCreatureReady(player1, new ScrapTrawler());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, trawler));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, trawler));
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -50,7 +50,7 @@ class ScrapTrawlerTest extends BaseCardTest {
         addCreatureReady(player1, new ScrapTrawler());
         Permanent dyingArtifact = harness.addToBattlefieldAndReturn(player1, new IchorWellspring());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dyingArtifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dyingArtifact));
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -72,7 +72,7 @@ class ScrapTrawlerTest extends BaseCardTest {
         addCreatureReady(player1, new ScrapTrawler());
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new IchorWellspring());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, opponentArtifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opponentArtifact));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
@@ -88,7 +88,7 @@ class ScrapTrawlerTest extends BaseCardTest {
         addCreatureReady(player1, new ScrapTrawler());
         Permanent dyingArtifact = addCreatureReady(player1, new Ornithopter());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dyingArtifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dyingArtifact));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
@@ -106,7 +106,7 @@ class ScrapTrawlerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentArtifact));
         Permanent trawler = addCreatureReady(player1, new ScrapTrawler());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, trawler));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, trawler));
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -126,7 +126,7 @@ class ScrapTrawlerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(artifact));
         Permanent trawler = addCreatureReady(player1, new ScrapTrawler());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, trawler));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, trawler));
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
         harness.setGraveyard(player1, List.of(trawler.getCard()));

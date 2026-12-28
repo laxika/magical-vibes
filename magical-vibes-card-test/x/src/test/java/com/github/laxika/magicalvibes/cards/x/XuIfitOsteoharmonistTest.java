@@ -157,7 +157,7 @@ class XuIfitOsteoharmonistTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, creature.getId(), Zone.GRAVEYARD);
         assertThat(source.isTapped()).isTrue();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
         harness.passBothPriorities();
 
         Permanent returned = findPermanent(player1, "Zuran Spellcaster");

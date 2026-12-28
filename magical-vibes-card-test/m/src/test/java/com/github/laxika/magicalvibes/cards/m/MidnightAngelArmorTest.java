@@ -83,7 +83,7 @@ class MidnightAngelArmorTest extends BaseCardTest {
         harness.castFromHand(player1, new MidnightAngelArmor(), "{3}{W}{W}");
         harness.passBothPriorities();
         Permanent armor = findPermanent(player1, "Midnight Angel Armor");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, armor));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, armor));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Midnight Angel Armor");

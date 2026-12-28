@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.SpellLimitScope;
 import com.github.laxika.magicalvibes.model.effect.LimitSpellsPerTurnEffect;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
@@ -27,12 +28,12 @@ class IrencragFeatTest extends BaseCardTest {
         addFeatMana();
 
         harness.castSorcery(player1, 0, 0);
-        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player1.getId()))
+        assertThat(mostSpellsThisTurn(player1))
                 .isEqualTo(Integer.MAX_VALUE);
 
         harness.passBothPriorities();
 
-        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player1.getId())).isEqualTo(2);
+        assertThat(mostSpellsThisTurn(player1)).isEqualTo(2);
     }
 
     @Test
@@ -70,7 +71,7 @@ class IrencragFeatTest extends BaseCardTest {
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
-        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player1.getId()))
+        assertThat(mostSpellsThisTurn(player1))
                 .isEqualTo(Integer.MAX_VALUE);
     }
 
@@ -123,5 +124,11 @@ class IrencragFeatTest extends BaseCardTest {
     private void addFeatMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 3);
+    }
+
+    /** The most spells the effects on {@code player} let them cast this turn. */
+    private int mostSpellsThisTurn(Player player) {
+        return gd.floatingPlayerEffects(player.getId(), LimitSpellsPerTurnEffect.class).stream()
+                .mapToInt(effect -> ((LimitSpellsPerTurnEffect) effect).maxSpells()).min().orElse(Integer.MAX_VALUE);
     }
 }

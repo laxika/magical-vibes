@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.InkfathomInfiltrator;
 import com.github.laxika.magicalvibes.cards.p.PowerOfFire;
 import com.github.laxika.magicalvibes.cards.s.ScatheZombies;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -32,7 +33,7 @@ class HelmOfTheGhastlordTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HelmOfTheGhastlord()));
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        gs.playCard(gd, player1, 0, 0, creature.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(creature.getId()).build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Helm of the Ghastlord").getAttachedTo())

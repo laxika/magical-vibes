@@ -151,7 +151,6 @@ class UndeadButlerTest extends BaseCardTest {
 
     private void destroyButler() {
         Permanent butler = gd.playerBattlefields.get(player1.getId()).getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, butler));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, butler));
     }
 }

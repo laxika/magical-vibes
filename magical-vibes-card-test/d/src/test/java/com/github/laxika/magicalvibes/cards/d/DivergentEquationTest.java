@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -30,7 +31,7 @@ class DivergentEquationTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DivergentEquation()));
         harness.addMana(player1, ManaColor.BLUE, 5);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -54,7 +55,7 @@ class DivergentEquationTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DivergentEquation()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Opt");

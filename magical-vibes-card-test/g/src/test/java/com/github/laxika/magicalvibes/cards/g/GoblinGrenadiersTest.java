@@ -142,8 +142,7 @@ class GoblinGrenadiersTest extends BaseCardTest {
         declareNoBlocks();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.handlePermanentChosen(player1, land.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, attacker));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, attacker));
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);

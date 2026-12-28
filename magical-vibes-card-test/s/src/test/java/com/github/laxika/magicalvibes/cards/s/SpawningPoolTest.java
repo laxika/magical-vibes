@@ -175,7 +175,7 @@ class SpawningPoolTest extends BaseCardTest {
         harness.passBothPriorities();
 
         pool.setMarkedDamage(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, pool));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, pool));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(pool);
         assertThat(gd.regenerationShieldCount(pool.getId())).isZero();

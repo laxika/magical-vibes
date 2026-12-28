@@ -93,12 +93,12 @@ class RadiantEssenceTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, essence)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, essence)).isEqualTo(5);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
+        harness.departures().toGraveyard(gd, first);
 
         assertThat(gqs.getEffectivePower(gd, essence)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, essence)).isEqualTo(5);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+        harness.departures().toGraveyard(gd, second);
 
         assertThat(gqs.getEffectivePower(gd, essence)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, essence)).isEqualTo(3);

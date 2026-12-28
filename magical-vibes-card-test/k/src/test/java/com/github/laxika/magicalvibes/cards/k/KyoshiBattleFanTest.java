@@ -83,8 +83,7 @@ class KyoshiBattleFanTest extends BaseCardTest {
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
         Permanent fan = findPermanent(player1, "Kyoshi Battle Fan");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, fan));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, fan));
 
         harness.passBothPriorities();
 

@@ -44,7 +44,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId()))
                 .noneMatch(card -> card.getId().equals(graveyardTargetId));
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spotPermanent);
+        harness.departures().toGraveyard(gd, spotPermanent);
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).last()
@@ -98,7 +98,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(battlefieldTarget.getId()));
         harness.handleMultipleCardsChosen(player1, List.of(graveyardTarget.getId()));
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, battlefieldTarget);
+        harness.departures().toGraveyard(gd, battlefieldTarget);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).extracting(Card::getId)
@@ -122,7 +122,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
         Permanent spotPermanent = findPermanentByCardId(spot.getId());
         assertThat(gd.getCardsExiledByPermanent(spotPermanent.getId())).extracting(Card::getId)
                 .containsExactly(target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spotPermanent);
+        harness.departures().toGraveyard(gd, spotPermanent);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).contains(target.getId());
@@ -138,7 +138,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent spotPermanent = findPermanentByCardId(spot.getId());
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spotPermanent);
+        harness.departures().toGraveyard(gd, spotPermanent);
         harness.getPermanentRemovalService().removeCardFromGraveyardByIdForExile(gd, spot.getId());
         harness.setExile(player1, List.of(spot));
         harness.passBothPriorities();
@@ -173,7 +173,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent spotPermanent = findPermanentByCardId(spot.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spotPermanent);
+        harness.departures().toGraveyard(gd, spotPermanent);
         gd.markGraveyardExit(spot.getId());
         harness.passBothPriorities();
 

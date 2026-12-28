@@ -53,8 +53,7 @@ class NimGrotesqueTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, nim)).isEqualTo(5);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bauble));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bauble));
 
         assertThat(gqs.getEffectivePower(gd, nim)).isEqualTo(4);
     }

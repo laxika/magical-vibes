@@ -32,7 +32,7 @@ class CravingOfYeenoghuTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.HASTE)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(1);
     }
 
     @Test
@@ -54,7 +54,7 @@ class CravingOfYeenoghuTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.HASTE)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(1);
     }
 
     @Test
@@ -81,8 +81,7 @@ class CravingOfYeenoghuTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0, bears.getId());
         harness.passBothPriorities();
         Permanent aura = findPermanent(player1, "Craving of Yeenoghu");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
 
@@ -157,8 +156,7 @@ class CravingOfYeenoghuTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.activateGraveyardAbility(player1, 0, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Craving of Yeenoghu");

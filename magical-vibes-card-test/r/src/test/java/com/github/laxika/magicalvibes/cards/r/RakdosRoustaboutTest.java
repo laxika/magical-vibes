@@ -93,7 +93,7 @@ class RakdosRoustaboutTest extends BaseCardTest {
 
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, roustabout));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, roustabout));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
         harness.assertLife(player2, 19);
@@ -112,7 +112,7 @@ class RakdosRoustaboutTest extends BaseCardTest {
         declareAttackers(player1, List.of(0), Map.of(0, planeswalker.getId()));
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, planeswalker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, planeswalker));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
         harness.assertLife(player2, 20);

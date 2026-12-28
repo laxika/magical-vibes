@@ -60,8 +60,7 @@ class GlissasRetrieverTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(first, second));
         gd.playerPoisonCounters.put(player2.getId(), 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, retriever));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, retriever));
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -88,8 +87,7 @@ class GlissasRetrieverTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target));
         gd.playerPoisonCounters.put(player2.getId(), 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, retriever));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, retriever));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();

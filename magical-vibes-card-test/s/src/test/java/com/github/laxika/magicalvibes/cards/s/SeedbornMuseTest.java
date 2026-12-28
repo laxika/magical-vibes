@@ -145,8 +145,7 @@ class SeedbornMuseTest extends BaseCardTest {
     void stopsUntappingAfterLeavingBattlefield() {
         Permanent muse = addCreatureReady(player1, new SeedbornMuse());
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, muse));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, muse));
         forest.tap();
 
         harness.performUntapStep(player2);

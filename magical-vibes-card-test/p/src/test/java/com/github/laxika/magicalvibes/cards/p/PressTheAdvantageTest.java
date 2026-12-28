@@ -115,8 +115,7 @@ class PressTheAdvantageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.castInstant(player1, 0, List.of(removed.getId(), remaining.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, removed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, removed));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, remaining)).isEqualTo(4);

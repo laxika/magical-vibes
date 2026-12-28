@@ -150,7 +150,7 @@ class PutrefyingRotboarTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             gs.declareAttackers(gd, player1, List.of(0), Map.of(0, jace.getId()));
             assertThat(gd.stack).isNotEmpty();
-            harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, jace));
+            harness.inMutationScope(() -> harness.departures().toGraveyard(gd, jace));
             resolveAllTriggers();
         });
         harness.setLife(player2, 20);

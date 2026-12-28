@@ -60,7 +60,7 @@ class MeanderedTowershellTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            gs.declareAttackers(gd, player1, List.of());
+            gs.declareAttackers(gd, player1, List.of(), null, null);
             resolveAllTriggers();
         });
 
@@ -106,7 +106,7 @@ class MeanderedTowershellTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            gs.declareAttackers(gd, player1, List.of());
+            gs.declareAttackers(gd, player1, List.of(), null, null);
             resolveAllTriggers();
             harness.handleMayAbilityChosen(player1, true);
             harness.handlePermanentChosen(player1, bears.getId());

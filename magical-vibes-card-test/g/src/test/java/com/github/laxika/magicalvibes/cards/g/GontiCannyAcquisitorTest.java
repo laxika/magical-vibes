@@ -111,7 +111,7 @@ class GontiCannyAcquisitorTest extends BaseCardTest {
 
         resolveCombat();
         resolveAllTriggers();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, gonti);
+        harness.departures().toGraveyard(gd, gonti);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.addMana(player1, ManaColor.RED, 1);
         assertThatThrownBy(() -> harness.castFromExile(player1, stolen.getId()))

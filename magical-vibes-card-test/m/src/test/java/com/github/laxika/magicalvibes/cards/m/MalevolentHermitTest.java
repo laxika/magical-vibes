@@ -136,7 +136,7 @@ class MalevolentHermitTest extends BaseCardTest {
         UUID cardId = geist.getOriginalCard().getId();
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, geist));
+                () -> harness.departures().toGraveyard(gd, geist));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();

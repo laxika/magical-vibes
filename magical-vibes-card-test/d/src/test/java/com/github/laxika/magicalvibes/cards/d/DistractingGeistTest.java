@@ -65,7 +65,7 @@ class DistractingGeistTest extends BaseCardTest {
         Permanent aura = castWithDisturb(creature);
         UUID auraCardId = aura.getOriginalCard().getId();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -108,7 +108,7 @@ class DistractingGeistTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, victim.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, geist));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, geist));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Distracting Geist");
@@ -141,7 +141,7 @@ class DistractingGeistTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, victim.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(victim.isTapped()).isTrue();
@@ -181,7 +181,7 @@ class DistractingGeistTest extends BaseCardTest {
         Permanent aura = castWithDisturb(creature);
         UUID cardId = aura.getOriginalCard().getId();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -201,7 +201,7 @@ class DistractingGeistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castFlashback(player1, 0, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();

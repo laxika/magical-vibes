@@ -151,7 +151,7 @@ class SalvationSwanTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castSwan();
         resolveTrigger(target);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.inMutationScope(() -> harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Salvation Swan")));
 
         advanceToEndStep();

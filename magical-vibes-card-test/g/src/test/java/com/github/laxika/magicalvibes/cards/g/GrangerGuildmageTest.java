@@ -153,8 +153,7 @@ class GrangerGuildmageTest extends BaseCardTest {
         int life = gd.playerLifeTotals.get(player1.getId());
 
         harness.activateAbility(player1, 0, 0, null, falcon.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, falcon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, falcon));
         harness.passBothPriorities();
 
         harness.assertLife(player1, life);
@@ -172,8 +171,7 @@ class GrangerGuildmageTest extends BaseCardTest {
         int opponentLife = gd.playerLifeTotals.get(player2.getId());
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, guildmage));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, guildmage));
         harness.passBothPriorities();
 
         harness.assertLife(player1, life - 1);
@@ -188,8 +186,7 @@ class GrangerGuildmageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 0, 1, null, falcon.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, guildmage));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, guildmage));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, falcon, Keyword.FIRST_STRIKE)).isTrue();

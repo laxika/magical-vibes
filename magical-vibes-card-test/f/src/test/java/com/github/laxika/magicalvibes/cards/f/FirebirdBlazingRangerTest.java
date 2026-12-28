@@ -83,8 +83,7 @@ class FirebirdBlazingRangerTest extends BaseCardTest {
 
         declareAttackers(List.of(0, 1));
         PermanentGrants.setPowerBoost(gd, firebird, 2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firebird));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firebird));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(firebird);

@@ -391,8 +391,7 @@ class ConversionChamberTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, 0, null, artifact.getId(), Zone.GRAVEYARD);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, chamber));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, chamber));
         harness.passBothPriorities();
 
         harness.assertNotInGraveyard(player2, "Porcelain Legionnaire");
@@ -409,8 +408,7 @@ class ConversionChamberTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, 1, null, null);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, chamber));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, chamber));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Conversion Chamber");

@@ -165,7 +165,7 @@ class CaptainAmericaLiberatorTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
             assertThat(gd.stack).hasSize(1);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, equipment);
+            harness.departures().toGraveyard(gd, equipment);
             resolveAllTriggers();
         });
 

@@ -75,7 +75,7 @@ class AzureBeastbinderTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, elemental)).isEqualTo(2);
 
         harness.passUntil(player2, TurnStep.DECLARE_ATTACKERS);
-        gs.declareAttackers(gd, player2, List.of());
+        gs.declareAttackers(gd, player2, List.of(), null, null);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gqs.hasKeyword(gd, elemental, Keyword.FLYING)).isTrue();

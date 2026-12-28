@@ -61,7 +61,7 @@ class AureliaTheWarleaderTest extends BaseCardTest {
         // each turn" gates the ability, so nothing new goes on the stack and no third combat phase
         // is queued.
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(gd.stack).noneMatch(e -> e.getCard().getName().equals("Aurelia, the Warleader"));
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(0);
@@ -80,7 +80,7 @@ class AureliaTheWarleaderTest extends BaseCardTest {
 
         harness.passUntil(TurnStep.DECLARE_ATTACKERS);
         harness.beginAttackerDeclarationInput();
-        harness.withAutoStop(TurnStep.POSTCOMBAT_MAIN, () -> gs.declareAttackers(gd, player1, List.of(0)));
+        harness.withAutoStop(TurnStep.POSTCOMBAT_MAIN, () -> gs.declareAttackers(gd, player1, List.of(0), null, null));
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
 
         harness.assertLife(player2, 14);
@@ -111,7 +111,7 @@ class AureliaTheWarleaderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         if (gd.interaction.activeInteraction() instanceof com.github.laxika.magicalvibes.model.PendingInteraction.AttackerDeclaration) {
-            gs.declareAttackers(gd, player1, List.of());
+            gs.declareAttackers(gd, player1, List.of(), null, null);
         }
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());

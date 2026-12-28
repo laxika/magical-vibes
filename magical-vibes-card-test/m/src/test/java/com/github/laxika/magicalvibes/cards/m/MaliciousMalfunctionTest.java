@@ -58,8 +58,7 @@ class MaliciousMalfunctionTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
         Permanent giant = findPermanent(player2, "Hill Giant");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, giant));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, giant));
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(giantCard);

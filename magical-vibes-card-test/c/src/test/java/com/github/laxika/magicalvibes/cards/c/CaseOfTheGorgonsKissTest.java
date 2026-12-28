@@ -59,9 +59,9 @@ class CaseOfTheGorgonsKissTest extends BaseCardTest {
         Permanent third = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, third);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, third);
         });
         resolveEndStepTriggers();
 
@@ -100,8 +100,8 @@ class CaseOfTheGorgonsKissTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GiantSpider());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
         });
 
         resolveEndStepTriggers();
@@ -116,7 +116,7 @@ class CaseOfTheGorgonsKissTest extends BaseCardTest {
         for (int i = 0; i < 3; i++) {
             Permanent creature = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
             harness.inMutationScope(() ->
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+                    harness.departures().toGraveyard(gd, creature));
         }
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -142,7 +142,7 @@ class CaseOfTheGorgonsKissTest extends BaseCardTest {
         for (int entry = 0; entry < 3; entry++) {
             Permanent dyingCreature = creature;
             harness.inMutationScope(() ->
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dyingCreature));
+                    harness.departures().toGraveyard(gd, dyingCreature));
             if (entry < 2) {
                 harness.castSorcery(player1, 0, 0);
                 harness.handleMultipleCardsChosen(player1, List.of(dyingCreature.getCard().getId()));

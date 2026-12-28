@@ -68,12 +68,10 @@ class CalixDestinysHandTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
         assertThat(gd.findExiledCard(creature.getOriginalCard().getId())).isNotNull();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, calix));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, calix));
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchantment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchantment));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).anyMatch(
                 permanent -> permanent.getCard() == creature.getOriginalCard());
@@ -137,8 +135,7 @@ class CalixDestinysHandTest extends BaseCardTest {
         Permanent anchor = addPermanent(player1, new UnderworldDreams());
         harness.activateAbilityWithMultiTargets(player1, 0, 1,
                 List.of(creature.getId(), anchor.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, anchor));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, anchor));
 
         harness.passBothPriorities();
 
@@ -156,8 +153,7 @@ class CalixDestinysHandTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(target.getOriginalCard().getId())).isNotNull();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, anchor));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, anchor));
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .anyMatch(permanent -> permanent.getCard() == target.getOriginalCard());
     }
@@ -244,8 +240,7 @@ class CalixDestinysHandTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchantment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchantment));
 
         harness.assertOnBattlefield(player2, "Graf Rats");
         harness.assertOnBattlefield(player2, "Midnight Scavengers");

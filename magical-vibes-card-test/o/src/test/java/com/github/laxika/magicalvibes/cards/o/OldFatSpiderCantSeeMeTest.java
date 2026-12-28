@@ -90,8 +90,7 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HEXPROOF)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HEXPROOF)).isFalse();
     }
@@ -103,8 +102,7 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
 
         triggerChapter();
         harness.handlePermanentChosen(player1, creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HEXPROOF)).isFalse();
@@ -136,8 +134,7 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         triggerChapter();
         harness.handleMultiplePermanentsChosen(player1, List.of(sorcerer.getId()));
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         harness.activateAbility(player2, 0, null, player1.getId());
         harness.passBothPriorities();
@@ -156,8 +153,7 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.activateAbility(player2, 0, null, player1.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sorcerer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sorcerer));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);

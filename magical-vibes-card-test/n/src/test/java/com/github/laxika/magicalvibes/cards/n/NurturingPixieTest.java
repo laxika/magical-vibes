@@ -117,8 +117,7 @@ class NurturingPixieTest extends BaseCardTest {
 
         harness.castCreature(player1, 0, target.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Sterling Hound");
@@ -160,8 +159,7 @@ class NurturingPixieTest extends BaseCardTest {
         harness.castCreature(player1, 0, target.getId());
         harness.passBothPriorities();
         Permanent pixie = findPermanent(player1, "Nurturing Pixie");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, pixie));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, pixie));
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Sterling Hound");

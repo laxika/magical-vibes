@@ -106,7 +106,7 @@ class ShiningArmorTest extends BaseCardTest {
         harness.castArtifact(player1, 0, knight.getId());
         harness.passBothPriorities();
 
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, knight);
+        harness.departures().sacrifice(gd, knight);
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Shining Armor").getAttachedTo()).isNull();

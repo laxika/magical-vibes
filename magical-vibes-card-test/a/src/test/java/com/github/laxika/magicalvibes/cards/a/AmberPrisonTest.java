@@ -260,7 +260,7 @@ class AmberPrisonTest extends BaseCardTest {
 
         assertThat(target.isTapped()).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, amberPrison);
+        harness.departures().toGraveyard(gd, amberPrison);
 
         advanceToNextTurn(player1);
         assertThat(target.isTapped()).isFalse();
@@ -292,7 +292,7 @@ class AmberPrisonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 4);
 
         harness.activateAbility(player1, 0, null, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, amberPrison);
+        harness.departures().toGraveyard(gd, amberPrison);
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();

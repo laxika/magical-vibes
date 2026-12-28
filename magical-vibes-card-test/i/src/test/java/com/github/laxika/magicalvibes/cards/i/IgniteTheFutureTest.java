@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HoodedHydra;
 import com.github.laxika.magicalvibes.cards.s.SakuraTribeElder;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -172,7 +173,7 @@ class IgniteTheFutureTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.ensurePriority(player1);
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, hydra.getId(), 5, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(hydra.getId()).xValue(5).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(hydra);
     }
@@ -191,7 +192,7 @@ class IgniteTheFutureTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         harness.castNaming(HandAlternativeCost.MANA_COST_ID,
-                () -> gs.playCardFromExile(gd, player1, hydra.getId(), 3, null));
+                () -> gs.playCardFromExile(gd, player1, CastRequest.forCard(hydra.getId()).xValue(3).build()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Hooded Hydra");

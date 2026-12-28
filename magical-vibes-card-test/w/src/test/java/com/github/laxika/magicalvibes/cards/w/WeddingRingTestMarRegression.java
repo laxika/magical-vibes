@@ -101,8 +101,7 @@ class WeddingRingTestMarRegression extends BaseCardTest {
 
         advanceToDraw(player2);
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, opponentRing));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opponentRing));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
@@ -144,8 +143,7 @@ class WeddingRingTestMarRegression extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.getLifeSupport().applyGainLife(gd, player2.getId(), 3));
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, opponentRing));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opponentRing));
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(23);

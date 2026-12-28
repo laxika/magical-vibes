@@ -55,7 +55,7 @@ class MyrLandshaperTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BlinkmothNexus());
 
         harness.activateAbility(player1, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
 
         assertThat(gqs.isArtifact(gd, target)).isTrue();

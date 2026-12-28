@@ -256,8 +256,7 @@ class PetradonTest extends BaseCardTest {
                 .extracting(card -> card.getId())
                 .containsExactlyInAnyOrder(secondPeak.getCard().getId(), secondWood.getCard().getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, secondPetradon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondPetradon));
         resolveAllTriggers();
 
         assertThat(countPermanents(player2, "Tainted Peak")).isEqualTo(2);

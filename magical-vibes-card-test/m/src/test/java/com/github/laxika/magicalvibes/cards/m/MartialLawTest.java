@@ -119,8 +119,7 @@ class MartialLawTest extends BaseCardTest {
         Permanent bears = detainOpponentCreature(new GrizzlyBears());
         Permanent martialLaw = findPermanent(player1, "Martial Law");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, martialLaw));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, martialLaw));
 
         assertThatThrownBy(() -> declareAttack(bears))
                 .isInstanceOf(IllegalStateException.class)
@@ -136,8 +135,7 @@ class MartialLawTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, bears.getId());
         Permanent martialLaw = findPermanent(player1, "Martial Law");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, martialLaw));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, martialLaw));
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> declareAttack(bears))
@@ -169,8 +167,7 @@ class MartialLawTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, original.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, original));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, original));
         Permanent replacement = addCreatureReady(player2, new GrizzlyBears());
         harness.passBothPriorities();
 

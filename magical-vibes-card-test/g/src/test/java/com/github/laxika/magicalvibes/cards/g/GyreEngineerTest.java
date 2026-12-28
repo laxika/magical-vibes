@@ -19,7 +19,7 @@ class GyreEngineerTest extends BaseCardTest {
         Permanent perm = harness.addToBattlefieldAndReturn(player1, new GyreEngineer());
         perm.setSummoningSick(false);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
@@ -33,7 +33,7 @@ class GyreEngineerTest extends BaseCardTest {
         Permanent perm = harness.addToBattlefieldAndReturn(player1, new GyreEngineer());
         perm.setSummoningSick(true);
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
@@ -46,9 +46,9 @@ class GyreEngineerTest extends BaseCardTest {
     void cannotActivateAgainWhileTapped() {
         Permanent perm = harness.addToBattlefieldAndReturn(player1, new GyreEngineer());
         perm.setSummoningSick(false);
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -63,7 +63,7 @@ class GyreEngineerTest extends BaseCardTest {
         perm.setSummoningSick(false);
         harness.passPriority(player1);
 
-        gs.tapPermanent(gd, player2, 0);
+        gs.tapPermanent(gd, player2, 0, null);
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isEqualTo(1);

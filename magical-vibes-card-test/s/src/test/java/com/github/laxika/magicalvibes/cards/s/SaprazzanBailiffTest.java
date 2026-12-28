@@ -51,7 +51,7 @@ class SaprazzanBailiffTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(enchantment, land));
 
         Permanent bailiff = harness.addToBattlefieldAndReturn(player1, new SaprazzanBailiff());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bailiff));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bailiff));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -107,7 +107,7 @@ class SaprazzanBailiffTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(newArtifact));
         harness.setGraveyard(player2, List.of(newEnchantment));
         Permanent bailiff = gd.playerBattlefields.get(player1.getId()).getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bailiff));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bailiff));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(newArtifact).doesNotContain(exiledArtifact);
@@ -129,7 +129,7 @@ class SaprazzanBailiffTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent bailiff = gd.playerBattlefields.get(player1.getId()).getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bailiff));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bailiff));
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).contains(artifact);
         assertThat(gd.playerHands.get(player2.getId())).contains(enchantment);

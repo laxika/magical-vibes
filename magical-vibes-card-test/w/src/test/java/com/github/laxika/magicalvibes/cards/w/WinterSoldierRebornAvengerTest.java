@@ -100,8 +100,7 @@ class WinterSoldierRebornAvengerTest extends BaseCardTest {
             harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         });
         assertThat(gd.stack).isNotEmpty();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, soldier));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, soldier));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, creature.getName());

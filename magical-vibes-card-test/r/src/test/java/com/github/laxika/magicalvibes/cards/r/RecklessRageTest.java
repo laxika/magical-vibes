@@ -90,8 +90,7 @@ class RecklessRageTest extends BaseCardTest {
         Permanent ownCreature = gd.playerBattlefields.get(player1.getId()).getFirst();
         Permanent opponentCreature = gd.playerBattlefields.get(player2.getId()).getFirst();
         harness.castInstant(player1, 0, List.of(opponentCreature.getId(), ownCreature.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, opponentCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opponentCreature));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Hill Giant");
@@ -110,8 +109,7 @@ class RecklessRageTest extends BaseCardTest {
         Permanent ownCreature = gd.playerBattlefields.get(player1.getId()).getFirst();
         UUID opponentCreatureId = harness.getPermanentId(player2, "Hill Giant");
         harness.castInstant(player1, 0, List.of(opponentCreatureId, ownCreature.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ownCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ownCreature));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Hill Giant");

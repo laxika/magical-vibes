@@ -164,7 +164,7 @@ class CometCrawlerTest extends BaseCardTest {
 
     private Permanent returnCrawlerAsNewPermanent(Permanent crawler) {
         // Model a leave-and-return interaction while the attack trigger is pending.
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, crawler);
+        harness.departures().sacrifice(gd, crawler);
         gd.playerGraveyards.get(player1.getId()).remove(crawler.getCard());
         return harness.enterBattlefieldAndReturn(player1, crawler.getCard());
     }

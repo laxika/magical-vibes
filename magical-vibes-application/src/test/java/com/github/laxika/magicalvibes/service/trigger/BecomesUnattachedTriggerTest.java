@@ -10,10 +10,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -39,10 +37,6 @@ class BecomesUnattachedTriggerTest extends BaseCardTest {
         return card;
     }
 
-    private static PermanentRemovalService removal() {
-        return GameTestEngineContext.get().getBean(PermanentRemovalService.class);
-    }
-
     private List<StackEntry> entriesOf(String name) {
         return gd.stack.stream().filter(entry -> entry.getCard().getName().equals(name)).toList();
     }
@@ -63,7 +57,7 @@ class BecomesUnattachedTriggerTest extends BaseCardTest {
         Permanent hook = attached(card, bears);
         int lifeBefore = gd.getLife(player1.getId());
 
-        harness.inMutationScope(() -> removal().tryDestroyPermanent(gd, hook));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, hook));
 
         assertThat(entriesOf("Grafted Hook")).singleElement().satisfies(entry -> {
             assertThat(entry.getEffectsToResolve()).hasSize(2);
@@ -85,8 +79,8 @@ class BecomesUnattachedTriggerTest extends BaseCardTest {
         Permanent twinHook = attached(twin, bears);
         Permanent plainHook = attached(plain, bears);
 
-        harness.inMutationScope(() -> removal().tryDestroyPermanent(gd, twinHook));
-        harness.inMutationScope(() -> removal().tryDestroyPermanent(gd, plainHook));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, twinHook));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, plainHook));
 
         assertThat(entriesOf("Twin Hook")).hasSize(2);
         assertThat(entriesOf("Plain Hook")).isEmpty();
@@ -101,7 +95,7 @@ class BecomesUnattachedTriggerTest extends BaseCardTest {
         Permanent hook = attached(card, bears);
         PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, hook);
 
-        harness.inMutationScope(() -> removal().tryDestroyPermanent(gd, hook));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, hook));
 
         assertThat(entriesOf("Dulled Hook")).isEmpty();
     }

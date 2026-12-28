@@ -54,7 +54,7 @@ class AuthorOfShadowsTest extends BaseCardTest {
         Permanent author = castAuthor();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, author));
+                harness.departures().toGraveyard(gd, author));
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.castFromExile(player1, chosen.getId());
         harness.passBothPriorities();
@@ -159,7 +159,7 @@ class AuthorOfShadowsTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent author = findPermanent(player1, "Author of Shadows");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, author));
+                harness.departures().toGraveyard(gd, author));
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();

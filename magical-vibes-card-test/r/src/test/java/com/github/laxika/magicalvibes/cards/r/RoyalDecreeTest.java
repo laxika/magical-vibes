@@ -210,8 +210,7 @@ class RoyalDecreeTest extends BaseCardTest {
         Permanent swamp = harness.addToBattlefieldAndReturn(player2, new Swamp());
 
         tap(swamp);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, swamp));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, swamp));
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
@@ -224,8 +223,7 @@ class RoyalDecreeTest extends BaseCardTest {
         Permanent swamp = harness.addToBattlefieldAndReturn(player2, new Swamp());
 
         tap(swamp);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, decree));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, decree));
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);

@@ -98,7 +98,7 @@ class RaffinesGuidanceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.castFromGraveyardTargeting(player1, 0, creature.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+        harness.departures().toGraveyard(gd, creature);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Raffine's Guidance");

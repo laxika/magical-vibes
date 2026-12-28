@@ -77,7 +77,7 @@ class NurglesConscriptionTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new Pacifism()));
         Card spell = new NurglesConscription();
 
-        assertThat(harness.getValidTargetService().hasValidTargetsForSpell(gd, spell, player1.getId()))
+        assertThat(harness.getValidTargetService().hasValidTargetsForSpell(gd, spell, player1.getId(), null))
                 .isFalse();
         assertThat(harness.getValidTargetService()
                 .computeValidTargetsForSpell(gd, spell, player1.getId(), List.of())

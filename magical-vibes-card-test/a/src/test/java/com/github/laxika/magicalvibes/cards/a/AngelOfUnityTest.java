@@ -131,7 +131,7 @@ class AngelOfUnityTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         assertThat(gd.stack).hasSize(2);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Angel of Unity"));
         harness.passBothPriorities();
 

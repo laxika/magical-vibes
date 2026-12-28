@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.e.Exsanguinate;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -87,7 +88,7 @@ class StensianSanguinistExsanguinateTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.ensurePriority(player1);
-        gs.playCardFromExile(gd, player1, copyId, 3, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(copyId).xValue(3).build());
 
         assertThat(sanguinist.isPrepared()).isFalse();
         assertThat(sanguinist.getPreparedSpellCardId()).isNull();

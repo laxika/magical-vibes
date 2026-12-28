@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.a.ArrestersZeal;
 import com.github.laxika.magicalvibes.cards.c.ConcordiaPegasus;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -30,7 +31,7 @@ class SkyTetherTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SkyTether()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        gs.playCard(gd, player1, 0, 0, bears.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(bears.getId()).build());
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ENCHANTMENT_SPELL);
 
         harness.passBothPriorities();

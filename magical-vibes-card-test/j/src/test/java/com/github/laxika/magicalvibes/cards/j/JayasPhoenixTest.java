@@ -222,7 +222,7 @@ class JayasPhoenixTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, phoenix.getId()));
         Permanent returnedPhoenix = harness.enterBattlefieldAndReturn(player1, phoenix);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, returnedPhoenix));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, returnedPhoenix));
 
         resolveAllTriggers();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {

@@ -94,7 +94,7 @@ class CordialVampireTest extends BaseCardTest {
     void vampireEnteringBeforeDeathTriggerResolvesReceivesCounter() {
         Permanent cordial = addCreatureReady(player1, new CordialVampire());
         Permanent bear = addCreatureReady(player1, new MotherBear());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, bear));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bear));
         assertThat(cordial.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
         Permanent newcomer = harness.enterBattlefieldAndReturn(player1, new UniversalAutomaton());
@@ -118,7 +118,7 @@ class CordialVampireTest extends BaseCardTest {
     }
 
     private void destroy(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, permanent));
         harness.passBothPriorities();
     }
 }

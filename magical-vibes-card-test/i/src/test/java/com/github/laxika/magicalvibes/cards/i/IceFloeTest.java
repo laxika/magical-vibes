@@ -235,7 +235,7 @@ class IceFloeTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, attacker.getId());
         harness.passBothPriorities();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, iceFloe);
+        harness.departures().toGraveyard(gd, iceFloe);
         assertThat(attacker.isTapped()).isTrue();
         harness.performUntapStep(player2);
         assertThat(attacker.isTapped()).isFalse();

@@ -57,7 +57,7 @@ class CarnageCrimsonChaosTest extends BaseCardTest {
         returned.setSummoningSick(false);
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }
@@ -161,7 +161,7 @@ class CarnageCrimsonChaosTest extends BaseCardTest {
         chooseReturnedCreature(eligible);
         beginDeclareAttackers();
 
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
     }
@@ -241,16 +241,15 @@ class CarnageCrimsonChaosTest extends BaseCardTest {
         castCarnageFromHand();
         chooseReturnedCreature(eligible);
         Permanent carnage = findPermanents(player1, "Carnage, Crimson Chaos").getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, carnage));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, carnage));
         Permanent returned = findPermanents(player1, "Grizzly Bears").getFirst();
         returned.setSummoningSick(false);
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
-        gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(returned)));
+        gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(returned)), null, null);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();
         harness.passBothPriorities();

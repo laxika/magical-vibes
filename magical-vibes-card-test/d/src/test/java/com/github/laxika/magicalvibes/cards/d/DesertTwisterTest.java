@@ -108,8 +108,7 @@ class DesertTwisterTest extends BaseCardTest {
         UUID targetId = target.getId();
         harness.castSorcery(player1, 0, targetId);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(harness.getGameData(), target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(harness.getGameData(), target));
         harness.passBothPriorities();
 
         assertThat(gameLogContains("fizzles")).isTrue();

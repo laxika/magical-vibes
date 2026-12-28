@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -79,7 +80,7 @@ class TersaLightshatterTest extends BaseCardTest {
 
         harness.setLife(player2, 20);
         harness.addMana(player1, ManaColor.RED, 1);
-        gs.playCardFromExile(gd, player1, exiled.getId(), null, player2.getId());
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(exiled.getId()).targetId(player2.getId()).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);

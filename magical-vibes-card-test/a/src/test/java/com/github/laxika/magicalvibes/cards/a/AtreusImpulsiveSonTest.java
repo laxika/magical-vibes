@@ -222,7 +222,7 @@ class AtreusImpulsiveSonTest extends BaseCardTest {
     void bothCommandersStartInTheCommandZone() {
         Player creator = new Player(UUID.randomUUID(), "Partners");
         Player joiner = new Player(UUID.randomUUID(), "Opponent");
-        GameData game = harness.getGameSetupService().createGame("Partners", creator, "10e-white-theme-deck", false);
+        GameData game = harness.getGameSetupService().createGame("Partners", creator, "10e-white-theme-deck", false, null, false, DeckFormat.CASUAL);
         game.format = DeckFormat.COMMANDER;
         Card atreus = new AtreusImpulsiveSon();
         Card kratos = new KratosStoicFather();

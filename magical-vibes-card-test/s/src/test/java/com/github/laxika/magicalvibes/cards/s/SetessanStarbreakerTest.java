@@ -201,7 +201,7 @@ class SetessanStarbreakerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, auraId);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 

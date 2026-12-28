@@ -40,7 +40,7 @@ class DespondencyTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new Despondency());
         aura.setAttachedTo(gorilla.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Despondency");
@@ -71,7 +71,7 @@ class DespondencyTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, card);
         aura.setAttachedTo(gorilla.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         harness.assertInGraveyard(player1, "Despondency");
         assertThat(gd.stack).hasSize(1);
@@ -93,7 +93,7 @@ class DespondencyTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new Despondency());
         aura.setAttachedTo(gorilla.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(aura.getCard());
@@ -107,7 +107,7 @@ class DespondencyTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new Despondency());
         aura.setAttachedTo(gorilla.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, gorilla));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gorilla));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 

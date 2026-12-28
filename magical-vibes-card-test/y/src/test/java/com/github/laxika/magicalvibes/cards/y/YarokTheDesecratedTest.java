@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.r.RisenReef;
 import com.github.laxika.magicalvibes.cards.t.TatyovaBenthicDruid;
 import com.github.laxika.magicalvibes.cards.v.VoraciousHydra;
 import com.github.laxika.magicalvibes.cards.z.ZoZuThePunisher;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -163,7 +164,7 @@ class YarokTheDesecratedTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         Permanent hydra = findPermanent(player1, "Voracious Hydra");

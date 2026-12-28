@@ -43,8 +43,7 @@ class AlpharaelStonechosenTest extends BaseCardTest {
     void voidTriggersAfterNonlandPermanentLeavesBattlefield() {
         addReadyAlpharael();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.setLife(player2, 19);
 
         declareAttackers(List.of(0));
@@ -59,8 +58,7 @@ class AlpharaelStonechosenTest extends BaseCardTest {
     void voidDoesNotTriggerAfterLandLeavesBattlefield() {
         addReadyAlpharael();
         Permanent swamp = harness.addToBattlefieldAndReturn(player2, new Swamp());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, swamp));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, swamp));
         harness.setLife(player2, 20);
 
         declareAttackers(List.of(0));
@@ -266,8 +264,7 @@ class AlpharaelStonechosenTest extends BaseCardTest {
     void voidUsesLifeTotalAtResolution() {
         addReadyAlpharael();
         Permanent shepherd = harness.addToBattlefieldAndReturn(player1, new StarfieldShepherd());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, shepherd));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, shepherd));
         harness.setLife(player2, 19);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
@@ -284,14 +281,12 @@ class AlpharaelStonechosenTest extends BaseCardTest {
     void voidResolvesAfterSourceLeavesBattlefield() {
         Permanent alpharael = addReadyAlpharael();
         Permanent shepherd = harness.addToBattlefieldAndReturn(player1, new StarfieldShepherd());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, shepherd));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, shepherd));
         harness.setLife(player2, 19);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, alpharael));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, alpharael));
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, this::resolveAllTriggers);
 
         harness.assertLife(player2, 9);
@@ -312,8 +307,7 @@ class AlpharaelStonechosenTest extends BaseCardTest {
     private void attackPlaneswalker(boolean removeBeforeResolution) {
         addReadyAlpharael();
         Permanent shepherd = harness.addToBattlefieldAndReturn(player1, new StarfieldShepherd());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, shepherd));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, shepherd));
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new TezzeretCruelCaptain());
         planeswalker.setCounterCount(CounterType.LOYALTY, 4);
         harness.setLife(player2, 19);
@@ -326,8 +320,7 @@ class AlpharaelStonechosenTest extends BaseCardTest {
                 () -> gs.declareAttackers(gd, player1, List.of(0), Map.of(0, planeswalker.getId())));
         assertThat(gd.stack).hasSize(1);
         if (removeBeforeResolution) {
-            harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                    .removePermanentToGraveyard(gd, planeswalker));
+            harness.inMutationScope(() -> harness.departures().toGraveyard(gd, planeswalker));
         }
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, this::resolveAllTriggers);
 

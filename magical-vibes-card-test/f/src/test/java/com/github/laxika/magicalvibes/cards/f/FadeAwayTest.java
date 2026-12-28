@@ -171,9 +171,7 @@ class FadeAwayTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).maxCount())
                 .isEqualTo(2);
-        gs.activateAbility(gd, player2,
-                gd.playerBattlefields.get(player2.getId()).indexOf(cityOfTraitors),
-                null, null, null, null);
+        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(cityOfTraitors), null, null, null, null, null, null, null, null);
         harness.handleMultiplePermanentsChosen(player2,
                 List.of(firstCreature.getId(), secondCreature.getId()));
 
@@ -208,8 +206,7 @@ class FadeAwayTest extends BaseCardTest {
         harness.castFromHand(player1, new FadeAway(), "{2}{U}");
         harness.passBothPriorities();
 
-        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(bloodPet),
-                null, null, null, null);
+        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(bloodPet), null, null, null, null, null, null, null, null);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         harness.assertInGraveyard(player2, "Blood Pet");
 
@@ -233,8 +230,7 @@ class FadeAwayTest extends BaseCardTest {
         harness.castFromHand(player1, new FadeAway(), "{2}{U}");
         harness.passBothPriorities();
 
-        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(altar),
-                null, null, null, null);
+        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(altar), null, null, null, null, null, null, null, null);
         harness.handlePermanentChosen(player2, fodder.getId());
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(fodder);

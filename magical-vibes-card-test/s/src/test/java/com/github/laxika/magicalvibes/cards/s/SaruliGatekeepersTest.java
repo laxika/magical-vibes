@@ -61,7 +61,7 @@ class SaruliGatekeepersTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.stack).hasSize(1);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, gate);
+        harness.departures().toGraveyard(gd, gate);
         harness.passBothPriorities();
 
         harness.assertLife(player1, before);
@@ -94,7 +94,7 @@ class SaruliGatekeepersTest extends BaseCardTest {
         var source = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof SaruliGatekeepers)
                 .findFirst().orElseThrow();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
         harness.passBothPriorities();
 
         harness.assertLife(player1, before + 7);

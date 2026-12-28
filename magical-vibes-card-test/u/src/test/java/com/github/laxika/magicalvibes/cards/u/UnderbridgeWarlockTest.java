@@ -150,8 +150,7 @@ class UnderbridgeWarlockTest extends BaseCardTest {
         harness.passBothPriorities();
         setLibraryWithFourCards();
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, warlock));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, warlock));
         TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 3);
 
         triggerEndStep();
@@ -168,8 +167,7 @@ class UnderbridgeWarlockTest extends BaseCardTest {
     void riderRecognizesGiftOfTiamatBoonWithoutWarlocksOwnBoon() {
         harness.addToBattlefield(player1, new UnderbridgeWarlock());
         Permanent immolator = harness.addToBattlefieldAndReturn(player1, new DragonbornImmolator());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, immolator));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, immolator));
         harness.passBothPriorities();
         setLibraryWithFourCards();
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();

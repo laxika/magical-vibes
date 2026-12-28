@@ -61,8 +61,7 @@ class GrimReapersScytheTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent returned = findPermanentByCardId(target);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerGraveyards.get(player1.getId()))

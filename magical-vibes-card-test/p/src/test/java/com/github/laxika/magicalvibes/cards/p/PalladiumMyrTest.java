@@ -17,7 +17,7 @@ class PalladiumMyrTest extends BaseCardTest {
     void tappingProducesTwoColorlessMana() {
         addCreatureReady(player1, new PalladiumMyr());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isTrue();

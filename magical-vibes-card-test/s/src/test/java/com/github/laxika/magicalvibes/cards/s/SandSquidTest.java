@@ -97,7 +97,7 @@ class SandSquidTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, targetCreature.getId());
         harness.passBothPriorities();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sandSquid);
+        harness.departures().toGraveyard(gd, sandSquid);
         advanceToNextTurn(player1);
 
         assertThat(targetCreature.isTapped()).isFalse();

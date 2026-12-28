@@ -32,7 +32,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
@@ -89,10 +88,6 @@ abstract class AbstractDamageHandlerTest {
         // No replacement or prevention effect applies in these unit tests: every damage event completes unchanged.
         lenient().when(replacementOrderService.run(eq(gd), any()))
                 .thenAnswer(inv -> new ReplacementOrderService.Outcome.Completed<>(inv.getArgument(1)));
-        lenient().when(gameQueryService.getEnchantedPlayerDamageMultiplier(eq(gd), any(UUID.class))).thenReturn(1);
-        lenient().when(gameQueryService.getDamageToRecipientMultiplier(eq(gd), any(), any())).thenReturn(1);
-        lenient().when(gameQueryService.getDamageToRecipientMultiplier(eq(gd), any(), any(), any())).thenReturn(1);
-        lenient().when(gameQueryService.getSourceDamageMultiplier(eq(gd), any(), any(Permanent.class))).thenReturn(1);
         lenient().when(gameQueryService.opponentLifeLossMultiplier(eq(gd), any(UUID.class))).thenReturn(1);
         lenient().when(gameQueryService.hasProtectionFromDamageSource(
                 eq(gd), any(Permanent.class), any(Card.class), any())).thenReturn(false);
@@ -153,8 +148,6 @@ abstract class AbstractDamageHandlerTest {
     }
 
     protected void stubNoDamageMultiplier() {
-        lenient().when(gameQueryService.getDamageToRecipientMultiplier(
-                eq(gd), any(UUID.class), nullable(UUID.class), any(UUID.class))).thenReturn(1);
     }
 
     protected void stubCreatureDamageCore(Permanent target, int toughness) {

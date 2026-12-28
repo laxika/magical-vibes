@@ -93,8 +93,7 @@ class InducedAmnesiaTest extends BaseCardTest {
         Permanent amnesia = findPermanent(player1, "Induced Amnesia");
         assertThat(gd.getCardsExiledByPermanent(amnesia.getId())).containsExactly(exiledCard);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, amnesia));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, amnesia));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -122,8 +121,7 @@ class InducedAmnesiaTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(replacement);
         assertThat(gd.getCardsExiledByPermanent(amnesia.getId())).containsExactly(original);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, amnesia));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, amnesia));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(original, replacement);
@@ -163,8 +161,7 @@ class InducedAmnesiaTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, player2.getId());
         harness.passBothPriorities();
         Permanent amnesia = findPermanent(player1, "Induced Amnesia");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, amnesia));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, amnesia));
 
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(original);
@@ -211,8 +208,7 @@ class InducedAmnesiaTest extends BaseCardTest {
         Permanent recastAmnesia = findPermanent(player1, "Induced Amnesia");
         assertThat(recastAmnesia.getId()).isNotEqualTo(amnesia.getId());
         assertThat(gd.getCardsExiledByPermanent(recastAmnesia.getId())).containsExactly(replacement);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, recastAmnesia));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, recastAmnesia));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player2.getId()))

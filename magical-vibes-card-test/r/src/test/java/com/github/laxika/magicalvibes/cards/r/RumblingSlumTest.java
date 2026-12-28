@@ -84,8 +84,7 @@ class RumblingSlumTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, slum));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, slum));
         resolveAllTriggers();
 
         harness.assertLife(player1, 19);

@@ -57,7 +57,7 @@ class CavernLampadTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent lampad = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Cavern Lampad"));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(lampad);
@@ -90,7 +90,7 @@ class CavernLampadTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 6);
 
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -120,7 +120,7 @@ class CavernLampadTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, host)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, host, Keyword.INTIMIDATE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lampad));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, lampad));
         harness.runStateBasedActions();
 
         assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(2);

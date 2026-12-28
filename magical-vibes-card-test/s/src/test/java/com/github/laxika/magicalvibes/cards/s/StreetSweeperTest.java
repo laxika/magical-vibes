@@ -96,8 +96,7 @@ class StreetSweeperTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, land.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sweeper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sweeper));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Street Sweeper");

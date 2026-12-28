@@ -89,12 +89,12 @@ class VileRedeemerTest extends BaseCardTest {
     void countsRealDeathsIncludingDeathsAfterCastingButNotOpponentsOrTokens() {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new VileRedeemer());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new VileRedeemer());
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, ownCreature);
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, opposingCreature);
+        harness.departures().destroy(gd, ownCreature);
+        harness.departures().destroy(gd, opposingCreature);
 
         castVileRedeemer(3);
         Permanent laterDeath = harness.addToBattlefieldAndReturn(player1, new VileRedeemer());
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, laterDeath);
+        harness.departures().destroy(gd, laterDeath);
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Vile Redeemer");
         harness.handleMayAbilityChosen(player1, true);

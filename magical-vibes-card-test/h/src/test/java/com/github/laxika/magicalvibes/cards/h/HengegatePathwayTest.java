@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.m.MistgatePathway;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -36,7 +37,7 @@ class HengegatePathwayTest extends BaseCardTest {
     void playingBackFaceProducesBlueMana() {
         harness.setHand(player1, List.of(new HengegatePathway()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         land.untap();
         harness.activateAbility(player1, 0, 0, null, null);
@@ -51,7 +52,7 @@ class HengegatePathwayTest extends BaseCardTest {
     void eitherFaceEntersUntappedAndPaysTapCostForImmediateMana(int face) {
         harness.setHand(player1, List.of(new HengegatePathway()));
 
-        gs.playCard(gd, player1, 0, face, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(face).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.isTapped()).isFalse();
@@ -78,10 +79,10 @@ class HengegatePathwayTest extends BaseCardTest {
     void eitherFaceUsesTheNormalLandPlayForTheTurn(int face) {
         harness.setHand(player1, List.of(new HengegatePathway(), new HengegatePathway()));
 
-        gs.playCard(gd, player1, 0, face, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(face).build());
 
         harness.ensurePriority(player1);
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1 - face, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1 - face).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);

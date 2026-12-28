@@ -141,7 +141,7 @@ class AnaDiscipleTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, abilityIndex, null, target.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, disciple));
+                harness.departures().toGraveyard(gd, disciple));
         harness.assertInGraveyard(player1, "Ana Disciple");
         harness.passBothPriorities();
 

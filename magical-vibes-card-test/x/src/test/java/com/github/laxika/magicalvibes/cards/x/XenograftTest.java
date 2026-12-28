@@ -249,7 +249,7 @@ class XenograftTest extends BaseCardTest {
         Permanent xenograft = findPermanent(player1, "Xenograft");
         assertThat(gqs.hasEffectiveSubtype(gd, creature, CardSubtype.GOBLIN)).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, xenograft);
+        harness.departures().toGraveyard(gd, xenograft);
 
         assertThat(gqs.effectiveCreatureSubtypes(gd, creature))
                 .contains(CardSubtype.PHYREXIAN, CardSubtype.THOPTER)

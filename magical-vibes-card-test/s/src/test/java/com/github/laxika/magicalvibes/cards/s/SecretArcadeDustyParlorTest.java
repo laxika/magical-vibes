@@ -107,7 +107,7 @@ class SecretArcadeDustyParlorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.castEnchantment(player1, 0);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, room);
+        harness.departures().toGraveyard(gd, room);
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);

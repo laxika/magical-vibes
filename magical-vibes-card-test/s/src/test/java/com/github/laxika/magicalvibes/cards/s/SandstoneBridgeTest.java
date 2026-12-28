@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -63,7 +64,7 @@ class SandstoneBridgeTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new SandstoneBridge());
         harness.setHand(player1, List.of(new SandstoneBridge()));
 
-        assertThatThrownBy(() -> harness.getGameService().playCard(gd, player1, 0, 0, land.getId(), null))
+        assertThatThrownBy(() -> harness.getGameService().playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(land.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

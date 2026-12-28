@@ -156,8 +156,7 @@ class LifeAndLimbTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, forest)).isTrue();
         assertThat(gqs.isLand(gd, saproling)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchantment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchantment));
 
         assertThat(gqs.isCreature(gd, forest)).isFalse();
         assertThat(gqs.isLand(gd, forest)).isTrue();

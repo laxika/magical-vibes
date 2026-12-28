@@ -16,7 +16,7 @@ class SerratedScorpionTest extends BaseCardTest {
         harness.setLife(player1, 10);
         harness.setLife(player2, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, scorpion));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, scorpion));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 12);
@@ -30,7 +30,7 @@ class SerratedScorpionTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 10);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, scorpion));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, scorpion));
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 10);

@@ -361,7 +361,7 @@ class BallistaSquadTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
 
         harness.activateAbility(player1, 0, 2, target.getId());
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, source);
+        harness.departures().destroy(gd, source);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

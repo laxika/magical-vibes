@@ -63,8 +63,7 @@ class BellowsbreathOgreTest extends BaseCardTest {
             harness.passBothPriorities();
         });
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ogre));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ogre));
         gd.playerGraveyards.get(player1.getId()).remove(ogre.getCard());
         Permanent returned = harness.enterBattlefieldAndReturn(player1, ogre.getCard());
         harness.passBothPriorities();
@@ -91,8 +90,7 @@ class BellowsbreathOgreTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
             harness.handlePermanentChosen(player1, target.getId());
-            harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                    .removePermanentToGraveyard(gd, ogre));
+            harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ogre));
             harness.passBothPriorities();
         });
 

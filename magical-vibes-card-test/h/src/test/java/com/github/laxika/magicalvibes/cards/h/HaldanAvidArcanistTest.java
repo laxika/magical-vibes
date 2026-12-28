@@ -122,7 +122,7 @@ class HaldanAvidArcanistTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         var haldan = harness.addToBattlefieldAndReturn(player1, new HaldanAvidArcanist());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, haldan);
+        harness.departures().toGraveyard(gd, haldan);
         assertThatThrownBy(() -> harness.castFromExile(player1, spell.getId(), player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
 

@@ -162,8 +162,7 @@ class ScionOfDracoTest extends BaseCardTest {
             assertThat(gqs.hasKeyword(gd, scion, keyword)).isFalse();
         }
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, scion));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, scion));
 
         for (Keyword keyword : grantedKeywords) {
             assertThat(gqs.hasKeyword(gd, courier, keyword)).isFalse();

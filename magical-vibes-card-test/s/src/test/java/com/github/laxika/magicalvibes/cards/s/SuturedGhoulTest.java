@@ -203,8 +203,7 @@ class SuturedGhoulTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(firebeast.getId()));
 
         Permanent ghoul = findPermanent(player1, "Sutured Ghoul");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ghoul));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ghoul));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(firebeast);
         assertThat(gd.getCardsExiledByPermanent(ghoul.getId())).containsExactly(firebeast);

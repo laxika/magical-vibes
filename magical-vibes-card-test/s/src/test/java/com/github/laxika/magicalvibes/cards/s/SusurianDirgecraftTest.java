@@ -194,7 +194,7 @@ class SusurianDirgecraftTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.activateAbility(player1, battlefieldIndex(dirgecraft), null, null);
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         harness.passBothPriorities();
 

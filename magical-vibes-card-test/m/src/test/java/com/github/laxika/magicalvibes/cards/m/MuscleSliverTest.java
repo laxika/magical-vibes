@@ -87,8 +87,7 @@ class MuscleSliverTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, otherSliver)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, otherSliver)).isEqualTo(4);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
 
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, second)).isEqualTo(2);
@@ -107,8 +106,7 @@ class MuscleSliverTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, otherSliver)).isEqualTo(basePower + 1);
         assertThat(gqs.getEffectiveToughness(gd, otherSliver)).isEqualTo(baseToughness + 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         assertThat(gqs.getEffectivePower(gd, otherSliver)).isEqualTo(basePower);
         assertThat(gqs.getEffectiveToughness(gd, otherSliver)).isEqualTo(baseToughness);

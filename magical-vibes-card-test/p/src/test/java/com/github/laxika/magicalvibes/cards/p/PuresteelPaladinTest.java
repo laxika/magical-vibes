@@ -202,7 +202,7 @@ class PuresteelPaladinTest extends BaseCardTest {
         Permanent talisman = harness.addToBattlefieldAndReturn(player1, new PristineTalisman());
         harness.addToBattlefield(player1, new PristineTalisman());
         UUID targetId = harness.getPermanentId(player1, "Puresteel Paladin");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, talisman));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, talisman));
 
         assertThatThrownBy(() -> harness.activateAbility(player1,
                 findPermanentIndex(player1, "Sword of War and Peace"), 1, null, targetId))
@@ -222,7 +222,7 @@ class PuresteelPaladinTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PristineTalisman());
         UUID targetId = harness.getPermanentId(player1, "Puresteel Paladin");
         harness.activateAbility(player1, findPermanentIndex(player1, "Sword of War and Peace"), 1, null, targetId);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, talisman));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, talisman));
         harness.passBothPriorities();
         assertThat(sword.getAttachedTo()).isEqualTo(targetId);
     }
@@ -234,7 +234,7 @@ class PuresteelPaladinTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, paladin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, paladin));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();

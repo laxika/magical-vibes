@@ -211,8 +211,7 @@ class MonkClassTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(exiledCard);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, monkClass));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, monkClass));
         harness.assertNotOnBattlefield(player1, "Monk Class");
         prepareForSorcery();
         harness.setHand(player1, List.of(new GnollHunter()));

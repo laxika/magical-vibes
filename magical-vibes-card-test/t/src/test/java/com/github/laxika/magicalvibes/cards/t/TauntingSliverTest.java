@@ -24,7 +24,7 @@ class TauntingSliverTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test
@@ -45,7 +45,7 @@ class TauntingSliverTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, opponentCreature.getId());
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, opponentCreature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, opponentCreature).size()).isEqualTo(1);
     }
 
     @Test
@@ -59,7 +59,7 @@ class TauntingSliverTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isZero();
+        assertThat(als.attackRequirements(gd, target).size()).isZero();
     }
 
     @Test
@@ -73,7 +73,7 @@ class TauntingSliverTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isZero();
+        assertThat(als.attackRequirements(gd, target).size()).isZero();
     }
 
     @Test
@@ -95,11 +95,10 @@ class TauntingSliverTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, taunting));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, taunting));
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test
@@ -111,11 +110,10 @@ class TauntingSliverTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
-        assertThat(als.getMustAttackRequirementCount(gd, other)).isZero();
+        assertThat(als.attackRequirements(gd, other).size()).isZero();
     }
 }

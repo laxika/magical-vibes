@@ -124,8 +124,7 @@ class DevotedGrafkeeperTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent soulkeeper = gd.playerBattlefields.get(player1.getId()).getFirst();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, soulkeeper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, soulkeeper));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -194,8 +193,7 @@ class DevotedGrafkeeperTest extends BaseCardTest {
         DevotedGrafkeeper card = new DevotedGrafkeeper();
         Permanent grafkeeper = harness.addToBattlefieldAndReturn(player1, card);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, grafkeeper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, grafkeeper));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(card);

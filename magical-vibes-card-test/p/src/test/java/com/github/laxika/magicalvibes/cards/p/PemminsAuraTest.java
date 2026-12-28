@@ -126,7 +126,7 @@ class PemminsAuraTest extends BaseCardTest {
         harness.addMana(player1, option < 3 ? ManaColor.BLUE : ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 1, Math.min(option, 3), null, null);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura);
+        harness.departures().toGraveyard(gd, aura);
         harness.passBothPriorities();
         if (option >= 3) {
             harness.handleListChoice(player1, option == 3

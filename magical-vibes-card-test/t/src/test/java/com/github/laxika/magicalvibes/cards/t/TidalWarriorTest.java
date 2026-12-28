@@ -55,7 +55,7 @@ class TidalWarriorTest extends BaseCardTest {
 
         assertThat(gqs.effectiveBasicLandTypes(gd, stronghold)).containsExactly(CardSubtype.ISLAND);
         assertThat(gqs.hasLostPrintedAbilities(gd, stronghold)).isTrue();
-        assertThat(gqs.getOverriddenLandManaColor(gd, stronghold)).isEqualTo(ManaColor.BLUE);
+        assertThat(gqs.getOverriddenLandManaColors(gd, stronghold)).containsExactly(ManaColor.BLUE);
     }
 
     @Test
@@ -73,7 +73,7 @@ class TidalWarriorTest extends BaseCardTest {
 
         assertThat(gqs.effectiveBasicLandTypes(gd, stronghold)).isEmpty();
         assertThat(gqs.hasLostPrintedAbilities(gd, stronghold)).isFalse();
-        assertThat(gqs.getOverriddenLandManaColor(gd, stronghold)).isNull();
+        assertThat(gqs.getOverriddenLandManaColors(gd, stronghold)).isEmpty();
     }
 
     @Test

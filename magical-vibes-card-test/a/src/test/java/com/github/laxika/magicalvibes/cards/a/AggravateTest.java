@@ -87,7 +87,7 @@ class AggravateTest extends BaseCardTest {
         assertThat(harness.getCombatAttackService()
                 .getMustAttackIndices(gd, player2.getId(), attackable)).contains(0);
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 

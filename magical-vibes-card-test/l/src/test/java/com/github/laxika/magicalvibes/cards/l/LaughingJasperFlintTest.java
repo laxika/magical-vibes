@@ -98,7 +98,7 @@ class LaughingJasperFlintTest extends BaseCardTest {
                 com.github.laxika.magicalvibes.model.CardSubtype.BEAR,
                 com.github.laxika.magicalvibes.model.CardSubtype.MERCENARY);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, jasper);
+        harness.departures().toGraveyard(gd, jasper);
 
         assertThat(gqs.effectiveCreatureSubtypes(gd, stolen))
                 .contains(com.github.laxika.magicalvibes.model.CardSubtype.BEAR)
@@ -110,7 +110,7 @@ class LaughingJasperFlintTest extends BaseCardTest {
         Permanent jasper = addCreatureReady(player1, new LaughingJasperFlint());
         Card spell = new GrizzlyBears();
         exileAtUpkeep(spell);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, jasper);
+        harness.departures().toGraveyard(gd, jasper);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -128,7 +128,7 @@ class LaughingJasperFlintTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(spell));
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, jasper);
+        harness.departures().toGraveyard(gd, jasper);
         harness.passBothPriorities();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(spell);
         assertThat(gd.findExiledCard(spell.getId())).isNull();
@@ -143,7 +143,7 @@ class LaughingJasperFlintTest extends BaseCardTest {
         Permanent aura = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof ControlMagic)
                 .findFirst().orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         assertThat(gd.findControllerOf(jasper)).isEqualTo(player2.getId());
         prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);

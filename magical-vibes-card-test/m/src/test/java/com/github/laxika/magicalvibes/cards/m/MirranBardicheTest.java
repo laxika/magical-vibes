@@ -76,8 +76,7 @@ class MirranBardicheTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent bardiche = findPermanent(player1, "Mirran Bardiche");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bardiche));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bardiche));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Mirran Bardiche");

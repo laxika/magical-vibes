@@ -120,7 +120,7 @@ class HollowheadSliverTest extends BaseCardTest {
         Permanent sliver = addCreatureReady(player1, new MetallicSliver());
         harness.setHand(player1, List.of(new HollowheadSliver()));
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
 
         assertThat(gs.getEffectiveActivatedAbilities(gd, sliver)).isEmpty();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -139,7 +139,7 @@ class HollowheadSliverTest extends BaseCardTest {
 
         harness.activateAbility(player1, 1, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
 
         assertThat(gs.getEffectiveActivatedAbilities(gd, sliver)).isEmpty();
         harness.passBothPriorities();

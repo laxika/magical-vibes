@@ -116,7 +116,7 @@ class BlinkmothUrnTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Ornithopter());
         advanceToPrecombatMain(player1);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, urn);
+        harness.departures().toGraveyard(gd, urn);
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
@@ -129,7 +129,7 @@ class BlinkmothUrnTest extends BaseCardTest {
         advanceToPrecombatMain(player1);
 
         urn.tap();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, urn);
+        harness.departures().toGraveyard(gd, urn);
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();

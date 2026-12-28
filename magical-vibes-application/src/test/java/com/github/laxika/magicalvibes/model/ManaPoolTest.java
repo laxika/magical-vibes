@@ -1163,7 +1163,9 @@ class ManaPoolTest {
             pool.drainNonPersistent(Set.of());
 
             assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
-            assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(2);
+            assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.COLORLESS
+                    && unit.expiry() == ManaExpiry.END_OF_TURN
+                    && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(2);
 
             pool.clearPersistentMana();
             pool.drainNonPersistent(Set.of());
@@ -1180,7 +1182,9 @@ class ManaPoolTest {
 
             new ManaCost("{1}").pay(pool, ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY), 0);
 
-            assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(1);
+            assertThat(ManaPools.count(pool, unit -> unit.color() == ManaColor.COLORLESS
+                    && unit.expiry() == ManaExpiry.END_OF_TURN
+                    && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(1);
             assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         }
 
@@ -1196,7 +1200,9 @@ class ManaPoolTest {
             merged.addManaFrom(pool);
 
             for (ManaPool result : List.of(copy, merged)) {
-                assertThat(ManaPools.count(result, unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(1);
+                assertThat(ManaPools.count(result, unit -> unit.color() == ManaColor.COLORLESS
+                        && unit.expiry() == ManaExpiry.END_OF_TURN
+                        && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(1);
                 assertThat(result.getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
                 assertThat(result.getUnitRestrictions()).contains(new ManaRestriction.ArtifactSpells(true));
             }

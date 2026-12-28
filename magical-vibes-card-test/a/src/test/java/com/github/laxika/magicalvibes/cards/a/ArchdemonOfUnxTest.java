@@ -148,7 +148,7 @@ class ArchdemonOfUnxTest extends BaseCardTest {
         harness.addToBattlefield(player2, new CylianElf());
 
         advanceToUpkeep(player1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, archdemon);
+        harness.departures().toGraveyard(gd, archdemon);
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Dregscape Zombie");

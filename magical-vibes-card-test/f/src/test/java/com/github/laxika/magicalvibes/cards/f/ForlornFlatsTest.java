@@ -73,7 +73,7 @@ class ForlornFlatsTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+                harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);

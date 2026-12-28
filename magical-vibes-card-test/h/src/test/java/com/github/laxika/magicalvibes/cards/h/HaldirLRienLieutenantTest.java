@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -61,7 +62,7 @@ class HaldirLRienLieutenantTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         haldir.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, haldir);
+        harness.departures().toGraveyard(gd, haldir);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, elf)).isEqualTo(5);
@@ -92,7 +93,7 @@ class HaldirLRienLieutenantTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HaldirLRienLieutenant()));
         harness.addMana(player1, ManaColor.GREEN, 4);
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         Permanent haldir = findPermanent(player1, "Haldir, Lórien Lieutenant");

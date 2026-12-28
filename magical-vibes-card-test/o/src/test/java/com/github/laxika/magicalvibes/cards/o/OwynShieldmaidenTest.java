@@ -131,8 +131,7 @@ class OwynShieldmaidenTest extends BaseCardTest {
     void stillTriggersAfterTheHumanThatEnteredLeavesTheBattlefield() {
         harness.addToBattlefield(player1, new OwynShieldmaiden());
         Permanent human = harness.enterBattlefieldAndReturn(player1, new YouthfulKnight());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, human));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, human));
 
         advanceToCombat(player1);
 
@@ -158,8 +157,7 @@ class OwynShieldmaidenTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, owyn));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, owyn));
         harness.passBothPriorities();
 
         assertThat(humanKnightTokens()).hasSize(2);

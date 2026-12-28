@@ -99,7 +99,7 @@ class RiseOfTheDreadMarnTest extends BaseCardTest {
         harness.castFromHand(player1, new RiseOfTheDreadMarn(), "{2}{B}");
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, creature));
+                harness.departures().destroy(gd, creature));
         harness.assertInGraveyard(player2, "Fearless Pup");
         harness.setGraveyard(player2, List.of());
         harness.setExile(player2, List.of(creature.getCard()));

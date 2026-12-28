@@ -91,8 +91,7 @@ class TenaciousPupTest extends BaseCardTest {
         resolveAllTriggers();
 
         Permanent source = findPermanent(player1, "Tenacious Pup");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, source));
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();

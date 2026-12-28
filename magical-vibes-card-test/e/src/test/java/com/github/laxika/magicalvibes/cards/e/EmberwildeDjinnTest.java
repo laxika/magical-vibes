@@ -104,8 +104,7 @@ class EmberwildeDjinnTest extends BaseCardTest {
         Permanent original = harness.addToBattlefieldAndReturn(player1, new EmberwildeDjinn());
 
         advanceToUpkeep(player2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, original));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, original));
         gd.playerGraveyards.get(player1.getId()).remove(original.getCard());
         Permanent returned = harness.enterBattlefieldAndReturn(player1, original.getCard());
 

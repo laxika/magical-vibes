@@ -51,8 +51,7 @@ class ForebodingSteamboatTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent steamboat = findSteamboat(card);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, steamboat));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, steamboat));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(permanent -> permanent.getOriginalCard().getId())
@@ -154,8 +153,7 @@ class ForebodingSteamboatTest extends BaseCardTest {
         List<Permanent> bears = addBears(player2, 2);
         ForebodingSteamboat card = castSteamboat();
         Permanent steamboat = findSteamboat(card);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, steamboat));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, steamboat));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

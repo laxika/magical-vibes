@@ -69,8 +69,7 @@ class WinterSoldierIcyAssassinTest extends BaseCardTest {
         Permanent winterSoldier = harness.addToBattlefieldAndReturn(player1, new WinterSoldierIcyAssassin());
         winterSoldier.setCounterCount(CounterType.FINALITY, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, winterSoldier));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, winterSoldier));
 
         harness.assertNotOnBattlefield(player1, "Winter Soldier, Icy Assassin");
         harness.assertNotInGraveyard(player1, "Winter Soldier, Icy Assassin");

@@ -132,8 +132,7 @@ class RuricTharTheUnbowedTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 3);
         harness.castSorcery(player2, 0, 0);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ruricThar));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ruricThar));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 14);

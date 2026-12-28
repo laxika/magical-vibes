@@ -56,7 +56,7 @@ class TawnosUrzasApprenticeTest extends BaseCardTest {
         Permanent leavingCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         leavingCreature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, leavingCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, leavingCreature));
         UUID ozolithTriggerId = gd.stack.stream()
                 .filter(entry -> entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY)
                 .findFirst()

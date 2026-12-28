@@ -29,7 +29,7 @@ class WormfangTurtleTest extends BaseCardTest {
                 .findFirst().orElseThrow();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstTurtle));
+                harness.departures().toGraveyard(gd, firstTurtle));
         resolveAllTriggers();
 
         Permanent returnedLand = findPermanent(player1, "Krosan Verge");
@@ -40,7 +40,7 @@ class WormfangTurtleTest extends BaseCardTest {
                 .containsExactly(secondLand.getCard());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondTurtle));
+                harness.departures().toGraveyard(gd, secondTurtle));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Krosan Verge"))
@@ -76,7 +76,7 @@ class WormfangTurtleTest extends BaseCardTest {
 
         Permanent turtle = findPermanent(player1, "Wormfang Turtle");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, turtle));
+                harness.departures().toGraveyard(gd, turtle));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -109,7 +109,7 @@ class WormfangTurtleTest extends BaseCardTest {
                 .containsExactly(stolenLand.getCard());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, turtle));
+                harness.departures().toGraveyard(gd, turtle));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -128,7 +128,7 @@ class WormfangTurtleTest extends BaseCardTest {
 
         Permanent turtle = findPermanent(player1, "Wormfang Turtle");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, turtle));
+                harness.departures().toGraveyard(gd, turtle));
         resolveAllTriggers();
 
         PendingInteraction.PermanentChoice choice =
@@ -180,7 +180,7 @@ class WormfangTurtleTest extends BaseCardTest {
 
         Permanent turtle = findPermanent(player1, "Wormfang Turtle");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, turtle));
+                harness.departures().toGraveyard(gd, turtle));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

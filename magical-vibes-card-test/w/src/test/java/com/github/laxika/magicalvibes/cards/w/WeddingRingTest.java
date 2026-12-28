@@ -198,8 +198,7 @@ class WeddingRingTest extends BaseCardTest {
         Permanent original = findPermanents(player1, "Wedding Ring").getFirst();
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, original));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, original));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Wedding Ring")).isEmpty();

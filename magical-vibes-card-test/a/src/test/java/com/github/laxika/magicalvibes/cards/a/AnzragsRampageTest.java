@@ -26,8 +26,7 @@ class AnzragsRampageTest extends BaseCardTest {
     @DisplayName("Destroys opposing artifacts, counts artifacts put into graveyards this turn, and returns the chosen creature")
     void destroysOpposingArtifactsAndReturnsChosenCreature() {
         Permanent earlierArtifact = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, earlierArtifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, earlierArtifact));
         harness.addToBattlefield(player2, new Ornithopter());
         harness.addToBattlefield(player1, new Ornithopter());
 

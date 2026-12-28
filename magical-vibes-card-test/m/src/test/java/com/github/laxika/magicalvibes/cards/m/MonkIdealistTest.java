@@ -162,7 +162,7 @@ class MonkIdealistTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(pacifism.getId()));
         var monk = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, monk));
+                harness.departures().toGraveyard(gd, monk));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Monk Idealist");

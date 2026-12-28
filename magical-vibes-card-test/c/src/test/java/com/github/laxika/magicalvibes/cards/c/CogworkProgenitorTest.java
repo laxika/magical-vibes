@@ -76,8 +76,7 @@ class CogworkProgenitorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(sought));
 
         beginEndStepTrigger();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 

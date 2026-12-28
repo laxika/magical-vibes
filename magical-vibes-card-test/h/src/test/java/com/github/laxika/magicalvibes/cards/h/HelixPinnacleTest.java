@@ -170,7 +170,7 @@ class HelixPinnacleTest extends BaseCardTest {
 
         pinnacle.setCounterCount(CounterType.TOWER, countersAtDeparture);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, pinnacle));
+                harness.departures().toGraveyard(gd, pinnacle));
         harness.assertInGraveyard(player1, "Helix Pinnacle");
         harness.passBothPriorities();
 

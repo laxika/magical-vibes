@@ -68,7 +68,7 @@ class AkkiBattleSquadTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(1));
+        gs.declareAttackers(gd, player1, List.of(1), null, null);
 
         assertThat(gd.stack).isEmpty();
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(0);

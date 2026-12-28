@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LurrusOfTheDreamDen;
 import com.github.laxika.magicalvibes.cards.w.WalkingBallista;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -223,7 +224,7 @@ class ArcadeGannonTest extends BaseCardTest {
         prepareMainPhase(player1);
         harness.ensurePriority(player1);
 
-        gs.playFlashbackSpell(gd, player1, 0, 1, null);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1).build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Walking Ballista").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
@@ -240,7 +241,7 @@ class ArcadeGannonTest extends BaseCardTest {
         prepareMainPhase(player1);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, 1, null))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1).build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInGraveyard(player1, "Walking Ballista");
         assertThat(gd.stack).isEmpty();

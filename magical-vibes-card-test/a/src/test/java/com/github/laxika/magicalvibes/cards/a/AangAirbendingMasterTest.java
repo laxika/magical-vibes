@@ -87,7 +87,7 @@ class AangAirbendingMasterTest extends BaseCardTest {
         harness.addToBattlefield(player2, new RestInPeace());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(creature.getOriginalCard().getId())).isNotNull();
@@ -101,7 +101,7 @@ class AangAirbendingMasterTest extends BaseCardTest {
         Permanent dying = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, opponentCreature));
         resolveAllTriggers();
 

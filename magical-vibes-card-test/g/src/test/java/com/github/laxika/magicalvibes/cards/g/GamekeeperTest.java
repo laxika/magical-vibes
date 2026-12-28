@@ -121,8 +121,7 @@ class GamekeeperTest extends BaseCardTest {
         Card creature = new AncientSilverback();
         harness.setLibrary(player2, List.of(nonCreature, creature));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, gamekeeper));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, gamekeeper));
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getLast().getControllerId()).isEqualTo(player2.getId());
@@ -188,8 +187,7 @@ class GamekeeperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castAndResolveInstant(player1, 0);
         Permanent returnedGamekeeper = findPermanent(player1, "Gamekeeper");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, returnedGamekeeper));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, returnedGamekeeper));
 
         resolveDeathTriggerToMayChoice();
         harness.handleMayAbilityChosen(player1, false);

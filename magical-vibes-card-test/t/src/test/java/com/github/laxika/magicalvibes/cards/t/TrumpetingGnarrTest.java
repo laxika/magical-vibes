@@ -102,7 +102,7 @@ class TrumpetingGnarrTest extends BaseCardTest {
         harness.inMutationScope(() -> {
             ActionEvents.mutated(
                     gd, gnarr, List.of(gnarr.getCard()), player1.getId());
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, gnarr);
+            harness.departures().toGraveyard(gd, gnarr);
         });
         resolveAllTriggers();
 

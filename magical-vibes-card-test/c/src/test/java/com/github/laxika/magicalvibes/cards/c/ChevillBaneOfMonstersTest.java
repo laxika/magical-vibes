@@ -54,8 +54,7 @@ class ChevillBaneOfMonstersTest extends BaseCardTest {
         forest.setCounterCount(CounterType.BOUNTY, 1);
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, forest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, forest));
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(23);
@@ -70,14 +69,12 @@ class ChevillBaneOfMonstersTest extends BaseCardTest {
         ownBears.setCounterCount(CounterType.BOUNTY, 1);
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ownBears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ownBears));
         harness.passBothPriorities();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, opponentBears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opponentBears));
         harness.passBothPriorities();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

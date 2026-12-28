@@ -79,8 +79,7 @@ class ElegyAcolyteTest extends BaseCardTest {
     void doesNotCreateRobotDuringOpponentsEndStep() {
         addCreatureReady(player1, new ElegyAcolyte());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ElegyAcolyte());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -97,8 +96,7 @@ class ElegyAcolyteTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ElegyAcolyte());
         goToEndStep();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Robot")).isEmpty();
@@ -108,8 +106,7 @@ class ElegyAcolyteTest extends BaseCardTest {
     void voidCreatesAnUntappedColorlessTwoTwoRobotArtifactCreatureToken() {
         addCreatureReady(player1, new ElegyAcolyte());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ElegyAcolyte());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         goToEndStep();
 
@@ -138,8 +135,7 @@ class ElegyAcolyteTest extends BaseCardTest {
     void createsRobotAfterNonlandPermanentLeavesBattlefield() {
         addCreatureReady(player1, new ElegyAcolyte());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         goToEndStep();
 
@@ -150,8 +146,7 @@ class ElegyAcolyteTest extends BaseCardTest {
     void doesNotCreateRobotWhenOnlyALandLeavesBattlefield() {
         addCreatureReady(player1, new ElegyAcolyte());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
 
         goToEndStep();
 

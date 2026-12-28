@@ -263,7 +263,7 @@ class ChangelingHeroTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(2);
 
         Permanent hero = findPermanent(player1, "Changeling Hero");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hero));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hero));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Graf Rats");

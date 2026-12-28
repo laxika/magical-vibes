@@ -94,7 +94,7 @@ class FaithsShieldTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         harness.passBothPriorities();
 
         // Russet Wolves's red combat damage is prevented; player2 stays at 20 life.
@@ -309,7 +309,7 @@ class FaithsShieldTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 5);

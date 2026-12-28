@@ -120,7 +120,7 @@ class ZoneToLibraryServiceTest {
 
         assertThat(moved.hand()).isEqualTo(1);
         assertThat(moved.graveyard()).isZero();
-        verify(graveyardService, never()).notifyCardsLeftGraveyard(any(), any());
+        verify(graveyardService, never()).notifyCardsLeftGraveyard(any(), any(), anyList());
     }
 
     @Test
@@ -133,7 +133,7 @@ class ZoneToLibraryServiceTest {
         assertThat(moved.hand()).isZero();
         assertThat(moved.graveyard()).isZero();
         assertThat(gd.playerDecks.get(player1Id)).hasSize(1);
-        verify(graveyardService, never()).notifyCardsLeftGraveyard(any(), any());
+        verify(graveyardService, never()).notifyCardsLeftGraveyard(any(), any(), anyList());
     }
 
     @Test
@@ -149,7 +149,7 @@ class ZoneToLibraryServiceTest {
         // Cards must not be dropped on the floor when there is nowhere to put them.
         assertThat(gd.playerHands.get(player1Id)).hasSize(1);
         assertThat(gd.playerGraveyards.get(player1Id)).hasSize(1);
-        verify(graveyardService, never()).notifyCardsLeftGraveyard(any(), any());
+        verify(graveyardService, never()).notifyCardsLeftGraveyard(any(), any(), anyList());
     }
 
     @Test
@@ -168,6 +168,6 @@ class ZoneToLibraryServiceTest {
         assertThat(namesOf(gd.playerDecks.get(player2Id))).containsExactly("Their Library");
         assertThat(namesOf(gd.playerHands.get(player2Id))).containsExactly("Their Hand");
         assertThat(namesOf(gd.playerGraveyards.get(player2Id))).containsExactly("Their Grave");
-        verify(graveyardService, never()).notifyCardsLeftGraveyard(gd, player2Id);
+        verify(graveyardService, never()).notifyCardsLeftGraveyard(any(), eq(player2Id), anyList());
     }
 }

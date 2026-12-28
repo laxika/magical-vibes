@@ -137,7 +137,7 @@ class ReplicatingTerrorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         Permanent returnedCreature = harness.enterBattlefieldAndReturn(player1, duplicate);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, returnedCreature));
+                harness.departures().sacrifice(gd, returnedCreature));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(duplicate);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentCard);

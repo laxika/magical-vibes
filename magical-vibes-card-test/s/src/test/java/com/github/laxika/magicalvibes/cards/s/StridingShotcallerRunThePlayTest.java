@@ -54,7 +54,7 @@ class StridingShotcallerRunThePlayTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        gs.playCardFromExile(gd, player1, preparedSpellId, 1, target.getId());
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(preparedSpellId).xValue(1).targetId(target.getId()).build());
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -117,7 +117,7 @@ class StridingShotcallerRunThePlayTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.ensurePriority(player1);
 
-        gs.playCardFromExile(gd, player1, shotcaller.getPreparedSpellCardId(), 2, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(shotcaller.getPreparedSpellCardId()).xValue(2).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -134,7 +134,7 @@ class StridingShotcallerRunThePlayTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         assertThatThrownBy(() -> gs.playCardFromExile(gd, player1,
-                shotcaller.getPreparedSpellCardId(), 0, target.getId()))
+                CastRequest.forCard(shotcaller.getPreparedSpellCardId()).xValue(0).targetId(target.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(shotcaller.isPrepared()).isTrue();
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -147,7 +147,7 @@ class StridingShotcallerRunThePlayTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.ensurePriority(player1);
-        gs.playCardFromExile(gd, player1, shotcaller.getPreparedSpellCardId(), 1, shotcaller.getId());
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(shotcaller.getPreparedSpellCardId()).xValue(1).targetId(shotcaller.getId()).build());
         harness.passBothPriorities();
 
         assertThat(shotcaller.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

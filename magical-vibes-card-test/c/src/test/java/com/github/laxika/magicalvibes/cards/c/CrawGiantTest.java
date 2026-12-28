@@ -86,7 +86,7 @@ class CrawGiantTest extends BaseCardTest {
                 new BlockerAssignment(2, 0)
         ));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, removedBlocker));
+                harness.departures().toGraveyard(gd, removedBlocker));
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, giant)).isEqualTo(2);
@@ -176,8 +176,8 @@ class CrawGiantTest extends BaseCardTest {
                 new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, this::resolveAllTriggers);
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstBlocker);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondBlocker);
+            harness.departures().toGraveyard(gd, firstBlocker);
+            harness.departures().toGraveyard(gd, secondBlocker);
         });
 
         assertThat(PermanentGrants.powerBoostOf(gd, giant)).isEqualTo(2);

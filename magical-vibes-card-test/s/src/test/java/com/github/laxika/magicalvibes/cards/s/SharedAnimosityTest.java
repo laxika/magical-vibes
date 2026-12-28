@@ -62,8 +62,7 @@ class SharedAnimosityTest extends BaseCardTest {
         Permanent removedGoblin = addCreatureReady(player1, new PricklyBoggart());
 
         declareAttackers(List.of(1, 2, 3));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, removedGoblin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, removedGoblin));
         resolveAllTriggers();
 
         assertThat(PermanentGrants.powerBoostOf(gd, goblin1)).isEqualTo(1);
@@ -216,8 +215,7 @@ class SharedAnimosityTest extends BaseCardTest {
         Permanent goblin2 = addCreatureReady(player1, new PricklyBoggart());
 
         declareAttackers(List.of(1, 2));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchantment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchantment));
         resolveAllTriggers();
 
         assertThat(PermanentGrants.powerBoostOf(gd, goblin1)).isEqualTo(1);

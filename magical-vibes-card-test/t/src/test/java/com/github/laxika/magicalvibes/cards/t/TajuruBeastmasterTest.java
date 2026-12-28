@@ -124,8 +124,7 @@ class TajuruBeastmasterTest extends BaseCardTest {
     void rallyResolvesAfterItsSourceLeavesTheBattlefield() {
         Permanent creature = addCreatureReady(player1, new SnappingGnarlid());
         Permanent beastmaster = harness.enterBattlefieldAndReturn(player1, new TajuruBeastmaster());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, beastmaster));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, beastmaster));
 
         harness.passBothPriorities();
 

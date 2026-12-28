@@ -674,10 +674,10 @@ class ValidTargetServiceTest {
             Card spell = createCard();
             spell.addSpellEffect(DealDamageEffect.toTargetOpponentOrPlaneswalker(3));
             refuseTarget(player1Id);
-            assertThat(validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id)).isTrue();
+            assertThat(validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id, null)).isTrue();
 
             refuseTarget(player1Id, player2Id);
-            assertThat(validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id)).isFalse();
+            assertThat(validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id, null)).isFalse();
         }
 
         @Test
@@ -999,8 +999,7 @@ class ValidTargetServiceTest {
 
             Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPermanentIds()).contains(creature.getId());
             assertThat(response.validPlayerIds()).isEmpty();
@@ -1035,8 +1034,7 @@ class ValidTargetServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, "{R}",
                     List.of(DealDamageEffect.to(Subjects.targetPlayer(), 2)), "Deal 2 damage to target player");
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPermanentIds()).isEmpty();
             assertThat(response.validPlayerIds()).containsExactlyInAnyOrder(player1Id, player2Id);
@@ -1052,8 +1050,7 @@ class ValidTargetServiceTest {
                     new PlayerPredicateTargetFilter(
                             new PlayerRelationPredicate(PlayerRelation.ANY), "Target must be a player"));
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPermanentIds()).isEmpty();
             assertThat(response.validPlayerIds()).containsExactlyInAnyOrder(player1Id, player2Id);
@@ -1067,8 +1064,7 @@ class ValidTargetServiceTest {
             DamageHistoryFixtures.damageBySourceToPlayer(gameData, source.getId(), player2Id, true);
             ActivatedAbility ability = damagedPlayerLifeLossAbility();
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPlayerIds()).containsExactly(player2Id);
         }
@@ -1083,8 +1079,7 @@ class ValidTargetServiceTest {
             DamageHistoryFixtures.damageBySourceToPlayer(gameData, other.getId(), player2Id, true);
             assertThat(source.getId()).isNotEqualTo(other.getId());
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, damagedPlayerLifeLossAbility(), player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, damagedPlayerLifeLossAbility(), player1Id, 0, List.of(), null);
 
             assertThat(response.validPlayerIds()).isEmpty();
         }
@@ -1107,8 +1102,7 @@ class ValidTargetServiceTest {
 
             Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPermanentIds()).contains(creature.getId());
             assertThat(response.validPlayerIds()).containsExactlyInAnyOrder(player1Id, player2Id);
@@ -1132,8 +1126,7 @@ class ValidTargetServiceTest {
             when(gameQueryService.isCreature(gameData, creature)).thenReturn(true);
             when(gameQueryService.isCreature(gameData, land)).thenReturn(false);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPermanentIds()).containsExactly(creature.getId());
             assertThat(response.validPlayerIds()).containsExactlyInAnyOrder(player1Id, player2Id);
@@ -1153,8 +1146,7 @@ class ValidTargetServiceTest {
 
             when(gameQueryService.hasKeyword(gameData, creature, Keyword.SHROUD)).thenReturn(true);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPermanentIds()).doesNotContain(creature.getId());
         }
@@ -1173,8 +1165,7 @@ class ValidTargetServiceTest {
             when(gameQueryService.hasKeyword(gameData, creature, Keyword.HEXPROOF)).thenReturn(true);
             when(gameQueryService.findPermanentController(gameData, creature.getId())).thenReturn(player2Id);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPermanentIds()).doesNotContain(creature.getId());
         }
@@ -1190,8 +1181,7 @@ class ValidTargetServiceTest {
             when(gameQueryService.playerHasShroud(gameData, player1Id)).thenReturn(false);
             when(gameQueryService.playerHasShroud(gameData, player2Id)).thenReturn(true);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPlayerIds()).containsExactly(player1Id);
         }
@@ -1206,8 +1196,7 @@ class ValidTargetServiceTest {
 
             when(gameQueryService.playerHasHexproof(gameData, player2Id)).thenReturn(true);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPlayerIds()).containsExactly(player1Id);
         }
@@ -1221,8 +1210,7 @@ class ValidTargetServiceTest {
                     List.of(DealDamageEffect.toAnyTarget(2)), "Deal 2 damage to any target",
                     new PlayerPredicateTargetFilter(new PlayerRelationPredicate(PlayerRelation.OPPONENT), "target opponent"));
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPlayerIds()).containsExactly(player2Id);
         }
@@ -1236,8 +1224,7 @@ class ValidTargetServiceTest {
                     "Deal 2 damage to target opponent or planeswalker");
             refuseTarget(player1Id);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPlayerIds()).containsExactly(player2Id);
         }
@@ -1251,8 +1238,7 @@ class ValidTargetServiceTest {
                     List.of(DealDamageEffect.toAnyTarget(2)), "Deal 2 damage to any target",
                     new PlayerPredicateTargetFilter(new PlayerRelationPredicate(PlayerRelation.SELF), "target self"));
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPlayerIds()).containsExactly(player1Id);
         }
@@ -1265,8 +1251,7 @@ class ValidTargetServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, "{R}",
                     List.of(DealDamageEffect.toTargetCreature(2)), "Deal 2 damage to target creature");
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.prompt()).isEqualTo("Select a target for Test Creature ability");
         }
@@ -1281,8 +1266,7 @@ class ValidTargetServiceTest {
 
             Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPermanentIds()).contains(creature.getId());
         }
@@ -1299,8 +1283,7 @@ class ValidTargetServiceTest {
 
             Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPermanentIds()).doesNotContain(creature.getId());
         }
@@ -1329,8 +1312,7 @@ class ValidTargetServiceTest {
 
             when(gameQueryService.isCreature(eq(gameData), any(Permanent.class))).thenReturn(true);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPermanentIds()).contains(blocker.getId());
         }
@@ -1350,8 +1332,7 @@ class ValidTargetServiceTest {
 
             when(gameQueryService.isCreature(eq(gameData), any(Permanent.class))).thenReturn(true);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPermanentIds()).doesNotContain(nonBlocker.getId());
         }
@@ -1372,8 +1353,7 @@ class ValidTargetServiceTest {
 
             when(gameQueryService.isCreature(eq(gameData), any(Permanent.class))).thenReturn(true);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0); // source at index 0
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null); // source at index 0
 
             assertThat(response.validPermanentIds()).doesNotContain(blocker.getId());
         }
@@ -1395,8 +1375,7 @@ class ValidTargetServiceTest {
 
             when(gameQueryService.isCreature(eq(gameData), any(Permanent.class))).thenReturn(false);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPermanentIds()).doesNotContain(enchantment.getId());
         }
@@ -1421,8 +1400,7 @@ class ValidTargetServiceTest {
                     List.of(DealDamageEffect.toAnyTarget(2)),
                     "Deal 2 damage", List.of(playerFilter), 1, 2);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0, List.of());
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             // The position-specific opponent filter excludes the ability controller.
             assertThat(response.validPlayerIds()).containsExactly(player2Id);
@@ -1441,8 +1419,7 @@ class ValidTargetServiceTest {
                     List.of(DealDamageEffect.toAnyTarget(2)),
                     "Deal 2 damage", List.of(playerFilter, playerFilter), 2, 2);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0, List.of(player1Id));
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(player1Id), null);
 
             // Position 1 (index 1) is player filter, player1Id already selected
             assertThat(response.validPlayerIds()).containsExactly(player2Id);
@@ -1460,8 +1437,7 @@ class ValidTargetServiceTest {
 
             Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0, List.of());
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validPermanentIds()).contains(creature.getId());
         }
@@ -1477,8 +1453,7 @@ class ValidTargetServiceTest {
                     List.of(DealDamageEffect.toAnyTarget(2)),
                     "Deal 2 damage", List.of(playerFilter), 2, 3);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0, List.of());
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.minTargets()).isEqualTo(2);
             assertThat(response.maxTargets()).isEqualTo(3);
@@ -1502,9 +1477,7 @@ class ValidTargetServiceTest {
                             com.github.laxika.magicalvibes.model.MultiTargetConstraint
                                     .AT_MOST_ONE_ARTIFACT_ONE_CREATURE_AND_ONE_LAND);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0,
-                    List.of(land.getId(), creature.getId()));
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(land.getId(), creature.getId()), null);
 
             assertThat(response.validPermanentIds()).containsExactly(artifact.getId());
         }
@@ -1527,8 +1500,7 @@ class ValidTargetServiceTest {
             when(gameQueryService.findPermanentById(gameData, different.getId())).thenReturn(different);
             when(gameQueryService.shareCreatureType(gameData, first, shared)).thenReturn(true);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0, List.of(first.getId()));
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(first.getId()), null);
 
             assertThat(response.validPermanentIds()).contains(shared.getId()).doesNotContain(different.getId());
         }
@@ -1560,8 +1532,7 @@ class ValidTargetServiceTest {
                     "X target creatures", null, null, null, null, List.of(), 0, 100)
                     .withXScaledTargets();
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0, List.of());
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.maxTargets()).isZero();
         }
@@ -1594,8 +1565,7 @@ class ValidTargetServiceTest {
                     List.of(), 0, 100)
                     .withSourceCounterScaledTargets(CounterType.VERSE);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0, List.of());
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.minTargets()).isZero();
             assertThat(response.maxTargets()).isEqualTo(2);
@@ -1619,7 +1589,7 @@ class ValidTargetServiceTest {
 
             Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
 
-            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id);
+            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id, null);
 
             assertThat(result).isTrue();
         }
@@ -1633,7 +1603,7 @@ class ValidTargetServiceTest {
 
             // No permanents on any battlefield
 
-            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id);
+            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id, null);
 
             assertThat(result).isFalse();
         }
@@ -1645,7 +1615,7 @@ class ValidTargetServiceTest {
             spell.setColor(CardColor.RED);
             spell.addSpellEffect(DealDamageEffect.to(Subjects.targetPlayer(), 3));
 
-            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id);
+            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id, null);
 
             assertThat(result).isTrue();
         }
@@ -1661,7 +1631,7 @@ class ValidTargetServiceTest {
 
             when(gameQueryService.hasKeyword(gameData, creature, Keyword.SHROUD)).thenReturn(true);
 
-            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id);
+            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id, null);
 
             assertThat(result).isFalse();
         }
@@ -1679,7 +1649,7 @@ class ValidTargetServiceTest {
             };
             spell.addSpellEffect(graveyardEffect);
 
-            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id);
+            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id, null);
 
             assertThat(result).isTrue();
         }
@@ -1697,7 +1667,7 @@ class ValidTargetServiceTest {
             };
             spell.addSpellEffect(exileEffect);
 
-            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id);
+            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id, null);
 
             assertThat(result).isTrue();
         }
@@ -1712,7 +1682,7 @@ class ValidTargetServiceTest {
             when(gameQueryService.playerHasShroud(gameData, player1Id)).thenReturn(true);
             when(gameQueryService.playerHasShroud(gameData, player2Id)).thenReturn(true);
 
-            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id);
+            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id, null);
 
             assertThat(result).isFalse();
         }
@@ -1727,7 +1697,7 @@ class ValidTargetServiceTest {
             Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
             when(gameQueryService.hasKeyword(gameData, creature, Keyword.SHROUD)).thenReturn(true);
 
-            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id);
+            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id, null);
 
             assertThat(result).isTrue();
         }
@@ -1737,7 +1707,7 @@ class ValidTargetServiceTest {
         void returnsFalse_whenNoEffects() {
             Card spell = createCard();
 
-            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id);
+            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id, null);
 
             assertThat(result).isFalse();
         }
@@ -1753,7 +1723,7 @@ class ValidTargetServiceTest {
 
             when(gameQueryService.isCreature(eq(gameData), any(Permanent.class))).thenReturn(true);
 
-            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id);
+            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id, null);
 
             assertThat(result).isTrue();
         }
@@ -1766,7 +1736,7 @@ class ValidTargetServiceTest {
             spell.target(null, 1, 2).addSpellEffect(DealDamageEffect.toAnyTarget(1));
             spell.target(null, 1, 2).addSpellEffect(DealDamageEffect.toAnyTarget(1));
 
-            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id);
+            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id, null);
 
             assertThat(result).isTrue();
         }
@@ -1782,7 +1752,7 @@ class ValidTargetServiceTest {
             when(gameQueryService.playerHasShroud(gameData, player1Id)).thenReturn(true);
             when(gameQueryService.playerHasShroud(gameData, player2Id)).thenReturn(true);
 
-            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id);
+            boolean result = validTargetService.hasValidTargetsForSpell(gameData, spell, player1Id, null);
 
             // Still might return true if there are valid permanent targets
             // With no permanents and all players shrouded, should be false
@@ -1823,8 +1793,7 @@ class ValidTargetServiceTest {
 
             addPermanentToBattlefield(player2Id, createCreatureCard());
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0, null);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0, null, null);
 
             assertThat(response.validPermanentIds()).hasSize(1);
         }
@@ -2078,8 +2047,7 @@ class ValidTargetServiceTest {
                             .build()),
                     "{1}: Return target creature card from a graveyard to your hand.");
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, source, ability, player1Id, 0);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, source, ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validGraveyardCardIds()).containsExactly(gyCreature.getId());
         }
@@ -2087,11 +2055,12 @@ class ValidTargetServiceTest {
         @Test
         @DisplayName("filter-based enumeration returns matching cards while graveyards can be targeted")
         void graveyardTargetsForFilter_returnsMatches() {
+            Card spell = createCard();
             List<UUID> validIds = validTargetService.computeValidGraveyardTargetsForFilter(
-                    gameData, createCard(),
+                    gameData, spell,
                     new GraveyardCardPredicateTargetFilter(new CardTypePredicate(CardType.CREATURE),
                             GraveyardSearchScope.ALL_GRAVEYARDS),
-                    player1Id, Set.of());
+                    player1Id, Set.of(), spell.getMultiTargetConstraint(), null);
 
             assertThat(validIds).containsExactly(gyCreature.getId());
         }
@@ -2101,10 +2070,11 @@ class ValidTargetServiceTest {
         void graveyardTargetsForFilter_emptyWhenGraveyardsUntargetable() {
             when(gameQueryService.canGraveyardCardsBeTargeted(gameData)).thenReturn(false);
 
+            Card spell = createCard();
             List<UUID> validIds = validTargetService.computeValidGraveyardTargetsForFilter(
-                    gameData, createCard(),
+                    gameData, spell,
                     new GraveyardCardPredicateTargetFilter(null, GraveyardSearchScope.ALL_GRAVEYARDS),
-                    player1Id, Set.of());
+                    player1Id, Set.of(), spell.getMultiTargetConstraint(), null);
 
             assertThat(validIds).isEmpty();
         }

@@ -41,7 +41,7 @@ class ZoneOfFlameTest extends BaseCardTest {
         var leaving = harness.addToBattlefieldAndReturn(player2, new ZoneOfFlame());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, leaving));
+                harness.departures().toGraveyard(gd, leaving));
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
@@ -53,7 +53,7 @@ class ZoneOfFlameTest extends BaseCardTest {
         var source = harness.addToBattlefieldAndReturn(player1, new ZoneOfFlame());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+                harness.departures().toGraveyard(gd, source));
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
@@ -81,7 +81,7 @@ class ZoneOfFlameTest extends BaseCardTest {
         var leaving = harness.addToBattlefieldAndReturn(player2, tokenCopy);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, leaving));
+                harness.departures().toGraveyard(gd, leaving));
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);

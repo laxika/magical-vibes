@@ -27,7 +27,7 @@ Owner: `ReplacementCandidateSource`; `DamageCandidateSource` for damage.
 Why: an effect applied outside the pool is applied in a fixed order, or twice.
 
 ### Effects pass the unmodified damage amount
-Multipliers and "plus N" bonuses are pool options, one per effect instance (`multiplierRule`, `bonusRule`); `applyDamageMultiplier` is only a prediction (`DamageMultiplierRatchetTest`).
+Multipliers and "plus N" bonuses are pool options, one per effect instance (`multiplierRule`, `bonusRule`). Nothing multiplies damage outside the pool (`DamageMultiplierRatchetTest`).
 Owner: `DamageSupport`; `GameQueryService.DamageMultiplier` / `DamageBonus` lists; `DamageBonusGrant`.
 Why: the recipient may apply a multiplier between two bonuses.
 

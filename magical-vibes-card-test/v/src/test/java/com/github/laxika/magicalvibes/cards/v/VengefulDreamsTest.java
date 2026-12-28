@@ -73,8 +73,7 @@ class VengefulDreamsTest extends BaseCardTest {
 
         harness.castInstantForXWithDiscards(player2, 0, 2,
                 List.of(surviving.getId(), removed.getId()), List.of(1, 2));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, removed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, removed));
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))

@@ -179,7 +179,7 @@ class ArmaggonFutureSharkTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent armaggon = harness.enterBattlefieldAndReturn(player1, new ArmaggonFutureShark());
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, armaggon);
+        harness.departures().toGraveyard(gd, armaggon);
 
         resolveAllTriggers();
 

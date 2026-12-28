@@ -93,8 +93,7 @@ class GhituSlingerTest extends BaseCardTest {
         harness.castCreature(player1, 0, 0, target.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         resolveAllTriggers();
 
         advanceToUpkeep(player1);
@@ -115,8 +114,7 @@ class GhituSlingerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent slinger = findPermanent(player1, "Ghitu Slinger");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, slinger));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, slinger));
         resolveAllTriggers();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);

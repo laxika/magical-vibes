@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.CrystalBarricade;
 import com.github.laxika.magicalvibes.cards.g.GodsEyeGateToTheReikai;
 import com.github.laxika.magicalvibes.cards.s.Shuko;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -43,7 +44,7 @@ class OrnateKanzashiTest extends BaseCardTest {
         assertThat(ExilePlayPermissions.holder(gd, top.getId())).isEqualTo(player1.getId());
         assertThat(kanzashi.isTapped()).isTrue();
 
-        gs.playCardFromExile(gd, player1, top.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(top.getId()).build());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(top.getId()));

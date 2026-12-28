@@ -151,7 +151,7 @@ class PumpkinBombsTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bombs));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bombs));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);

@@ -154,7 +154,7 @@ class FlamestickCourierTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, null, goblin.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, courier));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, courier));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(basePower);
@@ -256,7 +256,7 @@ class FlamestickCourierTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(basePower + 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, courier));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, courier));
 
         assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(basePower);
         assertThat(gqs.getEffectiveToughness(gd, goblin)).isEqualTo(baseToughness);

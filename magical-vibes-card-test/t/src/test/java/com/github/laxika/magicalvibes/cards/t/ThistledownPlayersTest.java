@@ -89,8 +89,7 @@ class ThistledownPlayersTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, bell.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bell));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bell));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bell);

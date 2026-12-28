@@ -136,8 +136,7 @@ class TwigwalkerTest extends BaseCardTest {
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0,
                 List.of(removedTarget.getId(), remainingTarget.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, removedTarget));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, removedTarget));
 
         harness.passBothPriorities();
 

@@ -204,7 +204,7 @@ class SenseiGoldenTailTest extends BaseCardTest {
         assertThat(target.getCounterCount(CounterType.TRAINING)).isEqualTo(1);
 
         target.setCounterCount(CounterType.TRAINING, 0);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sensei));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sensei));
 
         assertThat(gqs.hasEffectiveSubtype(gd, target, CardSubtype.SAMURAI)).isTrue();
         assertThat(gqs.hasEffectiveSubtype(gd, target, CardSubtype.DOG)).isTrue();

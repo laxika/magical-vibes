@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.g.GoblinAssailant;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -145,7 +146,7 @@ class TheGreatGoblinTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        gs.playCardFromExile(gd, player1, topCard.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(topCard.getId()).build());
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId()))

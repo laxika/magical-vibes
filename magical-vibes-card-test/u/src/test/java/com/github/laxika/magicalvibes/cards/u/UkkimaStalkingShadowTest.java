@@ -71,7 +71,7 @@ class UkkimaStalkingShadowTest extends BaseCardTest {
         ukkima.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ukkima));
+                () -> harness.departures().toGraveyard(gd, ukkima));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

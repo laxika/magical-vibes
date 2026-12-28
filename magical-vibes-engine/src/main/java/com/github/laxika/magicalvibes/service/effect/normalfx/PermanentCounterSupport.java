@@ -1028,15 +1028,6 @@ public class PermanentCounterSupport {
                 placingPlayerId, counterType, amount));
     }
 
-    /**
-     * Emits {@code target}'s own placement of {@code amount} counters of {@code counterType}, {@code previousCount} of
-     * them there before, and whether it is the turn's first placement on it.
-     */
-    public void notifySelfCountersPlaced(GameData gameData, StackEntry entry, Permanent target,
-                                         CounterType counterType, int previousCount, int amount) {
-        notifySelfCountersPlaced(gameData, target, counterType, previousCount, amount, false);
-    }
-
     /** As above; {@code furtherKind} says the same placement already reported another kind of its counters. */
     private void notifySelfCountersPlaced(GameData gameData, Permanent target, CounterType counterType,
                                           int previousCount, int amount, boolean furtherKind) {
@@ -1077,26 +1068,6 @@ public class PermanentCounterSupport {
         recordCounterPlacedOnCreature(gameData, creature, placingPlayerId);
         gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.MINUS_ONE_PLACED, creature, placingPlayerId,
                 CounterType.MINUS_ONE_MINUS_ONE, count));
-    }
-
-    public void firePlusOnePlusOneCounterTriggers(GameData gameData, Permanent target,
-                                                   UUID placingPlayerId) {
-        firePlusOnePlusOneCounterTriggers(gameData, target, placingPlayerId, List.of());
-    }
-
-    public void firePlusOnePlusOneCounterTriggers(GameData gameData, Permanent target,
-                                                   UUID placingPlayerId, List<Permanent> excludedSources) {
-        firePlusOnePlusOneCounterTriggers(gameData, target, placingPlayerId, excludedSources, 1);
-    }
-
-    /**
-     * Emits a placement of {@code count} +1/+1 counters on {@code target} by {@code placingPlayerId}, whose abilities
-     * {@code excludedSources} don't see, then the counter placement on a creature its controller's permanents see.
-     */
-    public void firePlusOnePlusOneCounterTriggers(GameData gameData, Permanent target,
-                                                   UUID placingPlayerId, List<Permanent> excludedSources, int count) {
-        emitPlusOnePlaced(gameData, target, placingPlayerId, excludedSources, count);
-        fireCounterPutOnControlledCreatureTriggers(gameData, target, 1, placingPlayerId);
     }
 
     private static void emitPlusOnePlaced(GameData gameData, Permanent target, UUID placingPlayerId,

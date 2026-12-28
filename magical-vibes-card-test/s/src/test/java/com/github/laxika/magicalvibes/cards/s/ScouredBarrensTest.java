@@ -77,8 +77,7 @@ class ScouredBarrensTest extends BaseCardTest {
         harness.playLand(player1, 0);
         Permanent land = findPermanent(player1, "Scoured Barrens");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Scoured Barrens");

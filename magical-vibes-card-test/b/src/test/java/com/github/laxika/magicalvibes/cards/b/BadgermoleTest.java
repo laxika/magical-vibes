@@ -77,7 +77,7 @@ class BadgermoleTest extends BaseCardTest {
     void earthbendedLandReturnsTappedAfterDeath() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         castBadgermole(land.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
         assertReturnedLand(land);
     }
@@ -102,7 +102,7 @@ class BadgermoleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0, land.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
         assertReturnedLand(land);
     }
@@ -114,7 +114,7 @@ class BadgermoleTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         castBadgermole(land.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         resolveAllTriggers();
 
         assertReturnedLand(land);
@@ -144,7 +144,7 @@ class BadgermoleTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, land.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Forest");
@@ -162,7 +162,7 @@ class BadgermoleTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, land)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, land)).isEqualTo(4);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         resolveAllTriggers();
 
         assertReturnedLand(land);
@@ -176,14 +176,14 @@ class BadgermoleTest extends BaseCardTest {
         castBadgermole(land.getId());
         Permanent badgermole = findPermanent(player1, "Badgermole");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, badgermole));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, badgermole));
 
         assertThat(gqs.hasKeyword(gd, land, Keyword.TRAMPLE)).isFalse();
         assertThat(gqs.hasKeyword(gd, land, Keyword.HASTE)).isTrue();
         assertThat(gqs.isCreature(gd, land)).isTrue();
         assertThat(gqs.getEffectivePower(gd, land)).isEqualTo(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         resolveAllTriggers();
 
         assertReturnedLand(land);

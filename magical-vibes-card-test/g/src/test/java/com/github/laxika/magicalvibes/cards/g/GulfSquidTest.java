@@ -68,7 +68,7 @@ class GulfSquidTest extends BaseCardTest {
         Permanent squid = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof GulfSquid)
                 .findFirst().orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, squid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, squid));
         Permanent newForest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
         resolveAllTriggers();

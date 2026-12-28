@@ -1130,8 +1130,8 @@ class TriggeredAbilityStackServiceTest {
     void doublersReadTheAttackAndTheEvent() {
         Card card = createCreature("Raider", 2, 2);
         Permanent creature = new Permanent(card);
-        TriggerCause event = TriggerCause.Damage.toPlayer(new TriggerCause.CombatDamageToPlayer(
-                card, creature.getId(), PLAYER1_ID, true));
+        TriggerCause event = new TriggerCause.Damage(List.of(new TriggerCause.CombatDamageToPlayer(
+                card, creature.getId(), PLAYER1_ID, true)), List.of());
 
         stackService.put(gd, damageRequest(new TriggeredAbility(Triggers.attacks(), new GainLifeEffect(1)), card,
                 creature).causedByAttack().withCause(event));

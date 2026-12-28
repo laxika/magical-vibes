@@ -96,7 +96,7 @@ class LizardConnorssCurseTest extends BaseCardTest {
         castCurse(target);
         Permanent source = gd.playerBattlefields.get(player1.getId()).getFirst();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         assertThat(gqs.getEffectiveColors(gd, target)).containsExactly(CardColor.GREEN);
@@ -118,7 +118,7 @@ class LizardConnorssCurseTest extends BaseCardTest {
         harness.castCreature(player1, 0, List.of(target.getId()));
         harness.passBothPriorities();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+        harness.departures().toGraveyard(gd, target);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();

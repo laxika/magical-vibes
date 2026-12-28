@@ -132,7 +132,7 @@ class SkywaySniperTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, hawk.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sniper));
+                harness.departures().toGraveyard(gd, sniper));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Skyway Sniper");

@@ -59,7 +59,7 @@ class SeraphOfTheMassesTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, seraph)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, seraph)).isEqualTo(2);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, other);
+        harness.departures().toGraveyard(gd, other);
 
         assertThat(gqs.getEffectivePower(gd, seraph)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, seraph)).isEqualTo(1);

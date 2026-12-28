@@ -345,7 +345,7 @@ class WintersChillTest extends BaseCardTest {
 
         harness.passBothPriorities();
         stopAtDeclareBlockers();
-        gs.tapPermanent(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(forest));
+        gs.tapPermanent(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(forest), null);
         harness.handleListChoice(player2, "Pay {1}");
 
         assertThat(forest.isTapped()).isTrue();
@@ -365,8 +365,7 @@ class WintersChillTest extends BaseCardTest {
         harness.passBothPriorities();
         stopAtDeclareBlockers();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(bloodPet),
-                null, null, null, null);
+        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(bloodPet), null, null, null, null, null, null, null, null);
         harness.handleListChoice(player2, "Pay {1}");
 
         harness.assertInGraveyard(player2, "Blood Pet");

@@ -92,7 +92,7 @@ class TwoHeadedHunterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
 
         harness.castAdventure(player1, 0, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+        harness.departures().toGraveyard(gd, target);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Two-Headed Hunter");

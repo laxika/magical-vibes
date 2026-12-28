@@ -78,8 +78,7 @@ class ResurrectedCultistTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent returned = findPermanent(player1, "Resurrected Cultist");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
 
         harness.assertNotOnBattlefield(player1, "Resurrected Cultist");
         harness.assertNotInGraveyard(player1, "Resurrected Cultist");
@@ -198,8 +197,7 @@ class ResurrectedCultistTest extends BaseCardTest {
         Permanent returned = findPermanent(player1, "Resurrected Cultist");
         returned.setCounterCount(CounterType.FINALITY, 0);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
 
         harness.assertNotOnBattlefield(player1, "Resurrected Cultist");
         harness.assertInGraveyard(player1, "Resurrected Cultist");

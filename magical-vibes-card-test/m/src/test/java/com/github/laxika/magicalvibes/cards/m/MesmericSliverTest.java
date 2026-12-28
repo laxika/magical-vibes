@@ -164,8 +164,8 @@ class MesmericSliverTest extends BaseCardTest {
         Permanent enteringSliver = harness.enterBattlefieldAndReturn(player1, new VirulentSliver());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, grantingSliver);
-            harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, enteringSliver);
+            harness.departures().destroy(gd, grantingSliver);
+            harness.departures().destroy(gd, enteringSliver);
         });
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

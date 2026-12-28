@@ -148,7 +148,7 @@ class FaerieNobleTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, faerie)).isEqualTo(3);
         harness.activateAbility(player1, 0, null, null);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, noble);
+        harness.departures().toGraveyard(gd, noble);
         assertThat(gqs.getEffectiveToughness(gd, faerie)).isEqualTo(2);
         harness.passBothPriorities();
 

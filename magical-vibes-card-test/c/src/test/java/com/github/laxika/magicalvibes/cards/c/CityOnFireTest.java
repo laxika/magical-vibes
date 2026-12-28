@@ -59,7 +59,7 @@ class CityOnFireTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(1));
+        gs.declareAttackers(gd, player1, List.of(1), null, null);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(14);
     }

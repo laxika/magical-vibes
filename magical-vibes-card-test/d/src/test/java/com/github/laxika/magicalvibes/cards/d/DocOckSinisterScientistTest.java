@@ -109,8 +109,7 @@ class DocOckSinisterScientistTest extends BaseCardTest {
         Permanent beetle = harness.addToBattlefieldAndReturn(player1, new BeetleLegacyCriminal());
         assertThat(gqs.hasKeyword(gd, docOck, Keyword.HEXPROOF)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, beetle));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, beetle));
 
         assertThat(gqs.hasKeyword(gd, docOck, Keyword.HEXPROOF)).isFalse();
     }

@@ -163,7 +163,7 @@ class RootsOfLifeTest extends BaseCardTest {
         harness.tapPermanent(player2, 0);
         harness.passPriority(player2);
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, roots));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, roots));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Roots of Life");

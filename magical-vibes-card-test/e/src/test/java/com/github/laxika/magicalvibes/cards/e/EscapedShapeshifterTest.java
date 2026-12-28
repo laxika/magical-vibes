@@ -84,8 +84,7 @@ class EscapedShapeshifterTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, shapeshifter(), Keyword.FLYING)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, windDrake));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, windDrake));
 
         assertThat(gqs.hasKeyword(gd, shapeshifter(), Keyword.FLYING)).isFalse();
     }
@@ -127,8 +126,7 @@ class EscapedShapeshifterTest extends BaseCardTest {
         assertThat(gqs.hasProtectionFrom(gd, shapeshifter(), CardColor.BLACK)).isTrue();
         assertThat(gqs.hasProtectionFrom(gd, shapeshifter(), CardColor.RED)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, monk));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, monk));
 
         assertThat(gqs.hasProtectionFrom(gd, shapeshifter(), CardColor.BLACK)).isFalse();
         assertThat(gqs.hasProtectionFrom(gd, shapeshifter(), CardColor.RED)).isTrue();
@@ -167,8 +165,7 @@ class EscapedShapeshifterTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, shapeshifter(), Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, shapeshifter(), Keyword.TRAMPLE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, warrior));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, warrior));
 
         assertThat(gqs.hasKeyword(gd, shapeshifter(), Keyword.FIRST_STRIKE)).isFalse();
         assertThat(gqs.hasKeyword(gd, shapeshifter(), Keyword.TRAMPLE)).isTrue();

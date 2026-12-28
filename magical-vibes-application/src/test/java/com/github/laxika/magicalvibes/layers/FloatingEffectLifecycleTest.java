@@ -81,7 +81,7 @@ class FloatingEffectLifecycleTest extends BaseCardTest {
             FloatingContinuousEffect unrelated = gd.addFloatingEffect(floating(other.getId(),
                     player1.getId(), Duration.WHILE_SOURCE_ON_BATTLEFIELD));
 
-            harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, source));
+            harness.inMutationScope(() -> harness.departures().destroy(gd, source));
 
             harness.assertInGraveyard(player1, "Grizzly Bears");
             assertThat(gd.floatingEffects).containsExactly(unrelated);
@@ -106,7 +106,7 @@ class FloatingEffectLifecycleTest extends BaseCardTest {
 
             // Destroying the equipped creature unattaches the equipment (CR 301.5c) but keeps
             // it on the battlefield, so only the WHILE_ATTACHED effect ends.
-            harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, creature));
+            harness.inMutationScope(() -> harness.departures().destroy(gd, creature));
 
             assertThat(equipment.getAttachedTo()).isNull();
             assertThat(gd.floatingEffects).containsExactly(sourceBacked);

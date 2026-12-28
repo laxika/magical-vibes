@@ -78,7 +78,7 @@ class NaturesEmbraceTest extends BaseCardTest {
         castAuraOn(bears);
         Permanent aura = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Nature's Embrace"));
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura);
+        harness.departures().toGraveyard(gd, aura);
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);

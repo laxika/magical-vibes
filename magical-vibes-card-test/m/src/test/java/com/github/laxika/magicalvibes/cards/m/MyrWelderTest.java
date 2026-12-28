@@ -99,9 +99,7 @@ class MyrWelderTest extends BaseCardTest {
         harness.setGraveyard(player1, new ArrayList<>(List.of(ownRod, ownBears)));
         harness.setGraveyard(player2, new ArrayList<>(List.of(opponentRod)));
 
-        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, welder.getCard(), welder.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(),
-                player1.getId(), 0);
+        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(gd, welder.getCard(), welder.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), 0, List.of(), null);
 
         assertThat(response.validGraveyardCardIds())
                 .containsExactlyInAnyOrder(ownRod.getId(), opponentRod.getId());

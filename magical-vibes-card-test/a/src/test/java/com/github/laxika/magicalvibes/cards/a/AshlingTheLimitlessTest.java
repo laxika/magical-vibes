@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -199,7 +200,7 @@ class AshlingTheLimitlessTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AirElemental()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castCreatureWithEvoke(player1, 0, null);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Ashling, the Limitless"));
         resolveAllTriggers();
 
@@ -232,7 +233,7 @@ class AshlingTheLimitlessTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AshlingTheLimitless());
         harness.addToBattlefield(player1, new AirElemental());
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Air Elemental"));
         resolveAllTriggers();
 
@@ -351,7 +352,7 @@ class AshlingTheLimitlessTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castNaming(HandAlternativeCost.Source.GRANTED_EVOKE.id(),
                 () -> gs.castCommander(gd, player1, commander.getId(),
-                        () -> gs.playCard(gd, player1, 0, null, null, null))))
+                        () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()))))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();

@@ -95,8 +95,7 @@ class CytoplastManipulatorTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(charger);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(charger);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, manipulator));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, manipulator));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(charger);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(charger);
@@ -151,8 +150,7 @@ class CytoplastManipulatorTest extends BaseCardTest {
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(manipulator), null,
                 charger.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, manipulator));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, manipulator));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(charger);

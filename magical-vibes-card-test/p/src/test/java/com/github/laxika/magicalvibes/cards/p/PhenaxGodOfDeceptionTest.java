@@ -105,7 +105,7 @@ class PhenaxGodOfDeceptionTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player2.getId());
         Permanent devotionSource = gd.playerBattlefields.get(player1.getId()).get(1);
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, devotionSource);
+        harness.departures().sacrifice(gd, devotionSource);
         assertThat(gqs.isCreature(gd, phenax)).isFalse();
         harness.passBothPriorities();
 

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.FeralHydra;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.s.SnakeskinVeil;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -29,7 +30,7 @@ class WildwoodScourgeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WildwoodScourge()));
         harness.addMana(player1, ManaColor.GREEN, 5);
 
-        gs.playCard(gd, player1, 0, 4, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(4).build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Wildwood Scourge")
@@ -85,7 +86,7 @@ class WildwoodScourgeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WildwoodScourge()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Wildwood Scourge");
@@ -147,7 +148,7 @@ class WildwoodScourgeTest extends BaseCardTest {
     private Permanent castScourgeWithOneCounter() {
         harness.setHand(player1, List.of(new WildwoodScourge()));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         harness.passBothPriorities();
         return findPermanent(player1, "Wildwood Scourge");
     }
@@ -155,7 +156,7 @@ class WildwoodScourgeTest extends BaseCardTest {
     private Permanent castFeralHydraWithOneCounter() {
         harness.setHand(player1, List.of(new FeralHydra()));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         harness.passBothPriorities();
         return findPermanent(player1, "Feral Hydra");
     }

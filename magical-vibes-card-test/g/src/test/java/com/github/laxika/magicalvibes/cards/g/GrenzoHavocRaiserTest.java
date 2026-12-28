@@ -45,7 +45,7 @@ class GrenzoHavocRaiserTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
         resolveAllTriggers();
 
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test
@@ -135,7 +135,7 @@ class GrenzoHavocRaiserTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }
@@ -171,11 +171,11 @@ class GrenzoHavocRaiserTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isZero();
+        assertThat(als.attackRequirements(gd, target).size()).isZero();
 
         resolveAllTriggers();
 
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test

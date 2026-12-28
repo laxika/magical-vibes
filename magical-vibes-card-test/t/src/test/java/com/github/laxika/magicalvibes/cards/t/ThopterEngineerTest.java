@@ -85,7 +85,7 @@ class ThopterEngineerTest extends BaseCardTest {
         Permanent token = findPermanent(player1, "Thopter");
         assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Thopter Engineer"));
 
         assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isFalse();
@@ -100,7 +100,7 @@ class ThopterEngineerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Thopter Engineer"));
         resolveAllTriggers();
 

@@ -70,8 +70,7 @@ class DanceOfManyTest extends BaseCardTest {
         castDanceCopying(harness.getPermanentId(player2, "Grizzly Bears"));
         Permanent copiedCreature = findPermanent(player2, "Grizzly Bears");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, copiedCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, copiedCreature));
 
         assertThat(tokenCopy(player1)).isNotNull();
         assertThat(danceOfMany(player1)).isNotNull();
@@ -117,8 +116,7 @@ class DanceOfManyTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, target.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
@@ -135,7 +133,7 @@ class DanceOfManyTest extends BaseCardTest {
         assertThat(tokenCopy(player1)).isNotNull();
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, danceOfMany(player1)));
+                () -> harness.departures().toGraveyard(gd, danceOfMany(player1)));
         harness.clearPriorityPassed();
         harness.passBothPriorities(); // resolve LTB trigger -> exile the token
 
@@ -162,7 +160,7 @@ class DanceOfManyTest extends BaseCardTest {
         assertThat(tokenCopy(player1)).isNull();
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, danceOfMany(player1)));
+                () -> harness.departures().toGraveyard(gd, danceOfMany(player1)));
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
@@ -177,7 +175,7 @@ class DanceOfManyTest extends BaseCardTest {
         Permanent token = tokenCopy(player1);
         assertThat(token).isNotNull();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
         harness.clearPriorityPassed();
         harness.passBothPriorities(); // resolve LTB trigger -> sacrifice the enchantment
 
@@ -251,7 +249,7 @@ class DanceOfManyTest extends BaseCardTest {
         Permanent dance = danceOfMany(player1);
         assertThat(dance).isNotNull();
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dance));
+                () -> harness.departures().toGraveyard(gd, dance));
         harness.clearPriorityPassed();
         resolveAllTriggers();
 
@@ -266,8 +264,7 @@ class DanceOfManyTest extends BaseCardTest {
         castDanceCopying(harness.getPermanentId(player2, "Grizzly Bears"));
         assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, tokenCopy(player1)));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, tokenCopy(player1)));
         harness.clearPriorityPassed();
         resolveAllTriggers();
 
@@ -284,8 +281,7 @@ class DanceOfManyTest extends BaseCardTest {
         castDanceCopying(harness.getPermanentId(player2, "Grizzly Bears"));
         assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, danceOfMany(player1)));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, danceOfMany(player1)));
         harness.clearPriorityPassed();
         resolveAllTriggers();
 
@@ -301,8 +297,7 @@ class DanceOfManyTest extends BaseCardTest {
         List<Permanent> tokens = findPermanents(player1, "Grizzly Bears");
         assertThat(tokens).hasSize(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, tokens.getFirst()));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, tokens.getFirst()));
         harness.clearPriorityPassed();
         resolveAllTriggers();
 
@@ -322,8 +317,7 @@ class DanceOfManyTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, token.getId());
         assertThat(tokenCopy(player2)).isNotNull();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1.getId());
@@ -376,8 +370,7 @@ class DanceOfManyTest extends BaseCardTest {
         chooseReplacement("Queen Allenal of Ruadach");
         resolveAllTriggers();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, danceOfMany(player1)));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, danceOfMany(player1)));
         harness.clearPriorityPassed();
         resolveAllTriggers();
 
@@ -392,8 +385,7 @@ class DanceOfManyTest extends BaseCardTest {
         castDanceUnder(new QueenAllenalOfRuadach());
         assertThat(tokenCopies(player1)).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, findPermanent(player1, "Soldier")));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, findPermanent(player1, "Soldier")));
         harness.clearPriorityPassed();
         resolveAllTriggers();
 
@@ -411,7 +403,7 @@ class DanceOfManyTest extends BaseCardTest {
         assertThat(cat).isNotNull();
         assertThat(tokenCopy(player1)).isNull();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, cat));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, cat));
         harness.clearPriorityPassed();
         resolveAllTriggers();
 
@@ -452,7 +444,7 @@ class DanceOfManyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, token.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 

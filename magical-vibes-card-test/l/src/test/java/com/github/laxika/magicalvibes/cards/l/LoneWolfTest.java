@@ -176,8 +176,7 @@ class LoneWolfTest extends BaseCardTest {
         blocker.setBlocking(true);
         blocker.addBlockingTargetId(loneWolf.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, blocker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, blocker));
 
         assertThat(loneWolf.isBlockedWithoutBlockers()).isTrue();
 

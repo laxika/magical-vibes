@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.d.Domestication;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
@@ -109,7 +110,7 @@ class TidebinderMageTest extends BaseCardTest {
             UUID elementalId = harness.getPermanentId(player2, "Air Elemental");
             prepareMageInHand();
 
-            assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, elementalId, null))
+            assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(elementalId).build()))
                     .isInstanceOf(IllegalStateException.class);
         }
 
@@ -120,7 +121,7 @@ class TidebinderMageTest extends BaseCardTest {
             UUID ownBearId = harness.getPermanentId(player1, "Grizzly Bears");
             prepareMageInHand();
 
-            assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, ownBearId, null))
+            assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(ownBearId).build()))
                     .isInstanceOf(IllegalStateException.class);
         }
     }

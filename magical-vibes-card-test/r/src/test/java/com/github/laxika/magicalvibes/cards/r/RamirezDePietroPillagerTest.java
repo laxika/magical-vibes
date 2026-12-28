@@ -47,7 +47,7 @@ class RamirezDePietroPillagerTest extends BaseCardTest {
         resolveCombatAndTrigger();
 
         assertThat(gd.getCardsExiledByPermanent(ramirez.getId())).containsExactly(topCard);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ramirez));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ramirez));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -115,7 +115,7 @@ class RamirezDePietroPillagerTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(land));
 
         resolveCombatAndTrigger();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ramirez));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ramirez));
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
 
@@ -166,7 +166,7 @@ class RamirezDePietroPillagerTest extends BaseCardTest {
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ramirez));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ramirez));
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();

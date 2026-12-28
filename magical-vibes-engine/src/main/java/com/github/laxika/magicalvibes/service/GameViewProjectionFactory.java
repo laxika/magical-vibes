@@ -322,11 +322,6 @@ public class GameViewProjectionFactory {
     record Board(List<List<PermanentView>> battlefields, Map<UUID, PrivateBoardText> privateText) {
     }
 
-    /** The battlefields as every player reads them: a face-down source of a permanent's board text is unnamed. */
-    List<List<PermanentView>> getBattlefields(GameData data) {
-        return getBoard(data).battlefields();
-    }
-
     /**
      * {@code battlefields} with the board text of each permanent in {@code privateText} rendered for
      * {@code viewerId}: its modifier lines and granted abilities name a face-down source to a player who may look at

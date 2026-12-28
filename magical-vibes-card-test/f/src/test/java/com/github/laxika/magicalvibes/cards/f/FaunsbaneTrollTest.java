@@ -84,8 +84,7 @@ class FaunsbaneTrollTest extends BaseCardTest {
     @Test
     void doesNotCreateRoleIfTrollLeavesBeforeEntryTriggerResolves() {
         Permanent troll = harness.enterBattlefieldAndReturn(player1, new FaunsbaneTroll());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, troll));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, troll));
 
         harness.passBothPriorities();
 
@@ -171,8 +170,7 @@ class FaunsbaneTrollTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(troll),
                 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, troll));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, troll));
         harness.passBothPriorities();
         harness.assertOnBattlefield(player2, "Edgewall Pack");
 
@@ -215,8 +213,7 @@ class FaunsbaneTrollTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(troll),
                 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, troll));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, troll));
         harness.passBothPriorities();
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 

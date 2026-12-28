@@ -76,8 +76,7 @@ class ElfReplicaTest extends BaseCardTest {
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Elf Replica");

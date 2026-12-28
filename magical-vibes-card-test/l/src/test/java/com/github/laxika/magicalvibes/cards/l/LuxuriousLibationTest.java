@@ -102,7 +102,7 @@ class LuxuriousLibationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
 
         harness.castInstant(player1, 0, 3, bear.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear);
+        harness.departures().toGraveyard(gd, bear);
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Citizen")).isZero();

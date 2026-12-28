@@ -477,29 +477,9 @@ public class ResolutionCostPaymentService {
     }
 
     /**
-     * Whether {@code payerId} could possibly pay {@code cost} as it is asked for now, so is asked at all: {@code false}
-     * only when it is certain they can't, as they have no way at all to pay it (CR 118.3, 608.2d). Where it can't be
-     * sure, it answers {@code true} and the payer is asked; {@link #pay} still pays only what they then have.
-     * <ul>
-     *   <li>Life alone ({@link PayLifeCost}): {@link #canPayLife} (CR 119.4, 119.8). No mana is asked for, so no mana
-     *   ability can be activated meanwhile to change the life total (CR 605.3a).</li>
-     *   <li>Mana ({@link PayManaCost}, a {@link WaterbendCost}'s mana part): their pool pays it ({B} as 2 life under
-     *   K'rrik, Son of Yawgmoth included), or they have any mana source at all ({@link #hasManaSource}), whatever it
-     *   could make: with no activated mana ability, no triggered one can trigger either (CR 605.1b).</li>
-     *   <li>Mana and life: a payer who can't lose life can't pay it (CR 119.8); otherwise the life falls short for
-     *   certain only when no mana ability could be activated (a mana ability may gain life), so the mana decides.</li>
-     *   <li>{@link AllOfCost}: every part. A part other than mana that can't be paid now proves it only when the
-     *   payer has no mana source at all or the cost asks for no mana: activating a mana ability while asked may
-     *   change the hand, graveyard or battlefield (Lotus Petal goes to the graveyard, Chromatic Sphere draws).</li>
-     *   <li>Every other cost: {@link #canPay}, which no mana payment can change.</li>
-     *   <li>{@link AnyOfCost}: any alternative.</li>
-     * </ul>
+     * Whether {@code payerId} may have a way to pay {@code cost}, the payment {@code entry} asks for, counting mana they
+     * could still make (CR 118.3).
      */
-    public boolean couldPossiblyPay(GameData gameData, UUID payerId, CostEffect cost, Card sourceCard) {
-        return couldPossiblyPay(gameData, payerId, cost, sourceCard, null);
-    }
-
-    /** {@link #couldPossiblyPay(GameData, UUID, CostEffect, Card)} for the payment {@code entry} asks for. */
     public boolean couldPossiblyPay(GameData gameData, UUID payerId, CostEffect cost, Card sourceCard,
                                     StackEntry entry) {
         return switch (cost) {

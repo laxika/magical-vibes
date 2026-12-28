@@ -119,8 +119,7 @@ class StolenStarkTechTest extends BaseCardTest {
         harness.castArtifact(player1, 0, creature.getId());
         harness.passBothPriorities();
         Permanent tech = findPermanent(player1, "Stolen Stark Tech");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, tech));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, tech));
 
         resolveAllTriggers();
 
@@ -139,8 +138,7 @@ class StolenStarkTechTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castArtifact(player1, 0, creature.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         resolveAllTriggers();
 

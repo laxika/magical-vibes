@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -80,8 +79,7 @@ class GrantStaticEffectToPermanentsEffectHandlerTest extends BaseCardTest {
     }
 
     private void leavesTheBattlefield(Permanent permanent) {
-        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(PermanentRemovalService.class)
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
     }
 
     @ParameterizedTest(name = "{0}")

@@ -213,8 +213,7 @@ class DehydrationTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0, bearsPerm.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bearsPerm));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bearsPerm));
 
         harness.passBothPriorities();
 

@@ -139,8 +139,7 @@ class NoxiousGearhulkTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         Permanent source = findPermanent(player1, "Noxious Gearhulk");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, source));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -172,8 +171,7 @@ class NoxiousGearhulkTest extends BaseCardTest {
         harness.castFromHand(player1, new NoxiousGearhulk(), "{4}{B}{B}");
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, target));
 
         resolveAllTriggers();
 

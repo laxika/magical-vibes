@@ -89,7 +89,7 @@ class DiregrafRebirthTest extends BaseCardTest {
     void dyingCreatureReducesCostOfItsOwnReanimation() {
         Card creature = new UnrulyMob();
         harness.addToBattlefield(player1, creature);
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(
+        harness.departures().destroy(
                 gd, gd.playerBattlefields.get(player1.getId()).getFirst());
         harness.setHand(player1, List.of(new DiregrafRebirth()));
         harness.addMana(player1, ManaColor.BLACK, 1);

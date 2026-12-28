@@ -226,7 +226,7 @@ class WhipOfErebosTest extends BaseCardTest {
     void delayedExileStillHappensAfterWhipLeavesBattlefield() {
         reanimateCreature();
         Permanent whip = findPermanent(player1, "Whip of Erebos");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, whip));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, whip));
         Permanent creature = findPermanent(player1, "Grizzly Bears");
         assertThat(gqs.hasKeyword(gd, creature, Keyword.LIFELINK)).isFalse();
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HASTE)).isTrue();

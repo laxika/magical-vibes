@@ -33,7 +33,7 @@ class DeathsOasisTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DeathsOasis());
         Permanent dying = harness.addToBattlefieldAndReturn(player1, new AirElemental());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         harness.passBothPriorities();
 
         PendingInteraction.GraveyardChoice choice =
@@ -60,7 +60,7 @@ class DeathsOasisTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DeathsOasis());
         Permanent dying = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
@@ -78,7 +78,7 @@ class DeathsOasisTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DeathsOasis());
         Permanent dying = harness.addToBattlefieldAndReturn(player2, new AirElemental());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
@@ -107,7 +107,7 @@ class DeathsOasisTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DeathsOasis());
         Permanent dying = harness.addToBattlefieldAndReturn(player1, new AirElemental());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
@@ -126,7 +126,7 @@ class DeathsOasisTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DeathsOasis());
         Permanent dying = harness.addToBattlefieldAndReturn(player1, new AirElemental());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         harness.passBothPriorities();
 
         PendingInteraction.GraveyardChoice choice =
@@ -151,7 +151,7 @@ class DeathsOasisTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(libraryCard));
         Permanent token = findPermanents(player1, "Dinosaur").getFirst();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
@@ -181,7 +181,7 @@ class DeathsOasisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, greatest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, greatest));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 22);
@@ -196,7 +196,7 @@ class DeathsOasisTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Opalescence());
         assertThat(gqs.isCreature(gd, oasis)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, oasis));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, oasis));
         harness.passBothPriorities();
 
         PendingInteraction.GraveyardChoice choice =
@@ -226,7 +226,7 @@ class DeathsOasisTest extends BaseCardTest {
         Card libraryCard = new Forest();
         harness.setLibrary(player1, List.of(libraryCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);

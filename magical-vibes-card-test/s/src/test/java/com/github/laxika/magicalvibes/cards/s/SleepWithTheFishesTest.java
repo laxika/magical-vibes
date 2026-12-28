@@ -79,7 +79,7 @@ class SleepWithTheFishesTest extends BaseCardTest {
         castSleepWithTheFishes(creature);
         Permanent aura = findPermanent(player1, "Sleep with the Fishes");
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura);
+        harness.departures().toGraveyard(gd, aura);
         harness.performUntapStep(player2);
 
         assertThat(creature.isTapped()).isFalse();
@@ -97,7 +97,7 @@ class SleepWithTheFishesTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Fish");
 
         Permanent aura = findPermanent(player1, "Sleep with the Fishes");
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura);
+        harness.departures().toGraveyard(gd, aura);
         resolveAllTriggers();
 
         assertThat(creature.isTapped()).isTrue();
@@ -112,7 +112,7 @@ class SleepWithTheFishesTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, creature.getId());
         harness.passBothPriorities();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+        harness.departures().toGraveyard(gd, creature);
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Fish");

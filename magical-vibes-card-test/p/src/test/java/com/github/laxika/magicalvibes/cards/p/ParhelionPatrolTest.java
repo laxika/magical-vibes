@@ -137,8 +137,7 @@ class ParhelionPatrolTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, witness.getId());
         PermanentGrants.setPowerBoost(gd, patrol, 2);
         witness.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, patrol));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, patrol));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Parhelion Patrol");
@@ -153,8 +152,7 @@ class ParhelionPatrolTest extends BaseCardTest {
         declareAttackers(List.of(0, 1));
         harness.handlePermanentChosen(player1, witness.getId());
         PermanentGrants.setPowerBoost(gd, patrol, -1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, patrol));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, patrol));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Parhelion Patrol");

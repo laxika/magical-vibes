@@ -124,8 +124,7 @@ class ValorTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, own, Keyword.FIRST_STRIKE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, plains));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, plains));
 
         assertThat(gqs.hasKeyword(gd, own, Keyword.FIRST_STRIKE)).isFalse();
     }

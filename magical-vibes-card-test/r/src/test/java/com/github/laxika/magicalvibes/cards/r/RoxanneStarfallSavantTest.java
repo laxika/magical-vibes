@@ -80,7 +80,7 @@ class RoxanneStarfallSavantTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent roxanne = findPermanent(player1, "Roxanne, Starfall Savant");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, roxanne));
+                harness.departures().toGraveyard(gd, roxanne));
 
         Permanent meteorite = findPermanent(player1, "Meteorite");
         meteorite.untap();

@@ -38,8 +38,7 @@ class DennickPiousApprenticeTest extends BaseCardTest {
     void backFaceIsExiledInsteadOfGraveyard() {
         Permanent dennick = castWithDisturb();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dennick));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dennick));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -224,8 +223,7 @@ class DennickPiousApprenticeTest extends BaseCardTest {
         Card dennick = new DennickPiousApprentice();
         Permanent permanent = harness.addToBattlefieldAndReturn(player1, dennick);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(dennick);

@@ -52,7 +52,7 @@ class EdeaPossessedSorceressTest extends BaseCardTest {
         advanceToCombat(player1);
         harness.handlePermanentChosen(player1, opposingCreature.getId());
         harness.passBothPriorities();
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
@@ -74,7 +74,7 @@ class EdeaPossessedSorceressTest extends BaseCardTest {
         advanceToCombat(player1);
         harness.handlePermanentChosen(player1, opposingCreature.getId());
         harness.passBothPriorities();
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         opposingCreature.setMarkedDamage(2);
         harness.runStateBasedActions();

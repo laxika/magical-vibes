@@ -89,7 +89,7 @@ class GallantPieWielderTest extends BaseCardTest {
     void departedPermanentStillCounts() {
         Permanent other = harness.enterBattlefieldAndReturn(player1, new GallantPieWielder());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, other));
+                harness.departures().toGraveyard(gd, other));
 
         Permanent pieWielder = castGallantPieWielder();
 

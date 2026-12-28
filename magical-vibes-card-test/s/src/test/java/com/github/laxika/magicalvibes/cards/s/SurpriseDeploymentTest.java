@@ -52,7 +52,7 @@ class SurpriseDeploymentTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         Permanent entered = findPermanent(player1, "Alpha Kavu");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, entered));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, entered));
 
         harness.passUntil(TurnStep.END_STEP);
 

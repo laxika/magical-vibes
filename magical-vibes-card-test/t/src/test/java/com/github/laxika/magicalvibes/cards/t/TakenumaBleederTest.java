@@ -91,8 +91,7 @@ class TakenumaBleederTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         declareAttackers(player1, List.of(0));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, demon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, demon));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 19);
@@ -109,8 +108,7 @@ class TakenumaBleederTest extends BaseCardTest {
 
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, demon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, demon));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);

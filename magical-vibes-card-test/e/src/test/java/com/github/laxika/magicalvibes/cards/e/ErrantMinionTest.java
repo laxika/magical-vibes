@@ -190,7 +190,7 @@ class ErrantMinionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.XValueChoice.class);
-        gs.tapPermanent(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(island));
+        gs.tapPermanent(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(island), null);
         harness.handleXValueChosen(player2, 1);
 
         assertThat(island.isTapped()).isTrue();

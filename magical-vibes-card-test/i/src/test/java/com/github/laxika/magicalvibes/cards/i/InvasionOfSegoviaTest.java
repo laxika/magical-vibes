@@ -37,7 +37,7 @@ class InvasionOfSegoviaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(player2.getId()).build());
         harness.passBothPriorities();
         harness.passBothPriorities();
 

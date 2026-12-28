@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.d.DawntreaderElk;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HinterlandHermit;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -208,7 +209,7 @@ class BoundByMoonsilverTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.setHand(player1, List.of(new BoundByMoonsilver()));
         harness.addMana(player1, ManaColor.WHITE, 3);
-        gs.playCard(gd, player1, 0, 0, second.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(second.getId()).build());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, aura), null, second.getId()))
                 .isInstanceOf(IllegalStateException.class)

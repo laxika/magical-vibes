@@ -69,7 +69,7 @@ class UndyingRageTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new BenalishCavalry());
         Permanent aura = attachUndyingRage(player1, creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Undying Rage");
@@ -86,7 +86,7 @@ class UndyingRageTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, card);
         aura.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Undying Rage");
@@ -113,7 +113,7 @@ class UndyingRageTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new BenalishCavalry());
         attachUndyingRage(player1, creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -132,7 +132,7 @@ class UndyingRageTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new BenalishCavalry());
         Permanent aura = attachUndyingRage(player1, creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(otherCopy);
@@ -147,7 +147,7 @@ class UndyingRageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 3);
         harness.castEnchantment(player1, 0, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Undying Rage");

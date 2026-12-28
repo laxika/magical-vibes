@@ -109,8 +109,7 @@ class KavLandseekerTest extends BaseCardTest {
     void sacrificesLanderAfterSourceLeaves() {
         castKavLandseeker();
         Permanent source = findPermanent(player1, "Kav Landseeker");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, source));
         harness.setHand(player2, List.of());
 
         harness.passUntil(player2, TurnStep.END_STEP);

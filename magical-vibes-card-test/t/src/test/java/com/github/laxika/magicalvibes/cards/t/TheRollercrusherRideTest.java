@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -33,7 +34,7 @@ class TheRollercrusherRideTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.getGameService().playCard(harness.getGameData(), player1, 0, 2, null, null);
+        harness.getGameService().playCard(harness.getGameData(), player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -99,7 +100,7 @@ class TheRollercrusherRideTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
@@ -115,7 +116,7 @@ class TheRollercrusherRideTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
@@ -131,7 +132,7 @@ class TheRollercrusherRideTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -198,7 +199,7 @@ class TheRollercrusherRideTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.castAndResolveInstant(player1, 0, first.getId());
@@ -219,7 +220,7 @@ class TheRollercrusherRideTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 103);
 
-        gs.playCard(gd, player1, 0, 101, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(101).build());
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, targets);
         harness.passBothPriorities();

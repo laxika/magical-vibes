@@ -120,7 +120,7 @@ class AwakenerDruidTest extends BaseCardTest {
 
         // Find the Druid permanent and destroy it
         Permanent druid = findPermanent(player1, "Awakener Druid");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, druid));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, druid));
 
         // Forest should revert
         Permanent forest = findPermanent(player1, "Forest");
@@ -198,7 +198,7 @@ class AwakenerDruidTest extends BaseCardTest {
         // Remove the Druid before ETB resolves
         GameData gd = harness.getGameData();
         Permanent druid = findPermanent(player1, "Awakener Druid");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, druid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, druid));
 
         // Resolve ETB → no effect
         harness.passBothPriorities();
@@ -271,7 +271,7 @@ class AwakenerDruidTest extends BaseCardTest {
         // Destroy the first Druid
         List<Permanent> druids = findPermanents(player1, "Awakener Druid");
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, druids.getFirst()));
+                () -> harness.departures().destroy(gd, druids.getFirst()));
 
         // First Forest should revert, second should remain animated
         Permanent forest1 = gqs.findPermanentById(gd, forest1Id);

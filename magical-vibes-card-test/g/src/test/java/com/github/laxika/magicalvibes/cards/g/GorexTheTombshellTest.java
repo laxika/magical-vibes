@@ -76,8 +76,7 @@ class GorexTheTombshellTest extends BaseCardTest {
     void returnsExiledCardWhenItDies() {
         Card exiledCard = new GrizzlyBears();
         Permanent gorex = castGorex(exiledCard);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, gorex));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, gorex));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(exiledCard);
@@ -158,8 +157,7 @@ class GorexTheTombshellTest extends BaseCardTest {
         gorex.setSummoningSick(false);
 
         declareAttackers(List.of(0));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, gorex));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, gorex));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1)

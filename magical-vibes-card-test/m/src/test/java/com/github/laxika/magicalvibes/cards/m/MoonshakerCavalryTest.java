@@ -98,7 +98,7 @@ class MoonshakerCavalryTest extends BaseCardTest {
         Permanent moonshaker = harness.enterBattlefieldAndReturn(player1, new MoonshakerCavalry());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, moonshaker));
+                harness.departures().toGraveyard(gd, moonshaker));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Moonshaker Cavalry");

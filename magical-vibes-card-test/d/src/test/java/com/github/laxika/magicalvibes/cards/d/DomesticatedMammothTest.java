@@ -63,8 +63,7 @@ class DomesticatedMammothTest extends BaseCardTest {
 
         Permanent mammoth = findPermanent(player1, "Domesticated Mammoth");
         Permanent pacifism = findPermanent(player1, "Pacifism");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, pacifism));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, pacifism));
         harness.runStateBasedActions();
 
         mammoth.setSummoningSick(false);

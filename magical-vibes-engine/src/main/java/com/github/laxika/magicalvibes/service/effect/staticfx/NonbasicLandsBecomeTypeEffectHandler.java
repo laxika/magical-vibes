@@ -13,7 +13,7 @@ import java.util.Set;
 /**
  * Applies {@link NonbasicLandsBecomeTypeEffect}: every nonbasic land on the battlefield takes on
  * the effect's basic land type, losing its other land types (rule 305.7). The intrinsic mana
- * ability of the new type is produced via {@code GameQueryService.getOverriddenLandManaColor}.
+ * ability of the new type is produced via {@code GameQueryService.getOverriddenLandManaColors}.
  */
 @Component
 public class NonbasicLandsBecomeTypeEffectHandler implements StaticEffectHandlerBean {

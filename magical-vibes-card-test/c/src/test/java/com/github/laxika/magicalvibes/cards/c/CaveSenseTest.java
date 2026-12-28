@@ -56,13 +56,13 @@ class CaveSenseTest extends BaseCardTest {
         aura.setAttachedTo(attacker.getId());
         Permanent blocker = addCreatureReady(player2, new DartingMerfolk());
 
-        assertThat(bls.getBlockingIllegalityReason(
-                gd, blocker, attacker, gd.playerBattlefields.get(player2.getId()))).isEmpty();
+        assertThat(bls.getBlockingIllegalityReason(bls.createBlockLegalityContext(gd,
+                gd.playerBattlefields.get(player2.getId())), blocker, attacker)).isEmpty();
 
         harness.addToBattlefield(player2, new Mountain());
 
-        assertThat(bls.getBlockingIllegalityReason(
-                gd, blocker, attacker, gd.playerBattlefields.get(player2.getId())).map(GameText::renderPublic))
+        assertThat(bls.getBlockingIllegalityReason(bls.createBlockLegalityContext(gd,
+                gd.playerBattlefields.get(player2.getId())), blocker, attacker).map(GameText::renderPublic))
                 .hasValue("Darting Merfolk can't be blocked (mountainwalk)");
     }
 
@@ -135,8 +135,8 @@ class CaveSenseTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Mountain());
         Permanent blocker = addCreatureReady(player2, new DartingMerfolk());
 
-        assertThat(bls.getBlockingIllegalityReason(
-                gd, blocker, attacker, gd.playerBattlefields.get(player2.getId()))).isEmpty();
+        assertThat(bls.getBlockingIllegalityReason(bls.createBlockLegalityContext(gd,
+                gd.playerBattlefields.get(player2.getId())), blocker, attacker)).isEmpty();
     }
 
     @Test

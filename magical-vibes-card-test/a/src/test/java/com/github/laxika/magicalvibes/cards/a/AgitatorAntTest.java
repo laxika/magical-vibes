@@ -46,8 +46,8 @@ class AgitatorAntTest extends BaseCardTest {
         assertThat(player1Creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(player2Creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
-        assertThat(als.getMustAttackRequirementCount(gd, player1Creature)).isEqualTo(2);
-        assertThat(als.getMustAttackRequirementCount(gd, player2Creature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, player1Creature).size()).isEqualTo(2);
+        assertThat(als.attackRequirements(gd, player2Creature).size()).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -64,8 +64,8 @@ class AgitatorAntTest extends BaseCardTest {
 
         gd.rulesEvents.occur(new TurnEvent.Began(player1.getId()));
 
-        assertThat(als.getMustAttackRequirementCount(gd, player1Creature)).isZero();
-        assertThat(als.getMustAttackRequirementCount(gd, player2Creature)).isZero();
+        assertThat(als.attackRequirements(gd, player1Creature).size()).isZero();
+        assertThat(als.attackRequirements(gd, player2Creature).size()).isZero();
     }
 
     @Test
@@ -83,7 +83,7 @@ class AgitatorAntTest extends BaseCardTest {
 
         assertThat(insect.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
-        assertThat(als.getMustAttackRequirementCount(gd, insect)).isEqualTo(2);
+        assertThat(als.attackRequirements(gd, insect).size()).isEqualTo(2);
     }
 
     @Test
@@ -98,8 +98,8 @@ class AgitatorAntTest extends BaseCardTest {
 
         assertThat(ant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(opponentCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        assertThat(als.getMustAttackRequirementCount(gd, ant)).isZero();
-        assertThat(als.getMustAttackRequirementCount(gd, opponentCreature)).isZero();
+        assertThat(als.attackRequirements(gd, ant).size()).isZero();
+        assertThat(als.attackRequirements(gd, opponentCreature).size()).isZero();
         assertThat(gd.stack).isEmpty();
     }
 

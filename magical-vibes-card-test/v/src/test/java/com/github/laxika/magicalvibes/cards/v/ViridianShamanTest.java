@@ -132,8 +132,7 @@ class ViridianShamanTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Remove target before ETB resolves
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         // Resolve ETB → fizzles
         harness.passBothPriorities();
@@ -260,8 +259,7 @@ class ViridianShamanTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, artifact.getId());
 
         Permanent shaman = findPermanent(player1, "Viridian Shaman");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, shaman));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, shaman));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Viridian Shaman");

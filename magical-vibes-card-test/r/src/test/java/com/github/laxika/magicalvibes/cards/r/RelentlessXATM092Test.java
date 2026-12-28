@@ -42,8 +42,7 @@ class RelentlessXATM092Test extends BaseCardTest {
         Permanent relentless = addRelentlessReady(player1);
         relentless.setCounterCount(CounterType.FINALITY, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, relentless));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, relentless));
 
         harness.assertNotOnBattlefield(player1, "Relentless X-ATM092");
         harness.assertNotInGraveyard(player1, "Relentless X-ATM092");

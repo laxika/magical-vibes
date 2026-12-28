@@ -178,7 +178,7 @@ class AthreosGodOfPassageTest extends BaseCardTest {
         addBlackPermanents(5);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().tryDestroyPermanent(gd, athreos));
+                harness.departures().destroy(gd, athreos));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Athreos, God of Passage");
@@ -287,7 +287,7 @@ class AthreosGodOfPassageTest extends BaseCardTest {
     }
 
     private void destroy(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
     }
 

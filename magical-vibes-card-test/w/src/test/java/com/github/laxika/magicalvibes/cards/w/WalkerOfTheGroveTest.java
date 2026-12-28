@@ -20,7 +20,7 @@ class WalkerOfTheGroveTest extends BaseCardTest {
     void leavesBattlefieldCreatesToken() {
         Permanent walker = harness.addToBattlefieldAndReturn(player1, new WalkerOfTheGrove());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, walker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, walker));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

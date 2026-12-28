@@ -110,8 +110,7 @@ class ValiantBatriderTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         dealCombatDamageToPlayer2();
         Permanent batrider = findPermanent(player1, "Valiant Batrider");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, batrider));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, batrider));
 
         castDarkRitualWithMana(2);
         harness.passBothPriorities();

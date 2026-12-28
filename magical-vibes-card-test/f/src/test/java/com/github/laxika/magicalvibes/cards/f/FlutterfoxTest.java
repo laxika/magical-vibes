@@ -67,12 +67,10 @@ class FlutterfoxTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, flutterfox, Keyword.FLYING)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
         assertThat(gqs.hasKeyword(gd, flutterfox, Keyword.FLYING)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchantment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchantment));
         assertThat(gqs.hasKeyword(gd, flutterfox, Keyword.FLYING)).isFalse();
     }
 

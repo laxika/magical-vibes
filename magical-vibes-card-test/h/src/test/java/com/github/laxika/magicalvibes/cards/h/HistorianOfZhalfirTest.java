@@ -64,7 +64,7 @@ class HistorianOfZhalfirTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, List.of(historianIndex));
+        gs.declareAttackers(gd, player, List.of(historianIndex), null, null);
     }
 
     private void setDeck(Player player, List<Card> cards) {

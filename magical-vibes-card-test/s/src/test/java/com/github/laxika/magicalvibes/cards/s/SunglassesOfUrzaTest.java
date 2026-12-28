@@ -158,8 +158,7 @@ class SunglassesOfUrzaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sunglasses));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sunglasses));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)

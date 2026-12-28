@@ -133,8 +133,7 @@ class NoctisPrinceOfLucisTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         harness.castFromGraveyard(player1, 0);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, noctis));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, noctis));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Noctis, Prince of Lucis");

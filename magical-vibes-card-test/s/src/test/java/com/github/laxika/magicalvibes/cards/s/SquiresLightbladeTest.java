@@ -129,7 +129,7 @@ class SquiresLightbladeTest extends BaseCardTest {
 
         Permanent lightblade = findPermanent(player1, "Squire's Lightblade");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, lightblade));
+                harness.departures().destroy(gd, lightblade));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FIRST_STRIKE)).isTrue();

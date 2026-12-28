@@ -54,7 +54,7 @@ class SkilledAnimatorTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         Permanent animator = findPermanent(player1, "Skilled Animator");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, animator));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, animator));
 
         Permanent ingot = gqs.findPermanentById(gd, ingotId);
         assertThat(gqs.isCreature(gd, ingot)).isFalse();
@@ -102,7 +102,7 @@ class SkilledAnimatorTest extends BaseCardTest {
         harness.castCreature(player1, 0, 0, artifactId);
         harness.passBothPriorities();
         Permanent animator = findPermanent(player1, "Skilled Animator");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, animator));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, animator));
         resolveAllTriggers();
 
         assertThat(gqs.isCreature(gd, gqs.findPermanentById(gd, artifactId))).isFalse();
@@ -124,7 +124,7 @@ class SkilledAnimatorTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, artifact, Keyword.FLYING)).isTrue();
 
         Permanent animator = findPermanent(player1, "Skilled Animator");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, animator));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, animator));
 
         assertThat(gqs.isCreature(gd, artifact)).isTrue();
         assertThat(gqs.getEffectivePower(gd, artifact)).isEqualTo(1);
@@ -150,13 +150,13 @@ class SkilledAnimatorTest extends BaseCardTest {
                 .filter(permanent -> !permanent.getId().equals(firstAnimator.getId()))
                 .findFirst().orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, secondAnimator));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, secondAnimator));
         Permanent artifact = gqs.findPermanentById(gd, artifactId);
         assertThat(gqs.isCreature(gd, artifact)).isTrue();
         assertThat(gqs.getEffectivePower(gd, artifact)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, artifact)).isEqualTo(5);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, firstAnimator));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, firstAnimator));
         assertThat(gqs.isCreature(gd, artifact)).isFalse();
     }
 }

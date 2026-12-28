@@ -55,7 +55,7 @@ class NyxbornRollickerTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent rollicker = findPermanent(player1, "Nyxborn Rollicker");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(rollicker);
@@ -72,7 +72,7 @@ class NyxbornRollickerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.passBothPriorities();
 
         Permanent rollicker = findPermanent(player1, "Nyxborn Rollicker");

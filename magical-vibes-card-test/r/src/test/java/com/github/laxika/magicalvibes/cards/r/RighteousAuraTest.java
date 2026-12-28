@@ -211,7 +211,7 @@ class RighteousAuraTest extends BaseCardTest {
         harness.castInstant(player2, 0, target.getId());
 
         // Model the target dying while Fireblast remains on the stack.
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 

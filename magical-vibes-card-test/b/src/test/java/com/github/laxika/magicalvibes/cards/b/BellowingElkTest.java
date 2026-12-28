@@ -28,7 +28,7 @@ class BellowingElkTest extends BaseCardTest {
     void creatureThatLeftBattlefieldStillCounts() {
         Permanent other = harness.enterBattlefieldAndReturn(player1, new BellowingElk());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, other));
+                harness.departures().sacrifice(gd, other));
         Permanent elk = harness.enterBattlefieldAndReturn(player1, new BellowingElk());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(other);

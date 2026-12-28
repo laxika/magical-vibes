@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.h.HealingSalve;
 import com.github.laxika.magicalvibes.cards.f.FurnaceOfRath;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -104,7 +105,7 @@ class BrushlandTest extends BaseCardTest {
         }
         harness.setHand(player1, List.of(new HealingSalve()));
         harness.addMana(player1, ManaColor.WHITE, 1);
-        gs.playCard(gd, player1, 0, 1, player1.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).targetId(player1.getId()).build());
         harness.passBothPriorities();
 
         harness.activateAbility(player1, 0, 1, null, null);

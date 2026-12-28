@@ -190,7 +190,7 @@ class ClockworkGnomesTest extends BaseCardTest {
         Permanent thopter = addArtifactCreature(player1);
 
         harness.activateAbility(player1, 0, null, thopter.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, gnomes));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gnomes));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Clockwork Gnomes");

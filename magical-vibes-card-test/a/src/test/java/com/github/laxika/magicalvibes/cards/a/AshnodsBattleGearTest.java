@@ -129,7 +129,7 @@ class AshnodsBattleGearTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, giant)).isEqualTo(5);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, gear));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, gear));
 
         assertThat(gqs.getEffectivePower(gd, giant)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, giant)).isEqualTo(3);
@@ -249,7 +249,7 @@ class AshnodsBattleGearTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, null, giant.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, gear));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, gear));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, giant)).isEqualTo(3);

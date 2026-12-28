@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.m.MasterOfTheHunt;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -41,7 +42,7 @@ class ShelkinBrownieTest extends BaseCardTest {
         harness.activateAbility(player1, batonIndex, null, wolf.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.bandsWithOtherNames(gd, wolf)).containsExactly("Wolves of the Hunt");
+        assertBandsWithOtherWolvesOnly(player1, wolf);
         assertThat(gqs.hasKeyword(gd, wolf, Keyword.BANDING)).isTrue();
 
         int brownieIndex = gd.playerBattlefields.get(player1.getId()).indexOf(brownie);
@@ -49,14 +50,14 @@ class ShelkinBrownieTest extends BaseCardTest {
         assertThat(brownie.isTapped()).isTrue();
         harness.passBothPriorities();
 
-        assertThat(gqs.bandsWithOtherNames(gd, wolf)).isEmpty();
+        assertThat(gqs.canUseBandsWithOther(gd, List.of(wolf), false)).isFalse();
         assertThat(gqs.hasKeyword(gd, wolf, Keyword.BANDING)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.bandsWithOtherNames(gd, wolf)).containsExactly("Wolves of the Hunt");
+        assertBandsWithOtherWolvesOnly(player1, wolf);
     }
 
     @Test
@@ -69,14 +70,14 @@ class ShelkinBrownieTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent wolf = findPermanent(player2, "Wolves of the Hunt");
-        assertThat(gqs.bandsWithOtherNames(gd, wolf)).containsExactly("Wolves of the Hunt");
+        assertBandsWithOtherWolvesOnly(player2, wolf);
         addCreatureReady(player1, new ShelkinBrownie());
         int brownieIndex = gd.playerBattlefields.get(player1.getId()).size() - 1;
 
         harness.activateAbility(player1, brownieIndex, null, wolf.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.bandsWithOtherNames(gd, wolf)).isEmpty();
+        assertThat(gqs.canUseBandsWithOther(gd, List.of(wolf), false)).isFalse();
     }
 
     @Test
@@ -161,5 +162,12 @@ class ShelkinBrownieTest extends BaseCardTest {
 
         assertThat(gqs.canUseBandsWithOther(gd, List.of(legend), false)).isTrue();
         assertThat(gqs.hasKeyword(gd, legend, Keyword.FIRST_STRIKE)).isTrue();
+    }
+
+    /** {@code wolf} has "bands with other creatures named Wolves of the Hunt": it bands with no other creature. */
+    private void assertBandsWithOtherWolvesOnly(Player controller, Permanent wolf) {
+        Permanent master = findPermanent(controller, "Master of the Hunt");
+        assertThat(gqs.canUseBandsWithOther(gd, List.of(wolf), false)).isTrue();
+        assertThat(gqs.canUseBandsWithOther(gd, List.of(wolf, master), false)).isFalse();
     }
 }

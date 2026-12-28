@@ -145,7 +145,7 @@ class FontOfProgressTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player2.getId());
         font.setCounterCount(CounterType.OIL, 3);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, font);
+        harness.departures().toGraveyard(gd, font);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Font of Progress");

@@ -66,8 +66,7 @@ class KatildaDawnhartMartyrTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new MoldgrafMillipede());
         Permanent aura = castDisturb(creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -99,8 +98,7 @@ class KatildaDawnhartMartyrTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, katilda)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, katilda)).isEqualTo(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, spirit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spirit));
 
         assertThat(gqs.getEffectivePower(gd, katilda)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, katilda)).isEqualTo(1);
@@ -119,8 +117,7 @@ class KatildaDawnhartMartyrTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, spirit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spirit));
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
     }
@@ -136,8 +133,7 @@ class KatildaDawnhartMartyrTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castFlashback(player1, 0, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -150,8 +146,7 @@ class KatildaDawnhartMartyrTest extends BaseCardTest {
     void frontFaceGoesToGraveyardRatherThanExile() {
         Permanent katilda = harness.addToBattlefieldAndReturn(player1, new KatildaDawnhartMartyr());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, katilda));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, katilda));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(katilda.getOriginalCard());
         assertThat(gd.exiledCards).isEmpty();

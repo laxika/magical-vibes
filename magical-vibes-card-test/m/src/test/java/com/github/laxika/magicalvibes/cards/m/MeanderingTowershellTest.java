@@ -50,7 +50,7 @@ class MeanderingTowershellTest extends BaseCardTest {
         beginAnotherCombat();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(towershell.getCard());
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            gs.declareAttackers(gd, player1, List.of());
+            gs.declareAttackers(gd, player1, List.of(), null, null);
             resolveAllTriggers();
         });
 
@@ -78,7 +78,7 @@ class MeanderingTowershellTest extends BaseCardTest {
         gd.turnNumber++;
         beginAnotherCombat();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            gs.declareAttackers(gd, player1, List.of());
+            gs.declareAttackers(gd, player1, List.of(), null, null);
             resolveAllTriggers();
             assertThat(gd.interaction.isAwaitingInput()).isTrue();
             harness.handlePermanentChosen(player1, planeswalker.getId());
@@ -103,7 +103,7 @@ class MeanderingTowershellTest extends BaseCardTest {
         gd.turnNumber++;
         beginAnotherCombat();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            gs.declareAttackers(gd, player1, List.of());
+            gs.declareAttackers(gd, player1, List.of(), null, null);
             resolveAllTriggers();
         });
 
@@ -121,7 +121,7 @@ class MeanderingTowershellTest extends BaseCardTest {
 
         beginAnotherCombat();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of()));
+                () -> gs.declareAttackers(gd, player1, List.of(), null, null));
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(towershell.getCard());
@@ -143,7 +143,7 @@ class MeanderingTowershellTest extends BaseCardTest {
         gd.turnNumber++;
         beginAnotherCombat();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of()));
+                () -> gs.declareAttackers(gd, player1, List.of(), null, null));
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(towershell.getCard());

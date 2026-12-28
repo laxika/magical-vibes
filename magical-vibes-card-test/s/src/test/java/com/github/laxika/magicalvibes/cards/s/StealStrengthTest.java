@@ -136,8 +136,7 @@ class StealStrengthTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         harness.castInstant(player1, 0, List.of(first.getId(), second.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, second));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, second));
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, first)).isEqualTo(1);
@@ -153,8 +152,7 @@ class StealStrengthTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         harness.castInstant(player1, 0, List.of(first.getId(), second.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, second)).isEqualTo(-1);

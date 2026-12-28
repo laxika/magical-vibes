@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -62,8 +63,8 @@ class CollectorAbilityStackObjectTest extends BaseCardTest {
         card.addTrigger(Triggers.plusOneCountersPutOnThis(), new GainLifeEffect(1));
         Permanent watcher = addCreatureReady(player1, card);
 
-        harness.inMutationScope(() -> counterSupport().firePlusOnePlusOneCounterTriggers(gd, watcher,
-                player1.getId()));
+        harness.inMutationScope(() -> counterSupport().announceCountersPut(gd, watcher,
+                Map.of(CounterType.PLUS_ONE_PLUS_ONE, 1), player1.getId()));
 
         assertThat(entriesOf("Counter Watcher")).hasSize(2)
                 .allSatisfy(entry -> assertThat(entry.getEffectsToResolve()).hasSize(1));
@@ -76,8 +77,8 @@ class CollectorAbilityStackObjectTest extends BaseCardTest {
         card.addTrigger(Triggers.plusOneCounterPutOnThis(), new DrawCardEffect(1), new GainLifeEffect(1));
         Permanent watcher = addCreatureReady(player1, card);
 
-        harness.inMutationScope(() -> counterSupport().firePlusOnePlusOneCounterTriggers(gd, watcher,
-                player1.getId(), List.of(), 2));
+        harness.inMutationScope(() -> counterSupport().announceCountersPut(gd, watcher,
+                Map.of(CounterType.PLUS_ONE_PLUS_ONE, 2), player1.getId()));
 
         assertThat(entriesOf("Each Counter Watcher")).hasSize(2)
                 .allSatisfy(entry -> assertThat(entry.getEffectsToResolve()).hasSize(2));
@@ -92,8 +93,8 @@ class CollectorAbilityStackObjectTest extends BaseCardTest {
         addCreatureReady(player1, card);
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> counterSupport().fireCounterPutOnControlledCreatureTriggers(gd, bears, 1,
-                player1.getId()));
+        harness.inMutationScope(() -> counterSupport().announceCountersPut(gd, bears,
+                Map.of(CounterType.PLUS_ONE_PLUS_ONE, 1), player1.getId()));
 
         assertThat(entriesOf("Ally Counter Watcher")).hasSize(2)
                 .allSatisfy(entry -> assertThat(entry.getEffectsToResolve()).hasSize(1));
@@ -108,8 +109,8 @@ class CollectorAbilityStackObjectTest extends BaseCardTest {
         Permanent watcher = addCreatureReady(player1, card);
         watcher.setCounterCount(CounterType.LEVEL, 1);
 
-        harness.inMutationScope(() -> counterSupport().notifySelfCountersPlaced(gd, null, watcher,
-                CounterType.LEVEL, 0, 1));
+        harness.inMutationScope(() -> counterSupport().announceCountersPut(gd, watcher,
+                Map.of(CounterType.LEVEL, 1), player1.getId()));
 
         assertThat(entriesOf("Level Watcher")).hasSize(2)
                 .allSatisfy(entry -> assertThat(entry.getEffectsToResolve()).hasSize(1));

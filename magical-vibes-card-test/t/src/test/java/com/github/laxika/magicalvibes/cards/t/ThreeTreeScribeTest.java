@@ -60,7 +60,7 @@ class ThreeTreeScribeTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         Permanent dying = addCreatureReady(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -139,8 +139,7 @@ class ThreeTreeScribeTest extends BaseCardTest {
         Permanent scribe = addCreatureReady(player1, new ThreeTreeScribe());
         Permanent target = addCreatureReady(player1, new SunshowerDruid());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, scribe));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, scribe));
         resolveAllTriggers();
 
         assertThat(gd.stack).isEmpty();

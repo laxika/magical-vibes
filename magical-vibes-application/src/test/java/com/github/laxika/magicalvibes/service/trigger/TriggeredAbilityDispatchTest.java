@@ -94,7 +94,7 @@ class TriggeredAbilityDispatchTest extends BaseCardTest {
         addCreatureReady(player1, card);
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         assertThat(entriesOf("Death Watcher")).singleElement()
                 .satisfies(entry -> assertThat(entry.getEffectsToResolve()).hasSize(2));

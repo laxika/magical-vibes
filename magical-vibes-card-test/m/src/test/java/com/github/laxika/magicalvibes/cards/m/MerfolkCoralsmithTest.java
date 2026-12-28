@@ -56,7 +56,7 @@ class MerfolkCoralsmithTest extends BaseCardTest {
         Permanent coralsmith = addReadyCoralsmith();
         harness.setLibrary(player1, List.of(new MerfolkCoralsmith(), new MerfolkCoralsmith(), new MerfolkCoralsmith()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, coralsmith));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, coralsmith));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.Scry.class);
@@ -127,7 +127,7 @@ class MerfolkCoralsmithTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(first, second, third));
         harness.setLibrary(player1, List.of(untouched));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, coralsmith));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, coralsmith));
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class).cards())
@@ -146,7 +146,7 @@ class MerfolkCoralsmithTest extends BaseCardTest {
         MerfolkCoralsmith onlyCard = new MerfolkCoralsmith();
         harness.setLibrary(player1, List.of(onlyCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, coralsmith));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, coralsmith));
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class).cards()).containsExactly(onlyCard);
@@ -161,7 +161,7 @@ class MerfolkCoralsmithTest extends BaseCardTest {
         Permanent coralsmith = addReadyCoralsmith();
         harness.setLibrary(player1, List.of());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, coralsmith));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, coralsmith));
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction()).isNull();

@@ -65,7 +65,7 @@ class MyChampionStandsSupremeTest extends BaseCardTest {
         commander.setCommander(true);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, commander));
+                harness.departures().toGraveyard(gd, commander));
         harness.runStateBasedActions();
         harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();
@@ -83,7 +83,7 @@ class MyChampionStandsSupremeTest extends BaseCardTest {
         commander.setCommander(true);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, commander));
+                harness.departures().toGraveyard(gd, commander));
         resolveAllTriggers();
 
         assertThat(gd.faceDownCommandZoneCards).contains(scheme.getId());
@@ -95,7 +95,7 @@ class MyChampionStandsSupremeTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new ArcanisTheOmnipotent());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+                harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         assertThat(gd.stack).isEmpty();

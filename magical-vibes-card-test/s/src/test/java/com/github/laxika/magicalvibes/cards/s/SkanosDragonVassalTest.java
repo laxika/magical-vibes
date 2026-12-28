@@ -127,7 +127,7 @@ class SkanosDragonVassalTest extends BaseCardTest {
             declareAttackers(List.of(0, 1));
             harness.handlePermanentChosen(player1, attacker.getId());
             harness.inMutationScope(() ->
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, skanos));
+                    harness.departures().toGraveyard(gd, skanos));
             resolveAllTriggers();
         });
 

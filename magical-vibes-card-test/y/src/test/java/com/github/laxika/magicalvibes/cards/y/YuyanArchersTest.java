@@ -132,8 +132,7 @@ class YuyanArchersTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         var archers = findPermanent(player1, "Yuyan Archers");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, archers));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, archers));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);

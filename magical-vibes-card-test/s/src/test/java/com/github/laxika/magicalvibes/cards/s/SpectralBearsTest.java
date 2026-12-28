@@ -197,8 +197,7 @@ class SpectralBearsTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
 
         addCreatureReady(player2, new BlackCarriage());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, planeswalker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, planeswalker));
         resolveAllTriggers();
 
         assertThat(WaitingEffects.nextUntapStepsSkipped(gd, bears.getId())).isZero();

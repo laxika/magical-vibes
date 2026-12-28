@@ -34,8 +34,7 @@ class ChampionsOfThePerfectTest extends BaseCardTest {
         Permanent champions = findPermanent(player1, "Champions of the Perfect");
         assertThat(gd.findExiledCard(beheldCard.getId())).isNotNull();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, champions));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, champions));
 
         assertThat(gd.findExiledCard(beheldCard.getId())).isNotNull();
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(beheldCard);

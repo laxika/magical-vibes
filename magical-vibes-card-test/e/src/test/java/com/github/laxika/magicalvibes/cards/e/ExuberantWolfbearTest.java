@@ -135,7 +135,7 @@ class ExuberantWolfbearTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, wolfbear)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, wolfbear)).isEqualTo(5);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, wolfbear));
+                harness.departures().toGraveyard(gd, wolfbear));
         harness.runStateBasedActions();
         harness.assertInGraveyard(player1, "Solid Footing");
         harness.passBothPriorities();
@@ -156,7 +156,7 @@ class ExuberantWolfbearTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, human.getId());
         PermanentGrants.setToughnessBoost(gd, wolfbear, -5);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, wolfbear));
+                harness.departures().toGraveyard(gd, wolfbear));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

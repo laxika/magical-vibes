@@ -76,7 +76,7 @@ class CaptainAmericaLivingLegendTest extends BaseCardTest {
     void countsATapFromBeforeThePermanentWasACreature() {
         Permanent factory = addCreatureReady(player1, new MishrasFactory());
         addCreatureReady(player1, new CaptainAmericaLivingLegend());
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();

@@ -111,7 +111,7 @@ class KamiOfIndustryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().sacrificePermanentToGraveyard(
+        harness.inMutationScope(() -> harness.departures().sacrifice(
                 gd, findPermanent(player1, "Kami of Industry")));
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Runaway Trash-Bot");

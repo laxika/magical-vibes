@@ -99,8 +99,7 @@ class MyrServitorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(graveyardServitor));
 
         advanceToUpkeep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sourcePermanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sourcePermanent));
 
         harness.passBothPriorities();
 
@@ -137,8 +136,7 @@ class MyrServitorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(graveyardServitor));
 
         advanceToUpkeep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sourcePermanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sourcePermanent));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -157,8 +155,7 @@ class MyrServitorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(graveyardServitor));
 
         advanceToUpkeep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sourcePermanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sourcePermanent));
         gd.playerGraveyards.get(player1.getId()).remove(source);
         harness.enterBattlefieldAndReturn(player1, source);
         harness.passBothPriorities();

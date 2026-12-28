@@ -56,7 +56,7 @@ class KodamaOfTheEastTreeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
         Permanent giant = harness.enterBattlefieldAndReturn(player1, new HillGiant());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, giant);
+        harness.departures().toGraveyard(gd, giant);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

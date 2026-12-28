@@ -35,7 +35,7 @@ class ThragtuskTest extends BaseCardTest {
 
         Permanent thragtusk = findPermanent(player1, "Thragtusk");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, thragtusk));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, thragtusk));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

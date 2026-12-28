@@ -22,7 +22,7 @@ class NoxiousNewtTest extends BaseCardTest {
     void tappingProducesGreenMana() {
         Permanent newt = addCreatureReady(player1, new NoxiousNewt());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(newt.isTapped()).isTrue();
@@ -34,7 +34,7 @@ class NoxiousNewtTest extends BaseCardTest {
         Permanent newt = harness.addToBattlefieldAndReturn(player1, new NoxiousNewt());
         newt.setSummoningSick(true);
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();

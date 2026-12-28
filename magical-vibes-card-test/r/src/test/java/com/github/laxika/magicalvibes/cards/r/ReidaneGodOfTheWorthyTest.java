@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.s.Shatter;
 import com.github.laxika.magicalvibes.cards.v.ValkmiraProtectorsShield;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredPlains;
 import com.github.laxika.magicalvibes.cards.z.ZuranSpellcaster;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -64,7 +65,7 @@ class ReidaneGodOfTheWorthyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ReidaneGodOfTheWorthy()));
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new Shock()));

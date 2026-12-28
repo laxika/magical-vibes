@@ -96,7 +96,7 @@ class ThiefsKnifeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent knife = findPermanent(player1, "Thief's Knife");
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, knife);
+        harness.departures().destroy(gd, knife);
         resolveAllTriggers();
 
         Permanent hero = findPermanent(player1, "Hero");

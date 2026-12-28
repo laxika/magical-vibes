@@ -70,7 +70,7 @@ class MabelHeirToCragflameTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, mouse)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, mouse)).isEqualTo(3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mabel));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mabel));
 
         assertThat(gqs.getEffectivePower(gd, mouse)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, mouse)).isEqualTo(2);
@@ -112,7 +112,7 @@ class MabelHeirToCragflameTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, mabel, Keyword.HASTE)).isFalse();
         assertThat(cragflame.getAttachedTo()).isEqualTo(raccoon.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mabel));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mabel));
 
         harness.assertOnBattlefield(player1, "Cragflame");
         assertThat(gqs.getEffectivePower(gd, raccoon)).isEqualTo(3);
@@ -130,7 +130,7 @@ class MabelHeirToCragflameTest extends BaseCardTest {
         Permanent mabel = findPermanent(player1, "Mabel, Heir to Cragflame");
         assertThat(countPermanents(player1, "Cragflame")).isZero();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mabel));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mabel));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Mabel, Heir to Cragflame");

@@ -182,12 +182,15 @@ class CastingPermissionServiceTest {
         SourceHasChosenMode sultai = new SourceHasChosenMode("Sultai");
         siege.addStaticEffect(new ConditionalEffect(sultai, new PlayLandsFromGraveyardEffect()));
         gd.playerBattlefields.get(player1Id).add(new Permanent(siege));
+        Card land = new Card();
+        land.setType(CardType.LAND);
+        when(gameQueryService.findGraveyardOwnerById(gd, land.getId())).thenReturn(player1Id);
 
         when(conditionEvaluationService.isMet(eq(gd), eq(sultai), any())).thenReturn(false);
-        assertThat(svc.canPlayLandsFromGraveyard(gd, player1Id)).isFalse();
+        assertThat(svc.canPlayLandFromGraveyard(gd, player1Id, land)).isFalse();
 
         when(conditionEvaluationService.isMet(eq(gd), eq(sultai), any())).thenReturn(true);
-        assertThat(svc.canPlayLandsFromGraveyard(gd, player1Id)).isTrue();
+        assertThat(svc.canPlayLandFromGraveyard(gd, player1Id, land)).isTrue();
     }
 
     @Test
@@ -196,12 +199,15 @@ class CastingPermissionServiceTest {
         source.addStaticEffect(new PlayLandsFromGraveyardEffect());
         Permanent permanent = new Permanent(source);
         gd.playerBattlefields.get(player1Id).add(permanent);
+        Card land = new Card();
+        land.setType(CardType.LAND);
+        when(gameQueryService.findGraveyardOwnerById(gd, land.getId())).thenReturn(player1Id);
 
-        assertThat(svc.canPlayLandsFromGraveyard(gd, player1Id)).isTrue();
+        assertThat(svc.canPlayLandFromGraveyard(gd, player1Id, land)).isTrue();
         when(gameQueryService.hasLostAllAbilities(gd, permanent)).thenReturn(true);
 
-        assertThat(svc.canPlayLandsFromGraveyard(gd, player1Id)).isFalse();
-        assertThat(svc.findGraveyardLandPermission(gd, player1Id)).isEmpty();
+        assertThat(svc.canPlayLandFromGraveyard(gd, player1Id, land)).isFalse();
+        assertThat(svc.findGraveyardLandPermission(gd, player1Id, null)).isEmpty();
     }
 
     @Test
@@ -579,7 +585,8 @@ class CastingPermissionServiceTest {
             gd.castSource = new CastSource.LibraryTop(player1Id, other.getId().toString());
             gd.castSourcePlayerId = player1Id;
 
-            assertThat(svc.findTopLibraryCastPermissionSource(gd, player1Id, creature)).contains(other.getId());
+            assertThat(svc.findTopLibraryCastPermission(gd, player1Id, creature, null).permanentId())
+                    .isEqualTo(other.getId());
             svc.markTopLibraryCastPermissionUsed(gd, svc.findTopLibraryCastPermission(gd, player1Id, creature, null));
 
             assertThat(gd.turnRecords.libraryCastPermissionsUsed)
@@ -607,11 +614,11 @@ class CastingPermissionServiceTest {
             creature.setType(CardType.CREATURE);
 
             assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, creature)).isTrue();
-            assertThat(svc.findTopLibraryCastPermissionSource(gd, player1Id, creature))
-                    .contains(source.getId());
+            assertThat(svc.findTopLibraryCastPermission(gd, player1Id, creature, null).permanentId())
+                    .isEqualTo(source.getId());
             svc.markTopLibraryCastPermissionUsed(gd, svc.findTopLibraryCastPermission(gd, player1Id, creature, null));
             assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, creature)).isFalse();
-            assertThat(svc.findTopLibraryCastPermissionSource(gd, player1Id, creature)).isEmpty();
+            assertThat(svc.findTopLibraryCastPermission(gd, player1Id, creature, null)).isNull();
         }
 
         @Test
@@ -775,7 +782,7 @@ class CastingPermissionServiceTest {
         gd.addExiledCardCounters(stashed.getId(), CounterType.STASH, 1);
 
         assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, stashed.getId(), stashed)).isTrue();
-        assertThat(svc.hasAnyManaTypePermission(gd, player1Id, stashed.getId())).isTrue();
+        assertThat(svc.anyManaSpending(gd, player1Id, stashed.getId(), null).isAny()).isTrue();
         assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player2Id, stashed.getId(), stashed)).isFalse();
     }
 
@@ -808,7 +815,7 @@ class CastingPermissionServiceTest {
         gd.addToExileWithCollectionCounter(player2Id, collected, player1Id);
 
         assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, collected.getId(), collected)).isTrue();
-        assertThat(svc.hasAnyManaTypePermission(gd, player1Id, collected.getId())).isTrue();
+        assertThat(svc.anyManaSpending(gd, player1Id, collected.getId(), null).isAny()).isTrue();
         assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player2Id, collected.getId(), collected)).isFalse();
         assertThat(svc.consumeCollectionCounterPermission(gd, player1Id, collected.getId(), collected)).isTrue();
         assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, collected.getId(), collected)).isFalse();
@@ -997,7 +1004,6 @@ class CastingPermissionServiceTest {
             castEarlierThisTurn(gd, player1Id, spell);
 
             assertThat(svc.isSpellLimitReached(gd, player1Id, spell)).isFalse();
-            assertThat(svc.getMaxSpellsPerTurn(gd, player1Id)).isGreaterThan(1);
         }
 
         @Test
@@ -1053,8 +1059,6 @@ class CastingPermissionServiceTest {
                     new LimitSpellsPerTurnEffect(2, SpellLimitScope.CONTROLLER), player1Id,
                     Duration.UNTIL_END_OF_TURN));
 
-            assertThat(svc.getMaxSpellsPerTurn(gd, player1Id)).isEqualTo(2);
-            assertThat(svc.getMaxSpellsPerTurn(gd, player2Id)).isEqualTo(Integer.MAX_VALUE);
             assertThat(svc.isSpellLimitReached(gd, player1Id, earlier)).isFalse();
 
             castEarlierThisTurn(gd, player1Id, earlier);
@@ -1441,7 +1445,7 @@ class CastingPermissionServiceTest {
             GraveyardCast graveyardCast = new GraveyardCast(new MaxSpeed());
             when(conditionEvaluationService.isMet(eq(gd), eq(new MaxSpeed()), any())).thenReturn(false);
 
-            assertThat(svc.isGraveyardCastAvailable(gd, player1Id, graveyardCast)).isFalse();
+            assertThat(svc.isGraveyardCastAvailable(gd, player1Id, null, graveyardCast)).isFalse();
         }
 
         @Test
@@ -1450,7 +1454,7 @@ class CastingPermissionServiceTest {
             GraveyardCast graveyardCast = new GraveyardCast(new MaxSpeed());
             when(conditionEvaluationService.isMet(eq(gd), eq(new MaxSpeed()), any())).thenReturn(true);
 
-            assertThat(svc.isGraveyardCastAvailable(gd, player1Id, graveyardCast)).isTrue();
+            assertThat(svc.isGraveyardCastAvailable(gd, player1Id, null, graveyardCast)).isTrue();
         }
     }
 
@@ -1635,7 +1639,7 @@ class CastingPermissionServiceTest {
             when(predicateEvaluationService.matchesCardPredicate(card, filter, null, gd)).thenReturn(true);
 
             assertThat(svc.hasGraveyardPlayPermission(gd, card, player1Id)).isTrue();
-            assertThat(svc.hasAnyManaTypePermission(gd, player1Id, card.getId())).isTrue();
+            assertThat(svc.anyManaSpending(gd, player1Id, card.getId(), null).isAny()).isTrue();
         }
 
         @Test
@@ -1661,7 +1665,7 @@ class CastingPermissionServiceTest {
             Condition condition = Conditions.gainedLifeThisTurn();
             when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(false);
 
-            assertThat(svc.isGraveyardCastAvailable(gd, player1Id, new GraveyardCast(condition))).isFalse();
+            assertThat(svc.isGraveyardCastAvailable(gd, player1Id, null, new GraveyardCast(condition))).isFalse();
         }
 
         @Test
@@ -1670,7 +1674,7 @@ class CastingPermissionServiceTest {
             Condition condition = Conditions.gainedLifeThisTurn();
             when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(true);
 
-            assertThat(svc.isGraveyardCastAvailable(gd, player1Id, new GraveyardCast(condition))).isTrue();
+            assertThat(svc.isGraveyardCastAvailable(gd, player1Id, null, new GraveyardCast(condition))).isTrue();
         }
     }
 

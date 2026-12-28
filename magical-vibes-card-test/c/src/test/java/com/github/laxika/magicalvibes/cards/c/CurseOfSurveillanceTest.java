@@ -148,7 +148,7 @@ class CurseOfSurveillanceTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, surveillance);
+        harness.departures().toGraveyard(gd, surveillance);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId()).size()).isEqualTo(handBefore + 1);

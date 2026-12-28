@@ -33,7 +33,7 @@ class ChimeOfNightTest extends BaseCardTest {
 
         Permanent chime = findPermanent(player1, "Chime of Night");
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, chime));
+                () -> harness.departures().toGraveyard(gd, chime));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -62,7 +62,7 @@ class ChimeOfNightTest extends BaseCardTest {
 
         Permanent chime = findPermanent(player1, "Chime of Night");
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, chime));
+                () -> harness.departures().toGraveyard(gd, chime));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -105,7 +105,7 @@ class ChimeOfNightTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(chime);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, chime));
+                () -> harness.departures().toGraveyard(gd, chime));
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -137,8 +137,7 @@ class ChimeOfNightTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, enchantedCreature.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchantedCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchantedCreature));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -162,8 +161,7 @@ class ChimeOfNightTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent chime = findPermanent(player1, "Chime of Night");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, chime));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, chime));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Chime of Night");

@@ -116,8 +116,7 @@ class RustHarvesterTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.handleGraveyardCardChosen(player1, 0);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, harvester));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, harvester));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 17);

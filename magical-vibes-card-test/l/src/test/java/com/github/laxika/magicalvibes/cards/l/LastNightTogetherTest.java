@@ -162,7 +162,7 @@ class LastNightTogetherTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.END_OF_COMBAT, () -> {
             gs.declareAttackers(gd, player1, List.of(
                     gd.playerBattlefields.get(player1.getId()).indexOf(first),
-                    gd.playerBattlefields.get(player1.getId()).indexOf(second)));
+                    gd.playerBattlefields.get(player1.getId()).indexOf(second)), null, null);
             resolveCombat();
             harness.passUntil(player1, TurnStep.END_OF_COMBAT);
         });

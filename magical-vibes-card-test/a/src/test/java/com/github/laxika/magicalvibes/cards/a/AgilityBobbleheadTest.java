@@ -237,8 +237,8 @@ class AgilityBobbleheadTest extends BaseCardTest {
 
         harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(first.getId(), second.getId()));
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, other);
+            harness.departures().toGraveyard(gd, source);
+            harness.departures().toGraveyard(gd, other);
         });
         harness.passBothPriorities();
 
@@ -259,7 +259,7 @@ class AgilityBobbleheadTest extends BaseCardTest {
 
         harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(first.getId(), second.getId()));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first));
+                harness.departures().toGraveyard(gd, first));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, second, Keyword.HASTE)).isTrue();

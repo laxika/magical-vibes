@@ -44,8 +44,7 @@ class HypnoxTest extends BaseCardTest {
         castHypnoxWithTargetHand(List.of(first, second));
         Permanent hypnox = findPermanent(player1, "Hypnox");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, hypnox));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hypnox));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -129,8 +128,7 @@ class HypnoxTest extends BaseCardTest {
                 .filter(permanent -> !permanent.getId().equals(firstHypnox.getId()))
                 .findFirst().orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firstHypnox));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstHypnox));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(firstCard);
@@ -154,8 +152,7 @@ class HypnoxTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         Permanent hypnox = findPermanent(player1, "Hypnox");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, hypnox));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hypnox));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(handCard);

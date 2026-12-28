@@ -104,7 +104,7 @@ class SparasAdjudicatorsTest extends BaseCardTest {
         harness.setHand(player1, List.of(adjudicators));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateHandAbility(player1, 0, land.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
         addCastingMana();
 
@@ -121,7 +121,7 @@ class SparasAdjudicatorsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateHandAbility(player1, 0, land.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         addCastingMana();
 
         harness.castFromExile(player1, adjudicators.getId());
@@ -247,6 +247,6 @@ class SparasAdjudicatorsTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         int index = gd.playerBattlefields.get(player2.getId()).indexOf(creature);
-        gs.declareAttackers(gd, player2, List.of(index));
+        gs.declareAttackers(gd, player2, List.of(index), null, null);
     }
 }

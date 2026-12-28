@@ -92,7 +92,7 @@ class SpiritShieldTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, creature.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, shield));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, shield));
 
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
     }
@@ -119,7 +119,7 @@ class SpiritShieldTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, null, creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, shield));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, shield));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);

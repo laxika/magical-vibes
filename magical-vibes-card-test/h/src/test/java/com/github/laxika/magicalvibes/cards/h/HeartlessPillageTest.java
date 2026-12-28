@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.j.JungleDelver;
@@ -43,7 +44,7 @@ class HeartlessPillageTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HeartlessPillage()));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        assertThatThrownBy(() -> harness.getGameService().playCard(gd, player1, 0, 0, player1.getId(), null))
+        assertThatThrownBy(() -> harness.getGameService().playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(player1.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be an opponent");
     }

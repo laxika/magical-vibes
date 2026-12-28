@@ -51,8 +51,7 @@ class ScionSummonerTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Eldrazi Scion")).isEmpty();
         Permanent summoner = findPermanent(player1, "Scion Summoner");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, summoner));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, summoner));
 
         resolveAllTriggers();
 

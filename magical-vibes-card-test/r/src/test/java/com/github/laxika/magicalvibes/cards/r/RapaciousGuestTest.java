@@ -124,7 +124,7 @@ class RapaciousGuestTest extends BaseCardTest {
         Permanent guest = addCreatureReady(player1, new RapaciousGuest());
         Permanent food = harness.addToBattlefieldAndReturn(player1, new Food());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, food));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, food));
         resolveAllTriggers();
 
         assertThat(guest.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

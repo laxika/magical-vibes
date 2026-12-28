@@ -148,7 +148,7 @@ class AdrianaCaptainOfTheGuardTest extends BaseCardTest {
         int toughnessBefore = gqs.getEffectiveToughness(gd, attacker);
 
         declareAttackers(player1, List.of(1));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, adriana);
+        harness.departures().toGraveyard(gd, adriana);
         assertThat(gqs.hasKeyword(gd, attacker, Keyword.MELEE)).isFalse();
         resolveAllTriggers();
 
@@ -173,7 +173,7 @@ class AdrianaCaptainOfTheGuardTest extends BaseCardTest {
         gs.declareAttackers(gd, player1, List.of(0, 1),
                 Map.of(0, planeswalker.getId(), 1, player2.getId()));
         assertThat(gd.stack).hasSize(2);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, otherAttacker);
+        harness.departures().toGraveyard(gd, otherAttacker);
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, adriana)).isEqualTo(powerBefore + 1);
@@ -185,7 +185,7 @@ class AdrianaCaptainOfTheGuardTest extends BaseCardTest {
     void noMeleeWhenAdrianaLeftBeforeTheAttack() {
         Permanent adriana = harness.addToBattlefieldAndReturn(player1, new AdrianaCaptainOfTheGuard());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, adriana);
+        harness.departures().toGraveyard(gd, adriana);
         int powerBefore = gqs.getEffectivePower(gd, attacker);
         int toughnessBefore = gqs.getEffectiveToughness(gd, attacker);
 

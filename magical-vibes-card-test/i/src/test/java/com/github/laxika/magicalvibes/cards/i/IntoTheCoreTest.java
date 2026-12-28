@@ -246,7 +246,7 @@ class IntoTheCoreTest extends BaseCardTest {
         List<Permanent> targets = List.copyOf(gd.playerBattlefields.get(player2.getId()));
         harness.castInstant(player1, 0, targets.stream().map(Permanent::getId).toList());
         harness.inMutationScope(() -> targets.forEach(target ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target)));
+                harness.departures().toGraveyard(gd, target)));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -266,7 +266,7 @@ class IntoTheCoreTest extends BaseCardTest {
         List<Permanent> targets = List.copyOf(gd.playerBattlefields.get(player2.getId()));
         harness.castInstant(player1, 0, targets.stream().map(Permanent::getId).toList());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, targets.get(1)));
+                harness.departures().toGraveyard(gd, targets.get(1)));
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player2.getId()))

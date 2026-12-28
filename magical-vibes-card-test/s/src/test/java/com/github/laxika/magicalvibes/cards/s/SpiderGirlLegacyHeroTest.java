@@ -36,7 +36,7 @@ class SpiderGirlLegacyHeroTest extends BaseCardTest {
     void leavingCreatesHumanCitizenToken() {
         Permanent spiderGirl = harness.addToBattlefieldAndReturn(player1, new SpiderGirlLegacyHero());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spiderGirl));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spiderGirl));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

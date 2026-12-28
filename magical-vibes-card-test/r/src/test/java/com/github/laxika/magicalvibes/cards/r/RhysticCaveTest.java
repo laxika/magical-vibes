@@ -159,7 +159,7 @@ class RhysticCaveTest extends BaseCardTest {
                 .isEqualTo(player1.getId());
 
         int secondIndex = gd.playerBattlefields.get(player1.getId()).indexOf(secondCave);
-        assertThatThrownBy(() -> gs.activateAbility(gd, player1, secondIndex, 0, null, null, null))
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, secondIndex, null, 0, null, null, null, null, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(secondCave.isTapped()).isFalse();
     }
@@ -179,7 +179,7 @@ class RhysticCaveTest extends BaseCardTest {
                 .isEqualTo(player1.getId());
 
         int caveIndex = gd.playerBattlefields.get(player1.getId()).indexOf(cave);
-        assertThatThrownBy(() -> gs.activateAbility(gd, player1, caveIndex, 0, null, null, null))
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, caveIndex, null, 0, null, null, null, null, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(cave.isTapped()).isFalse();

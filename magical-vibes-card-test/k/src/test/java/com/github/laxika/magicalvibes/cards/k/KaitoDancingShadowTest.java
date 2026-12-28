@@ -136,7 +136,7 @@ class KaitoDancingShadowTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(1)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(1), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         Permanent attacker = addReadyCreature(player2, new GrizzlyBears());

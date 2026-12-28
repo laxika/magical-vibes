@@ -173,8 +173,7 @@ class EmryLurkerOfTheLochTest extends BaseCardTest {
         Gingerbrute artifact = new Gingerbrute();
         harness.setGraveyard(player1, List.of(artifact));
         activate(emry, artifact);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, emry));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, emry));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.castFromGraveyard(player1, 0);

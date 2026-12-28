@@ -89,7 +89,7 @@ class GoldRushTest extends BaseCardTest {
         addMana(1);
         harness.castInstant(player1, 0, target.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+                harness.departures().toGraveyard(gd, target));
 
         harness.passBothPriorities();
 

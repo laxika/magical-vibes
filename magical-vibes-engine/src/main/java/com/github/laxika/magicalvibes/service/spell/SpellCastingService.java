@@ -904,12 +904,6 @@ public class SpellCastingService {
     }
 
     private int unwrapChooseOneEffect(GameData gameData, UUID controllerId, Card card,
-                                      List<CardEffect> effects, int effectiveXValue) {
-        return unwrapChooseOneEffect(gameData, controllerId, card, effects, effectiveXValue,
-                false, false, false);
-    }
-
-    private int unwrapChooseOneEffect(GameData gameData, UUID controllerId, Card card,
                                       List<CardEffect> effects, int effectiveXValue,
                                       boolean kicked, boolean collectEvidenceCostPaid, boolean teamworkCostPaid) {
         return unwrapChooseOneEffect(gameData, controllerId, card, effects, effectiveXValue,
@@ -1067,24 +1061,9 @@ public class SpellCastingService {
         return targeting.size() == filterCount ? targeting : modeEffects;
     }
 
-    public int prepareModalSpellCast(GameData gameData, UUID controllerId, Card card,
-                                     List<CardEffect> effects, int modeEncoding) {
-        return unwrapChooseOneEffect(gameData, controllerId, card, effects, modeEncoding);
-    }
-
     /**
-     * As {@link #prepareModalSpellCast(GameData, UUID, Card, List, int)}, for a cast that may already
-     * have taken the card out of its zone and so says itself whether it is a cast from the owner's
-     * hand; {@code null} infers it from whether the card is still in the caster's hand.
-     */
-    public int prepareModalSpellCast(GameData gameData, UUID controllerId, Card card,
-                                     List<CardEffect> effects, int modeEncoding, Boolean castFromOwnHand) {
-        return prepareModalSpellCast(gameData, controllerId, card, effects, modeEncoding, castFromOwnHand, false);
-    }
-
-    /**
-     * As {@link #prepareModalSpellCast(GameData, UUID, Card, List, int, Boolean)}, for a cast that says whether it
-     * announced its kicker, which a modal's number of modes may depend on ("If this spell was kicked, choose any number
+     * Readies {@code card} for a cast that chose the modes {@code modeEncoding} names, and gives the X value the cast
+     * goes on with. {@code kicked} is whether it announced its kicker, which a modal's number of modes may depend on ("If this spell was kicked, choose any number
      * instead", CR 601.2b).
      */
     public int prepareModalSpellCast(GameData gameData, UUID controllerId, Card card,
@@ -1092,10 +1071,6 @@ public class SpellCastingService {
                                      boolean kicked) {
         return unwrapChooseOneEffect(gameData, controllerId, card, effects, modeEncoding,
                 kicked, false, false, castFromOwnHand);
-    }
-
-    public int prepareModalSpellCast(Card card, List<CardEffect> effects, int modeEncoding) {
-        return unwrapChooseOneEffect(null, null, card, effects, modeEncoding);
     }
 
     /**
@@ -8862,23 +8837,6 @@ public class SpellCastingService {
     }
 
     /**
-     * Casts the exiled card, or card outside the game, {@code request} names while something resolves (CR 608.2g), as
-     * {@code resolution} lets it be cast, through the hand's cast pipeline from exile ({@link CastSource.Exile}) or from
-     * outside the game ({@link CastSource.OutsideGame}). A request that leaves its face open has it announced first,
-     * before the card moves (CR 712.8b, {@link CastAnnouncer#announceFace}); the steps it leaves open after that are
-     * asked as the pipeline reaches them. A cast that stops before paying anything to ask a question is kept as a
-     * {@link GameData.SpellCastReplay}, the paused resolution waiting.
-     *
-     * @return whether the spell was cast, false when it stopped to ask something first
-     * @throws IllegalStateException when it can't be cast
-     */
-    public boolean castDuringResolution(GameData gameData, Player player, CastRequest request,
-                                        CastSource.ResolutionCast resolution) {
-        return castDuringResolution(gameData, player, request,
-                resolutionSource(gameData, player.getId(), request.cardId(), resolution));
-    }
-
-    /**
      * The source a cast of the exiled card, or card outside the game, {@code cardId} made while something resolves is
      * cast from, as {@code resolution} lets it be cast.
      *
@@ -8917,8 +8875,7 @@ public class SpellCastingService {
     }
 
     /**
-     * As {@link #castDuringResolution(GameData, Player, CastRequest, CastSource.ResolutionCast)}, from {@code source}:
-     * an exiled card, a card outside the game or a card in a library ({@link CastSource.Library}), whose resolution
+     * Casts a card while a spell or ability resolves (CR 608.2g), from {@code source}: an exiled card, a card outside the game or a card in a library ({@link CastSource.Library}), whose resolution
      * says how it is cast.
      */
     public boolean castDuringResolution(GameData gameData, Player player, CastRequest request, CastSource source) {
@@ -11355,15 +11312,6 @@ public class SpellCastingService {
     }
 
     /**
-     * Pays {@code card}'s mana cost with X {@code effectiveXValue} for a spell cast with nothing else announced that
-     * changes it: no kicker, cost reduction, targeting tax or additional mana.
-     */
-    public void paySpellManaCost(GameData gameData, UUID playerId, Card card, int effectiveXValue,
-                                 List<ManaColor> convokeContributions) {
-        paySpellManaCost(gameData, playerId, SpellManaCharge.manaCostOf(card, effectiveXValue, convokeContributions));
-    }
-
-    /**
      * The generic mana the effect letting {@code playerId} cast a graveyard card makes the spell cost more unless it
      * targets a creature its caster controls (Mavinda), a part of its total cost (CR 601.2f).
      */
@@ -11380,7 +11328,7 @@ public class SpellCastingService {
      * ({@link #restrictedPool}). Nothing is spent when it can't be paid. Returns how many Phyrexian symbols it paid with
      * life.
      */
-    private int paySpellManaCost(GameData gameData, UUID playerId, SpellManaCharge charge) {
+    int paySpellManaCost(GameData gameData, UUID playerId, SpellManaCharge charge) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
         ManaPool restricted = restrictedPool(gameData, playerId, charge, pool);
         if (restricted == null) {

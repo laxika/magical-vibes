@@ -133,8 +133,7 @@ class AvengerOfTheFallenTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
 
         declareAttackers(List.of(0));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, avenger));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, avenger));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Avenger of the Fallen");

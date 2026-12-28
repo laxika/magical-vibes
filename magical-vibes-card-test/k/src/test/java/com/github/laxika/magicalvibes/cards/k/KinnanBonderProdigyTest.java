@@ -258,7 +258,7 @@ class KinnanBonderProdigyTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, elves.getId());
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
-        gs.activateAbility(gd, player1, 1, 0, null, null, null);
+        gs.activateAbility(gd, player1, 1, null, 0, null, null, null, null, null, null);
         harness.handleListChoice(player1, "BLUE");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(2);
         harness.handleMayAbilityChosen(player1, true);

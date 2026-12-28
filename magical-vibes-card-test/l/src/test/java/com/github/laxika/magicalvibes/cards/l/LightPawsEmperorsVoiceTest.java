@@ -204,7 +204,7 @@ class LightPawsEmperorsVoiceTest extends BaseCardTest {
         Permanent entered = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() == enteringAura)
                 .findFirst().orElseThrow();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, entered);
+        harness.departures().toGraveyard(gd, entered);
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 

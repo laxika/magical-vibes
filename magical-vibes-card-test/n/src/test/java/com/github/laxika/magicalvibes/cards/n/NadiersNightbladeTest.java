@@ -138,7 +138,7 @@ class NadiersNightbladeTest extends BaseCardTest {
 
     private void removeFromBattlefield(Permanent permanent) {
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+                harness.departures().toGraveyard(gd, permanent));
     }
 
     private Card token(String name) {

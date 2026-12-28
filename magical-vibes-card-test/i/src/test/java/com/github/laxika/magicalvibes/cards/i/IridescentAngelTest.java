@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.u.Upheaval;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.k.KirtarsDesire;
@@ -45,7 +46,7 @@ class IridescentAngelTest extends BaseCardTest {
                 "{" + color.getCode() + "}")));
         harness.addMana(player1, ManaColor.valueOf(color.name()), 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, angel.getId(), null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(angel.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection from " + color.name().toLowerCase());
     }

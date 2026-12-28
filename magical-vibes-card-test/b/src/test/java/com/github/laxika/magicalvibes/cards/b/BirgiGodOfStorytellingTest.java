@@ -109,7 +109,7 @@ class BirgiGodOfStorytellingTest extends BaseCardTest {
 
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
         harness.forceStep(TurnStep.END_STEP);
@@ -166,7 +166,7 @@ class BirgiGodOfStorytellingTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
     }

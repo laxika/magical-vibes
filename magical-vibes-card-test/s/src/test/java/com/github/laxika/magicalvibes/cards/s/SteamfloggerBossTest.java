@@ -58,8 +58,7 @@ class SteamfloggerBossTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, remainingBoss)).isEqualTo(initialPower + 1);
         assertThat(gqs.hasKeyword(gd, remainingBoss, Keyword.HASTE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departingBoss));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departingBoss));
 
         assertThat(gqs.getEffectivePower(gd, remainingBoss)).isEqualTo(initialPower);
         assertThat(gqs.hasKeyword(gd, remainingBoss, Keyword.HASTE)).isFalse();

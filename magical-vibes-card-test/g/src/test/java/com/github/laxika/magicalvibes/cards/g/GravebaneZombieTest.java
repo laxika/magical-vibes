@@ -2403,7 +2403,7 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KalitasTraitorOfGhet());
         harness.addToBattlefield(player1, new ZoyowaLavaTongue());
         Permanent fodder = harness.addToBattlefieldAndReturn(player1, new PanickedAltisaur());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, fodder));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, fodder));
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new GravebaneZombie());
         resolveEndStepTriggers();
 

@@ -10,8 +10,10 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +25,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({NovaPentacle.class, ChainLightning.class, Pestilence.class, PsionicEntity.class,
         WallOfEarth.class, WhiteKnight.class})
 class NovaPentacleTest extends BaseCardTest {
+
+    private final AbilityActivationService activations =
+            GameTestEngineContext.get().getBean(AbilityActivationService.class);
 
     /** The payers have a mana source, so a "may pay" with an empty pool is still asked (CR 605.3a). */
     @BeforeEach
@@ -59,9 +64,9 @@ class NovaPentacleTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new WallOfEarth());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThat(gs.canActivateAbility(gd, player1.getId(), pentacle, 0,
+        assertThat(activations.canActivateAbility(gd, player1.getId(), pentacle, 0,
                 gd.playerManaPools.get(player1.getId()), opponentCreature.getId(), null)).isFalse();
-        assertThat(gs.canActivateAbility(gd, player1.getId(), pentacle, 0,
+        assertThat(activations.canActivateAbility(gd, player1.getId(), pentacle, 0,
                 gd.playerManaPools.get(player1.getId()), null, null)).isTrue();
     }
 
@@ -71,7 +76,7 @@ class NovaPentacleTest extends BaseCardTest {
         Permanent pentacle = addCreatureReady(player1, new NovaPentacle());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThat(gs.canActivateAbility(gd, player1.getId(), pentacle, 0,
+        assertThat(activations.canActivateAbility(gd, player1.getId(), pentacle, 0,
                 gd.playerManaPools.get(player1.getId()), null, null)).isFalse();
     }
 

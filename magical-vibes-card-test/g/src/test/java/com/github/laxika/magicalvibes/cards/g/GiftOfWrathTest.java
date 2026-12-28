@@ -55,7 +55,7 @@ class GiftOfWrathTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new GiftOfWrath());
         aura.setAttachedTo(bears.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -101,8 +101,7 @@ class GiftOfWrathTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.MENACE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -135,8 +134,7 @@ class GiftOfWrathTest extends BaseCardTest {
     void doesNotCreateTokenWhenSpellTargetDisappears() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new JukaiTrainee());
         castGiftOfWrath(creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Gift of Wrath");

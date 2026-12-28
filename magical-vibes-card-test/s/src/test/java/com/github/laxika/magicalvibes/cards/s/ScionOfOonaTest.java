@@ -116,7 +116,7 @@ class ScionOfOonaTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, sprite)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, sprite, Keyword.SHROUD)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, scion));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, scion));
 
         assertThat(gqs.getEffectivePower(gd, sprite)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, sprite)).isEqualTo(1);

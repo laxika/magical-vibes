@@ -153,7 +153,7 @@ class GlimmerpostTest extends BaseCardTest {
     void sourceLeavingDoesNotPreventLifeGain() {
         harness.addToBattlefield(player2, new Glimmerpost());
         playGlimmerpost(player1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Glimmerpost"));
 
         harness.passBothPriorities();
@@ -168,7 +168,7 @@ class GlimmerpostTest extends BaseCardTest {
     @DisplayName("ETB gains no life when no Loci remain at resolution")
     void gainsNoLifeWhenNoLociRemain() {
         playGlimmerpost(player1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Glimmerpost"));
 
         harness.passBothPriorities();

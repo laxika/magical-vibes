@@ -131,9 +131,9 @@ class ActivationRequestTest {
         @Test
         @DisplayName("Two payments of one cost are refused")
         void duplicatePaymentsAreRefused() {
-            assertThatThrownBy(() -> ActivationRequest.from(BATTLEFIELD)
-                    .pay(CostPayment.permanent(CostKey.ability(0), FIRST))
-                    .pay(CostPayment.permanent(CostKey.ability(0), SECOND)).build())
+            assertThatThrownBy(() -> CostPayment.normalize(List.of(
+                    CostPayment.permanent(CostKey.ability(0), FIRST),
+                    CostPayment.permanent(CostKey.ability(0), SECOND))))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("ABILITY 0");
         }

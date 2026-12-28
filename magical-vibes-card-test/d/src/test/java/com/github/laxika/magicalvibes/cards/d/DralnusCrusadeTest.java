@@ -84,14 +84,14 @@ class DralnusCrusadeTest extends BaseCardTest {
         assertThat(gqs.effectiveCreatureSubtypes(gd, goblin))
                 .containsExactlyInAnyOrder(CardSubtype.GOBLIN, CardSubtype.ZOMBIE);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
 
         assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, goblin)).isEqualTo(3);
         assertThat(gqs.effectiveCreatureSubtypes(gd, goblin))
                 .containsExactlyInAnyOrder(CardSubtype.GOBLIN, CardSubtype.ZOMBIE);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, second));
 
         assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, goblin)).isEqualTo(2);

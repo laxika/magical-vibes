@@ -77,7 +77,7 @@ class HavengulLaboratoryTest extends BaseCardTest {
         Permanent unrelated = harness.addToBattlefieldAndReturn(player2, new Forest());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, unrelated));
+                harness.departures().toGraveyard(gd, unrelated));
 
         assertThat(gd.stack).isEmpty();
         assertThat(laboratory.isTransformed()).isTrue();
@@ -141,7 +141,7 @@ class HavengulLaboratoryTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         Permanent resonator = harness.addToBattlefieldAndReturn(player1, new StrionicResonator());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, returned));
+                harness.departures().toGraveyard(gd, returned));
         assertThat(gd.stack).hasSize(1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1,
@@ -238,7 +238,7 @@ class HavengulLaboratoryTest extends BaseCardTest {
         ShivanDragon creature = new ShivanDragon();
         Permanent creaturePermanent = harness.addToBattlefieldAndReturn(player1, creature);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creaturePermanent));
+                harness.departures().toGraveyard(gd, creaturePermanent));
         harness.passUntil(player1, TurnStep.END_STEP);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(creature);
         harness.passBothPriorities();
@@ -257,7 +257,7 @@ class HavengulLaboratoryTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, returned));
+                harness.departures().toGraveyard(gd, returned));
         harness.passBothPriorities();
 
         assertThat(laboratory.isTransformed()).isFalse();

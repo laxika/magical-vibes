@@ -32,7 +32,7 @@ class IntangibleVibesTest extends BaseCardTest {
 
         assertThat(gqs.isToken(gd, bears)).isTrue();
 
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, bears);
+        harness.departures().destroy(gd, bears);
         assertThat(gd.playerGraveyards.get(player2.getId())).extracting("name")
                 .containsExactly("Grizzly Bears");
         harness.passBothPriorities();
@@ -45,7 +45,7 @@ class IntangibleVibesTest extends BaseCardTest {
         harness.addToBattlefield(player1, new IntangibleVibes());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, bears);
+        harness.departures().destroy(gd, bears);
 
         assertThat(DepartureHistory.creatureDeaths(gd.turnHistory())).singleElement()
                 .matches(DepartureHistory::wasToken);
@@ -73,12 +73,12 @@ class IntangibleVibesTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         assertThat(gqs.isToken(gd, bears)).isTrue();
 
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, vibes);
+        harness.departures().destroy(gd, vibes);
         harness.passBothPriorities();
 
         assertThat(gqs.isToken(gd, bears)).isFalse();
         harness.assertInGraveyard(player1, "Intangible Vibes");
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, bears);
+        harness.departures().destroy(gd, bears);
         harness.passBothPriorities();
         harness.assertInGraveyard(player2, "Grizzly Bears");
     }

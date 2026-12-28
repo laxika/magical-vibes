@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BroodKeeper;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -62,7 +63,7 @@ class HalvarGodOfBattleTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HalvarGodOfBattle()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         harness.passBothPriorities();
 
         Permanent equipment = gd.playerBattlefields.get(player1.getId()).stream()

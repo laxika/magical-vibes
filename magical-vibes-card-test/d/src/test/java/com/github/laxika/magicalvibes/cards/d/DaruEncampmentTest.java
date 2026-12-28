@@ -155,7 +155,7 @@ class DaruEncampmentTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 0, 1, null, soldier.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, encampment);
+        harness.departures().toGraveyard(gd, encampment);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, soldier)).isEqualTo(power + 1);

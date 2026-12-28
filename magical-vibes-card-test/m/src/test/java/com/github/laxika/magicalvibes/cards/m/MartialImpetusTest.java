@@ -26,7 +26,7 @@ class MartialImpetusTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(3);
         // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(2);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(2);
     }
 
     @Test

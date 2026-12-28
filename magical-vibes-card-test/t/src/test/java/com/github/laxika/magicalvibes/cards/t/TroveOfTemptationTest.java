@@ -55,7 +55,7 @@ class TroveOfTemptationTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Declaring no attackers should fail
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Must attack with at least one creature");
     }
@@ -74,7 +74,7 @@ class TroveOfTemptationTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
     }
@@ -97,7 +97,7 @@ class TroveOfTemptationTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Declaring just one attacker should succeed (unlike Curse of Nightly Hunt which requires ALL)
-        gs.declareAttackers(gd, player2, List.of(1));
+        gs.declareAttackers(gd, player2, List.of(1), null, null);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
     }
@@ -117,7 +117,7 @@ class TroveOfTemptationTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Controller's creatures should NOT be forced
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
     }
 
     @Test
@@ -134,7 +134,7 @@ class TroveOfTemptationTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player2, List.of());
+        gs.declareAttackers(gd, player2, List.of(), null, null);
 
         assertThat(wayfinder.isTapped()).isTrue();
     }
@@ -157,7 +157,7 @@ class TroveOfTemptationTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Now opponent can choose not to attack
-        gs.declareAttackers(gd, player2, List.of());
+        gs.declareAttackers(gd, player2, List.of(), null, null);
     }
 
     @Test
@@ -234,7 +234,7 @@ class TroveOfTemptationTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -251,7 +251,7 @@ class TroveOfTemptationTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player2, List.of());
+        gs.declareAttackers(gd, player2, List.of(), null, null);
         harness.assertLife(player1, 20);
     }
 

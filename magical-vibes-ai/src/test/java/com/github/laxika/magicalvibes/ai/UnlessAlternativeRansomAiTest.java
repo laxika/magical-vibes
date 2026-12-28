@@ -190,7 +190,7 @@ class UnlessAlternativeRansomAiTest extends HardAiDecisionEngineTestSupport {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            harness.getGameService().declareAttackers(gd, harness.senderFor(player1), List.of(0));
+            harness.getGameService().declareAttackers(gd, harness.senderFor(player1), List.of(0), null, null);
             harness.passBothPriorities();
             gd.status = GameStatus.RUNNING;
 

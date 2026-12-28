@@ -143,7 +143,7 @@ class KjeldoranJavelineerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, attacker.getId());
         javelineer.setCounterCount(CounterType.AGE, 2);
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, javelineer);
+        harness.departures().destroy(gd, javelineer);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Kjeldoran Javelineer");

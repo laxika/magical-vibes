@@ -93,8 +93,7 @@ class SwordswornCavalierTest extends BaseCardTest {
         Permanent otherKnight = findPermanents(player1, "Swordsworn Cavalier").stream()
                 .filter(permanent -> permanent != cavalier).findFirst().orElseThrow();
 
-        assertThat(harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, otherKnight)).isTrue();
+        assertThat(harness.departures().sacrifice(gd, otherKnight)).isTrue();
 
         assertThat(gqs.hasKeyword(gd, cavalier, Keyword.FIRST_STRIKE)).isTrue();
     }

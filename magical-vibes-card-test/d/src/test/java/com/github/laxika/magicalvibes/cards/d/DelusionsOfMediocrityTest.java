@@ -24,7 +24,7 @@ class DelusionsOfMediocrityTest extends BaseCardTest {
         Permanent delusions = harness.addToBattlefieldAndReturn(player1, new DelusionsOfMediocrity());
         harness.setLife(player1, 30);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, delusions));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, delusions));
         resolveAllTriggers();
 
         harness.assertLife(player1, 20);
@@ -61,7 +61,7 @@ class DelusionsOfMediocrityTest extends BaseCardTest {
         Permanent delusions = harness.enterBattlefieldAndReturn(player1, new DelusionsOfMediocrity());
         harness.assertLife(player1, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, delusions));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, delusions));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 10);
@@ -80,7 +80,7 @@ class DelusionsOfMediocrityTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 30);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, delusions));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, delusions));
         resolveAllTriggers();
 
         harness.assertLife(player1, 20);

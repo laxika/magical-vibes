@@ -124,8 +124,7 @@ class GoblinKaboomistTest extends BaseCardTest {
         advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, kaboomist));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kaboomist));
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Land Mine")).isEqualTo(1);

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.d.Dissipate;
 import com.github.laxika.magicalvibes.cards.e.ElvishMystic;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -32,7 +33,7 @@ class GenesisHydraTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
 
         assertThat(gd.gameLog.stream().map(entry -> entry.plainText()))
@@ -52,7 +53,7 @@ class GenesisHydraTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.WHITE, 3); // {X}{G}{G} with X=3
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
@@ -78,7 +79,7 @@ class GenesisHydraTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.WHITE, 2); // X=2, so the demon is too expensive
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -93,7 +94,7 @@ class GenesisHydraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GenesisHydra()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -112,7 +113,7 @@ class GenesisHydraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GenesisHydra()));
         harness.addMana(player1, ManaColor.GREEN, 4);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of());
 
@@ -132,7 +133,7 @@ class GenesisHydraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GenesisHydra()));
         harness.addMana(player1, ManaColor.GREEN, 4);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
         assertThatThrownBy(() ->
                 harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId())))
@@ -157,7 +158,7 @@ class GenesisHydraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GenesisHydra()));
         harness.addMana(player1, ManaColor.GREEN, 4);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(revealedHydra.getId()));
 
@@ -181,7 +182,7 @@ class GenesisHydraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GenesisHydra()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
@@ -199,7 +200,7 @@ class GenesisHydraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GenesisHydra()));
         harness.addMana(player1, ManaColor.GREEN, 5);
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
@@ -219,7 +220,7 @@ class GenesisHydraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GenesisHydra()));
         harness.addMana(player1, ManaColor.GREEN, 3);
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(mystic.getId()));
         harness.passBothPriorities();
@@ -243,7 +244,7 @@ class GenesisHydraTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.addMana(player2, ManaColor.BLUE, 3);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passPriority(player1);
         harness.castInstant(player2, 0, hydra.getId());
         harness.passBothPriorities();

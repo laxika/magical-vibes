@@ -158,9 +158,9 @@ class BalinLoremasterTest extends BaseCardTest {
         var firstArtifact = harness.enterBattlefieldAndReturn(player1, new FountainOfYouth());
         var secondArtifact = harness.enterBattlefieldAndReturn(player1, new FountainOfYouth());
         var balin = harness.enterBattlefieldAndReturn(player1, new BalinLoremaster());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstArtifact);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondArtifact);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, balin);
+        harness.departures().toGraveyard(gd, firstArtifact);
+        harness.departures().toGraveyard(gd, secondArtifact);
+        harness.departures().toGraveyard(gd, balin);
 
         chooseBalinAbility(true);
 

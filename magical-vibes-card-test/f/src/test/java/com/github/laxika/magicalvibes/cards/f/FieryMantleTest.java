@@ -79,7 +79,7 @@ class FieryMantleTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new FieryMantle());
         aura.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Fiery Mantle");
@@ -96,7 +96,7 @@ class FieryMantleTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, mantleCard);
         aura.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Fiery Mantle");
@@ -113,7 +113,7 @@ class FieryMantleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 1, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Fiery Mantle");
@@ -128,7 +128,7 @@ class FieryMantleTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new FieryMantle());
         aura.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
         resolveAllTriggers();
 
@@ -149,7 +149,7 @@ class FieryMantleTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, mantle);
         aura.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player2.getId());

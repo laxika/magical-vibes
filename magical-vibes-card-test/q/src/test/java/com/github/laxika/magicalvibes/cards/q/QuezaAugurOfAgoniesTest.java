@@ -100,7 +100,7 @@ class QuezaAugurOfAgoniesTest extends BaseCardTest {
         draw(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, queza));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, queza));
         resolveAllTriggers();
 
         harness.assertLife(player1, 21);

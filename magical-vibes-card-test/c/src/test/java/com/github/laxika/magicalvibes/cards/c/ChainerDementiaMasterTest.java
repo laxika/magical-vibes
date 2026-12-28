@@ -82,7 +82,7 @@ class ChainerDementiaMasterTest extends BaseCardTest {
                 .filter(permanent -> permanent != bears).findFirst().orElseThrow();
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, chainer));
+                () -> harness.departures().toGraveyard(gd, chainer));
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
@@ -176,7 +176,7 @@ class ChainerDementiaMasterTest extends BaseCardTest {
         harness.assertLife(player1, 17);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, chainer));
+                () -> harness.departures().toGraveyard(gd, chainer));
         resolveAllTriggers();
 
         Permanent returned = findPermanent(player1, "Grizzly Bears");

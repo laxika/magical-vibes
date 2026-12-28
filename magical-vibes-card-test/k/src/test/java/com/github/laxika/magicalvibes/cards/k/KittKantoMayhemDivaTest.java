@@ -79,7 +79,7 @@ class KittKantoMayhemDivaTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, activePlayersCreature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, activePlayersCreature)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, activePlayersCreature, Keyword.TRAMPLE)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, activePlayersCreature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, activePlayersCreature).size()).isEqualTo(1);
         assertThat(gqs.getEffectivePower(gd, nonActivePlayersCreature)).isEqualTo(2);
     }
 
@@ -98,7 +98,7 @@ class KittKantoMayhemDivaTest extends BaseCardTest {
         assertThat(tapperTwo.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isZero();
+        assertThat(als.attackRequirements(gd, target).size()).isZero();
     }
 
     @Test
@@ -136,13 +136,13 @@ class KittKantoMayhemDivaTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isZero();
+        assertThat(als.attackRequirements(gd, target).size()).isZero();
 
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test
@@ -162,7 +162,7 @@ class KittKantoMayhemDivaTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, kitt)).isEqualTo(5);
         assertThat(gqs.hasKeyword(gd, kitt, Keyword.TRAMPLE)).isTrue();
         // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
-        assertThat(als.getMustAttackRequirementCount(gd, kitt)).isEqualTo(2);
+        assertThat(als.attackRequirements(gd, kitt).size()).isEqualTo(2);
     }
 
     private void advanceToCombat(com.github.laxika.magicalvibes.model.Player activePlayer) {

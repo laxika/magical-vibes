@@ -109,8 +109,8 @@ class QuandrixCharmTest extends BaseCardTest {
             harness.passBothPriorities();
 
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-            gs.tapPermanent(gd, player2, 0);
-            gs.tapPermanent(gd, player2, 1);
+            gs.tapPermanent(gd, player2, 0, null);
+            gs.tapPermanent(gd, player2, 1, null);
             harness.handleMayAbilityChosen(player2, true);
             harness.passBothPriorities();
 

@@ -42,8 +42,7 @@ class MaskedBanditsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateHandAbility(player1, 0, land.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.castFromExile(player1, bandits.getId()))

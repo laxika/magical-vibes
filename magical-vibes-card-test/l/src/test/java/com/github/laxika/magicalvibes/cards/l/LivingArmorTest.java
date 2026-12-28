@@ -101,7 +101,7 @@ class LivingArmorTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+                harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ZERO_PLUS_ONE)).isZero();

@@ -57,8 +57,7 @@ class AvatarDestinyTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(
                 firstMilledCreature, nonCreature, secondMilledCreature, fourthMilledCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -135,8 +134,7 @@ class AvatarDestinyTest extends BaseCardTest {
         Card unMilledCard = new Shock();
         harness.setLibrary(player1, List.of(milledCreature, milledLand, unMilledCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
         harness.handleMultipleCardsChosen(player1, List.of());
         resolveAllTriggers();
@@ -160,8 +158,7 @@ class AvatarDestinyTest extends BaseCardTest {
         Card spell = new Shock();
         harness.setLibrary(player1, List.of(land, spell));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -180,8 +177,7 @@ class AvatarDestinyTest extends BaseCardTest {
         Card topCard = new GrizzlyBears();
         harness.setLibrary(player1, List.of(topCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId)
@@ -200,8 +196,7 @@ class AvatarDestinyTest extends BaseCardTest {
         Card milledCreature = new GrizzlyBears();
         harness.setLibrary(player1, List.of(milledCreature, new Forest()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
         harness.handleMultipleCardsChosen(player1, List.of(milledCreature.getId()));
         resolveAllTriggers();
@@ -223,8 +218,7 @@ class AvatarDestinyTest extends BaseCardTest {
         Card milledCreature = new GrizzlyBears();
         harness.setLibrary(player1, List.of(milledCreature, new Forest()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
         harness.handleMultipleCardsChosen(player1, List.of(milledCreature.getId()));
 
@@ -240,8 +234,7 @@ class AvatarDestinyTest extends BaseCardTest {
         Card milledCreature = new VoiceOfAll();
         harness.setLibrary(player1, List.of(milledCreature, new Forest(), new Forest()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
         harness.handleMultipleCardsChosen(player1, List.of(milledCreature.getId()));
         harness.handleListChoice(player1, "RED");
@@ -260,8 +253,7 @@ class AvatarDestinyTest extends BaseCardTest {
         Card milledCreature = new GrizzlyBears();
         harness.setLibrary(player1, List.of(milledCreature, new Forest()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.addToBattlefield(player1, new RestInPeace());
         resolveAllTriggers();
 
@@ -341,7 +333,7 @@ class AvatarDestinyTest extends BaseCardTest {
         Card milledCreature = new GrizzlyBears();
         harness.setLibrary(player1, List.of(milledCreature, new Forest()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
         harness.assertInGraveyard(player1, "Avatar Destiny");
         gd.markGraveyardExit(aura.getCard().getId());

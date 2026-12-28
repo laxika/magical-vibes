@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.e.EchoingDeeps;
 import com.github.laxika.magicalvibes.cards.e.EssenceScatter;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -250,7 +251,7 @@ class SerraParagonTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new ShivanDevastator()));
         harness.addMana(player1, ManaColor.RED, 3);
         harness.ensurePriority(player1);
-        gs.playFlashbackSpell(gd, player1, 0, 2, null);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Shivan Devastator").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
@@ -264,7 +265,7 @@ class SerraParagonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 4);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, 3, null))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(3).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

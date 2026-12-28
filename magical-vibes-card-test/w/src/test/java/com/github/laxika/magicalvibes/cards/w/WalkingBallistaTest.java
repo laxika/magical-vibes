@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.AetherstreamLeopard;
 import com.github.laxika.magicalvibes.cards.t.TezzeretTheSchemer;
@@ -26,7 +27,7 @@ class WalkingBallistaTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WalkingBallista()));
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         Permanent ballista = findPermanent(player1, "Walking Ballista");
@@ -89,7 +90,7 @@ class WalkingBallistaTest extends BaseCardTest {
     void zeroXDies() {
         harness.setHand(player1, List.of(new WalkingBallista()));
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Walking Ballista");
@@ -102,7 +103,7 @@ class WalkingBallistaTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WalkingBallista()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 3, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertNotOnBattlefield(player1, "Walking Ballista");
     }

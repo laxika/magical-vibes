@@ -65,7 +65,7 @@ class ScarwoodBanditsTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(artifact);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bandits));
+                () -> harness.departures().toGraveyard(gd, bandits));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(artifact);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(artifact);
@@ -119,7 +119,7 @@ class ScarwoodBanditsTest extends BaseCardTest {
         harness.activateAbility(player1,
                 gd.playerBattlefields.get(player1.getId()).indexOf(bandits), null, artifact.getId());
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bandits));
+                () -> harness.departures().toGraveyard(gd, bandits));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
 
@@ -135,7 +135,7 @@ class ScarwoodBanditsTest extends BaseCardTest {
         harness.activateAbility(player1,
                 gd.playerBattlefields.get(player1.getId()).indexOf(bandits), null, artifact.getId());
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact));
+                () -> harness.departures().toGraveyard(gd, artifact));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

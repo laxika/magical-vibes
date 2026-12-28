@@ -132,8 +132,7 @@ class PathbreakerWurmTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gqs.hasKeyword(gd, wurm, Keyword.TRAMPLE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, partner));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, partner));
 
         assertThat(wurm.getPairedWithId()).isNull();
         assertThat(gqs.hasKeyword(gd, wurm, Keyword.TRAMPLE)).isFalse();

@@ -28,8 +28,7 @@ class ReflexSliverTest extends BaseCardTest {
         assertThat(als.canAttack(gd, sliver, player1.getId())).isTrue();
         assertThat(als.canAttack(gd, nonSliver, player1.getId())).isFalse();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         assertThat(als.canAttack(gd, sliver, player1.getId())).isFalse();
     }
@@ -41,14 +40,12 @@ class ReflexSliverTest extends BaseCardTest {
         Permanent secondSource = addCreatureReady(player2, new ReflexSliver());
         Permanent sliver = addCreatureReady(player1, new SynchronousSliver());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firstSource));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstSource));
 
         assertThat(gqs.hasKeyword(gd, sliver, Keyword.HASTE)).isTrue();
         assertThat(gqs.hasKeyword(gd, secondSource, Keyword.HASTE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, secondSource));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondSource));
 
         assertThat(gqs.hasKeyword(gd, sliver, Keyword.HASTE)).isFalse();
     }
@@ -96,8 +93,7 @@ class ReflexSliverTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, otherSliver, Keyword.HASTE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         assertThat(gqs.hasKeyword(gd, otherSliver, Keyword.HASTE)).isFalse();
     }

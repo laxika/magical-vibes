@@ -196,8 +196,7 @@ class NecriteTest extends BaseCardTest {
 
         declareNoBlocks();
         harness.handlePermanentChosen(player1, victim.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, attacker));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, attacker));
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
             harness.handleMayAbilityChosen(player1, true);

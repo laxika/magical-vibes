@@ -151,7 +151,7 @@ class PressIntoServiceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PressIntoService()));
         addMana();
         harness.castSorcery(player1, 0, List.of(stolen.getId(), supported.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, stolen));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, stolen));
 
         harness.passBothPriorities();
 
@@ -171,7 +171,7 @@ class PressIntoServiceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PressIntoService()));
         addMana();
         harness.castSorcery(player1, 0, List.of(stolen.getId(), removed.getId(), supported.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, removed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, removed));
 
         harness.passBothPriorities();
 

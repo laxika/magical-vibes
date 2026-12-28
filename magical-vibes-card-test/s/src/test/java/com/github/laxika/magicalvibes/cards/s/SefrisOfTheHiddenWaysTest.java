@@ -26,10 +26,8 @@ class SefrisOfTheHiddenWaysTest extends BaseCardTest {
         Permanent firstCreature = harness.addToBattlefieldAndReturn(player1, new VeteranDungeoneer());
         Permanent secondCreature = harness.addToBattlefieldAndReturn(player1, new VeteranDungeoneer());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firstCreature));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, secondCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondCreature));
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Lost Mine of Phandelver");
 
@@ -68,8 +66,7 @@ class SefrisOfTheHiddenWaysTest extends BaseCardTest {
     void doesNotVentureWhenSefrisItselfDies() {
         Permanent sefris = harness.addToBattlefieldAndReturn(player1, new SefrisOfTheHiddenWays());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sefris));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sefris));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerDungeonProgress).doesNotContainKey(player1.getId());
@@ -82,12 +79,10 @@ class SefrisOfTheHiddenWaysTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new VeteranDungeoneer());
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new VeteranDungeoneer());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, opposingCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opposingCreature));
         assertThat(gd.stack).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ownCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ownCreature));
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Lost Mine of Phandelver");
 

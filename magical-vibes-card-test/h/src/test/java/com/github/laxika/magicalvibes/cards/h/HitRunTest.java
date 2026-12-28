@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.a.AssaultZeppelid;
 import com.github.laxika.magicalvibes.cards.a.AzoriusSignet;
 import com.github.laxika.magicalvibes.cards.t.TheloniteHermit;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -30,7 +31,7 @@ class HitRunTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        gs.playCard(gd, player1, 0, HIT, player2.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(HIT).targetId(player2.getId()).build());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Azorius Signet");
@@ -47,7 +48,7 @@ class HitRunTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        gs.playCard(gd, player1, 0, HIT, player2.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(HIT).targetId(player2.getId()).build());
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
 
@@ -73,7 +74,7 @@ class HitRunTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        gs.playCard(gd, player1, 0, HIT, player2.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(HIT).targetId(player2.getId()).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(faceDown);
@@ -90,7 +91,7 @@ class HitRunTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        gs.playCard(gd, player1, 0, HIT, player1.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(HIT).targetId(player1.getId()).build());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Azorius Signet");

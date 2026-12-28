@@ -26,8 +26,7 @@ class PlasmaBoltTest extends BaseCardTest {
     @DisplayName("Deals 3 damage after a nonland permanent left the battlefield")
     void dealsThreeDamageAfterNonlandPermanentLeft() {
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new StarfieldShepherd());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         castPlasmaBolt();
 
@@ -38,8 +37,7 @@ class PlasmaBoltTest extends BaseCardTest {
     @DisplayName("Does not get the Void bonus after only a land left the battlefield")
     void dealsTwoDamageAfterOnlyLandLeft() {
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         castPlasmaBolt();
 
@@ -84,8 +82,7 @@ class PlasmaBoltTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castSorcery(player1, 0, player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 17);
@@ -99,8 +96,7 @@ class PlasmaBoltTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castSorcery(player1, 0, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);

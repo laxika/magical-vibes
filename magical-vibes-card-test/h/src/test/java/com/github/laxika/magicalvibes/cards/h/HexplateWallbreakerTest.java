@@ -85,6 +85,6 @@ class HexplateWallbreakerTest extends BaseCardTest {
         PhaseFixtures.setCombatPhasesBegun(gd, combatPhaseNumber);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, attackerIndices);
+        gs.declareAttackers(gd, player, attackerIndices, null, null);
     }
 }

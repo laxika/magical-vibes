@@ -36,7 +36,7 @@ class FiremawKavuTest extends BaseCardTest {
         assertThat(enterTarget.getMarkedDamage()).isEqualTo(2);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firemaw));
+                () -> harness.departures().toGraveyard(gd, firemaw));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -129,7 +129,7 @@ class FiremawKavuTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Firemaw Kavu");
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+                () -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         advanceToUpkeep(player1);

@@ -126,8 +126,7 @@ class HopeAndGloryTest extends BaseCardTest {
         Permanent removed = addTappedCreature();
         castHopeAndGloryWithoutResolving(remaining, removed);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, removed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, removed));
         harness.passBothPriorities();
 
         assertThat(remaining.isTapped()).isFalse();

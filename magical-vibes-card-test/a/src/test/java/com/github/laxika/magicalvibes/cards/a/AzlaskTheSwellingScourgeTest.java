@@ -95,8 +95,7 @@ class AzlaskTheSwellingScourgeTest extends BaseCardTest {
     }
 
     private void putIntoGraveyard(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         resolveAllTriggers();
     }
 
@@ -166,7 +165,7 @@ class AzlaskTheSwellingScourgeTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, spawn, Keyword.INDESTRUCTIBLE)).isFalse();
         Permanent nextDefender = addCreatureReady(player2, new GrizzlyBears());
         harness.passUntil(player2, TurnStep.DECLARE_ATTACKERS);
-        gs.declareAttackers(gd, player2, List.of());
+        gs.declareAttackers(gd, player2, List.of(), null, null);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(spawn)));
         resolveAllTriggers();

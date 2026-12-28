@@ -194,8 +194,7 @@ class BaseballBatTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castArtifact(player1, 0, target.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Baseball Bat").getAttachedTo()).isNull();
@@ -233,8 +232,7 @@ class BaseballBatTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bat));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bat));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();

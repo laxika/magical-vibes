@@ -111,7 +111,7 @@ class ImpendingDisasterTest extends BaseCardTest {
         harness.addToBattlefield(player2, new TreetopVillage());
 
         advanceToUpkeep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, removed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, removed));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(disaster);
@@ -154,7 +154,7 @@ class ImpendingDisasterTest extends BaseCardTest {
         harness.addToBattlefield(player2, new TreetopVillage());
 
         advanceToUpkeep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, disaster));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, disaster));
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Treetop Village")).isZero();

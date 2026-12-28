@@ -243,8 +243,7 @@ class AangTheLastAirbenderTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castCreature(player1, 0, 0, bears.getId());
         resolveAllTriggers();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, findPermanent(player1, "Aang, the Last Airbender")));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, findPermanent(player1, "Aang, the Last Airbender")));
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castFromExile(player1, bears.getOriginalCard().getId());

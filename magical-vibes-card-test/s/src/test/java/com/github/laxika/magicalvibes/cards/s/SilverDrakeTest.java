@@ -100,7 +100,7 @@ class SilverDrakeTest extends BaseCardTest {
         Permanent drake = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof SilverDrake)
                 .findFirst().orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, drake));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, drake));
 
         resolveTriggerToChoice();
 
@@ -120,7 +120,7 @@ class SilverDrakeTest extends BaseCardTest {
         Permanent drake = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof SilverDrake)
                 .findFirst().orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, drake));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, drake));
 
         resolveTriggerToChoice();
 

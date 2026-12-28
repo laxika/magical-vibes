@@ -179,11 +179,11 @@ class PermanentTimestampTest {
             long stampBeforeAttach = equipment.getTimestamp();
             when(gameQueryService.hasEffectiveSubtype(gd, equipment, CardSubtype.EQUIPMENT)).thenReturn(true);
 
-            assertThat(equipSupport.attach(gd, equipment, creature.getId())).isTrue();
+            assertThat(!equipSupport.attachTogether(gd, List.of(new EquipSupport.Attachment(equipment, creature.getId()))).isEmpty()).isTrue();
             long stampAfterAttach = equipment.getTimestamp();
             assertThat(stampAfterAttach).isGreaterThan(stampBeforeAttach);
 
-            assertThat(equipSupport.attach(gd, equipment, creature.getId())).isFalse();
+            assertThat(!equipSupport.attachTogether(gd, List.of(new EquipSupport.Attachment(equipment, creature.getId()))).isEmpty()).isFalse();
             assertThat(equipment.getTimestamp()).isEqualTo(stampAfterAttach);
             assertThat(equipment.getAttachedTo()).isEqualTo(creature.getId());
         }

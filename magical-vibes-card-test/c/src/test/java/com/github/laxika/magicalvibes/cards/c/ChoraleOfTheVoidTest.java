@@ -75,8 +75,7 @@ class ChoraleOfTheVoidTest extends BaseCardTest {
     void survivesEndStepAfterNonlandPermanentLeftTheBattlefield() {
         addAttachedChorale();
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         goToEndStep();
 
@@ -87,8 +86,7 @@ class ChoraleOfTheVoidTest extends BaseCardTest {
     void sacrificesAtEndStepWhenOnlyALandLeftTheBattlefield() {
         addAttachedChorale();
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
 
         goToEndStep();
 
@@ -133,8 +131,7 @@ class ChoraleOfTheVoidTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         gs.advanceStep(gd);
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
 
@@ -197,7 +194,7 @@ class ChoraleOfTheVoidTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         gs.declareAttackers(gd, player1, List.of(
-                gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
+                gd.playerBattlefields.get(player1.getId()).indexOf(attacker)), null, null);
     }
 
     private void goToEndStep() {

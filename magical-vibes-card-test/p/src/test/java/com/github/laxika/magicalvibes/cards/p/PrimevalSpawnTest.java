@@ -61,8 +61,7 @@ class PrimevalSpawnTest extends BaseCardTest {
                 freeCast, new Forest(), new Forest(), new Forest(), new Forest(),
                 new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sourcePermanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sourcePermanent));
         harness.passBothPriorities();
         harness.castInTurn(player1, List.of(freeCast.getId()));
         resolveAllTriggers();
@@ -82,8 +81,7 @@ class PrimevalSpawnTest extends BaseCardTest {
                 avatar, firstBears, secondBears,
                 new Forest(), new Forest(), new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
 
         PendingInteraction.CardPick choice =
@@ -122,8 +120,7 @@ class PrimevalSpawnTest extends BaseCardTest {
         WearTear splitCard = new WearTear();
         harness.setLibrary(player1, List.of(avatar, splitCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
 
         harness.castInTurn(player1, List.of(avatar.getId(), splitCard.getId()));
@@ -148,8 +145,7 @@ class PrimevalSpawnTest extends BaseCardTest {
         WearTear splitCard = new WearTear();
         harness.setLibrary(player1, List.of(leviathan, splitCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
         harness.castInTurn(player1, List.of(leviathan.getId(), splitCard.getId()));
 
@@ -173,8 +169,7 @@ class PrimevalSpawnTest extends BaseCardTest {
         HalvarGodOfBattle halvar = new HalvarGodOfBattle();
         harness.setLibrary(player1, List.of(avatar, halvar));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
         harness.castInTurn(player1, List.of(avatar.getId(), halvar.getId()));
 
@@ -200,8 +195,7 @@ class PrimevalSpawnTest extends BaseCardTest {
         library.add(eleventh);
         harness.setLibrary(player1, library);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of());
         resolveAllTriggers();
@@ -253,8 +247,7 @@ class PrimevalSpawnTest extends BaseCardTest {
         harness.addToBattlefield(player2, new SolRing());
         harness.setLibrary(player1, List.of(splitCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.addToBattlefield(player2, new Humility());
         harness.passBothPriorities();
         harness.castInTurn(player1, List.of(splitCard.getId()));
@@ -289,8 +282,7 @@ class PrimevalSpawnTest extends BaseCardTest {
                 new Forest(), new Forest(), new Forest(), new Forest(), new Forest(), new Forest(), new Forest(),
                 new Forest()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
         harness.castInTurn(player1, List.of(avatar.getId(), giant.getId()));
         harness.handlePermanentChosen(player1, bears.getId());
@@ -312,8 +304,7 @@ class PrimevalSpawnTest extends BaseCardTest {
                 new Forest(), new Forest(), new Forest(), new Forest(), new Forest(), new Forest(), new Forest(),
                 new Forest(), new Forest()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
         harness.castInTurn(player1, List.of(giant.getId()));
 

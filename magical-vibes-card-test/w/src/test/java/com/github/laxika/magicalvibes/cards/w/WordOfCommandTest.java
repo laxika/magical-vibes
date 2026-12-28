@@ -74,11 +74,11 @@ class WordOfCommandTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 1))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 1, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Only mana abilities of lands you control");
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isEqualTo(1);
     }
 
@@ -187,7 +187,7 @@ class WordOfCommandTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isZero();
     }
@@ -233,7 +233,7 @@ class WordOfCommandTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly(CastAnnouncer.PAY);
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
         harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(ritual.getId()));
@@ -256,10 +256,10 @@ class WordOfCommandTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 1))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 1, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Only mana abilities of lands you control");
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
         harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Llanowar Elves"));

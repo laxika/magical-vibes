@@ -147,7 +147,7 @@ class MalametBattleGlyphTest extends BaseCardTest {
 
         Permanent ownBear = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.castSorcery(player1, 0, List.of(ownBear.getId(), opposingBear.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, opposingBear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opposingBear));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -166,7 +166,7 @@ class MalametBattleGlyphTest extends BaseCardTest {
 
         Permanent ownBear = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.castSorcery(player1, 0, List.of(ownBear.getId(), opposingBear.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ownBear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ownBear));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");

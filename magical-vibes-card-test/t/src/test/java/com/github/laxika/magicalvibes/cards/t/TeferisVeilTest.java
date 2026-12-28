@@ -156,7 +156,7 @@ class TeferisVeilTest extends BaseCardTest {
             declareAttackers(player1, List.of(1));
             resolveAllTriggers();
         });
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, veil);
+        harness.departures().toGraveyard(gd, veil);
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker);
@@ -202,7 +202,7 @@ class TeferisVeilTest extends BaseCardTest {
             declareAttackers(player1, List.of(1));
             resolveAllTriggers();
         });
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, attacker);
+        harness.departures().toGraveyard(gd, attacker);
         Permanent replacement = addCreatureReady(player1, new ArdentMilitia());
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
 

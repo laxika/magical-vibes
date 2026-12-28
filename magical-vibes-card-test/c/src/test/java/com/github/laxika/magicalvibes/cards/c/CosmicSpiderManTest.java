@@ -106,7 +106,7 @@ class CosmicSpiderManTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player1, TurnStep.BEGINNING_OF_COMBAT);
         assertThat(gd.stack).hasSize(1);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Cosmic Spider-Man");

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,7 +22,7 @@ class SlumberingTrudgeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SlumberingTrudge()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         Permanent trudge = findPermanent(player1, "Slumbering Trudge");
@@ -36,7 +37,7 @@ class SlumberingTrudgeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
 
         Permanent trudge = findPermanent(player1, "Slumbering Trudge");
@@ -51,7 +52,7 @@ class SlumberingTrudgeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         Permanent trudge = findPermanent(player1, "Slumbering Trudge");
@@ -65,7 +66,7 @@ class SlumberingTrudgeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         harness.passBothPriorities();
 
         Permanent trudge = findPermanent(player1, "Slumbering Trudge");
@@ -79,7 +80,7 @@ class SlumberingTrudgeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, 0, 4, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(4).build());
         harness.passBothPriorities();
 
         Permanent trudge = findPermanent(player1, "Slumbering Trudge");
@@ -101,7 +102,7 @@ class SlumberingTrudgeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SlumberingTrudge()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
         Permanent trudge = findPermanent(player1, "Slumbering Trudge");
 

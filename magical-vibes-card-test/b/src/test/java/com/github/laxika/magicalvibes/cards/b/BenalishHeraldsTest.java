@@ -104,7 +104,7 @@ class BenalishHeraldsTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.stack).hasSize(1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, heralds);
+        harness.departures().toGraveyard(gd, heralds);
 
         harness.passBothPriorities();
 

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.DukharaPeafowl;
 import com.github.laxika.magicalvibes.cards.k.KujarSeedsculptor;
 import com.github.laxika.magicalvibes.cards.v.VerdurousGearhulk;
 import com.github.laxika.magicalvibes.cards.w.WalkingBallista;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -55,7 +56,7 @@ class AnimationModuleTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WalkingBallista()));
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Walking Ballista").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))

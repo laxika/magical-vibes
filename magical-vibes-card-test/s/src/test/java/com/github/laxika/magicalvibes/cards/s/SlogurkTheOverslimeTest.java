@@ -26,8 +26,7 @@ class SlogurkTheOverslimeTest extends BaseCardTest {
         Permanent slogurk = harness.addToBattlefieldAndReturn(player1, new SlogurkTheOverslime());
         Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, mountain));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mountain));
         resolveAllTriggers();
 
         assertThat(slogurk.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -98,8 +97,7 @@ class SlogurkTheOverslimeTest extends BaseCardTest {
         Permanent slogurk = harness.addToBattlefieldAndReturn(player1, new SlogurkTheOverslime());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Mountain());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         resolveAllTriggers();
 
         assertThat(slogurk.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -129,8 +127,7 @@ class SlogurkTheOverslimeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(land));
         Permanent slogurk = harness.addToBattlefieldAndReturn(player1, new SlogurkTheOverslime());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, slogurk));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, slogurk));
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of());
         resolveAllTriggers();

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.cards.n.NobleElephant;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -48,7 +49,7 @@ class SoulEchoTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SoulEcho()));
         harness.addMana(player1, ManaColor.WHITE, 6);
 
-        gs.playCard(gd, player1, 0, 4, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(4).build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Soul Echo").getCounterCount(CounterType.ECHO)).isEqualTo(4);

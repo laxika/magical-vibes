@@ -242,7 +242,7 @@ class DinoDNATest extends BaseCardTest {
         gd.addToExile(player1.getId(), creature, dna.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 6);
         harness.activateAbility(player1, 0, 1, null, creature.getId(), Zone.EXILE);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dna));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dna));
 
         harness.passBothPriorities();
 

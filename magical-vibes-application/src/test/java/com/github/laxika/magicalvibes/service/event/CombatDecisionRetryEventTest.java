@@ -106,8 +106,7 @@ class CombatDecisionRetryEventTest {
                 eq(gameData), any(Player.class), eq(List.of(9)), isNull(), isNull()))
                 .thenThrow(new IllegalStateException("Invalid attacker index: 9"));
 
-        assertThatThrownBy(() -> gameService.declareAttackers(
-                gameData, new Player(controllerId, "Controller"), List.of(9)))
+        assertThatThrownBy(() -> gameService.declareAttackers(gameData, new Player(controllerId, "Controller"), List.of(9), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Invalid attacker index: 9");
 

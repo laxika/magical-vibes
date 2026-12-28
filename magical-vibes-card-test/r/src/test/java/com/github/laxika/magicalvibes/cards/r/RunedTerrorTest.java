@@ -341,7 +341,7 @@ class RunedTerrorTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         assertNextPhase(player2, TurnStep.PRECOMBAT_MAIN);
         castWorldAtWar(player2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, terror));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, terror));
 
         assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
         assertThat(gd.stack).isEmpty();
@@ -454,7 +454,7 @@ class RunedTerrorTest extends BaseCardTest {
     /** The only permanent of {@code player} attacks as the declare attackers step follows. */
     private void attackAlone(Player player) {
         assertNextPhase(player, TurnStep.DECLARE_ATTACKERS);
-        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> gs.declareAttackers(gd, player, List.of(0)));
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> gs.declareAttackers(gd, player, List.of(0), null, null));
     }
 
     private void castWorldAtWar(Player player) {
@@ -1037,15 +1037,15 @@ class RunedTerrorTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castSorcery(player2, 0);
         harness.passBothPriorities();
-        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player2.getId())).isEqualTo(2);
+        assertThat(mostSpellsThisTurn(player2)).isEqualTo(2);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player2.getId())).isEqualTo(2);
+        assertThat(mostSpellsThisTurn(player2)).isEqualTo(2);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player1.getId()))
+        assertThat(mostSpellsThisTurn(player1))
                 .isEqualTo(Integer.MAX_VALUE);
-        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player2.getId()))
+        assertThat(mostSpellsThisTurn(player2))
                 .isEqualTo(Integer.MAX_VALUE);
     }
 
@@ -1061,15 +1061,15 @@ class RunedTerrorTest extends BaseCardTest {
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1.getId(),
                 new LimitSpellsPerTurnEffect(3, SpellLimitScope.CONTROLLER), player1.getId(),
                 Duration.UNTIL_END_OF_TURN));
-        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player1.getId())).isEqualTo(1);
+        assertThat(mostSpellsThisTurn(player1)).isEqualTo(1);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player1.getId())).isEqualTo(3);
+        assertThat(mostSpellsThisTurn(player1)).isEqualTo(3);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player1.getId()))
+        assertThat(mostSpellsThisTurn(player1))
                 .isEqualTo(Integer.MAX_VALUE);
-        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player2.getId()))
+        assertThat(mostSpellsThisTurn(player2))
                 .isEqualTo(Integer.MAX_VALUE);
     }
 
@@ -2030,5 +2030,11 @@ class RunedTerrorTest extends BaseCardTest {
         return gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, controller.getId(),
                 new DoubleControllerDamageToOpponentsAndTheirPermanentsEffect(2, false, withPermanents),
                 controller.getId(), Duration.UNTIL_END_OF_TURN));
+    }
+
+    /** The most spells the effects on {@code player} let them cast this turn. */
+    private int mostSpellsThisTurn(Player player) {
+        return gd.floatingPlayerEffects(player.getId(), LimitSpellsPerTurnEffect.class).stream()
+                .mapToInt(effect -> ((LimitSpellsPerTurnEffect) effect).maxSpells()).min().orElse(Integer.MAX_VALUE);
     }
 }

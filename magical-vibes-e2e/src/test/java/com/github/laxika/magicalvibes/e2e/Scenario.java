@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.e2e;
 
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameRandom;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -39,7 +40,8 @@ final class Scenario {
     Scenario(E2eServer server, Player alice, Player bob, Runnable login) {
         this.login = login;
         GameSetupService setup = server.bean(GameSetupService.class);
-        game = setup.createGame("Scenario of " + alice.getUsername(), alice, ANY_DECK);
+        game = setup.createGame("Scenario of " + alice.getUsername(), alice, ANY_DECK, false, null, false,
+                DeckFormat.CASUAL);
         game.random = new GameRandom(SEED);
         setup.joinGame(game, bob, ANY_DECK);
         GameService gameService = server.bean(GameService.class);

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.i.ItOfTheHorridSwarm;
 import com.github.laxika.magicalvibes.cards.w.WoodlandPatrol;
 import com.github.laxika.magicalvibes.cards.w.WretchedGryff;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -143,7 +144,7 @@ class EmrakulsInfluenceTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(libraryCard));
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCard(gd, player1, 0, 6, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(6).build());
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -157,7 +158,7 @@ class EmrakulsInfluenceTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new WoodlandPatrol(), new WoodlandPatrol()));
         harness.addMana(player1, ManaColor.COLORLESS, 7);
 
-        gs.playCard(gd, player1, 0, 7, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(7).build());
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);

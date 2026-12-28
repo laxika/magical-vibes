@@ -131,7 +131,7 @@ class SparkRuptureTest extends BaseCardTest {
         assertThat(gs.getEffectiveActivatedAbilities(gd, sarkhan)).isEmpty();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, rupture));
+                harness.departures().toGraveyard(gd, rupture));
 
         assertThat(gqs.isCreature(gd, sarkhan)).isFalse();
         assertThat(gqs.isPlaneswalker(gd, sarkhan)).isTrue();

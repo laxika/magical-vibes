@@ -98,7 +98,7 @@ class HisokasGuardTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, bear, Keyword.SHROUD)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, guard));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, guard));
 
         assertThat(gqs.hasKeyword(gd, bear, Keyword.SHROUD)).isFalse();
     }

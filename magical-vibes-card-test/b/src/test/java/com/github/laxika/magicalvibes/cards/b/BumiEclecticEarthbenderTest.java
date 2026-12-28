@@ -38,8 +38,7 @@ class BumiEclecticEarthbenderTest extends BaseCardTest {
         Permanent ordinaryLand = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent opposingLand = harness.addToBattlefieldAndReturn(player2, new Forest());
         Permanent firstBumi = castBumi(firstLand);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, firstBumi));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, firstBumi));
         resolveAllTriggers();
         Permanent bumi = castBumi(secondLand);
 
@@ -66,11 +65,9 @@ class BumiEclecticEarthbenderTest extends BaseCardTest {
     void earthbendedLandReturnsTappedAfterDyingEvenAfterBumiLeaves() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent bumi = castBumi(land);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, bumi));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bumi));
         resolveAllTriggers();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, land));
         harness.assertInGraveyard(player1, "Forest");
         resolveAllTriggers();
 

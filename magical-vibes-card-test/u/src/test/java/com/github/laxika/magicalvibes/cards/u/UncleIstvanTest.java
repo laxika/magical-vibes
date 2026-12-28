@@ -77,7 +77,7 @@ class UncleIstvanTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 3);
 
         harness.activateAbility(player1, 0, null, istvanId);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, brothers);
+        harness.departures().toGraveyard(gd, brothers);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(brothers);
         harness.passBothPriorities();
 

@@ -125,7 +125,7 @@ class SlipOnTheRingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SlipOnTheRing()));
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.castInstant(player1, 0, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+        harness.departures().toGraveyard(gd, target);
 
         harness.passBothPriorities();
 

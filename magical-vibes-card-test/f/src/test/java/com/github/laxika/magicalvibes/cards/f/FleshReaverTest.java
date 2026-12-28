@@ -6,11 +6,9 @@ import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.w.WindingWurm;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -85,9 +83,7 @@ class FleshReaverTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
-        harness.inMutationScope(() -> damageSupport.dealDividedDamageToAnyTargets(
-                gd, reaver.getCard(), player1.getId(), Map.of(player2.getId(), 3)));
+        harness.dealDamage(reaver.getCard(), player1, Map.of(player2.getId(), 3));
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
@@ -104,9 +100,7 @@ class FleshReaverTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
-        harness.inMutationScope(() -> damageSupport.dealDividedDamageToAnyTargets(
-                gd, reaver.getCard(), player1.getId(), Map.of(liliana.getId(), 4)));
+        harness.dealDamage(reaver.getCard(), player1, Map.of(liliana.getId(), 4));
 
         assertThat(liliana.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
@@ -137,9 +131,7 @@ class FleshReaverTest extends BaseCardTest {
         Permanent wurm = addCreatureReady(player1, new WindingWurm());
         harness.setLife(player1, 20);
 
-        DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
-        harness.inMutationScope(() -> damageSupport.dealDividedDamageToAnyTargets(
-                gd, reaver.getCard(), player1.getId(), Map.of(wurm.getId(), 2)));
+        harness.dealDamage(reaver.getCard(), player1, Map.of(wurm.getId(), 2));
         resolveAllTriggers();
 
         assertThat(wurm.getMarkedDamage()).isEqualTo(2);
@@ -153,9 +145,7 @@ class FleshReaverTest extends BaseCardTest {
         Permanent reaver = addCreatureReady(player1, new FleshReaver());
         harness.setLife(player1, 20);
 
-        DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
-        harness.inMutationScope(() -> damageSupport.dealDividedDamageToAnyTargets(
-                gd, reaver.getCard(), player1.getId(), Map.of(player1.getId(), 3)));
+        harness.dealDamage(reaver.getCard(), player1, Map.of(player1.getId(), 3));
 
         harness.assertLife(player1, 17);
         assertThat(gd.stack).isEmpty();
@@ -169,9 +159,7 @@ class FleshReaverTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
-        harness.inMutationScope(() -> damageSupport.dealDividedDamageToAnyTargets(
-                gd, reaver.getCard(), player1.getId(), Map.of(player2.getId(), 2)));
+        harness.dealDamage(reaver.getCard(), player1, Map.of(player2.getId(), 2));
         resolveAllTriggers();
 
         harness.assertLife(player1, 18);
@@ -187,9 +175,7 @@ class FleshReaverTest extends BaseCardTest {
         Permanent second = addCreatureReady(player2, new WindingWurm());
         harness.setLife(player1, 20);
 
-        DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
-        harness.inMutationScope(() -> damageSupport.dealDividedDamageToAnyTargets(
-                gd, reaver.getCard(), player1.getId(), Map.of(first.getId(), 2, second.getId(), 3)));
+        harness.dealDamage(reaver.getCard(), player1, Map.of(first.getId(), 2, second.getId(), 3));
         resolveAllTriggers();
 
         assertThat(first.getMarkedDamage()).isEqualTo(2);
@@ -206,9 +192,7 @@ class FleshReaverTest extends BaseCardTest {
         Prevention.preventNext(gd, wurm.getId(), 2);
         harness.setLife(player1, 20);
 
-        DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
-        harness.inMutationScope(() -> damageSupport.dealDividedDamageToAnyTargets(
-                gd, reaver.getCard(), player1.getId(), Map.of(wurm.getId(), 3)));
+        harness.dealDamage(reaver.getCard(), player1, Map.of(wurm.getId(), 3));
         resolveAllTriggers();
 
         assertThat(wurm.getMarkedDamage()).isEqualTo(1);
@@ -224,9 +208,7 @@ class FleshReaverTest extends BaseCardTest {
         Prevention.preventNext(gd, wurm.getId(), 3);
         harness.setLife(player1, 20);
 
-        DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
-        harness.inMutationScope(() -> damageSupport.dealDividedDamageToAnyTargets(
-                gd, reaver.getCard(), player1.getId(), Map.of(wurm.getId(), 3)));
+        harness.dealDamage(reaver.getCard(), player1, Map.of(wurm.getId(), 3));
 
         assertThat(wurm.getMarkedDamage()).isZero();
         harness.assertLife(player1, 20);

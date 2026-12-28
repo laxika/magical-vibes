@@ -80,7 +80,7 @@ class LevitationTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, bear, Keyword.FLYING)).isTrue();
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, levitation));
+                () -> harness.departures().toGraveyard(gd, levitation));
 
         assertThat(gqs.hasKeyword(gd, bear, Keyword.FLYING)).isFalse();
     }
@@ -95,12 +95,12 @@ class LevitationTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, bear, Keyword.FLYING)).isTrue();
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first));
+                () -> harness.departures().toGraveyard(gd, first));
 
         assertThat(gqs.hasKeyword(gd, bear, Keyword.FLYING)).isTrue();
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second));
+                () -> harness.departures().toGraveyard(gd, second));
 
         assertThat(gqs.hasKeyword(gd, bear, Keyword.FLYING)).isFalse();
     }

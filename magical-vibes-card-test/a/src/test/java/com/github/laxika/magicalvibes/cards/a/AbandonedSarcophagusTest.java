@@ -304,7 +304,7 @@ class AbandonedSarcophagusTest extends BaseCardTest {
         LurchingRotbeast rotbeast = new LurchingRotbeast();
         Permanent permanent = harness.addToBattlefieldAndReturn(player1, rotbeast);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(rotbeast);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(rotbeast);

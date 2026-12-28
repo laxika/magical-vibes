@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IvyElemental;
 import com.github.laxika.magicalvibes.cards.k.KnollspineInvocation;
 import com.github.laxika.magicalvibes.cards.s.SharkTyphoon;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -27,7 +28,7 @@ class UnboundFlourishingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new IvyElemental()));
         harness.addMana(player1, ManaColor.GREEN, 3);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
 
         assertThat(gd.stack).hasSize(2);
         assertThat(gd.stack.getFirst().getXValue()).isEqualTo(2);
@@ -168,7 +169,7 @@ class UnboundFlourishingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new IvyElemental()));
         harness.addMana(player1, ManaColor.GREEN, 3);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getXValue()).isEqualTo(2);

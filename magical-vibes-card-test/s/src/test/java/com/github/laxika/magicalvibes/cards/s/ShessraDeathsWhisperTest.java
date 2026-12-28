@@ -77,8 +77,7 @@ class ShessraDeathsWhisperTest extends BaseCardTest {
         harness.setLife(player1, 20);
         int handSize = gd.playerHands.get(player1.getId()).size();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dyingCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dyingCreature));
         advanceToEndStep(player1);
         harness.passBothPriorities();
 
@@ -100,8 +99,7 @@ class ShessraDeathsWhisperTest extends BaseCardTest {
         harness.setLife(player1, 20);
         int handSize = gd.playerHands.get(player1.getId()).size();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dyingCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dyingCreature));
         advanceToEndStep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -126,8 +124,7 @@ class ShessraDeathsWhisperTest extends BaseCardTest {
     @DisplayName("A creature dying before Shessra enters still enables the end-step ability")
     void creatureDeathBeforeShessraEntersCounts() {
         Permanent dyingCreature = addCreatureReady(player1, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dyingCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dyingCreature));
         harness.addToBattlefield(player1, new ShessraDeathsWhisper());
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLife(player1, 20);
@@ -146,8 +143,7 @@ class ShessraDeathsWhisperTest extends BaseCardTest {
     void doesNotTriggerOnOpponentsEndStep() {
         harness.addToBattlefield(player1, new ShessraDeathsWhisper());
         Permanent dyingCreature = addCreatureReady(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dyingCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dyingCreature));
 
         advanceToEndStep(player2);
 
@@ -164,8 +160,7 @@ class ShessraDeathsWhisperTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLife(player1, 1);
         int handSize = gd.playerHands.get(player1.getId()).size();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dyingCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dyingCreature));
 
         advanceToEndStep(player1);
         resolveAllTriggers();

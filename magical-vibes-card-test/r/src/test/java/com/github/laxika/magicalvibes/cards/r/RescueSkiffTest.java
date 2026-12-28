@@ -164,7 +164,7 @@ class RescueSkiffTest extends BaseCardTest {
 
         harness.activateAbility(player1, battlefieldIndex(skiff), null, null);
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bears));
         harness.passBothPriorities();
 
         assertThat(skiff.getCounterCount(CounterType.CHARGE)).isEqualTo(3);

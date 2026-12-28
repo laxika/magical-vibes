@@ -116,8 +116,7 @@ class GoblinInfluxArrayTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, array));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, array));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1)
@@ -135,8 +134,7 @@ class GoblinInfluxArrayTest extends BaseCardTest {
         Card conjured = gd.playerHands.get(player1.getId()).removeFirst();
         var creature = harness.addToBattlefieldAndReturn(player1, conjured);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, creature));
 
         assertThat(DepartureHistory.countNontokenCreatureDeathsUnder(gd.turnHistory(), player1.getId()))
                 .isEqualTo(1);

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.a.AkoumHellhound;
 import com.github.laxika.magicalvibes.cards.g.GrotagBugCatcher;
 import com.github.laxika.magicalvibes.cards.i.InordinateRage;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -63,7 +64,7 @@ class ValakutAwakeningTest extends BaseCardTest {
         ValakutAwakening card = new ValakutAwakening();
         harness.setHand(player1, List.of(card));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         Permanent stoneforge = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(stoneforge.getCard()).isInstanceOf(ValakutStoneforge.class);
@@ -111,9 +112,9 @@ class ValakutAwakeningTest extends BaseCardTest {
     void landFaceUsesTheNormalLandPlayAllowance() {
         harness.setHand(player1, List.of(new ValakutAwakening(), new ValakutAwakening()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);

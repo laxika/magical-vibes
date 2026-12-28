@@ -95,8 +95,7 @@ class FoodFightTest extends BaseCardTest {
         harness.activateAbility(player1,
                 gd.playerBattlefields.get(player1.getId()).indexOf(artifact), null, player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, foodFight));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, foodFight));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);

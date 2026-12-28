@@ -51,8 +51,7 @@ class JungleBarrierTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, findPermanent(player1, "Jungle Barrier")));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, findPermanent(player1, "Jungle Barrier")));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Jungle Barrier");

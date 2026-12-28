@@ -31,7 +31,7 @@ class LimDLsCohortTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
         assertThat(gd.cantBeRegenerated(attacker.getId())).isFalse();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, cohort);
+        harness.departures().toGraveyard(gd, cohort);
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Lim-Dûl's Cohort");

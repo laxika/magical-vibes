@@ -59,8 +59,7 @@ class DeadRingersTest extends BaseCardTest {
         Permanent remaining = harness.addToBattlefieldAndReturn(player2, new SpectralLynx());
         castDeadRingersOnStack(List.of(departed.getId(), remaining.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         harness.passBothPriorities();
 
@@ -96,8 +95,7 @@ class DeadRingersTest extends BaseCardTest {
         harness.inMutationScope(() -> {
             harness.setColors(departed, CardColor.BLUE);
         });
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Coastal Drake");

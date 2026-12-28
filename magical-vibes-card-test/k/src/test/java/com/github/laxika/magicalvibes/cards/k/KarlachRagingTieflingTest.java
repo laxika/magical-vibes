@@ -247,7 +247,7 @@ class KarlachRagingTieflingTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         payDiscardIfRequested();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, karlach));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, karlach));
         harness.passBothPriorities();
         resolveAllTriggers();
 

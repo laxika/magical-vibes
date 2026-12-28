@@ -116,7 +116,7 @@ class RallyManeuverTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RallyManeuver()));
         addMana();
         harness.castInstant(player1, 0, List.of(firstTarget.getId(), secondTarget.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstTarget));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstTarget));
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, secondTarget)).isZero();
@@ -131,7 +131,7 @@ class RallyManeuverTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RallyManeuver()));
         addMana();
         harness.castInstant(player1, 0, List.of(firstTarget.getId(), secondTarget.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondTarget));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondTarget));
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, firstTarget)).isEqualTo(2);

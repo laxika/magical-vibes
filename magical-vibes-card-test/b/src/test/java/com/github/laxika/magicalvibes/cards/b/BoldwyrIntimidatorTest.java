@@ -222,7 +222,7 @@ class BoldwyrIntimidatorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, boldwyr);
+        harness.departures().toGraveyard(gd, boldwyr);
         harness.passBothPriorities();
 
         assertThat(gqs.effectiveCreatureSubtypes(gd, target)).containsExactly(CardSubtype.COWARD);

@@ -210,7 +210,7 @@ class BlocksMadeByEffectsTest extends BaseCardTest {
         Permanent first = addCreatureReady(player2, new ScatheZombies());
         enterBlocking(first, attacker);
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
 
         enterBlocking(addCreatureReady(player2, new ScatheZombies()), attacker);
 

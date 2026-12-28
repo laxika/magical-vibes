@@ -71,8 +71,7 @@ class ShatterTheOathTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ShatterTheOath()));
         addMana();
         harness.castSorcery(player1, 0, List.of(target.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         harness.passBothPriorities();
 
@@ -122,8 +121,7 @@ class ShatterTheOathTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ShatterTheOath()));
         addMana();
         harness.castSorcery(player1, 0, List.of(destroyed.getId(), target.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, destroyed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, destroyed));
 
         harness.passBothPriorities();
 
@@ -137,8 +135,7 @@ class ShatterTheOathTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ShatterTheOath()));
         addMana();
         harness.castSorcery(player1, 0, List.of(destroyed.getId(), target.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         harness.passBothPriorities();
 

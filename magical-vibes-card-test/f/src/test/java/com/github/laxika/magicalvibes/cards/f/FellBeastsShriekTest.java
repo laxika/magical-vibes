@@ -62,13 +62,13 @@ class FellBeastsShriekTest extends BaseCardTest {
     void goadingAgainAddsNoRequirement() {
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
         castShriek();
-        int requirementsAfterFirstGoad = als.getMustAttackRequirementCount(gd, bear);
+        int requirementsAfterFirstGoad = als.attackRequirements(gd, bear).size();
         bear.untap();
 
         castShriek();
 
         assertThat(bear.isTapped()).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, bear)).isEqualTo(requirementsAfterFirstGoad);
+        assertThat(als.attackRequirements(gd, bear).size()).isEqualTo(requirementsAfterFirstGoad);
     }
 
     private void castShriek() {

@@ -128,8 +128,7 @@ class DreamcatcherTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new ArabaMothrider()));
 
         harness.castFromHand(player1, new SpiritualVisit(), "{W}");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dreamcatcher));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dreamcatcher));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Dreamcatcher");

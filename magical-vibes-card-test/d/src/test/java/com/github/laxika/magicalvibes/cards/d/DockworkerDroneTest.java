@@ -106,7 +106,7 @@ class DockworkerDroneTest extends BaseCardTest {
 
     private void removeDrone(Permanent drone) {
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, drone));
+                () -> harness.departures().toGraveyard(gd, drone));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

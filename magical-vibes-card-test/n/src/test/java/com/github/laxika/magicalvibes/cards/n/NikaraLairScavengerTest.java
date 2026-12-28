@@ -54,7 +54,7 @@ class NikaraLairScavengerTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SakuraTribeElder());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -70,7 +70,7 @@ class NikaraLairScavengerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new NikaraLairScavenger());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SakuraTribeElder());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -120,7 +120,7 @@ class NikaraLairScavengerTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new SakuraTribeElder());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -135,7 +135,7 @@ class NikaraLairScavengerTest extends BaseCardTest {
         Permanent nikara = harness.addToBattlefieldAndReturn(player1, new NikaraLairScavenger());
         nikara.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, nikara));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, nikara));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

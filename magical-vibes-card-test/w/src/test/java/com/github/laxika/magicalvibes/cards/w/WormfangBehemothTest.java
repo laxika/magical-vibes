@@ -44,8 +44,7 @@ class WormfangBehemothTest extends BaseCardTest {
         Card second = new GiantWarthog();
         Permanent behemoth = castBehemoth(first, second);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, behemoth));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, behemoth));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId()))
@@ -69,8 +68,7 @@ class WormfangBehemothTest extends BaseCardTest {
                 .extracting(ExiledCardEntry::ownerId)
                 .containsExactlyInAnyOrder(player1.getId(), player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, behemoth));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, behemoth));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(ownedByController);
@@ -88,8 +86,7 @@ class WormfangBehemothTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent behemoth = findPermanent(player1, "Wormfang Behemoth");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, behemoth));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, behemoth));
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -125,8 +122,7 @@ class WormfangBehemothTest extends BaseCardTest {
         harness.setExile(player1, List.of(unrelated));
         Permanent behemoth = castBehemothForJudReview(first, second);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, behemoth));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, behemoth));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId()))
@@ -177,8 +173,7 @@ class WormfangBehemothTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         Permanent behemoth = castBehemothForJudReview(opponentOwned);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, behemoth));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, behemoth));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -207,8 +202,7 @@ class WormfangBehemothTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(opponentCard);
         assertThat(gd.getCardsExiledByPermanent(behemoth.getId())).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, behemoth));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, behemoth));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -228,15 +222,13 @@ class WormfangBehemothTest extends BaseCardTest {
         assertThat(gd.getCardsExiledByPermanent(first.getId())).containsExactly(firstCard);
         assertThat(gd.getCardsExiledByPermanent(second.getId())).containsExactly(secondCard);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstCard);
         assertThat(gd.getCardsExiledByPermanent(second.getId())).containsExactly(secondCard);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, second));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, second));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(firstCard, secondCard);

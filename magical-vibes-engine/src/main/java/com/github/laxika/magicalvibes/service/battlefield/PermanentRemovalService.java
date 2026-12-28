@@ -75,7 +75,6 @@ import com.github.laxika.magicalvibes.service.turn.PhasingService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -241,11 +240,6 @@ public class PermanentRemovalService {
         return removePermanentTo(gameData, target, Destination.exile());
     }
 
-    /** Puts {@code target} into its owner's graveyard; returns whether it left the battlefield, wherever it went. */
-    public boolean removePermanentToGraveyard(GameData gameData, Permanent target) {
-        return departAlone(gameData, new DepartureIntent(target.getId(), DepartureCause.OTHER)) != null;
-    }
-
     /**
      * Records on {@code permanent} how many Auras and Equipment are attached to it right now, so
      * a snapshot taken before it leaves can later answer "as long as it is equipped" from last-known
@@ -260,22 +254,6 @@ public class PermanentRemovalService {
         });
         permanent.setLastKnownAuraCount(attachmentCounts[0]);
         permanent.setLastKnownEquipmentCount(attachmentCounts[1]);
-    }
-
-    /**
-     * Its controller sacrifices {@code target} (CR 701.21a) as a one-permanent {@link DepartureBatch}, and has
-     * sacrificed a permanent ({@link ActionEvents#sacrificed}) when it left.
-     *
-     * @return {@code true} if it left the battlefield
-     */
-    public boolean sacrificePermanentToGraveyard(GameData gameData, Permanent target) {
-        UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        DepartureIntent intent = DepartureIntent.sacrifice(target.getId());
-        boolean removed = departAlone(gameData, intent) != null;
-        if (removed) {
-            ActionEvents.sacrificed(gameData, controllerId, target.getCard());
-        }
-        return removed;
     }
 
     /**
@@ -356,14 +334,6 @@ public class PermanentRemovalService {
                                                   Permanent target) {
         return gameQueryService.triggeredAbilityCanMoveCreatureToken(gameData, target)
                 && !gameQueryService.cantBeAffectedByOwnEffects(gameData, target, gameData.causingControllerId());
-    }
-
-    /**
-     * Moves a permanent to its graveyard as the result of destruction after the caller has
-     * applied destruction-specific replacement checks such as indestructible and regeneration.
-     */
-    public boolean destroyPermanentToGraveyard(GameData gameData, Permanent target) {
-        return departAlone(gameData, DepartureIntent.destroyAfterDestructionReplacements(target.getId())) != null;
     }
 
     /**
@@ -910,66 +880,6 @@ public class PermanentRemovalService {
         }
         releaseExileReturns(gameData);
         return result.anyChange();
-    }
-
-    /**
-     * Attempts to destroy a permanent, respecting indestructible and regeneration.
-     * If destroyed, the permanent is sent to the graveyard and orphaned auras are cleaned up.
-     *
-     * @param gameData the current game state
-     * @param target   the permanent to destroy
-     * @return {@code true} if the permanent was destroyed, {@code false} if it survived
-     *         (indestructible or regenerated)
-     */
-    public boolean tryDestroyPermanent(GameData gameData, Permanent target) {
-        return tryDestroyPermanent(gameData, target, false);
-    }
-
-    /**
-     * Attempts to destroy a permanent, respecting indestructible and optionally bypassing
-     * regeneration (e.g. "destroy target creature. It can't be regenerated.").
-     * If destroyed, the permanent is sent to the graveyard and orphaned auras are cleaned up.
-     *
-     * @param gameData            the current game state
-     * @param target              the permanent to destroy
-     * @param cannotBeRegenerated if {@code true}, regeneration shields are ignored
-     * @return {@code true} if the permanent was destroyed, {@code false} if it survived
-     */
-    public boolean tryDestroyPermanent(GameData gameData, Permanent target, boolean cannotBeRegenerated) {
-        return tryDestroyPermanent(gameData, target, cannotBeRegenerated, true);
-    }
-
-    /** Allows a resolving effect to reattach an Aura before orphaned attachments are cleaned up. */
-    public boolean tryDestroyPermanent(GameData gameData, Permanent target, boolean cannotBeRegenerated,
-                                       boolean cleanUpAttachments) {
-        try {
-            return destroyPermanent(gameData, target, cannotBeRegenerated, cleanUpAttachments);
-        } finally {
-            // Indestructible, shield counters and regeneration change the game without removing
-            // anything, so a later death of the same effect can no longer stop it and resolve it again.
-            gameData.deathReplacementsCanRerunEffect = false;
-        }
-    }
-
-    /**
-     * Destroys {@code target} as a one-permanent {@link DepartureBatch} (see {@link DepartureService}), so its
-     * destruction replacements (indestructible, shield counters, regeneration, ...) and its CR 616.1 death
-     * replacements are settled before it leaves, asked while the caller can be stopped and run again.
-     */
-    private boolean destroyPermanent(GameData gameData, Permanent target, boolean cannotBeRegenerated,
-                                     boolean cleanUpAttachments) {
-        boolean[] destroyed = {false};
-        departureService.departNow(gameData,
-                DepartureBatch.of(List.of(DepartureIntent.destroy(target.getId(), cannotBeRegenerated))),
-                new DepartureService.Hooks(() -> {
-                    if (gameQueryService.hasKeyword(gameData, target, Keyword.INDESTRUCTIBLE)) {
-                        gameLogService.append(gameData, GameLog.isIndestructible(target.getCard()));
-                    }
-                }, (intent, permanent, snapshot, leftFor) -> destroyed[0] = snapshot != null));
-        if (destroyed[0] && cleanUpAttachments) {
-            removeOrphanedAuras(gameData);
-        }
-        return destroyed[0];
     }
 
     /**

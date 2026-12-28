@@ -43,7 +43,7 @@ class MutagenConnoisseurTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, connoisseur)).isEqualTo(2);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, transformed));
+                harness.departures().toGraveyard(gd, transformed));
 
         assertThat(gqs.getEffectivePower(gd, connoisseur)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, connoisseur)).isEqualTo(5);

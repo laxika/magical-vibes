@@ -108,8 +108,7 @@ class HazduhrTheAbbotTest extends BaseCardTest {
 
         activateHazduhr(hazduhr, 1, target);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, hazduhr));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hazduhr));
         harness.passBothPriorities();
 
         ping(shaman, target);

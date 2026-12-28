@@ -71,8 +71,7 @@ class RustsporeRamTest extends BaseCardTest {
         harness.castCreature(player1, 0, target.getId());
 
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -108,8 +107,7 @@ class RustsporeRamTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent ram = harness.getGameQueryService().findPermanentById(
                 gd, harness.getPermanentId(player1, "Rustspore Ram"));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ram));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ram));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

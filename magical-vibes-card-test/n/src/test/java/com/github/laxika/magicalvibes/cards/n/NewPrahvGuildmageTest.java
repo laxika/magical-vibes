@@ -177,7 +177,7 @@ class NewPrahvGuildmageTest extends BaseCardTest {
     void detainPersistsWithoutSource() {
         Permanent creature = detain(new DrudgeBeetle());
         Permanent guildmage = gd.playerBattlefields.get(player1.getId()).getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, guildmage));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, guildmage));
 
         assertThatThrownBy(() -> declareAttack(creature))
                 .isInstanceOf(IllegalStateException.class)

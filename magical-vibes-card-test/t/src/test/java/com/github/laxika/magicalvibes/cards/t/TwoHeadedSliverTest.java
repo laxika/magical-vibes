@@ -85,7 +85,7 @@ class TwoHeadedSliverTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, ownSliver, Keyword.MENACE)).isTrue();
         assertThat(gqs.hasKeyword(gd, opponentSliver, Keyword.MENACE)).isTrue();
 
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, source);
+        harness.departures().destroy(gd, source);
 
         assertThat(gqs.hasKeyword(gd, ownSliver, Keyword.MENACE)).isFalse();
         assertThat(gqs.hasKeyword(gd, opponentSliver, Keyword.MENACE)).isFalse();
@@ -98,7 +98,7 @@ class TwoHeadedSliverTest extends BaseCardTest {
         Permanent remainingSource = addCreatureReady(player2, new TwoHeadedSliver());
         Permanent sliver = addCreatureReady(player1, new BonesplitterSliver());
 
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, source);
+        harness.departures().destroy(gd, source);
 
         assertThat(gqs.hasKeyword(gd, remainingSource, Keyword.MENACE)).isTrue();
         assertThat(gqs.hasKeyword(gd, sliver, Keyword.MENACE)).isTrue();

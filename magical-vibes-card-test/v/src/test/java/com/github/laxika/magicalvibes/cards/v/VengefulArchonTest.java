@@ -308,9 +308,7 @@ class VengefulArchonTest extends BaseCardTest {
         Permanent chandra = harness.addToBattlefieldAndReturn(player2, walker);
         Permanent other = harness.addToBattlefieldAndReturn(player2, new ChandraNalaar());
 
-        var response = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, archon.getCard(), archon.getCard().getActivatedAbilities(com.github.laxika.magicalvibes.model.Zone.BATTLEFIELD).getFirst(),
-                player1.getId(), gd.playerBattlefields.get(player1.getId()).indexOf(archon));
+        var response = harness.getValidTargetService().computeValidTargetsForAbility(gd, archon.getCard(), archon.getCard().getActivatedAbilities(com.github.laxika.magicalvibes.model.Zone.BATTLEFIELD).getFirst(), player1.getId(), gd.playerBattlefields.get(player1.getId()).indexOf(archon), List.of(), null);
 
         assertThat(response.validPermanentIds()).contains(other.getId()).doesNotContain(chandra.getId());
     }

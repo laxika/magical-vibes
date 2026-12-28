@@ -129,7 +129,7 @@ class ShadowspearTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, spear);
+        harness.departures().destroy(gd, spear);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, hexproof, Keyword.HEXPROOF)).isFalse();

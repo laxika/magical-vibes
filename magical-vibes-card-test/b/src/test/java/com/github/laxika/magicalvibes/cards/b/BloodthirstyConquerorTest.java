@@ -128,8 +128,7 @@ class BloodthirstyConquerorTest extends BaseCardTest {
         harness.assertLife(player2, 18);
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, conqueror));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, conqueror));
         harness.assertInGraveyard(player1, "Bloodthirsty Conqueror");
         harness.passBothPriorities();
 

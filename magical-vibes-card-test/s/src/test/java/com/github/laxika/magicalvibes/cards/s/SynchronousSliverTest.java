@@ -59,8 +59,7 @@ class SynchronousSliverTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, otherSliver, Keyword.VIGILANCE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         assertThat(gqs.hasKeyword(gd, otherSliver, Keyword.VIGILANCE)).isFalse();
     }
@@ -97,14 +96,12 @@ class SynchronousSliverTest extends BaseCardTest {
         Permanent secondSource = addCreatureReady(player2, new SynchronousSliver());
         Permanent otherSliver = addCreatureReady(player1, new PoulticeSliver());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firstSource));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstSource));
 
         assertThat(gqs.hasKeyword(gd, otherSliver, Keyword.VIGILANCE)).isTrue();
         assertThat(gqs.hasKeyword(gd, secondSource, Keyword.VIGILANCE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, secondSource));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondSource));
 
         assertThat(gqs.hasKeyword(gd, otherSliver, Keyword.VIGILANCE)).isFalse();
     }

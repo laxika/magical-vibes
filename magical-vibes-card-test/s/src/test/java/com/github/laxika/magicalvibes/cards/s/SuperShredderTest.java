@@ -26,7 +26,7 @@ class SuperShredderTest extends BaseCardTest {
         Permanent frog = harness.addToBattlefieldAndReturn(player2, new FrogButler());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, frog));
+                harness.departures().toGraveyard(gd, frog));
         harness.passBothPriorities();
 
         assertThat(shredder.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -38,7 +38,7 @@ class SuperShredderTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, forest));
+                harness.departures().toGraveyard(gd, forest));
         harness.passBothPriorities();
 
         assertThat(shredder.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -113,7 +113,7 @@ class SuperShredderTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, forest));
+                harness.departures().toGraveyard(gd, forest));
         resolveAllTriggers();
 
         assertThat(shredder.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -127,12 +127,12 @@ class SuperShredderTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, humility));
+                harness.departures().toGraveyard(gd, humility));
         resolveAllTriggers();
         assertThat(shredder.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, forest));
+                harness.departures().toGraveyard(gd, forest));
         resolveAllTriggers();
         assertThat(shredder.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -169,7 +169,7 @@ class SuperShredderTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, forest));
+                harness.departures().toGraveyard(gd, forest));
         harness.inMutationScope(() ->
                 harness.getPermanentRemovalService().removePermanentToHand(gd, shredder));
         harness.setHand(player1, List.of());

@@ -121,7 +121,7 @@ class SwordOfTheAgesTest extends BaseCardTest {
                 harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, ape.getCard().getId()));
         Permanent returnedApe = harness.enterBattlefieldAndReturn(player1, ape.getCard());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, returnedApe));
+                harness.departures().toGraveyard(gd, returnedApe));
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 2);
@@ -142,7 +142,7 @@ class SwordOfTheAgesTest extends BaseCardTest {
                 harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, sword.getCard().getId()));
         Permanent returnedSword = harness.enterBattlefieldAndReturn(player1, sword.getCard());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, returnedSword));
+                harness.departures().toGraveyard(gd, returnedSword));
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 2);

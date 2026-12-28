@@ -88,7 +88,7 @@ class PyroclastConsulTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
 
         advanceToUpkeep(player1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, consul);
+        harness.departures().toGraveyard(gd, consul);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();

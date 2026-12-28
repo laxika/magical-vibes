@@ -38,7 +38,7 @@ class MemorialToGloryTest extends BaseCardTest {
         Permanent memorial = addMemorialReady(player1);
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(memorial);
 
-        gs.tapPermanent(gd, player1, index);
+        gs.tapPermanent(gd, player1, index, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
     }

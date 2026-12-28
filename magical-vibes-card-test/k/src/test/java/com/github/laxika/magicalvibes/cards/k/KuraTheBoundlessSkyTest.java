@@ -190,7 +190,7 @@ class KuraTheBoundlessSkyTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard() instanceof KuraTheBoundlessSky)
                 .findFirst()
                 .orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, kura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kura));
         harness.passBothPriorities();
     }
 }

@@ -45,12 +45,12 @@ class SecondSunriseTest extends BaseCardTest {
         Permanent p2Land = harness.addToBattlefieldAndReturn(player2, new AncientDen());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, p1Creature);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, p1Artifact);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, p1Enchantment);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, p1Land);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, p2Creature);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, p2Land);
+            harness.departures().toGraveyard(gd, p1Creature);
+            harness.departures().toGraveyard(gd, p1Artifact);
+            harness.departures().toGraveyard(gd, p1Enchantment);
+            harness.departures().toGraveyard(gd, p1Land);
+            harness.departures().toGraveyard(gd, p2Creature);
+            harness.departures().toGraveyard(gd, p2Land);
         });
 
         castSecondSunrise();
@@ -93,7 +93,7 @@ class SecondSunriseTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new Arrest());
         aura.setAttachedTo(first.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+                harness.departures().toGraveyard(gd, aura));
 
         castSecondSunrise();
 
@@ -113,7 +113,7 @@ class SecondSunriseTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new Arrest());
         aura.setAttachedTo(creature.getId());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+            harness.departures().toGraveyard(gd, creature);
             harness.getPermanentRemovalService().removeOrphanedAuras(gd);
         });
 
@@ -129,12 +129,12 @@ class SecondSunriseTest extends BaseCardTest {
     void canReturnTheSameCardAfterItDiesAgainThisTurn() {
         Permanent original = harness.addToBattlefieldAndReturn(player1, new AuriokBladewarden());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, original));
+                harness.departures().toGraveyard(gd, original));
         castSecondSunrise();
         Permanent returned = findPermanent(player1, "Auriok Bladewarden");
         assertThat(returned.getId()).isNotEqualTo(original.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, returned));
+                harness.departures().toGraveyard(gd, returned));
 
         castSecondSunrise();
 

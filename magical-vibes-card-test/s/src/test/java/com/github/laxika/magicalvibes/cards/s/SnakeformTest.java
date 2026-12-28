@@ -178,7 +178,7 @@ class SnakeformTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Snakeform()));
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.castInstant(player1, 0, elemental.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, elemental));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, elemental));
 
         harness.passBothPriorities();
 

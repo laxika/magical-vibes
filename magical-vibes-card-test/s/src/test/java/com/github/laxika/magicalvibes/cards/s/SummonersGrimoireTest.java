@@ -175,7 +175,7 @@ class SummonersGrimoireTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        gs.declareAttackers(gd, player1, List.of(attackerIndex));
+        gs.declareAttackers(gd, player1, List.of(attackerIndex), null, null);
         harness.passBothPriorities();
     }
 }

@@ -108,8 +108,7 @@ class SeekerTest extends BaseCardTest {
     void removingAuraRestoresNormalBlocking() {
         enchantedAttacker();
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, findPermanent(player1, "Seeker")));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, findPermanent(player1, "Seeker")));
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));

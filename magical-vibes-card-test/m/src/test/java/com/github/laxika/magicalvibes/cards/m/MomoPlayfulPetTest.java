@@ -123,7 +123,7 @@ class MomoPlayfulPetTest extends BaseCardTest {
     private void removeMomo() {
         Permanent momo = harness.addToBattlefieldAndReturn(player1, new MomoPlayfulPet());
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, momo));
+                () -> harness.departures().toGraveyard(gd, momo));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

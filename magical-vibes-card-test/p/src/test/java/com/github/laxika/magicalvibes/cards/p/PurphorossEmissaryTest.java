@@ -42,7 +42,7 @@ class PurphorossEmissaryTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent emissary = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Purphoros's Emissary"));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(emissary);
@@ -74,7 +74,7 @@ class PurphorossEmissaryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 7);
 
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -103,7 +103,7 @@ class PurphorossEmissaryTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, host)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, host, Keyword.MENACE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, emissary));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, emissary));
         harness.runStateBasedActions();
 
         assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(2);

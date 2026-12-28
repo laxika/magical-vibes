@@ -82,7 +82,7 @@ class DaggerCasterTest extends BaseCardTest {
 
         harness.assertLife(player2, 20);
         assertThat(findPermanent(player2, "Dagger Caster").getMarkedDamage()).isZero();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Dagger Caster"));
         harness.passBothPriorities();
 

@@ -107,7 +107,7 @@ class MischievousCatgeistTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards.stream().map(exiled -> exiled.card().getId()))
@@ -145,7 +145,7 @@ class MischievousCatgeistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castFlashback(player1, 0, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(card);
@@ -160,7 +160,7 @@ class MischievousCatgeistTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, card);
         harness.setGraveyard(player1, List.of());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);
         assertThat(gd.exiledCards.stream().map(exiled -> exiled.card().getId())).doesNotContain(card.getId());

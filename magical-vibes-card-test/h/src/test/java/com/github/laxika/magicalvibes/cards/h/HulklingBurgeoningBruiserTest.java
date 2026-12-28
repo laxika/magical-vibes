@@ -120,8 +120,7 @@ class HulklingBurgeoningBruiserTest extends BaseCardTest {
         hulkling.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         courser.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, courser));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, courser));
         harness.passBothPriorities();
 
         assertThat(hulkling.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);

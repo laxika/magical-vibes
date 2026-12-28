@@ -88,7 +88,7 @@ class LayDownArmsTest extends BaseCardTest {
         harness.castSorcery(player1, 0, target.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, plains));
+                harness.departures().toGraveyard(gd, plains));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Ambush Paratrooper");
@@ -109,7 +109,7 @@ class LayDownArmsTest extends BaseCardTest {
         harness.castSorcery(player1, 0, target.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+                harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Ambush Paratrooper");

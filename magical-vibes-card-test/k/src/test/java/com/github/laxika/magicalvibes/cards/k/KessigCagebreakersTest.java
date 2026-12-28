@@ -38,7 +38,7 @@ class KessigCagebreakersTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         // Resolve the attack trigger, stopping before the tokens leave combat
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> harness.passBothPriorities());
@@ -75,7 +75,7 @@ class KessigCagebreakersTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         // Resolve the attack trigger
         harness.passBothPriorities();
@@ -102,7 +102,7 @@ class KessigCagebreakersTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         // Resolve the attack trigger
         harness.passBothPriorities();
@@ -128,7 +128,7 @@ class KessigCagebreakersTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         // Resolve the attack trigger
         harness.passBothPriorities();
@@ -153,7 +153,7 @@ class KessigCagebreakersTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         harness.setGraveyard(player1, List.of(new AvacynsPilgrim(), new AvacynsPilgrim(),
                 new BrimstoneVolley()));
@@ -172,7 +172,7 @@ class KessigCagebreakersTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         harness.setGraveyard(player1, List.of(new BrimstoneVolley()));
         harness.passBothPriorities();
@@ -189,7 +189,7 @@ class KessigCagebreakersTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         gd.playerBattlefields.get(player1.getId()).remove(cagebreakers);
         harness.setGraveyard(player1, List.of(cagebreakers.getCard()));
@@ -216,7 +216,7 @@ class KessigCagebreakersTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =

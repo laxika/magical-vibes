@@ -162,8 +162,7 @@ class ChaoticStrikeTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
 
         harness.castInstant(player1, 0, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Chaotic Strike");

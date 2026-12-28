@@ -331,7 +331,7 @@ class TargetabilityServiceTest extends BaseCardTest {
         private final ValidTargetService lists = GameTestEngineContext.get().getBean(ValidTargetService.class);
 
         private ValidTargetsResponse offered(Card card) {
-            return lists.computeValidTargetsForAbility(gd, card, card.getActivatedAbilities().getFirst(), player1.getId(), 0);
+            return lists.computeValidTargetsForAbility(gd, card, card.getActivatedAbilities().getFirst(), player1.getId(), 0, List.of(), null);
         }
 
         @Test

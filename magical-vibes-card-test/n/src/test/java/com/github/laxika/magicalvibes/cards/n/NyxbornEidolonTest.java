@@ -54,7 +54,7 @@ class NyxbornEidolonTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent eidolon = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Nyxborn Eidolon"));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(eidolon);
@@ -70,7 +70,7 @@ class NyxbornEidolonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
@@ -125,7 +125,7 @@ class NyxbornEidolonTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, host)).isEqualTo(3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, eidolon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, eidolon));
         harness.runStateBasedActions();
 
         assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(2);

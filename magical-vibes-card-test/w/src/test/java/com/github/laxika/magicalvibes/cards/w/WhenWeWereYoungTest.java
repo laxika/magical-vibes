@@ -171,8 +171,7 @@ class WhenWeWereYoungTest extends BaseCardTest {
         prepareCast();
         harness.castInstant(player1, 0, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
@@ -186,8 +185,7 @@ class WhenWeWereYoungTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new JukaiTrainee());
         castWhenWeWereYoung(List.of(target.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, target, Keyword.LIFELINK)).isTrue();
@@ -202,8 +200,7 @@ class WhenWeWereYoungTest extends BaseCardTest {
         prepareCast();
         harness.castInstant(player1, 0, List.of(first.getId(), second.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(4);

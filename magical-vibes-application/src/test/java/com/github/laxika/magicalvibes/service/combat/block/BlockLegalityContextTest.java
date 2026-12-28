@@ -96,7 +96,7 @@ class BlockLegalityContextTest extends BaseCardTest {
     }
 
     private Optional<String> reason(Permanent blocker, Permanent attacker) {
-        return bls.getBlockingIllegalityReason(gd, blocker, attacker, defenderBattlefield())
+        return bls.getBlockingIllegalityReason(bls.createBlockLegalityContext(gd, defenderBattlefield()), blocker, attacker)
                 .map(GameText::renderPublic);
     }
 
@@ -141,7 +141,7 @@ class BlockLegalityContextTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         bears.setFaceDown(2, 2, Set.of(CardType.CREATURE));
 
-        GameText reason = bls.getBlockingIllegalityReason(gd, bears, sprite, defenderBattlefield()).orElseThrow();
+        GameText reason = bls.getBlockingIllegalityReason(bls.createBlockLegalityContext(gd, defenderBattlefield()), bears, sprite).orElseThrow();
 
         assertThat(reason.renderFor(player2.getId())).isEqualTo("Grizzly Bears cannot block Cloud Sprite (flying)");
         assertThat(reason.renderFor(player1.getId()))
@@ -372,7 +372,7 @@ class BlockLegalityContextTest extends BaseCardTest {
         int illegalPairs = 0;
         for (Permanent attacker : attackers) {
             for (Permanent blocker : blockers) {
-                Optional<GameText> fresh = bls.getBlockingIllegalityReason(gd, blocker, attacker, defenderBattlefield);
+                Optional<GameText> fresh = bls.getBlockingIllegalityReason(bls.createBlockLegalityContext(gd, defenderBattlefield), blocker, attacker);
                 String pair = blocker.getCard().getName() + " blocking " + attacker.getCard().getName();
 
                 assertThat(bls.canBlockAttacker(shared, blocker, attacker))

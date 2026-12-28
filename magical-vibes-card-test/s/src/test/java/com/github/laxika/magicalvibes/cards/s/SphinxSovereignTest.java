@@ -82,7 +82,7 @@ class SphinxSovereignTest extends BaseCardTest {
 
         if (tappedWhenLeaving) sphinx.tap();
         else sphinx.untap();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sphinx));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sphinx));
         harness.assertInGraveyard(player1, "Sphinx Sovereign");
         harness.passBothPriorities();
 

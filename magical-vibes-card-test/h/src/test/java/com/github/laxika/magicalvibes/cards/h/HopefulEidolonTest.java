@@ -56,7 +56,7 @@ class HopefulEidolonTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent eidolon = findPermanent(player1, "Hopeful Eidolon");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(eidolon);

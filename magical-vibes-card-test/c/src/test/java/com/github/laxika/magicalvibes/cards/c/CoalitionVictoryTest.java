@@ -119,8 +119,7 @@ class CoalitionVictoryTest extends BaseCardTest {
         addAllRequiredCreatures(player1);
         harness.castFromHand(player1, new CoalitionVictory(), "{3}{W}{U}{B}{R}{G}");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, forest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, forest));
         harness.passBothPriorities();
 
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);

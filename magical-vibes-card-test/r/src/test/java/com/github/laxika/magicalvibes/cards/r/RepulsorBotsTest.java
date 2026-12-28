@@ -119,8 +119,8 @@ class RepulsorBotsTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId(), artifactId));
         var source = findPermanent(player1, "Repulsor Bots");
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+            harness.departures().toGraveyard(gd, creature);
+            harness.departures().toGraveyard(gd, source);
         });
         resolveAllTriggers();
 

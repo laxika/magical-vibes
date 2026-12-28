@@ -125,8 +125,7 @@ class BeetleHeadedMerchantsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new BeetleHeadedMerchants()));
 
         declareAttackers(List.of(0));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, merchants));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, merchants));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

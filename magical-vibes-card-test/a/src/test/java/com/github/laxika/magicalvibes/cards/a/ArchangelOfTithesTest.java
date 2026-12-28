@@ -226,7 +226,7 @@ class ArchangelOfTithesTest extends BaseCardTest {
         Permanent gilder = addCreatureReady(player2, new LeafGilder());
         prepareDeclareBlockers();
 
-        gs.tapPermanent(gd, player2, 0);
+        gs.tapPermanent(gd, player2, 0, null);
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, attackerIdx)));
 
         assertThat(gilder.isTapped()).isTrue();
@@ -244,7 +244,7 @@ class ArchangelOfTithesTest extends BaseCardTest {
         addCreatureReady(player2, new LeafGilder());
         prepareDeclareBlockers();
 
-        gs.tapPermanent(gd, player2, 0);
+        gs.tapPermanent(gd, player2, 0, null);
 
         int attackerIdx = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, attackerIdx))))
@@ -259,7 +259,7 @@ class ArchangelOfTithesTest extends BaseCardTest {
         Permanent elder = addCreatureReady(player2, new FaeburrowElder());
         prepareDeclareAttackers(player2);
 
-        gs.tapPermanent(gd, player2, 0);
+        gs.tapPermanent(gd, player2, 0, null);
         gs.declareAttackers(gd, player2, List.of(0), Map.of());
 
         assertThat(elder.isAttacking()).isTrue();
@@ -272,7 +272,7 @@ class ArchangelOfTithesTest extends BaseCardTest {
         addCreatureReady(player2, new LeafGilder());
         prepareDeclareAttackers(player2);
 
-        gs.tapPermanent(gd, player2, 0);
+        gs.tapPermanent(gd, player2, 0, null);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0), Map.of()))
                 .isInstanceOf(IllegalStateException.class);

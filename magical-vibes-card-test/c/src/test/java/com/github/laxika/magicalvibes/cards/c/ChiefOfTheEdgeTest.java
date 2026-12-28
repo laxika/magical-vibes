@@ -56,7 +56,7 @@ class ChiefOfTheEdgeTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, warrior)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, warrior)).isEqualTo(1);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, chief);
+        harness.departures().toGraveyard(gd, chief);
 
         harness.assertInGraveyard(player1, "Chief of the Edge");
         assertThat(gqs.getEffectivePower(gd, warrior)).isEqualTo(1);

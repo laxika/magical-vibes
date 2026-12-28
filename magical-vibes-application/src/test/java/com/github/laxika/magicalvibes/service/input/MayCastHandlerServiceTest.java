@@ -63,7 +63,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
@@ -342,7 +341,7 @@ class MayCastHandlerServiceTest {
             List<CardEffect> effects = List.of(new MillEffect(5, Subjects.targetPlayer()));
             Card card = createSorcery("Tome Scour");
 
-            List<UUID> targets = svc.buildValidSpellTargets(gd, card, effects);
+            List<UUID> targets = svc.buildValidSpellTargets(gd, card, effects, card.getOwnerId());
 
             assertThat(targets).containsExactlyInAnyOrder(PLAYER1_ID, PLAYER2_ID);
         }
@@ -357,7 +356,7 @@ class MayCastHandlerServiceTest {
             gd.playerBattlefields.get(PLAYER1_ID).add(creature);
             when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
 
-            List<UUID> targets = svc.buildValidSpellTargets(gd, card, effects);
+            List<UUID> targets = svc.buildValidSpellTargets(gd, card, effects, card.getOwnerId());
 
             // DealDamageEffect can target both permanents and players
             assertThat(targets).contains(creature.getId(), PLAYER1_ID, PLAYER2_ID);
@@ -372,7 +371,7 @@ class MayCastHandlerServiceTest {
             Permanent creature = new Permanent(createCreature("Bear"));
             gd.playerBattlefields.get(PLAYER1_ID).add(creature);
 
-            List<UUID> targets = svc.buildValidSpellTargets(gd, card, effects);
+            List<UUID> targets = svc.buildValidSpellTargets(gd, card, effects, card.getOwnerId());
 
             assertThat(targets).doesNotContain(creature.getId());
             assertThat(targets).containsExactlyInAnyOrder(PLAYER1_ID, PLAYER2_ID);
@@ -400,7 +399,7 @@ class MayCastHandlerServiceTest {
             when(predicateEvaluationService.matchesPermanentPredicate(eq(creature), any(), any()))
                     .thenReturn(false);
 
-            List<UUID> targets = svc.buildValidSpellTargets(gd, card, effects);
+            List<UUID> targets = svc.buildValidSpellTargets(gd, card, effects, card.getOwnerId());
 
             assertThat(targets).containsExactly(artifact.getId());
         }
@@ -415,7 +414,7 @@ class MayCastHandlerServiceTest {
             List<CardEffect> effects = List.of(effect);
 
             // No permanents on battlefield, no canTargetPlayer
-            List<UUID> targets = svc.buildValidSpellTargets(gd, card, effects);
+            List<UUID> targets = svc.buildValidSpellTargets(gd, card, effects, card.getOwnerId());
 
             assertThat(targets).isEmpty();
         }
@@ -456,7 +455,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
             when(gameQueryService.isCreature(gd, nonCreature)).thenReturn(false);
 
-            List<UUID> targets = svc.buildValidSpellTargets(gd, card, effects);
+            List<UUID> targets = svc.buildValidSpellTargets(gd, card, effects, card.getOwnerId());
 
             assertThat(targets).containsExactly(creature.getId());
         }
@@ -479,7 +478,7 @@ class MayCastHandlerServiceTest {
             when(predicateEvaluationService.matchesPermanentPredicate(eq(artifact), any(), any()))
                     .thenReturn(true);
 
-            List<UUID> targets = svc.buildValidSpellTargets(gd, card, effects);
+            List<UUID> targets = svc.buildValidSpellTargets(gd, card, effects, card.getOwnerId());
 
             assertThat(targets).contains(artifact.getId());
         }
@@ -1464,7 +1463,6 @@ class MayCastHandlerServiceTest {
                     argThat(cast -> "{0}".equals(cast.replacementManaCost())
                             && cast.faces().containsAll(java.util.Set.of(SpellFace.FIRST_HALF, SpellFace.SECOND_HALF))),
                     eq(false));
-            verify(spellCastingService, never()).paySpellManaCost(any(), any(), any(), anyInt(), anyList());
         }
 
         @Test

@@ -49,8 +49,7 @@ class ConstableOfTheRealmTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.findExiledCard(target.getOriginalCard().getId())).isNotNull();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, constable));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, constable));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -74,8 +73,7 @@ class ConstableOfTheRealmTest extends BaseCardTest {
         assertThat(constable.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.findExiledCard(second.getOriginalCard().getId())).isNotNull();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, constable));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, constable));
         assertThat(gd.findExiledCard(first.getOriginalCard().getId())).isNull();
         assertThat(gd.findExiledCard(second.getOriginalCard().getId())).isNull();
         harness.assertOnBattlefield(player1, "Ornithopter of Paradise");
@@ -116,8 +114,7 @@ class ConstableOfTheRealmTest extends BaseCardTest {
         putCounterOn(constable);
         harness.withAutoStop(gd.currentStep, () -> {
             harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
-            harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                    .removePermanentToGraveyard(gd, constable));
+            harness.inMutationScope(() -> harness.departures().toGraveyard(gd, constable));
         });
         resolveAllTriggers();
 

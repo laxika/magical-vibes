@@ -92,7 +92,7 @@ class YavimayaBloomsageChannelTest extends BaseCardTest {
 
         advanceToEndStep(player1);
         harness.handlePermanentChosen(player1, wurm.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, wurm));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wurm));
         harness.passBothPriorities();
 
         assertThat(bloomsage.isPrepared()).isFalse();

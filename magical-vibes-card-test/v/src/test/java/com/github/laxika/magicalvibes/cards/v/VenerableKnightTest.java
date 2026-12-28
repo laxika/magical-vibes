@@ -26,7 +26,7 @@ class VenerableKnightTest extends BaseCardTest {
         Permanent venerableKnight = harness.addToBattlefieldAndReturn(player1, new VenerableKnight());
         Permanent targetKnight = harness.addToBattlefieldAndReturn(player1, new YouthfulKnight());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, venerableKnight));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, venerableKnight));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, targetKnight.getId());
         harness.passBothPriorities();
@@ -41,7 +41,7 @@ class VenerableKnightTest extends BaseCardTest {
         Permanent targetKnight = harness.addToBattlefieldAndReturn(player1, new YouthfulKnight());
         Permanent spider = harness.addToBattlefieldAndReturn(player1, new SporecapSpider());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, venerableKnight));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, venerableKnight));
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, spider.getId()))
@@ -56,7 +56,7 @@ class VenerableKnightTest extends BaseCardTest {
         Permanent targetKnight = harness.addToBattlefieldAndReturn(player1, new YouthfulKnight());
         Permanent opponentsKnight = harness.addToBattlefieldAndReturn(player2, new YouthfulKnight());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, venerableKnight));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, venerableKnight));
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponentsKnight.getId()))
@@ -70,7 +70,7 @@ class VenerableKnightTest extends BaseCardTest {
         Permanent venerableKnight = harness.addToBattlefieldAndReturn(player1, new VenerableKnight());
         Permanent opponentsKnight = harness.addToBattlefieldAndReturn(player2, new YouthfulKnight());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, venerableKnight));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, venerableKnight));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -85,10 +85,10 @@ class VenerableKnightTest extends BaseCardTest {
         Permanent venerableKnight = harness.addToBattlefieldAndReturn(player1, new VenerableKnight());
         Permanent targetKnight = harness.addToBattlefieldAndReturn(player1, new YouthfulKnight());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, venerableKnight));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, venerableKnight));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, targetKnight.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, targetKnight));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, targetKnight));
         harness.passBothPriorities();
 
         assertThat(targetKnight.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -109,7 +109,7 @@ class VenerableKnightTest extends BaseCardTest {
         harness.handleListChoice(player1, "FAERIE");
         harness.handleListChoice(player1, "KNIGHT");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, venerableKnight));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, venerableKnight));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, targetKnight.getId());
         harness.passBothPriorities();

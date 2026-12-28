@@ -84,8 +84,7 @@ class HeraldsReveilleTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         var diviner = gd.playerBattlefields.get(player1.getId()).getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, diviner));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, diviner));
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castAndResolveSorcery(player1, 0, 0);

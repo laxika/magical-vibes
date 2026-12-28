@@ -83,7 +83,7 @@ class BlacklanceParagonTest extends BaseCardTest {
         harness.castCreature(player1, 0, knight.getId());
         harness.passBothPriorities();
         Permanent paragon = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Blacklance Paragon"));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, paragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, paragon));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, knight, Keyword.DEATHTOUCH)).isTrue();
@@ -102,7 +102,7 @@ class BlacklanceParagonTest extends BaseCardTest {
         harness.castCreature(player1, 0, knight.getId());
         harness.passBothPriorities();
         Permanent paragon = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Blacklance Paragon"));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, knight));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, knight));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, paragon, Keyword.DEATHTOUCH)).isFalse();

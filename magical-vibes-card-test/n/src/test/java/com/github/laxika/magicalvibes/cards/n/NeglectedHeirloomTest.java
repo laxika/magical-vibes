@@ -121,8 +121,7 @@ class NeglectedHeirloomTest extends BaseCardTest {
         heirloom.setAttachedTo(youth.getId());
 
         transformYouth();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, youth));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, youth));
         resolveAllTriggers();
 
         assertThat(heirloom.isTransformed()).isTrue();

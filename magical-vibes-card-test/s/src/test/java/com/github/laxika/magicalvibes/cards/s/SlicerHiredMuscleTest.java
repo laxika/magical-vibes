@@ -127,7 +127,7 @@ class SlicerHiredMuscleTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gqs.isGoaded(gd, slicer)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, slicer)).isGreaterThan(0);
+        assertThat(als.attackRequirements(gd, slicer).size()).isGreaterThan(0);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.CLEANUP);

@@ -348,7 +348,7 @@ class FutureSightTest extends BaseCardTest {
                 .satisfies(view -> assertThat(view.id()).isEqualTo(halvar.getId()));
 
         // The client names the back face as the cast's face, X = 1.
-        gs.playCardFromLibraryTop(gd, player1, 1, null);
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().xValue(1).build());
 
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Sword of the Realms"));
@@ -504,7 +504,7 @@ class FutureSightTest extends BaseCardTest {
                 .singleElement()
                 .satisfies(view -> assertThat(view.id()).isEqualTo(fireIce.getId()));
 
-        gs.playCardFromLibraryTop(gd, player1, 1, bears.getId());
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().xValue(1).targetId(bears.getId()).build());
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Ice"));
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
@@ -525,7 +525,7 @@ class FutureSightTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         prepareMainPhase();
 
-        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, 1, bears.getId()))
+        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().xValue(1).targetId(bears.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(bears.isTapped()).isFalse();

@@ -61,7 +61,7 @@ class PrivilegedPositionTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, second, Keyword.HEXPROOF)).isTrue();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first));
+                harness.departures().toGraveyard(gd, first));
 
         assertThat(gqs.hasKeyword(gd, second, Keyword.HEXPROOF)).isFalse();
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HEXPROOF)).isTrue();
@@ -97,7 +97,7 @@ class PrivilegedPositionTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HEXPROOF)).isTrue();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, position));
+                harness.departures().toGraveyard(gd, position));
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HEXPROOF)).isFalse();
     }

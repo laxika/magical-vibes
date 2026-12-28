@@ -110,7 +110,7 @@ class MetamorphicBlastTest extends BaseCardTest {
 
         cast(new int[]{0}, List.of(target.getId()), 2);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+                harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
@@ -163,7 +163,7 @@ class MetamorphicBlastTest extends BaseCardTest {
                 new int[]{0, 1}, List.of(target.getId(), player2.getId()));
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+                harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);

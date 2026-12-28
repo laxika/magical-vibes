@@ -111,7 +111,7 @@ class GoblinCrashPilotTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, vehicle));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, vehicle));
         DuskLegionDreadnought replacement = new DuskLegionDreadnought();
         harness.addToBattlefieldAndReturn(player1, replacement);
 

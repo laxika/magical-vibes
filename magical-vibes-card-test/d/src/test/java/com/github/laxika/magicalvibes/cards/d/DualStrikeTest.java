@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.l.LavaAxe;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.p.ProvokeTheTrolls;
 import com.github.laxika.magicalvibes.cards.s.StarnheimUnleashed;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -181,7 +182,7 @@ class DualStrikeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.ensurePriority(player1);
-        gs.playCardFromExile(gd, player1, spell.getId(), 2, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(spell.getId()).xValue(2).build());
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Angel Warrior")).isEqualTo(4);

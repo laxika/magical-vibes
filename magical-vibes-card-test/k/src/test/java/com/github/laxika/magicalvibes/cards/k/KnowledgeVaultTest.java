@@ -137,7 +137,7 @@ class KnowledgeVaultTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, vault));
+                () -> harness.departures().toGraveyard(gd, vault));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

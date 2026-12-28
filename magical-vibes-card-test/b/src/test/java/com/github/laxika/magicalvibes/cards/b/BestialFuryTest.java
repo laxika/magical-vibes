@@ -134,7 +134,7 @@ class BestialFuryTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, attacker)).isEqualTo(4);
@@ -162,7 +162,7 @@ class BestialFuryTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new StormCrow());
         castBestialFury(player1, creature);
         Permanent aura = findPermanent(player1, "Bestial Fury");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         advanceToUpkeep(player2);

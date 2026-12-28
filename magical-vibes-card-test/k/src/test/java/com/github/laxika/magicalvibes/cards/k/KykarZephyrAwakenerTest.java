@@ -88,8 +88,7 @@ class KykarZephyrAwakenerTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, kykar));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kykar));
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);

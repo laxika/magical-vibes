@@ -89,7 +89,7 @@ class ToolcraftExemplarTest extends BaseCardTest {
 
         advanceToCombat(player1);
         assertThat(gd.stack).hasSize(1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact);
+        harness.departures().toGraveyard(gd, artifact);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, exemplar)).isZero();
@@ -121,7 +121,7 @@ class ToolcraftExemplarTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new PropheticPrism());
 
         advanceToCombat(player1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact);
+        harness.departures().toGraveyard(gd, artifact);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, exemplar)).isEqualTo(2);
@@ -167,9 +167,9 @@ class ToolcraftExemplarTest extends BaseCardTest {
 
         advanceToCombat(player1);
         harness.passBothPriorities();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, third);
+        harness.departures().toGraveyard(gd, first);
+        harness.departures().toGraveyard(gd, second);
+        harness.departures().toGraveyard(gd, third);
         harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
 
         assertThat(PermanentGrants.powerBoostOf(gd, exemplar)).isEqualTo(2);

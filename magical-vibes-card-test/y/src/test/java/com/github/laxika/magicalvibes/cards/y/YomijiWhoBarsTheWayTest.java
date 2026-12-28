@@ -22,7 +22,7 @@ class YomijiWhoBarsTheWayTest extends BaseCardTest {
         harness.addToBattlefield(player1, new YomijiWhoBarsTheWay());
         Permanent kentaro = harness.addToBattlefieldAndReturn(player1, new KentaroTheSmilingCat());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, kentaro));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kentaro));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Kentaro, the Smiling Cat");
@@ -35,7 +35,7 @@ class YomijiWhoBarsTheWayTest extends BaseCardTest {
         harness.addToBattlefield(player1, new YomijiWhoBarsTheWay());
         Permanent kentaro = harness.addToBattlefieldAndReturn(player2, new KentaroTheSmilingCat());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, kentaro));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kentaro));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Kentaro, the Smiling Cat");
@@ -49,7 +49,7 @@ class YomijiWhoBarsTheWayTest extends BaseCardTest {
         harness.addToBattlefield(player1, new YomijiWhoBarsTheWay());
         Permanent godsEye = harness.addToBattlefieldAndReturn(player1, new GodsEyeGateToTheReikai());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, godsEye));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, godsEye));
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Gods' Eye, Gate to the Reikai");
@@ -62,7 +62,7 @@ class YomijiWhoBarsTheWayTest extends BaseCardTest {
         harness.addToBattlefield(player1, new YomijiWhoBarsTheWay());
         Permanent bileUrchin = harness.addToBattlefieldAndReturn(player1, new BileUrchin());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bileUrchin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bileUrchin));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Bile Urchin");
@@ -75,7 +75,7 @@ class YomijiWhoBarsTheWayTest extends BaseCardTest {
     void yomijiDoesNotReturnItself() {
         Permanent yomiji = harness.addToBattlefieldAndReturn(player1, new YomijiWhoBarsTheWay());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, yomiji));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yomiji));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Yomiji, Who Bars the Way");
@@ -111,7 +111,7 @@ class YomijiWhoBarsTheWayTest extends BaseCardTest {
 
         Permanent clone = findPermanent(player1, "Kentaro, the Smiling Cat");
         assertThat(clone).isNotNull();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, clone));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, clone));
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Clone");
@@ -124,8 +124,8 @@ class YomijiWhoBarsTheWayTest extends BaseCardTest {
         Permanent yomiji = harness.addToBattlefieldAndReturn(player1, new YomijiWhoBarsTheWay());
         Permanent kentaro = harness.addToBattlefieldAndReturn(player2, new KentaroTheSmilingCat());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, kentaro));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, yomiji));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kentaro));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yomiji));
         resolveAllTriggers();
 
         harness.assertInHand(player2, "Kentaro, the Smiling Cat");

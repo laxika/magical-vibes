@@ -109,7 +109,7 @@ class RamsesAssassinLordTest extends BaseCardTest {
         Permanent ramses = addCreatureReady(player1, new RamsesAssassinLord());
         Permanent assassin = addCreatureReady(player1, new MassacreGirl());
         declareAttackersAndPrepareBlockers(List.of(1));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, assassin));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, assassin));
 
         resolveLossTrigger(ramses);
 

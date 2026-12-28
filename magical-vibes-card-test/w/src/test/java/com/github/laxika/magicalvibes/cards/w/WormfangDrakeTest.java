@@ -81,7 +81,7 @@ class WormfangDrakeTest extends BaseCardTest {
 
         Permanent drake = findPermanent(player1, "Wormfang Drake");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, drake));
+                harness.departures().toGraveyard(gd, drake));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Wormfang Drake");

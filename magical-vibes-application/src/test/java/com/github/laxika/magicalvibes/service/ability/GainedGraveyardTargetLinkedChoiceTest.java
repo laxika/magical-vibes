@@ -94,9 +94,7 @@ class GainedGraveyardTargetLinkedChoiceTest extends BaseCardTest {
     @Test
     @DisplayName("A chosen-type return offers only the cards of the type chosen under the gain")
     void returnOffersOnlyCardsOfTypeChosenUnderTheGain() {
-        var targets = harness.getValidTargetService().computeValidTargetsForAbility(gd, source.getCard(),
-                source.getCard().getActivatedAbilities(Zone.BATTLEFIELD).get(PENNANT_ABILITY), player1.getId(),
-                gd.playerBattlefields.get(player1.getId()).indexOf(source));
+        var targets = harness.getValidTargetService().computeValidTargetsForAbility(gd, source.getCard(), source.getCard().getActivatedAbilities(Zone.BATTLEFIELD).get(PENNANT_ABILITY), player1.getId(), gd.playerBattlefields.get(player1.getId()).indexOf(source), List.of(), null);
 
         assertThat(targets.validGraveyardCardIds()).containsExactly(goblin.getId());
     }

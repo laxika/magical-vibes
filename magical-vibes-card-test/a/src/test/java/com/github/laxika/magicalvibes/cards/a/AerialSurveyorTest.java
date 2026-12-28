@@ -213,8 +213,7 @@ class AerialSurveyorTest extends BaseCardTest {
     @DisplayName("The trigger still searches after the attacked planeswalker leaves the battlefield")
     void attackedPlaneswalkerLeavingDoesNotStopTheSearch() {
         Permanent planeswalker = attackPlaneswalkerOfPlayerWithMoreLands();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, planeswalker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, planeswalker));
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);

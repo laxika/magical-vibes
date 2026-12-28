@@ -21,7 +21,7 @@ class DryadArborTest extends BaseCardTest {
     void tappingProducesGreenMana() {
         Permanent perm = addCreatureReady(player1, new DryadArbor());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(perm.isTapped()).isTrue();
@@ -33,7 +33,7 @@ class DryadArborTest extends BaseCardTest {
         Permanent perm = harness.addToBattlefieldAndReturn(player1, new DryadArbor());
         perm.setSummoningSick(true);
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();

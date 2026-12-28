@@ -71,7 +71,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
         hart.setCounterCount(CounterType.COIN, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hart));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hart));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Burnished Hart");
@@ -98,7 +98,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AthreosShroudVeiled());
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hart));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hart));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Burnished Hart");
@@ -111,7 +111,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
         addBlackPermanents(5);
         athreos.setCounterCount(CounterType.COIN, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, athreos));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, athreos));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Athreos, Shroud-Veiled");
@@ -158,12 +158,12 @@ class AthreosShroudVeiledTest extends BaseCardTest {
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
         hart.setCounterCount(CounterType.COIN, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hart));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hart));
         harness.passBothPriorities();
         Permanent returned = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Burnished Hart"));
         assertThat(returned.getCounterCount(CounterType.COIN)).isZero();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Burnished Hart");
@@ -177,7 +177,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
         hart.setCounterCount(CounterType.COIN, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hart));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hart));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToExile(gd, athreos));
         harness.passBothPriorities();
 
@@ -205,7 +205,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
         addBlackPermanents(5);
         Permanent parasite = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Kederekt Parasite"));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, parasite));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, parasite));
 
         assertThat(gqs.isCreature(gd, athreos)).isFalse();
     }
@@ -293,7 +293,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_STEP);
         harness.handlePermanentChosen(player1, hart.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hart));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hart));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Burnished Hart");
@@ -392,7 +392,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
         harness.inMutationScope(() -> {
             gd.rulesEvents.beginBatch();
             try {
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hart);
+                harness.departures().toGraveyard(gd, hart);
                 harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, card.getId());
                 gd.addToExile(player2.getId(), card);
             } finally {
@@ -413,7 +413,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
         manifested.setFaceDown(2, 2, java.util.Set.of(CardType.CREATURE), java.util.Set.of());
         manifested.setCounterCount(CounterType.COIN, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, manifested));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, manifested));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Infernal Grasp");

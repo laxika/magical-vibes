@@ -1844,62 +1844,6 @@ public class DamageSupport {
     }
 
     /**
-     * Deals divided damage to any number of targets (creatures and/or players) according
-     * to the supplied assignments map, as one noncombat damage event from {@code sourceCard}'s
-     * permanent outside any resolving stack entry. No rules path calls it; card tests use it to
-     * deal damage from a permanent directly.
-     */
-    public void dealDividedDamageToAnyTargets(GameData gameData, Card sourceCard, UUID controllerId,
-                                               Map<UUID, Integer> assignments) {
-        if (assignments == null || assignments.isEmpty()) return;
-
-        // Find source permanent on battlefield for damage tracking
-        UUID sourcePermanentId = null;
-        List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
-        if (bf != null) {
-            for (Permanent p : bf) {
-                if (p.getCard() == sourceCard) {
-                    sourcePermanentId = p.getId();
-                    break;
-                }
-            }
-        }
-
-        // Create a temporary stack entry for the private damage helpers
-        StackEntry tempEntry = StackEntry.carrier(sourceCard,
-                controllerId,
-                sourceCard.getName() + "'s ability",
-                List.of(),
-                null,
-                sourcePermanentId
-        );
-
-        for (Map.Entry<UUID, Integer> assignment : assignments.entrySet()) {
-            UUID targetId = assignment.getKey();
-            int rawDamage = assignment.getValue();
-
-            boolean targetIsPlayer = gameData.playerIds.contains(targetId);
-            Permanent targetPermanent = targetIsPlayer ? null : gameQueryService.findPermanentById(gameData, targetId);
-
-            if (!targetIsPlayer && targetPermanent == null) continue;
-
-            // Divided damage is "any target" damage, so a permanent that is not a creature,
-            // planeswalker or battle (CR 115.4) is an illegal target and isn't affected.
-            if (!targetIsPlayer && !isAnyTargetDamageRecipient(gameData, targetPermanent)) {
-                continue;
-            }
-
-            if (targetIsPlayer) {
-                dealDamageToPlayer(gameData, tempEntry, targetId, rawDamage);
-            } else {
-                dealCreatureDamage(gameData, tempEntry, targetPermanent, rawDamage);
-            }
-        }
-
-        gameOutcomeService.checkWinCondition(gameData);
-    }
-
-    /**
      * Replaces damage to a Nefarious Lich controller with an exact graveyard exile. If the full
      * amount cannot be exiled, the replacement still removes the damage event and makes the player
      * lose the game.

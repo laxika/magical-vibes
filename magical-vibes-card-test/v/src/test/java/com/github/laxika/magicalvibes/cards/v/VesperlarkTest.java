@@ -173,7 +173,7 @@ class VesperlarkTest extends BaseCardTest {
     }
     private void removeVesperlark(Permanent vesperlark) {
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, vesperlark));
+                () -> harness.departures().toGraveyard(gd, vesperlark));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

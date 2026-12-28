@@ -68,7 +68,7 @@ class NightIncarnateTest extends BaseCardTest {
 
     private void destroyNightIncarnate(Permanent nightIncarnate) {
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, nightIncarnate));
+                harness.departures().destroy(gd, nightIncarnate));
         harness.passBothPriorities();
     }
 }

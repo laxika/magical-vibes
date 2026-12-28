@@ -122,7 +122,7 @@ class TigerClawsTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.TRAMPLE)).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstAura);
+        harness.departures().toGraveyard(gd, firstAura);
         harness.runStateBasedActions();
 
         assertThat(countPermanents(player1, "Tiger Claws")).isEqualTo(1);

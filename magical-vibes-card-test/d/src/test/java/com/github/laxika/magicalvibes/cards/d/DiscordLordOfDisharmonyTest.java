@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -213,7 +214,7 @@ class DiscordLordOfDisharmonyTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.RED, 2);
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, copy.getId(), 1, target.getId()))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(copy.getId()).xValue(1).targetId(target.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();
@@ -228,7 +229,7 @@ class DiscordLordOfDisharmonyTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.RED, 2);
 
-        gs.playCardFromExile(gd, player1, copy.getId(), 1, target.getId());
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(copy.getId()).xValue(1).targetId(target.getId()).build());
 
         assertThat(gd.stack).filteredOn(entry -> entry.getPhysicalCard().getId().equals(copy.getId())).singleElement()
                 .satisfies(entry -> {

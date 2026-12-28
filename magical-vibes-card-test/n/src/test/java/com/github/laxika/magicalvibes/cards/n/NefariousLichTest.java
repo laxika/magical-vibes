@@ -271,7 +271,7 @@ class NefariousLichTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lich));
+                () -> harness.departures().toGraveyard(gd, lich));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

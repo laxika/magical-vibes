@@ -76,8 +76,7 @@ class MoltenEchoesTest extends BaseCardTest {
         harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
         Permanent original = findPermanent(player1, "Grizzly Bears");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, original));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, original));
 
         harness.passBothPriorities();
 
@@ -92,8 +91,7 @@ class MoltenEchoesTest extends BaseCardTest {
         harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
         Permanent echoes = findPermanent(player1, "Molten Echoes");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, echoes));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, echoes));
 
         harness.passBothPriorities();
 

@@ -60,7 +60,7 @@ class GaeasLiegeTest extends BaseCardTest {
         assertThat(bonus.landSubtypeOverriding()).isTrue();
         assertThat(bonus.grantedSubtypes()).containsExactly(CardSubtype.FOREST);
         assertThat(gqs.effectiveBasicLandTypes(gd, plains)).containsExactly(CardSubtype.FOREST);
-        assertThat(gqs.getOverriddenLandManaColor(gd, plains)).isEqualTo(ManaColor.GREEN);
+        assertThat(gqs.getOverriddenLandManaColors(gd, plains)).containsExactly(ManaColor.GREEN);
     }
 
     @Test
@@ -96,7 +96,7 @@ class GaeasLiegeTest extends BaseCardTest {
         Permanent plains = forestTargetPlains(player1);
         assertThat(gqs.computeStaticBonus(gd, plains).landSubtypeOverriding()).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, findPermanent(player1, "Gaea's Liege"));
+        harness.departures().toGraveyard(gd, findPermanent(player1, "Gaea's Liege"));
 
         GameQueryService.StaticBonus bonus = gqs.computeStaticBonus(gd, plains);
         assertThat(bonus.landSubtypeOverriding()).isFalse();

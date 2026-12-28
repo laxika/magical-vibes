@@ -162,8 +162,7 @@ class DeepwoodDrummerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.handleCardChosen(player1, 0);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, drummer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, drummer));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Deepwood Drummer");
@@ -183,8 +182,7 @@ class DeepwoodDrummerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.handleCardChosen(player1, 0);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

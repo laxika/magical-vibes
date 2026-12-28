@@ -36,8 +36,7 @@ class ChampionOfTheWeirdTest extends BaseCardTest {
         Permanent champion = findPermanent(player1, "Champion of the Weird");
         assertThat(harness.getGameData().findExiledCard(beheldCard.getId())).isNotNull();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(harness.getGameData(), champion));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(harness.getGameData(), champion));
 
         assertThat(harness.getGameData().findExiledCard(beheldCard.getId())).isNotNull();
         assertThat(harness.getGameData().playerHands.get(player1.getId())).doesNotContain(beheldCard);

@@ -97,7 +97,7 @@ class BrokkosApexOfForeverTest extends BaseCardTest {
         addMutateMana();
 
         harness.castFromGraveyardTargeting(player1, 0, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Brokkos, Apex of Forever");

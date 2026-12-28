@@ -23,8 +23,7 @@ class PrincessYueTest extends BaseCardTest {
     void returnsTappedAsNamedLandAndGainsColorlessManaAbility() {
         Permanent yue = harness.addToBattlefieldAndReturn(player1, new PrincessYue());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, yue));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yue));
         harness.passBothPriorities();
 
         Permanent returned = findPermanent(player1, "Princess Yue");
@@ -44,8 +43,7 @@ class PrincessYueTest extends BaseCardTest {
         assertThat(gqs.isLand(gd, yue)).isTrue();
         assertThat(gqs.isCreature(gd, yue)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, yue));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yue));
 
         harness.assertInGraveyard(player1, "Princess Yue");
         harness.assertNotOnBattlefield(player1, "Princess Yue");
@@ -70,8 +68,7 @@ class PrincessYueTest extends BaseCardTest {
     void returnedMoonRetainsScryAbility() {
         Permanent yue = harness.addToBattlefieldAndReturn(player1, new PrincessYue());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, yue));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yue));
         harness.passBothPriorities();
         harness.performUntapStep(player1);
         harness.activateAbility(player1, 0, 0, null, null);
@@ -86,13 +83,11 @@ class PrincessYueTest extends BaseCardTest {
     @Test
     void returnedMoonDoesNotReturnAgainWhenPutIntoGraveyard() {
         Permanent yue = harness.addToBattlefieldAndReturn(player1, new PrincessYue());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, yue));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yue));
         harness.passBothPriorities();
 
         Permanent moon = findPermanent(player1, "Princess Yue");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, moon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, moon));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Princess Yue");
@@ -102,8 +97,7 @@ class PrincessYueTest extends BaseCardTest {
     @Test
     void doesNotReturnIfCardLeavesGraveyardBeforeTriggerResolves() {
         Permanent yue = harness.addToBattlefieldAndReturn(player1, new PrincessYue());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, yue));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yue));
         gd.playerGraveyards.get(player1.getId()).remove(yue.getCard());
         gd.playerHands.get(player1.getId()).add(yue.getCard());
 
@@ -116,8 +110,7 @@ class PrincessYueTest extends BaseCardTest {
     @Test
     void returnedMoonLosesCreatureSubtypes() {
         Permanent yue = harness.addToBattlefieldAndReturn(player1, new PrincessYue());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, yue));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yue));
         harness.passBothPriorities();
 
         Permanent moon = findPermanent(player1, "Princess Yue");

@@ -47,9 +47,9 @@ class LifeOfThePartyTest extends BaseCardTest {
                 .first()
                 .satisfies(token -> {
                     assertThat(token.getCard().isToken()).isTrue();
-                    assertThat(als.getMustAttackRequirementCount(gd, token)).isEqualTo(1);
+                    assertThat(als.attackRequirements(gd, token).size()).isEqualTo(1);
                 });
-        assertThat(als.getMustAttackRequirementCount(gd, lifeOfTheParty)).isZero();
+        assertThat(als.attackRequirements(gd, lifeOfTheParty).size()).isZero();
     }
 
     @Test
@@ -90,8 +90,7 @@ class LifeOfThePartyTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Life of the Party");
         assertThat(findPermanents(player2, "Life of the Party")).hasSize(1);
-        assertThat(als.getMustAttackRequirementCount(gd,
-                findPermanent(player2, "Life of the Party"))).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, findPermanent(player2, "Life of the Party")).size()).isEqualTo(1);
     }
 
     @Test
@@ -101,7 +100,7 @@ class LifeOfThePartyTest extends BaseCardTest {
         Permanent token = findPermanent(player2, "Life of the Party");
         harness.addToBattlefield(player1, new DressDown());
 
-        assertThat(als.getMustAttackRequirementCount(gd, token)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, token).size()).isEqualTo(1);
     }
 
     @Test

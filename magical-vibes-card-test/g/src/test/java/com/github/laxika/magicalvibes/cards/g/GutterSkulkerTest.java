@@ -90,7 +90,7 @@ class GutterSkulkerTest extends BaseCardTest {
         Permanent shortcut = castShortcut(bears);
         UUID cardId = shortcut.getOriginalCard().getId();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, shortcut));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, shortcut));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards.stream().map(exiled -> exiled.card().getId())).contains(cardId);
@@ -189,7 +189,7 @@ class GutterSkulkerTest extends BaseCardTest {
         Permanent skulker = addCreatureReady(player1, new GutterSkulker());
         UUID cardId = skulker.getCard().getId();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, skulker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, skulker));
 
         assertThat(gd.playerGraveyards.get(player1.getId()).stream().map(card -> card.getId())).contains(cardId);
         assertThat(gd.exiledCards.stream().map(exiled -> exiled.card().getId())).doesNotContain(cardId);
@@ -201,7 +201,7 @@ class GutterSkulkerTest extends BaseCardTest {
         Permanent shortcut = castShortcut(bears);
         UUID cardId = shortcut.getOriginalCard().getId();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(shortcut);
@@ -214,7 +214,7 @@ class GutterSkulkerTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         prepareShortcutCast(bears);
         UUID cardId = gd.stack.getLast().getCard().getId();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         harness.passBothPriorities();
 

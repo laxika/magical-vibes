@@ -97,8 +97,7 @@ class SwordsmansSteelTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.stack).hasSize(1);
         Permanent steel = findPermanent(player1, "Swordsman's Steel");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, steel));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, steel));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -118,8 +117,7 @@ class SwordsmansSteelTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(6);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, scimitar));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, scimitar));
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
     }

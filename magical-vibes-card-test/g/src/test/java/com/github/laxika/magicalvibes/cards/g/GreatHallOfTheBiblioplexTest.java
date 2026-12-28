@@ -28,7 +28,7 @@ class GreatHallOfTheBiblioplexTest extends BaseCardTest {
     void tappingAddsColorlessMana() {
         Permanent hall = addHallReady(player1);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(hall.isTapped()).isTrue();
@@ -213,7 +213,7 @@ class GreatHallOfTheBiblioplexTest extends BaseCardTest {
         Permanent hall = harness.addToBattlefieldAndReturn(player1, new GreatHallOfTheBiblioplex());
         hall.setSummoningSick(true);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(hall.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
@@ -228,7 +228,7 @@ class GreatHallOfTheBiblioplexTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);

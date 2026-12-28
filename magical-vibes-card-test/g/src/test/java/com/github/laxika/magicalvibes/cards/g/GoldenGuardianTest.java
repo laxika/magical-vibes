@@ -206,8 +206,7 @@ class GoldenGuardianTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removeCardFromGraveyardById(gd, card.getId()));
         Permanent returned = harness.enterBattlefieldAndReturn(player1, card);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Golden Guardian");

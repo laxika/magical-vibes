@@ -83,7 +83,7 @@ class MagistratesVetoTest extends BaseCardTest {
                 .hasMessageContaining("White creatures and blue creatures can't block");
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, veto));
+                harness.departures().toGraveyard(gd, veto));
         prepareDeclareBlockers();
         int remainingAttackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, remainingAttackerIndex)));

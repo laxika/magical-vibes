@@ -121,8 +121,7 @@ class SokkaTenaciousTacticianTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
 
         harness.castInstant(player1, 0, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sokka));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sokka));
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, ally, Keyword.MENACE)).isFalse();

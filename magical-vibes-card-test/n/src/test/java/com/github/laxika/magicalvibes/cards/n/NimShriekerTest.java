@@ -65,7 +65,7 @@ class NimShriekerTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, nim)).isEqualTo(1);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().tryDestroyPermanent(gd, artifact));
+                harness.departures().destroy(gd, artifact));
 
         assertThat(gqs.getEffectivePower(gd, nim)).isZero();
     }

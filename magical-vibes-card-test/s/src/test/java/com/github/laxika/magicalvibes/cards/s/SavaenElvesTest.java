@@ -92,8 +92,7 @@ class SavaenElvesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         harness.activateAbility(player1, 0, 0, null, aura.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, elves));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, elves));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Savaen Elves");

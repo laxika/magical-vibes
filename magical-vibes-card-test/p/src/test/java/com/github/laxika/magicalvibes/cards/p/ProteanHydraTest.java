@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.p;
 
 import java.util.Map;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.cards.e.Excruciator;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -34,7 +35,7 @@ class ProteanHydraTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.WHITE, 3); // 3 generic for X
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         Permanent hydra = findHydra(player1);
@@ -48,7 +49,7 @@ class ProteanHydraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ProteanHydra()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         // 0/0 creature dies to SBA

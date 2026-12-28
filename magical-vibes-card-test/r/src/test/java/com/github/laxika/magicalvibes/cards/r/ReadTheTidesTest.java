@@ -124,7 +124,7 @@ class ReadTheTidesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 6);
 
         harness.castModalSorcery(player1, 0, 1, List.of(first.getId(), second.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
+        harness.departures().toGraveyard(gd, first);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
@@ -187,7 +187,7 @@ class ReadTheTidesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 6);
 
         harness.castModalSorcery(player1, 0, 1, List.of(creature.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+        harness.departures().toGraveyard(gd, creature);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

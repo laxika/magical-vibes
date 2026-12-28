@@ -117,7 +117,7 @@ class GoblinCavesTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, goblin)).isEqualTo(6);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mountain);
+        harness.departures().toGraveyard(gd, mountain);
 
         assertThat(gqs.getEffectiveToughness(gd, goblin)).isEqualTo(2);
     }

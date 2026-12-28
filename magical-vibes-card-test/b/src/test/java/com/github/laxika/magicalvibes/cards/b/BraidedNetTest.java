@@ -95,7 +95,7 @@ class BraidedNetTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, net));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, net));
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player2, ManaColor.COLORLESS, 1);

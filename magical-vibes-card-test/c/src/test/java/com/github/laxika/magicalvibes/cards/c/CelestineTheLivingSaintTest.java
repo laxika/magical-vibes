@@ -88,7 +88,7 @@ class CelestineTheLivingSaintTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         assertThat(gd.stack).hasSize(1);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, gd.playerBattlefields.get(player1.getId()).getFirst());
         resolveAllTriggers();
 

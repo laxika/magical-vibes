@@ -39,7 +39,7 @@ class HamletCaptainTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         // Resolve the trigger
         harness.passBothPriorities();
@@ -64,7 +64,7 @@ class HamletCaptainTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         harness.passBothPriorities();
 
         // Hamlet Captain should NOT get the boost (it says "other Humans")
@@ -91,7 +91,7 @@ class HamletCaptainTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         harness.passBothPriorities();
 
         // Walking Corpse should not get the boost
@@ -168,7 +168,7 @@ class HamletCaptainTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         assertThat(gd.stack).hasSize(1);
         Permanent humanBeforeResolution = harness.addToBattlefieldAndReturn(player1, new HamletCaptain());
         harness.passBothPriorities();
@@ -195,7 +195,7 @@ class HamletCaptainTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(captain);
         gd.playerGraveyards.get(player1.getId()).add(captain.getCard());

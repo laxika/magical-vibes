@@ -105,7 +105,7 @@ class ThroatseekerTest extends BaseCardTest {
                 () -> gs.declareBlockers(gd, player2, List.of()));
         assertThat(gqs.hasKeyword(gd, ninja, Keyword.LIFELINK)).isTrue();
 
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, source);
+        harness.departures().destroy(gd, source);
         assertThat(gqs.hasKeyword(gd, ninja, Keyword.LIFELINK)).isFalse();
         harness.passBothPriorities();
         harness.assertLife(player1, 20);

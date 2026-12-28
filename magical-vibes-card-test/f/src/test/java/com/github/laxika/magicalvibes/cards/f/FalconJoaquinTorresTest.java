@@ -121,7 +121,7 @@ class FalconJoaquinTorresTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top));
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0, 1, 2)));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, other);
+        harness.departures().toGraveyard(gd, other);
         resolveAllTriggers();
 
         assertThat(falcon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -137,7 +137,7 @@ class FalconJoaquinTorresTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top));
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0, 1, 2)));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, falcon);
+        harness.departures().toGraveyard(gd, falcon);
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class).cards()).containsExactly(top);

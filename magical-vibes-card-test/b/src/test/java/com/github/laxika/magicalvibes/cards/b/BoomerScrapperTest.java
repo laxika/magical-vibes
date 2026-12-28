@@ -49,8 +49,7 @@ class BoomerScrapperTest extends BaseCardTest {
         Permanent scrapper = findPermanent(player1, "Boomer Scrapper");
         Permanent token = findPermanent(player1, "Junk");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
         resolveAllTriggers();
 
         assertThat(scrapper.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -62,8 +61,7 @@ class BoomerScrapperTest extends BaseCardTest {
         Permanent scrapper = addCreatureReady(player1, new BoomerScrapper());
         Permanent otherScrapper = addCreatureReady(player1, new BoomerScrapper());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, otherScrapper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, otherScrapper));
         resolveAllTriggers();
 
         assertThat(scrapper.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -117,8 +115,7 @@ class BoomerScrapperTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent junk = findPermanent(player2, "Junk");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, junk));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, junk));
         resolveAllTriggers();
 
         assertThat(scrapper.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

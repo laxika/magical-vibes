@@ -113,7 +113,7 @@ class BumisFeastLectureTest extends BaseCardTest {
             if (exile) {
                 harness.getPermanentRemovalService().removePermanentToExile(gd, land);
             } else {
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land);
+                harness.departures().toGraveyard(gd, land);
             }
         });
         harness.passBothPriorities();

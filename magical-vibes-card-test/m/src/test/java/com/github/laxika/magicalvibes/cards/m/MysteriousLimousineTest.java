@@ -26,8 +26,7 @@ class MysteriousLimousineTest extends BaseCardTest {
         assertThat(gd.findExiledCard(target.getOriginalCard().getId()).sourcePermanentId())
                 .isEqualTo(limousine.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, limousine));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, limousine));
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .anyMatch(p -> p.getOriginalCard() == target.getOriginalCard());
@@ -97,8 +96,7 @@ class MysteriousLimousineTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         Permanent limousine = gd.playerBattlefields.get(player1.getId()).getFirst();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, limousine));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, limousine));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -117,8 +115,7 @@ class MysteriousLimousineTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.handleMultiplePermanentsChosen(player1, List.of(secondTarget.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, secondTarget));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondTarget));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))

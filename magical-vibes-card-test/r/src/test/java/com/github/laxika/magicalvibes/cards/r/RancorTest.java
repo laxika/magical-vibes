@@ -121,7 +121,7 @@ class RancorTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GiantCockroach());
         Permanent aura = attachRancor(player1, creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Rancor");
@@ -141,7 +141,7 @@ class RancorTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(6);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.TRAMPLE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
         resolveAllTriggers();
 
@@ -157,7 +157,7 @@ class RancorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.castEnchantment(player1, 0, creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Rancor");

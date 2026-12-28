@@ -168,7 +168,7 @@ class KappaTechWreckerTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Spellbook());
 
         resolveCombat();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, kappa);
+        harness.departures().toGraveyard(gd, kappa);
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 

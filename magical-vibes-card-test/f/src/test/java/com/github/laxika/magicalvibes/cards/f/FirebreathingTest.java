@@ -145,7 +145,7 @@ class FirebreathingTest extends BaseCardTest {
         Permanent aura = attachTo(bearsPerm);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+                harness.departures().toGraveyard(gd, aura));
         harness.addMana(player1, ManaColor.RED, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -189,7 +189,7 @@ class FirebreathingTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+                harness.departures().toGraveyard(gd, aura));
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);

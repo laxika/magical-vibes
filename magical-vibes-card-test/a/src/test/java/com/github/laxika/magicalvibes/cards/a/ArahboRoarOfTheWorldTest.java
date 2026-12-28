@@ -282,7 +282,7 @@ class ArahboRoarOfTheWorldTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         declareAttackers(List.of(1));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, arahbo);
+        harness.departures().toGraveyard(gd, arahbo);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

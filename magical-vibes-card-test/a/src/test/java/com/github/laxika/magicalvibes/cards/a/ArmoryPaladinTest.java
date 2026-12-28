@@ -255,7 +255,7 @@ class ArmoryPaladinTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, paladin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, paladin));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castFromExile(player1, topCard.getId());
         harness.passBothPriorities();

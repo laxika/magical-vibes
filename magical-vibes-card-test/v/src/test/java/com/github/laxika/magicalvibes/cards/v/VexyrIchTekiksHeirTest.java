@@ -114,8 +114,7 @@ class VexyrIchTekiksHeirTest extends BaseCardTest {
         Permanent golem = findPermanent(player1, "Phyrexian Golem");
         assertThat(gqs.hasKeyword(gd, golem, Keyword.VIGILANCE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, vexyr));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, vexyr));
 
         assertThat(gqs.hasKeyword(gd, golem, Keyword.VIGILANCE)).isFalse();
     }

@@ -65,7 +65,7 @@ class LushGrowthTest extends BaseCardTest {
         assertThat(gqs.getOverriddenLandManaColors(gd, island))
                 .containsExactly(ManaColor.RED, ManaColor.GREEN, ManaColor.WHITE);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "GREEN");
@@ -83,7 +83,7 @@ class LushGrowthTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new LushGrowth());
         aura.setAttachedTo(swamp.getId());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
         harness.handleListChoice(player1, "WHITE");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
@@ -98,7 +98,7 @@ class LushGrowthTest extends BaseCardTest {
         aura.setAttachedTo(island.getId());
 
         gd.playerBattlefields.get(player1.getId()).remove(aura);
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
     }

@@ -119,7 +119,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
 
         advanceToCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, warrior));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, warrior));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, archpriest)).isEqualTo(3);
@@ -184,7 +184,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
         advanceToCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, warrior));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, warrior));
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(3);

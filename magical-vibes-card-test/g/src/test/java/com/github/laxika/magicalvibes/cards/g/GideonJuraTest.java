@@ -55,7 +55,7 @@ class GideonJuraTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         // Sitting the attack out entirely is illegal too.
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         gs.declareAttackers(gd, player2, List.of(0), Map.of(0, gideon.getId()));
@@ -79,7 +79,7 @@ class GideonJuraTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player2, List.of());
+        gs.declareAttackers(gd, player2, List.of(), null, null);
 
         harness.assertLife(player1, 20);
     }
@@ -149,7 +149,7 @@ class GideonJuraTest extends BaseCardTest {
 
         harness.passUntil(player2, TurnStep.DECLARE_ATTACKERS);
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0),
                 Map.of(0, player1.getId())))

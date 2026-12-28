@@ -59,7 +59,7 @@ class ArgothianUprootingTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0, 1, land.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

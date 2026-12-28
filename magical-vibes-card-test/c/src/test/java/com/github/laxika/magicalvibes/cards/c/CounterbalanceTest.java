@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.k.KjeldoranOutrider;
 import com.github.laxika.magicalvibes.cards.r.RiteOfFlame;
 import com.github.laxika.magicalvibes.cards.r.RonomHulk;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -207,7 +208,7 @@ class CounterbalanceTest extends BaseCardTest {
         harness.setHand(player2, List.of(spell));
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.ensurePriority(player2);
-        gs.playCard(gd, player2, 0, 1, null, null);
+        gs.playCard(gd, player2, CastRequest.forCard(0).xValue(1).build());
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())

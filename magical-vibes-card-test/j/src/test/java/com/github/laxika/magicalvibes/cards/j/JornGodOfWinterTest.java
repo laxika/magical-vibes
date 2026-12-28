@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.b.BorealOutrider;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
 import com.github.laxika.magicalvibes.cards.k.KaldringTheRimestaff;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -213,7 +214,7 @@ class JornGodOfWinterTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.getPermanentRemovalService().removePermanentToHand(gd, source);
         harness.ensurePriority(player1);
-        gs.playFlashbackSpell(gd, player1, 0, 1, null);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1).build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Kaldring, the Rimestaff").isTapped()).isTrue();

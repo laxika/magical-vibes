@@ -232,8 +232,7 @@ class WordsOfWorshipTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, findPermanent(player1, "Words of Worship")));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, findPermanent(player1, "Words of Worship")));
 
         draw(player1);
 

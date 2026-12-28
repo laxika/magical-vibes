@@ -143,7 +143,7 @@ class DiscipleOfKangeeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, disciple);
+        harness.departures().toGraveyard(gd, disciple);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();

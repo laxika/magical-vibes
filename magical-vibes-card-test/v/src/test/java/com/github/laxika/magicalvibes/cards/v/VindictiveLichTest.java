@@ -185,7 +185,7 @@ class VindictiveLichTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lich));
+                harness.departures().toGraveyard(gd, lich));
         harness.passBothPriorities();
     }
 
@@ -243,7 +243,7 @@ class VindictiveLichTest extends BaseCardTest {
     private void addLichAndTriggerDeath() {
         Permanent lich = harness.addToBattlefieldAndReturn(player1, new VindictiveLich());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lich));
+                harness.departures().toGraveyard(gd, lich));
         harness.passBothPriorities();
     }
 

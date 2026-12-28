@@ -63,7 +63,7 @@ class MeadowboonTest extends BaseCardTest {
         Permanent meadowboon = harness.addToBattlefieldAndReturn(player1, new Meadowboon());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, meadowboon));
+                () -> harness.departures().toGraveyard(gd, meadowboon));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

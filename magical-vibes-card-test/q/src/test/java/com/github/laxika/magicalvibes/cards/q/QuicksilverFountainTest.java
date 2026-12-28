@@ -56,7 +56,7 @@ class QuicksilverFountainTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         floodLand(forest);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, fountain));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, fountain));
 
         assertThat(gqs.effectiveLandTypes(gd, forest)).containsExactly(CardSubtype.ISLAND);
     }
@@ -260,7 +260,7 @@ class QuicksilverFountainTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, forest.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, fountain));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, fountain));
         harness.passBothPriorities();
 
         assertThat(forest.getCounterCount(CounterType.FLOOD)).isEqualTo(1);

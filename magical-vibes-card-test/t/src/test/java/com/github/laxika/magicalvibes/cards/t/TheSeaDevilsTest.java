@@ -193,7 +193,7 @@ class TheSeaDevilsTest extends BaseCardTest {
         harness.assertLife(player1, 21);
 
         harness.handlePermanentChosen(player1, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, salamander));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, salamander));
         resolveAllTriggers();
 
         assertThat(target.getMarkedDamage()).isEqualTo(1);

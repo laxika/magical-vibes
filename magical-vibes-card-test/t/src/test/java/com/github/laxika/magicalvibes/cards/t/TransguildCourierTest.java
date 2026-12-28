@@ -59,7 +59,7 @@ class TransguildCourierTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, courier)).containsExactly(CardColor.BLUE);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sky));
+                harness.departures().toGraveyard(gd, sky));
 
         assertThat(gqs.getEffectiveColors(gd, courier))
                 .containsExactlyInAnyOrder(CardColor.WHITE, CardColor.BLUE, CardColor.BLACK,

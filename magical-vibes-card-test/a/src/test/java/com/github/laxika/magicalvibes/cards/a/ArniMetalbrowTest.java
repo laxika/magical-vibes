@@ -106,9 +106,8 @@ class ArniMetalbrowTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        harness.inMutationScope(() -> harness.getCombatAttackService().declareAttackers(
-                gd, player1, List.of(0), Map.of(0, jace.getId())));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, jace));
+        harness.inMutationScope(() -> harness.getCombatAttackService().declareAttackers(gd, player1, List.of(0), Map.of(0, jace.getId()), null));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, jace));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -302,7 +301,7 @@ class ArniMetalbrowTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         declareAttackers(List.of(1));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, giant);
+        harness.departures().toGraveyard(gd, giant);
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);

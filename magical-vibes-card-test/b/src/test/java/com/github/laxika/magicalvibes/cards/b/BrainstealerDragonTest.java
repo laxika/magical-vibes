@@ -159,7 +159,7 @@ class BrainstealerDragonTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(creature));
         Permanent dragon = harness.addToBattlefieldAndReturn(player1, new BrainstealerDragon());
         resolveEndStepTrigger();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -251,7 +251,7 @@ class BrainstealerDragonTest extends BaseCardTest {
         creature.setOwnerId(player2.getId());
 
         Permanent bears = harness.enterBattlefieldAndReturn(player1, creature);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears);
+        harness.departures().toGraveyard(gd, bears);
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);

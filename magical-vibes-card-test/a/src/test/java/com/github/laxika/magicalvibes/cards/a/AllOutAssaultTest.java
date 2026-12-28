@@ -173,7 +173,7 @@ class AllOutAssaultTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         castFromPostcombatMainPhase();
         Permanent assault = findPermanent(player1, "All-Out Assault");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, assault));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, assault));
 
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, attacker, Keyword.DEATHTOUCH)).isFalse();

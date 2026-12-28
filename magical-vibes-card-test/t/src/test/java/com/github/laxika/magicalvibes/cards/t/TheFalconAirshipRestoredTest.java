@@ -123,7 +123,7 @@ class TheFalconAirshipRestoredTest extends BaseCardTest {
 
         Permanent returned = findPermanent(player1, "The Falcon, Airship Restored");
         assertThat(gd.stack).hasSize(1);
-        assertThat(harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, returned)).isTrue();
+        assertThat(harness.departures().sacrifice(gd, returned)).isTrue();
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "The Falcon, Airship Restored");

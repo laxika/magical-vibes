@@ -57,7 +57,7 @@ class UltronMachineOverlordTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard() instanceof UltronMachineOverlord)
                 .findFirst().orElseThrow();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, ultron));
+                harness.departures().destroy(gd, ultron));
 
         harness.assertInGraveyard(player1, "Ultron, Machine Overlord");
         assertThat(gqs.getEffectivePower(gd, robot)).isEqualTo(2);

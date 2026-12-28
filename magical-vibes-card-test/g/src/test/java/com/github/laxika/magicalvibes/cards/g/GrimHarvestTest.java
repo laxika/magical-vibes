@@ -71,7 +71,7 @@ class GrimHarvestTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -89,7 +89,7 @@ class GrimHarvestTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(harvest));
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new KrovikanScoundrel());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -106,7 +106,7 @@ class GrimHarvestTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(harvest));
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new KrovikanScoundrel());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(harvest);
@@ -121,7 +121,7 @@ class GrimHarvestTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(harvest));
         Permanent land = harness.addToBattlefieldAndReturn(player1, new BorealShelf());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(harvest);
@@ -137,7 +137,7 @@ class GrimHarvestTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new KrovikanScoundrel());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
@@ -168,8 +168,8 @@ class GrimHarvestTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
         });
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

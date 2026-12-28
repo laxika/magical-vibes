@@ -74,7 +74,7 @@ class WordOfSeizingTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, target.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+                harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Word of Seizing");

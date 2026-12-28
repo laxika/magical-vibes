@@ -73,7 +73,7 @@ class RebelliousCaptivesTest extends BaseCardTest {
             if (exile) {
                 harness.getPermanentRemovalService().removePermanentToExile(gd, land);
             } else {
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, land);
+                harness.departures().destroy(gd, land);
             }
         });
         harness.runStateBasedActions();

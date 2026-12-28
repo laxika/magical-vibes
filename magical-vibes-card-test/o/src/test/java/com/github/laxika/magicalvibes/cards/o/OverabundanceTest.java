@@ -158,7 +158,7 @@ class OverabundanceTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        gs.activateAbility(gd, player1, 1, 0, null, null, null);
+        gs.activateAbility(gd, player1, 1, null, 0, null, null, null, null, null, null);
         harness.handleListChoice(player1, "BLUE");
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
         harness.handleMayAbilityChosen(player1, true);
@@ -182,7 +182,7 @@ class OverabundanceTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, elves.getId());
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
-        gs.activateAbility(gd, player1, 1, 0, null, null, null);
+        gs.activateAbility(gd, player1, 1, null, 0, null, null, null, null, null, null);
         harness.handleListChoice(player1, "BLUE");
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);

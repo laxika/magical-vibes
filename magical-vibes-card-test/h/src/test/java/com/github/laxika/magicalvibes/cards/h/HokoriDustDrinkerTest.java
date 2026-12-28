@@ -113,7 +113,7 @@ class HokoriDustDrinkerTest extends BaseCardTest {
         Permanent land = addTapped(player2, new Forest());
 
         advanceToUpkeep(player2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hokori));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hokori));
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player2, List.of(land.getId()));
 
@@ -130,7 +130,7 @@ class HokoriDustDrinkerTest extends BaseCardTest {
         harness.performUntapStep(player2);
         assertThat(land.isTapped()).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hokori));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hokori));
         harness.performUntapStep(player2);
 
         assertThat(land.isTapped()).isFalse();

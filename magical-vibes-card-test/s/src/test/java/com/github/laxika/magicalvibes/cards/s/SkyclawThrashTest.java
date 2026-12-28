@@ -109,7 +109,7 @@ class SkyclawThrashTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new SkyclawThrash());
 
         declareAttackers(player1, List.of(0));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, attacker);
+        harness.departures().toGraveyard(gd, attacker);
         resolveAllTriggers();
 
         assertThat(gd.stack).isEmpty();

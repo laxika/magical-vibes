@@ -121,8 +121,7 @@ class BrigidWhosSeenSomeStuffTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, greatheart, Keyword.VIGILANCE)).isTrue();
         assertThat(gqs.hasKeyword(gd, greatheart, Keyword.NIMBLE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, brigid));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, brigid));
 
         assertThat(gqs.hasKeyword(gd, greatheart, Keyword.VIGILANCE)).isFalse();
         assertThat(gqs.hasKeyword(gd, greatheart, Keyword.NIMBLE)).isFalse();

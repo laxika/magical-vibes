@@ -207,7 +207,7 @@ class AurochsHerdTest extends BaseCardTest {
 
         declareAttackers(List.of(0, 1));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, other));
+                harness.departures().toGraveyard(gd, other));
         resolveAllTriggers();
 
         assertThat(PermanentGrants.powerBoostOf(gd, herd)).isZero();

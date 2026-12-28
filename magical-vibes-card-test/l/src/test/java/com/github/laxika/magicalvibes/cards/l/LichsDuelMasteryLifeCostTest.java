@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.cards.a.AnrakyrTheTraveller;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -533,7 +534,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         player2MainPhase();
         harness.ensurePriority(player2);
 
-        gs.castCommander(gd, player2, commander.getId(), () -> gs.playCard(gd, player2, 0, null, null, null));
+        gs.castCommander(gd, player2, commander.getId(), () -> gs.playCard(gd, player2, CastRequest.forCard(0).build()));
 
         assertMasteryAskedLibraryOrExile();
         harness.assertLife(player2, 20);
@@ -619,7 +620,8 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         player2MainPhase();
         harness.ensurePriority(player2);
 
-        gs.castCommander(gd, player2, commander.getId(), () -> gs.playCard(gd, player2, 0, null, null, null));
+        gs.castCommander(gd, player2, commander.getId(),
+                () -> gs.playCard(gd, player2, CastRequest.forCard(0).build()));
 
         harness.assertNotOnBattlefield(player2, "Lich's Duel Mastery");
         assertThat(harness.optionLabels(player2)).contains("Exile it",

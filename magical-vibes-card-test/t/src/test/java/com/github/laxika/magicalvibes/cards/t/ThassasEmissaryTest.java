@@ -61,7 +61,7 @@ class ThassasEmissaryTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent emissary = findPermanent(player1, "Thassa's Emissary");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(emissary);
@@ -94,7 +94,7 @@ class ThassasEmissaryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 6);
 
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -175,7 +175,7 @@ class ThassasEmissaryTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent emissary = findPermanent(player1, "Thassa's Emissary");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
         emissary.setSummoningSick(false);
         int handBefore = gd.playerHands.get(player1.getId()).size();

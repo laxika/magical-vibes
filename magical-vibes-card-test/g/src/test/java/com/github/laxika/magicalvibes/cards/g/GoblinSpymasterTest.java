@@ -50,7 +50,7 @@ class GoblinSpymasterTest extends BaseCardTest {
         beginDeclareAttackers(player2);
 
         int bearsIndex = gd.playerBattlefields.get(player2.getId()).indexOf(bears);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(bearsIndex)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(bearsIndex), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }
@@ -63,7 +63,7 @@ class GoblinSpymasterTest extends BaseCardTest {
         advanceToEndStep(player2);
         beginDeclareAttackers(player1);
 
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(bears.isAttacking()).isFalse();
     }

@@ -134,7 +134,7 @@ class NiallSilvainTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Niall Silvain");

@@ -34,7 +34,7 @@ class FlagstonesOfTrokairTest extends BaseCardTest {
         List<Card> library = List.of(plains, new GrizzlyBears());
         harness.setLibrary(player1, library);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, flagstones));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, flagstones));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -53,7 +53,7 @@ class FlagstonesOfTrokairTest extends BaseCardTest {
         Plains plains = new Plains();
         harness.setLibrary(player1, List.of(plains));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, flagstones));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, flagstones));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -71,7 +71,7 @@ class FlagstonesOfTrokairTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(ownersPlains));
         harness.setLibrary(player2, List.of(controllersPlains));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, flagstones));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, flagstones));
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(flagstones.getCard());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
@@ -88,7 +88,7 @@ class FlagstonesOfTrokairTest extends BaseCardTest {
         Plains plains = new Plains();
         harness.setLibrary(player1, List.of(plains));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, flagstones));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, flagstones));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, -1);
@@ -104,7 +104,7 @@ class FlagstonesOfTrokairTest extends BaseCardTest {
         Permanent flagstones = harness.addToBattlefieldAndReturn(player1, new FlagstonesOfTrokair());
         harness.setLibrary(player1, List.of());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, flagstones));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, flagstones));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

@@ -148,7 +148,7 @@ class AshlingThePilgrimTest extends BaseCardTest {
         activateAndResolve();
 
         harness.passUntil(TurnStep.DECLARE_ATTACKERS);
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
         harness.passUntil(player2, TurnStep.UPKEEP);
         harness.addMana(player1, ManaColor.RED, 6);
         activateAndResolve();

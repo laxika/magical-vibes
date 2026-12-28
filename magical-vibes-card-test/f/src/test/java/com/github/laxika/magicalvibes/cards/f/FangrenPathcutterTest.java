@@ -90,7 +90,7 @@ class FangrenPathcutterTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0, 1));
         assertThat(gd.stack).hasSize(1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, pathcutter);
+        harness.departures().toGraveyard(gd, pathcutter);
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Fangren Pathcutter");

@@ -274,9 +274,9 @@ class BlockLegalityServiceTest extends BaseCardTest {
         PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, attacker);
 
         List<Permanent> defenders = gd.playerBattlefields.get(player2.getId());
-        assertThat(bls.getBlockingIllegalityReason(gd, zombies, attacker, defenders).orElseThrow().renderPublic())
+        assertThat(bls.getBlockingIllegalityReason(bls.createBlockLegalityContext(gd, defenders), zombies, attacker).orElseThrow().renderPublic())
                 .contains("artifact creatures");
-        assertThat(bls.getBlockingIllegalityReason(gd, glider, attacker, defenders)
+        assertThat(bls.getBlockingIllegalityReason(bls.createBlockLegalityContext(gd, defenders), glider, attacker)
                 .filter(reason -> reason.renderPublic().contains("artifact creatures"))).isEmpty();
     }
 

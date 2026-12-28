@@ -109,7 +109,7 @@ class ShatterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
 
         harness.castInstant(player1, 0, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
 
         harness.passBothPriorities();
 

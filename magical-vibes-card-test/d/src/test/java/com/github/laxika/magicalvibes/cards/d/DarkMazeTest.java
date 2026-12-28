@@ -178,8 +178,7 @@ class DarkMazeTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, original));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, original));
         Permanent replacement = addMazeReady();
 
         harness.passUntil(player1, TurnStep.END_STEP);

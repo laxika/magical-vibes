@@ -26,8 +26,7 @@ class WarehouseTabbyTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new WarehouseTabby());
         Permanent enchantment = harness.addToBattlefieldAndReturn(player1, new UpTheBeanstalk());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchantment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchantment));
         harness.passBothPriorities();
 
         Permanent rat = findPermanent(player1, "Rat");
@@ -45,8 +44,7 @@ class WarehouseTabbyTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new WarehouseTabby());
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new UpTheBeanstalk());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchantment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchantment));
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Rat")).isEmpty();
@@ -88,8 +86,7 @@ class WarehouseTabbyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WarehouseTabby());
         Permanent otherTabby = harness.addToBattlefieldAndReturn(player1, new WarehouseTabby());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, otherTabby));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, otherTabby));
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Rat")).isEmpty();
@@ -101,8 +98,8 @@ class WarehouseTabbyTest extends BaseCardTest {
         Permanent enchantment = harness.addToBattlefieldAndReturn(player1, new UpTheBeanstalk());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchantment);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, tabby);
+            harness.departures().toGraveyard(gd, enchantment);
+            harness.departures().toGraveyard(gd, tabby);
         });
         resolveAllTriggers();
 

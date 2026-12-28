@@ -158,8 +158,7 @@ class TimotharBaronOfBatsTest extends BaseCardTest {
         Permanent bat = createBat();
         dealBatCombatDamage(bat);
         assertThat(gd.stack).isNotEmpty();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, bat));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bat));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Vampire Noble");
@@ -172,8 +171,7 @@ class TimotharBaronOfBatsTest extends BaseCardTest {
     void cannotPayWhenDyingCardHasAlreadyLeftGraveyard() {
         addTimotharAndVampire();
         Permanent vampire = findPermanent(player1, "Vampire Noble");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, vampire));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, vampire));
         harness.setGraveyard(player1, List.of());
         harness.setHand(player1, List.of(vampire.getCard()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -290,8 +288,7 @@ class TimotharBaronOfBatsTest extends BaseCardTest {
     @DisplayName("Ignores Timothar's own death")
     void ignoresTimotharsOwnDeath() {
         Permanent timothar = harness.addToBattlefieldAndReturn(player1, new TimotharBaronOfBats());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, timothar));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, timothar));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();

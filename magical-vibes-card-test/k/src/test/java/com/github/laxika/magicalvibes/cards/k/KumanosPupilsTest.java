@@ -76,8 +76,7 @@ class KumanosPupilsTest extends BaseCardTest {
         resolveCombat();
 
         UUID targetId = harness.getPermanentId(player2, "Giant Spider");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, pupils));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, pupils));
 
         harness.activateAbility(player1, 0, null, targetId);
         harness.passBothPriorities();

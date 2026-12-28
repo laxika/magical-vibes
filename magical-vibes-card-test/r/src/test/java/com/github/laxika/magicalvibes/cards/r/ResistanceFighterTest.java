@@ -69,8 +69,7 @@ class ResistanceFighterTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, originalAttacker.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, originalAttacker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, originalAttacker));
         addAttacker(player2, new Warthog());
         harness.passBothPriorities();
 

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -96,7 +97,7 @@ class RoccoStreetChefTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        gs.playCardFromExile(gd, player2, land.getId(), null, null);
+        gs.playCardFromExile(gd, player2, CastRequest.forCard(land.getId()).build());
         harness.handlePermanentChosen(player1, rocco.getId());
         resolveAllTriggers();
 
@@ -116,7 +117,7 @@ class RoccoStreetChefTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        gs.playCardFromExile(gd, player2, spell.getId(), null, null);
+        gs.playCardFromExile(gd, player2, CastRequest.forCard(spell.getId()).build());
         harness.handlePermanentChosen(player1, rocco.getId());
         resolveAllTriggers();
 

@@ -52,7 +52,7 @@ class VedalkenDismisserTest extends BaseCardTest {
         harness.castCreature(player1, 0, List.of(targetId));
         harness.passBothPriorities();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+                harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(harness.getGameData().playerDecks.get(player2.getId())).isEmpty();
@@ -105,7 +105,7 @@ class VedalkenDismisserTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent source = findPermanent(player1, "Vedalken Dismisser");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+                harness.departures().toGraveyard(gd, source));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Vedalken Dismisser");

@@ -301,7 +301,7 @@ class PurgatoryTest extends BaseCardTest {
         Permanent melded = harness.addToBattlefieldAndReturn(player1, new ChitteringHost());
         melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, melded));
         resolveAllTriggers();
 
         assertThat(gd.getCardsExiledByPermanent(purgatory.getId())).extracting(card -> card.getName())

@@ -140,8 +140,7 @@ class LyevSkyknightTest extends BaseCardTest {
         Permanent bears = detain("Grizzly Bears");
         Permanent skyknight = findPermanent(player1, "Lyev Skyknight");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, skyknight));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, skyknight));
 
         assertThatThrownBy(() -> declareAttack(bears))
                 .isInstanceOf(IllegalStateException.class)
@@ -172,6 +171,6 @@ class LyevSkyknightTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         int index = gd.playerBattlefields.get(player2.getId()).indexOf(creature);
-        gs.declareAttackers(gd, player2, List.of(index));
+        gs.declareAttackers(gd, player2, List.of(index), null, null);
     }
 }

@@ -46,8 +46,7 @@ class BoneDevourerTest extends BaseCardTest {
         Permanent boneDevourer = addCreatureReady(player1, new BoneDevourer());
         boneDevourer.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, boneDevourer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, boneDevourer));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -76,8 +75,8 @@ class BoneDevourerTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new BoneDevourer());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new BoneDevourer());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
         });
         for (int remainingTriggers = 2; remainingTriggers > 0 && !gd.stack.isEmpty(); remainingTriggers--) {
             harness.passBothPriorities();
@@ -101,8 +100,7 @@ class BoneDevourerTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BoneDevourer());
         creature.setCounterCount(CounterType.CHARGE, 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -118,8 +116,7 @@ class BoneDevourerTest extends BaseCardTest {
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         creature.setCounterCount(CounterType.CHARGE, 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);

@@ -92,7 +92,7 @@ class SmokeShroudTest extends BaseCardTest {
     void auraStaysInGraveyardIfEnteringNinjaLeavesBeforeResolution() {
         harness.setGraveyard(player1, List.of(new SmokeShroud()));
         Permanent ninja = harness.enterBattlefieldAndReturn(player1, new MoonbladeShinobi());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ninja);
+        harness.departures().toGraveyard(gd, ninja);
 
         resolveMayAbility(true);
 

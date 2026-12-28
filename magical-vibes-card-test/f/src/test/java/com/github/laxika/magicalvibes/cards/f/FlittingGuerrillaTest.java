@@ -28,7 +28,7 @@ class FlittingGuerrillaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
         harness.setLibrary(player2, List.of(new Island(), new Island(), new Island()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(5);
@@ -63,7 +63,7 @@ class FlittingGuerrillaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
         harness.setLibrary(player2, List.of(new Island(), new Island(), new Island()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -87,7 +87,7 @@ class FlittingGuerrillaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island()));
         harness.setLibrary(player2, List.of(new Island(), new Island(), new Island()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
@@ -110,7 +110,7 @@ class FlittingGuerrillaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(target, new Island(), remainingCard));
         harness.setLibrary(player2, List.of(opponentCard, new Island(), new Island()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -141,7 +141,7 @@ class FlittingGuerrillaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island()));
         harness.setLibrary(player2, List.of());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -164,7 +164,7 @@ class FlittingGuerrillaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
         harness.setLibrary(player2, List.of(new Island(), new Island(), new Island()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
@@ -190,7 +190,7 @@ class FlittingGuerrillaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
         harness.setLibrary(player2, List.of(new Island(), new Island(), new Island()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.setGraveyard(player1, List.of(target));
         harness.setExile(player1, List.of(guerrilla));
         harness.passBothPriorities();

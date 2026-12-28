@@ -110,7 +110,7 @@ class VillageElderTest extends BaseCardTest {
 
         AtomicBoolean firstDestroyed = new AtomicBoolean(true);
         harness.inMutationScope(() -> firstDestroyed.set(
-                harness.getPermanentRemovalService().tryDestroyPermanent(gd, mantis)));
+                harness.departures().destroy(gd, mantis)));
         assertThat(firstDestroyed).isFalse();
         harness.assertOnBattlefield(player1, "Giant Mantis");
         assertThat(mantis.isTapped()).isTrue();
@@ -118,7 +118,7 @@ class VillageElderTest extends BaseCardTest {
 
         AtomicBoolean secondDestroyed = new AtomicBoolean(false);
         harness.inMutationScope(() -> secondDestroyed.set(
-                harness.getPermanentRemovalService().tryDestroyPermanent(gd, mantis)));
+                harness.departures().destroy(gd, mantis)));
         assertThat(secondDestroyed).isTrue();
         harness.assertInGraveyard(player1, "Giant Mantis");
     }

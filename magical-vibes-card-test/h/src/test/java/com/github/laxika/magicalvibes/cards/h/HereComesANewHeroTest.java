@@ -130,8 +130,7 @@ class HereComesANewHeroTest extends BaseCardTest {
         addManaForX(2);
         harness.castSorcery(player1, 0, 2, List.of(player2.getId(), creature.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 2);

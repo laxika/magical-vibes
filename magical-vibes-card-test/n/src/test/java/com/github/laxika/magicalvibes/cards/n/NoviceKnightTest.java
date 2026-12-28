@@ -25,7 +25,7 @@ class NoviceKnightTest extends BaseCardTest {
 
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -37,7 +37,7 @@ class NoviceKnightTest extends BaseCardTest {
         attach(new HolyStrength(), knight);
 
         beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of(indexOf(knight)));
+        gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null);
 
         assertThat(knight.isAttacking()).isTrue();
     }
@@ -49,7 +49,7 @@ class NoviceKnightTest extends BaseCardTest {
         attach(new LeoninScimitar(), knight);
 
         beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of(indexOf(knight)));
+        gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null);
 
         assertThat(knight.isAttacking()).isTrue();
     }
@@ -64,7 +64,7 @@ class NoviceKnightTest extends BaseCardTest {
 
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -78,7 +78,7 @@ class NoviceKnightTest extends BaseCardTest {
 
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -92,7 +92,7 @@ class NoviceKnightTest extends BaseCardTest {
 
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -106,7 +106,7 @@ class NoviceKnightTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(aura);
 
         beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of(indexOf(knight)));
+        gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null);
 
         assertThat(knight.isAttacking()).isTrue();
     }
@@ -120,7 +120,7 @@ class NoviceKnightTest extends BaseCardTest {
         equipment.setAttachedTo(null);
 
         beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of(indexOf(knight)));
+        gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null);
 
         assertThat(knight.isAttacking()).isTrue();
     }
@@ -133,7 +133,7 @@ class NoviceKnightTest extends BaseCardTest {
         aura.setAttachedTo(knight.getId());
 
         beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of(indexOf(knight)));
+        gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null);
 
         assertThat(knight.isAttacking()).isTrue();
     }
@@ -147,7 +147,7 @@ class NoviceKnightTest extends BaseCardTest {
 
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -161,7 +161,7 @@ class NoviceKnightTest extends BaseCardTest {
 
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }

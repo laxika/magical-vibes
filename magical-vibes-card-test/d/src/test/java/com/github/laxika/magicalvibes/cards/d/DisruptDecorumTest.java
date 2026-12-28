@@ -137,7 +137,7 @@ class DisruptDecorumTest extends BaseCardTest {
         castAndResolve();
         castAndResolve();
 
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
     }
 
     private void castAndResolve() {

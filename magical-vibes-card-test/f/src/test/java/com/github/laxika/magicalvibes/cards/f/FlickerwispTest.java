@@ -160,7 +160,7 @@ class FlickerwispTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Remove target before ETB resolves
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         // Resolve ETB → fizzles
         harness.passBothPriorities();
@@ -182,7 +182,7 @@ class FlickerwispTest extends BaseCardTest {
         var source = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getName().equals("Flickerwisp"))
                 .findFirst().orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
@@ -237,7 +237,7 @@ class FlickerwispTest extends BaseCardTest {
 
         var permanents = List.copyOf(gd.playerBattlefields.get(player1.getId()));
         harness.inMutationScope(() -> permanents.forEach(permanent ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent)));
+                harness.departures().toGraveyard(gd, permanent)));
         harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 

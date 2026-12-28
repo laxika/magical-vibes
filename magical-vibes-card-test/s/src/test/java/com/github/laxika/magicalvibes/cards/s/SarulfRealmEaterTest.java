@@ -31,7 +31,7 @@ class SarulfRealmEaterTest extends BaseCardTest {
         Permanent sarulf = harness.addToBattlefieldAndReturn(player1, new SarulfRealmEater());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(sarulf.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -43,7 +43,7 @@ class SarulfRealmEaterTest extends BaseCardTest {
         Permanent sarulf = harness.addToBattlefieldAndReturn(player1, new SarulfRealmEater());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(sarulf.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -94,7 +94,7 @@ class SarulfRealmEaterTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         advanceToUpkeep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sarulf));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sarulf));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -106,7 +106,7 @@ class SarulfRealmEaterTest extends BaseCardTest {
         Permanent sarulf = addSarulf(player1, 0);
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, forest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, forest));
         harness.passBothPriorities();
 
         assertThat(sarulf.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

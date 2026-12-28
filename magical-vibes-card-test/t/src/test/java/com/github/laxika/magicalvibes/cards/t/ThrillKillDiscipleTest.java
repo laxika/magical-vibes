@@ -52,7 +52,7 @@ class ThrillKillDiscipleTest extends BaseCardTest {
     void deathCreatesJunk() {
         Permanent disciple = harness.addToBattlefieldAndReturn(player1, new ThrillKillDisciple());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, disciple));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, disciple));
         harness.passBothPriorities();
 
         Permanent junk = findPermanent(player1, "Junk");
@@ -121,7 +121,7 @@ class ThrillKillDiscipleTest extends BaseCardTest {
         Permanent copy = findPermanents(player1, "Thrill-Kill Disciple").stream()
                 .filter(permanent -> permanent.getCard().isToken()).findFirst().orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, copy));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, copy));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Junk")).hasSize(1);
@@ -200,7 +200,7 @@ class ThrillKillDiscipleTest extends BaseCardTest {
 
     private void createJunk() {
         Permanent disciple = harness.addToBattlefieldAndReturn(player1, new ThrillKillDisciple());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, disciple));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, disciple));
         resolveAllTriggers();
     }
 

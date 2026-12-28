@@ -61,7 +61,7 @@ class BoonSatyrTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent satyr = findPermanent(player1, "Boon Satyr");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(satyr);

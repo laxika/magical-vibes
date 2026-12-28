@@ -82,8 +82,7 @@ class WebWarriorsTest extends BaseCardTest {
 
         Permanent source = findPermanents(player1, "Web-Warriors").get(1);
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         Permanent newcomer = harness.addToBattlefieldAndReturn(player1, new WebWarriors());
         resolveAllTriggers();
 

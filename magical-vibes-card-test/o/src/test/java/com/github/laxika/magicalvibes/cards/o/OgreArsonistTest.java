@@ -141,7 +141,7 @@ class OgreArsonistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         UUID ogreId = harness.getPermanentId(player1, "Ogre Arsonist");
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd,
+        harness.departures().toGraveyard(gd,
                 gd.playerBattlefields.get(player1.getId()).stream()
                         .filter(permanent -> permanent.getId().equals(ogreId))
                         .findFirst().orElseThrow());

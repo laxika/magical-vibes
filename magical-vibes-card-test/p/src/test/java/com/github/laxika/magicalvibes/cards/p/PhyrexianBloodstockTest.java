@@ -62,7 +62,7 @@ class PhyrexianBloodstockTest extends BaseCardTest {
         Permanent bloodstock = harness.addToBattlefieldAndReturn(player1, new PhyrexianBloodstock());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bloodstock));
+                () -> harness.departures().toGraveyard(gd, bloodstock));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -83,7 +83,7 @@ class PhyrexianBloodstockTest extends BaseCardTest {
         Permanent bloodstock = harness.addToBattlefieldAndReturn(player1, new PhyrexianBloodstock());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bloodstock));
+                () -> harness.departures().toGraveyard(gd, bloodstock));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -104,7 +104,7 @@ class PhyrexianBloodstockTest extends BaseCardTest {
         Permanent bloodstock = harness.addToBattlefieldAndReturn(player1, new PhyrexianBloodstock());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bloodstock));
+                () -> harness.departures().toGraveyard(gd, bloodstock));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -121,7 +121,7 @@ class PhyrexianBloodstockTest extends BaseCardTest {
         Permanent bloodstock = harness.addToBattlefieldAndReturn(player1, new PhyrexianBloodstock());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bloodstock));
+                () -> harness.departures().toGraveyard(gd, bloodstock));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

@@ -132,8 +132,7 @@ class CaptivatingGlanceTest extends BaseCardTest {
         gd.playerDecks.get(player2.getId()).addFirst(new Forest());
 
         runPlayer1EndStep();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, glance));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, glance));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
@@ -149,8 +148,7 @@ class CaptivatingGlanceTest extends BaseCardTest {
         gd.playerDecks.get(player2.getId()).addFirst(new Forest());
 
         advancePlayer1ToEndStep();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, glance));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, glance));
         resolveClash();
 
         assertThat(gameLogContains("clashes")).isTrue();
@@ -167,8 +165,7 @@ class CaptivatingGlanceTest extends BaseCardTest {
         harness.setLibrary(player2, java.util.List.of(new Forest()));
 
         advancePlayer1ToEndStep();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveClash();
 
         assertThat(gameLogContains("clashes")).isTrue();

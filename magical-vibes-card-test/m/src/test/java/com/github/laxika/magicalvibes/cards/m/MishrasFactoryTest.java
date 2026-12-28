@@ -23,7 +23,7 @@ class MishrasFactoryTest extends BaseCardTest {
         Permanent factory = addFactoryReady(player1);
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(factory);
 
-        gs.tapPermanent(gd, player1, index);
+        gs.tapPermanent(gd, player1, index, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
     }

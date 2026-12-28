@@ -106,8 +106,7 @@ class VillainousOgreTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, demon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, demon));
         harness.passBothPriorities();
 
         assertThat(gd.regenerationShieldCount(ogre.getId())).isEqualTo(1);
@@ -135,8 +134,7 @@ class VillainousOgreTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, demon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, demon));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);

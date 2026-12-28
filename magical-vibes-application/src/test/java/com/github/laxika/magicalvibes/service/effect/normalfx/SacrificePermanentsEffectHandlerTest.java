@@ -486,15 +486,15 @@ class SacrificePermanentsEffectHandlerTest {
         }
 
         @Test
-        @DisplayName("Resolves a controller-directed sacrifice for an explicitly supplied player")
-        void resolvesForExplicitPlayer() {
+        @DisplayName("Has the player who controls the ability sacrifice when it says \"you\"")
+        void resolvesForItsController() {
             Permanent forest = addPermanent(player2Id, "Forest", CardType.LAND);
             stubCount(1);
             when(predicateEvaluationService.matchesPermanentPredicate(eq(forest),
                     any(PermanentPredicate.class), any(FilterContext.class))).thenReturn(true);
 
-            handler.resolveForPlayer(gd, entry(player1Id, null), new SacrificePermanentsEffect(
-                    1, new PermanentIsLandPredicate(), Subjects.you()), player2Id);
+            handler.resolve(gd, entry(player2Id, null), new SacrificePermanentsEffect(
+                    1, new PermanentIsLandPredicate(), Subjects.you()));
 
             verify(permanentRemovalService).depart(eq(gd), eq(forest), eq(DepartureIntent.sacrifice(forest.getId())), any());
         }

@@ -103,7 +103,7 @@ class FeastOfTheUnicornTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, creature.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, creature));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, creature));
         harness.runStateBasedActions();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -122,7 +122,7 @@ class FeastOfTheUnicornTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, creature));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, creature));
 
         harness.passBothPriorities();
 

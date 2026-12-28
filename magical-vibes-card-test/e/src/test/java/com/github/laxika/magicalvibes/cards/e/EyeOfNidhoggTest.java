@@ -32,7 +32,7 @@ class EyeOfNidhoggTest extends BaseCardTest {
         assertThat(gqs.effectiveCreatureSubtypes(gd, creature)).containsExactly(CardSubtype.DRAGON);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, creature, Keyword.DEATHTOUCH)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
     }
 
     @Test
@@ -111,7 +111,7 @@ class EyeOfNidhoggTest extends BaseCardTest {
         assertThat(findPermanent(player1, "Eye of Nidhogg").getAttachedTo()).isEqualTo(creature.getId());
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
     }
     private Permanent attachAura(Player controller, Permanent creature) {
         return attachAura(controller, creature, new EyeOfNidhogg());

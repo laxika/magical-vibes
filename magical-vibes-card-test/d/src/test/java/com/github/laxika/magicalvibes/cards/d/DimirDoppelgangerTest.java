@@ -107,8 +107,7 @@ class DimirDoppelgangerTest extends BaseCardTest {
 
         harness.activateAbility(player1, battlefieldIndex(doppelganger), 0,
                 null, target.getId(), Zone.GRAVEYARD);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(harness.getGameData(), doppelganger));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(harness.getGameData(), doppelganger));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();

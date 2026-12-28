@@ -247,7 +247,6 @@ class PizzaFaceGastromancerTest extends BaseCardTest {
     }
 
     private void remove(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
     }
 }

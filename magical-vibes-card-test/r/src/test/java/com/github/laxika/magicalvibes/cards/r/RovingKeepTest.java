@@ -24,7 +24,7 @@ class RovingKeepTest extends BaseCardTest {
         addKeepReady();
         beginAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -66,7 +66,7 @@ class RovingKeepTest extends BaseCardTest {
         assertThat(PermanentGrants.keywordsOf(gd, keep)).doesNotContain(Keyword.TRAMPLE);
 
         beginAttackers();
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -116,7 +116,7 @@ class RovingKeepTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, keep)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, keep, Keyword.TRAMPLE)).isTrue();
         beginAttackers();
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -139,7 +139,7 @@ class RovingKeepTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, otherKeep)).isZero();
         assertThat(gqs.hasKeyword(gd, otherKeep, Keyword.TRAMPLE)).isFalse();
         beginAttackers();
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(1)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(1), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
         declareKeepAttack();
@@ -155,7 +155,7 @@ class RovingKeepTest extends BaseCardTest {
 
     private void declareKeepAttack() {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of(0)));
+                () -> gs.declareAttackers(gd, player1, List.of(0), null, null));
     }
 
     private void beginAttackers() {

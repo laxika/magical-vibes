@@ -91,8 +91,7 @@ class InvasionOfXerexTest extends BaseCardTest {
 
         castInvasion(target.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(target.getCard());
@@ -110,8 +109,7 @@ class InvasionOfXerexTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, paladin)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, paladin)).isEqualTo(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ally));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ally));
 
         assertThat(gqs.getEffectivePower(gd, paladin)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, paladin)).isEqualTo(1);

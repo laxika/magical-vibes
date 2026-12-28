@@ -57,7 +57,7 @@ class SomnophoreTest extends BaseCardTest {
         advanceToUpkeep(player2);
         assertThat(damagedPlayersCreature.isTapped()).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, somnophore);
+        harness.departures().toGraveyard(gd, somnophore);
         advanceToUpkeep(player1);
         advanceToUpkeep(player2);
 

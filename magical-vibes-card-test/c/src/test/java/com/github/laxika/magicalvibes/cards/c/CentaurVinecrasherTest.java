@@ -37,7 +37,7 @@ class CentaurVinecrasherTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(vinecrasher));
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.passBothPriorities();
 
@@ -55,7 +55,7 @@ class CentaurVinecrasherTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(vinecrasher));
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new SakuraTribeElder());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.pendingMayAbilities).isEmpty();
@@ -82,7 +82,7 @@ class CentaurVinecrasherTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -122,7 +122,7 @@ class CentaurVinecrasherTest extends BaseCardTest {
         Permanent vinecrasher = harness.enterBattlefieldAndReturn(player1, new CentaurVinecrasher());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

@@ -92,8 +92,7 @@ class EternitySnareTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 6);
         harness.castEnchantment(player1, 0, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -109,8 +108,7 @@ class EternitySnareTest extends BaseCardTest {
         creature.tap();
         Permanent aura = findPermanent(player1, "Eternity Snare");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         advanceToUpkeep(player2);
 
         assertThat(creature.isTapped()).isFalse();

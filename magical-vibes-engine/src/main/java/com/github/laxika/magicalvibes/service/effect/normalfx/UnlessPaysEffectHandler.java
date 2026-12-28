@@ -101,7 +101,7 @@ import org.springframework.stereotype.Component;
  * {@code ifNotPaid}, CR 118.12: the choice to pay, not what happened). The choice is the entry's, not the game's, so a
  * question another ability asks while a payment's own choice is made (which card to discard, which creature to blight)
  * can't take it. A payer who has no way at all to pay the cost isn't asked and {@code ifNotPaid} resolves at once
- * ({@link #cannotBePaid}, {@link ResolutionCostPaymentService#couldPossiblyPay}, CR 118.3, 608.2d); one who might
+ * ({@link ResolutionCostPaymentService#couldPossiblyPay}, CR 118.3, 608.2d); one who might
  * still make the mana is asked, and an answer to pay without the resources pays nothing (CR 118.3). "Do this only
  * once each turn" (CR 603.2h): once its action was taken this turn, the payment can't be made again, and a paid answer
  * takes it.
@@ -248,11 +248,6 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         /** Whether this is a mana or life payment, whose answer is read from the question as asked. */
         public boolean manaOrLife() {
             return cost instanceof PayManaCost || cost instanceof PayLifeCost;
-        }
-
-        /** The cost as the mana and life prompts and log lines read it: "{2}", "3 life", "{2} and 2 life". */
-        public String text() {
-            return manaOrLife() ? action.substring("Pay ".length()) : action;
         }
     }
 
@@ -721,23 +716,6 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * Whether none of {@code unless}'s payers could pay its ransom in any way now, so none would be asked and its
-     * {@code ifNotPaid} happens (CR 118.3, 608.2d). It changes nothing; the resolution decides through
-     * {@link #nextStep}.
-     */
-    public boolean cannotBePaid(GameData gameData, StackEntry entry, UnlessPaysEffect unless) {
-        List<UUID> payers = payers(gameData, entry, unless);
-        if (payers == null) {
-            return false;
-        }
-        if (onceEachTurnActionTaken(gameData, entry)) {
-            return true;
-        }
-        return payers.stream().allMatch(payerId -> payable(gameData, entry, payerId,
-                alternatives(gameData, entry, unless, payerId, null), List.of(), List.of()).isEmpty());
-    }
-
-    /**
      * Whether a player already chose to pay the "unless" payment the waiting resolution asks about: another payment by
      * the next player asked changes nothing (an AI declines it). Never for a branch decided by each payer's own choice
      * ({@link UnlessPaysEffect#perPayer()}).
@@ -878,11 +856,6 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             return printed;
         }
         return AnyOfCost.of(new PayManaCost(alternative), printed);
-    }
-
-    /** {@code unless}'s ransom with its amounts read as it resolves (the first alternative of an any-of ransom). */
-    public Ransom ransom(GameData gameData, StackEntry entry, UnlessPaysEffect unless) {
-        return alternatives(gameData, entry, unless).getFirst();
     }
 
     private Ransom ransom(GameData gameData, StackEntry entry, CostEffect cost, UUID payerId, UUID objectId) {

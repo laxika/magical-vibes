@@ -197,8 +197,7 @@ class BarbarianClassTest extends BaseCardTest {
         prepareRoll(List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger()));
         harness.castAndResolveInstant(player1, 0);
         harness.handlePermanentChosen(player1, creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, barbarianClass));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, barbarianClass));
 
         harness.passBothPriorities();
 

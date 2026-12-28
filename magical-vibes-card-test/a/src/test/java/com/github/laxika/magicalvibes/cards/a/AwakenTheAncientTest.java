@@ -56,7 +56,7 @@ class AwakenTheAncientTest extends BaseCardTest {
         Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
         enchant(mountain);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
         assertThat(gqs.isCreature(gd, mountain)).isTrue();

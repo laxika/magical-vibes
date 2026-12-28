@@ -142,7 +142,7 @@ class DelifsCubeTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
         gs.declareBlockers(gd, player2, List.of());
 
-        assertThat(harness.getPermanentRemovalService().removePermanentToGraveyard(gd, attacker)).isTrue();
+        assertThat(harness.departures().toGraveyard(gd, attacker)).isTrue();
         harness.passBothPriorities();
 
         assertThat(cube.getCounterCount(CounterType.CUBE)).isEqualTo(1);
@@ -189,7 +189,7 @@ class DelifsCubeTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, attacker.getId());
         harness.passBothPriorities();
 
-        assertThat(harness.getPermanentRemovalService().removePermanentToGraveyard(gd, cube)).isTrue();
+        assertThat(harness.departures().toGraveyard(gd, cube)).isTrue();
         gd.playerGraveyards.get(player1.getId()).remove(cube.getCard());
         Permanent returnedCube = harness.addToBattlefieldAndReturn(player1, cube.getCard());
         declareAttackersAndPrepareBlockers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));

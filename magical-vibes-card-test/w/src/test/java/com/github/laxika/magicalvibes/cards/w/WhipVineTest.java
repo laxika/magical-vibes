@@ -175,7 +175,7 @@ class WhipVineTest extends BaseCardTest {
         harness.activateAbility(player2, 0, null, bird.getId());
         harness.passBothPriorities();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, vine);
+        harness.departures().toGraveyard(gd, vine);
         harness.performUntapStep(player1);
 
         assertThat(bird.isTapped()).isFalse();

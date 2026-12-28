@@ -183,8 +183,7 @@ class InitiatesOfTheEbonHandTest extends BaseCardTest {
             harness.activateAbility(player1, 0, null, null);
         }
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, original));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, original));
         Permanent replacement = addCreatureReady(player1, new InitiatesOfTheEbonHand());
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

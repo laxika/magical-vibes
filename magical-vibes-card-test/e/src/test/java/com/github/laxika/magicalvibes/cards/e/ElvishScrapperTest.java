@@ -126,7 +126,7 @@ class ElvishScrapperTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         harness.passBothPriorities();
 

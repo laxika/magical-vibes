@@ -31,7 +31,7 @@ class AccorderPaladinTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(gd.stack).hasSize(1);
         StackEntry entry = gd.stack.getFirst();
@@ -67,7 +67,7 @@ class AccorderPaladinTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Both creatures attack
-        gs.declareAttackers(gd, player1, List.of(0, 1));
+        gs.declareAttackers(gd, player1, List.of(0, 1), null, null);
         // Resolve battle cry trigger
         harness.passBothPriorities();
 
@@ -92,7 +92,7 @@ class AccorderPaladinTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0, 1));
+        gs.declareAttackers(gd, player1, List.of(0, 1), null, null);
         harness.passBothPriorities();
 
         // Accorder Paladin should NOT get its own battle cry boost
@@ -115,7 +115,7 @@ class AccorderPaladinTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Only paladin attacks, skyhunter stays back
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         harness.passBothPriorities();
 
         // Skyhunter should NOT get battle cry boost (not attacking)
@@ -137,7 +137,7 @@ class AccorderPaladinTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         harness.passBothPriorities();
 
         // Opponent's creature should NOT be affected
@@ -163,7 +163,7 @@ class AccorderPaladinTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // All three attack
-        gs.declareAttackers(gd, player1, List.of(0, 1, 2));
+        gs.declareAttackers(gd, player1, List.of(0, 1, 2), null, null);
         // Resolve both battle cry triggers
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -192,7 +192,7 @@ class AccorderPaladinTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0, 1));
+        gs.declareAttackers(gd, player1, List.of(0, 1), null, null);
         harness.passBothPriorities();
 
         // Verify boost is applied
@@ -219,7 +219,7 @@ class AccorderPaladinTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0, 1));
+        gs.declareAttackers(gd, player1, List.of(0, 1), null, null);
 
         harness.setHand(player2, List.of(new GoForTheThroat()));
         harness.addMana(player2, ManaColor.BLACK, 2);
@@ -243,7 +243,7 @@ class AccorderPaladinTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0, 1));
+        gs.declareAttackers(gd, player1, List.of(0, 1), null, null);
         skyhunter.setAttacking(false);
         harness.passBothPriorities();
 

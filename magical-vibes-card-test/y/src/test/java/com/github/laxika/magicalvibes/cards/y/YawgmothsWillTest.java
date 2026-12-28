@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.cards.d.DefiantStand;
 import com.github.laxika.magicalvibes.cards.t.TalarasBattalion;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -528,7 +529,7 @@ class YawgmothsWillTest extends BaseCardTest {
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableFlashbackIndices(gd, player1.getId())).containsExactly(0);
 
-        gs.playFlashbackSpell(gd, player1, 0, 1, bears.getId());
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1).targetId(bears.getId()).build());
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(fireIce.getId()));
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
@@ -547,7 +548,7 @@ class YawgmothsWillTest extends BaseCardTest {
         // {R}{R} pays Fire's {1}{R}, not Ice's {1}{U} (CR 709.3b).
         harness.addMana(player1, ManaColor.RED, 2);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, 1, bears.getId()))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1).targetId(bears.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(bears.isTapped()).isFalse();
@@ -562,7 +563,7 @@ class YawgmothsWillTest extends BaseCardTest {
         resolveWillWithGraveyard(new FireIce());
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        gs.playFlashbackSpell(gd, player1, 0, 1, bears.getId());
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1).targetId(bears.getId()).build());
 
         // Only Ice's characteristics exist on the stack (CR 709.3b).
         assertThat(gd.stack).singleElement().satisfies(entry -> {

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.m.MagmaticSinkhole;
 import com.github.laxika.magicalvibes.cards.r.RainOfRevelation;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredIsland;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -201,7 +202,7 @@ class UrzaLordHighArtificerTest extends BaseCardTest {
         Card spell = new EndlessOne();
         exileWithUrza(spell);
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, spell.getId(), 5, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(spell.getId()).xValue(5).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
     }

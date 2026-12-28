@@ -145,7 +145,7 @@ class AngelicDestinyTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent aura = attachDestiny(player1, bears);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         resolveStack();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))

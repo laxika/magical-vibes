@@ -52,7 +52,7 @@ class VictorManchaRunawayTest extends BaseCardTest {
     void permissionEndsWhenVictorLeaves() {
         Shock shock = castVictorWithShockInGraveyard();
         Permanent victor = findPermanent(player1, "Victor Mancha, Runaway");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, victor));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, victor));
 
         harness.addMana(player1, ManaColor.RED, 1);
         assertThat(gd.findExiledCard(shock.getId())).isNotNull();
@@ -125,7 +125,7 @@ class VictorManchaRunawayTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
         Permanent victor = findPermanent(player1, "Victor Mancha, Runaway");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, victor));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, victor));
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(shock.getId())).isNotNull();

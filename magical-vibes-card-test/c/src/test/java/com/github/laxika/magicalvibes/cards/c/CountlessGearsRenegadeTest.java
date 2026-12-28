@@ -68,7 +68,7 @@ class CountlessGearsRenegadeTest extends BaseCardTest {
         Permanent dying = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
         Permanent exiled = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dying);
+            harness.departures().toGraveyard(gd, dying);
             harness.getPermanentRemovalService().removePermanentToExile(gd, exiled);
         });
 

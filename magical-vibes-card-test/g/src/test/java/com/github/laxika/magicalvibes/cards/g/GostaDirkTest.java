@@ -74,7 +74,7 @@ class GostaDirkTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new CatWarriors());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, gosta));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gosta));
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> declareBlock(blocker, attacker))

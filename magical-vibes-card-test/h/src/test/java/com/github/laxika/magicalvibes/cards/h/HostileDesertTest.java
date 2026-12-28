@@ -26,7 +26,7 @@ class HostileDesertTest extends BaseCardTest {
         Permanent desert = addDesertReady(player1);
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(desert);
 
-        gs.tapPermanent(gd, player1, index);
+        gs.tapPermanent(gd, player1, index, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
     }

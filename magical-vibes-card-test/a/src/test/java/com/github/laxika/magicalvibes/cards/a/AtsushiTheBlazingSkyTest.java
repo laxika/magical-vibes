@@ -182,7 +182,7 @@ class AtsushiTheBlazingSkyTest extends BaseCardTest {
     private void killAtsushi() {
         Permanent atsushi = findPermanent(player1, "Atsushi, the Blazing Sky");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, atsushi));
+                harness.departures().toGraveyard(gd, atsushi));
         harness.passBothPriorities();
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -40,7 +41,7 @@ class FaerieDuelistTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FaerieDuelist()));
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, bears.getId(), null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(bears.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -112,7 +113,7 @@ class FaerieDuelistTest extends BaseCardTest {
         castFaerieDuelist(bears.getId());
         harness.passBothPriorities();
         Permanent duelist = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Faerie Duelist"));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, duelist);
+        harness.departures().toGraveyard(gd, duelist);
 
         resolveAllTriggers();
 
@@ -128,7 +129,7 @@ class FaerieDuelistTest extends BaseCardTest {
         Permanent other = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castFaerieDuelist(target.getId());
         harness.passBothPriorities();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+        harness.departures().toGraveyard(gd, target);
 
         resolveAllTriggers();
 

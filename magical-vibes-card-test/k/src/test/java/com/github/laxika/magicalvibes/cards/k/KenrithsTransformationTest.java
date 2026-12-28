@@ -139,8 +139,7 @@ class KenrithsTransformationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castEnchantment(player1, 0, creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         harness.passBothPriorities();
 
@@ -160,8 +159,7 @@ class KenrithsTransformationTest extends BaseCardTest {
         castAndResolve(creature);
         Permanent aura = gqs.findPermanentById(gd,
                 harness.getPermanentId(player1, "Kenrith's Transformation"));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId()))

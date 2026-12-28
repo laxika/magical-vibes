@@ -102,8 +102,7 @@ class MagmaGiantTest extends BaseCardTest {
         Permanent giant = harness.enterBattlefieldAndReturn(player1, new MagmaGiant());
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, giant));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, giant));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Magma Giant");

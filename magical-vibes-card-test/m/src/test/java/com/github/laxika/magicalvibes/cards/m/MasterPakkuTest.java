@@ -153,7 +153,7 @@ class MasterPakkuTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 

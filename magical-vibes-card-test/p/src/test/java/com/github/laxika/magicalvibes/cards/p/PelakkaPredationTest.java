@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.ShatterskullSmashing;
 import com.github.laxika.magicalvibes.cards.s.ShatterskullTheHammerPass;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -150,7 +151,7 @@ class PelakkaPredationTest extends BaseCardTest {
     void landFaceCannotProduceManaWhileTapped() {
         harness.setHand(player1, List.of(new PelakkaPredation()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -170,7 +171,7 @@ class PelakkaPredationTest extends BaseCardTest {
     void landFaceEntersTappedAndProducesBlackMana() {
         harness.setHand(player1, List.of(new PelakkaPredation()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.getCard()).isInstanceOf(PelakkaCaverns.class);

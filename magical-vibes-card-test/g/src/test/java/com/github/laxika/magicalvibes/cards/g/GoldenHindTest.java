@@ -18,7 +18,7 @@ class GoldenHindTest extends BaseCardTest {
     void tappingProducesGreenMana() {
         Permanent perm = addCreatureReady(player1, new GoldenHind());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(perm.isTapped()).isTrue();
@@ -31,7 +31,7 @@ class GoldenHindTest extends BaseCardTest {
     void summoningSickCannotTap() {
         Permanent perm = harness.addToBattlefieldAndReturn(player1, new GoldenHind());
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
@@ -43,9 +43,9 @@ class GoldenHindTest extends BaseCardTest {
     void cannotActivateTwiceWithoutUntapping() {
         Permanent perm = addCreatureReady(player1, new GoldenHind());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -61,7 +61,7 @@ class GoldenHindTest extends BaseCardTest {
 
         harness.performUntapStep(player1);
         assertThat(perm.isTapped()).isFalse();
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(perm.isTapped()).isTrue();

@@ -256,7 +256,7 @@ class RayneAcademyChancellorTest extends BaseCardTest {
         harness.activateAbility(player2, 0, null, player1.getId());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, rayne);
+            harness.departures().toGraveyard(gd, rayne);
             harness.getPermanentRemovalService().removeOrphanedAuras(gd);
         });
         harness.assertInGraveyard(player1, "Rayne, Academy Chancellor");

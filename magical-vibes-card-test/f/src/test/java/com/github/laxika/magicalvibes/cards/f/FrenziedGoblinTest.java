@@ -121,7 +121,7 @@ class FrenziedGoblinTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, recruit.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, recruit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, recruit));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -137,7 +137,7 @@ class FrenziedGoblinTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, recruit.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, goblin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, goblin));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

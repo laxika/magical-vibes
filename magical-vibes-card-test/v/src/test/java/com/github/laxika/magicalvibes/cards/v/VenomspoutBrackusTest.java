@@ -131,8 +131,7 @@ class VenomspoutBrackusTest extends BaseCardTest {
         addAbilityMana();
 
         harness.activateAbility(player1, 0, null, attacker.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, brackus));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, brackus));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Venomspout Brackus");

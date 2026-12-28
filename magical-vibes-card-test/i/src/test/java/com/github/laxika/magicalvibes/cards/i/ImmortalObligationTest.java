@@ -42,7 +42,7 @@ class ImmortalObligationTest extends BaseCardTest {
         returned.setSummoningSick(false);
 
         assertThat(gqs.isGoaded(gd, returned)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, returned)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, returned).size()).isEqualTo(1);
         assertThat(als.canAttackDefender(gd, returned, player1.getId())).isFalse();
 
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -109,7 +109,7 @@ class ImmortalObligationTest extends BaseCardTest {
         harness.runStateBasedActions();
 
         assertThat(gqs.isGoaded(gd, returned)).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, returned)).isZero();
+        assertThat(als.attackRequirements(gd, returned).size()).isZero();
         assertThat(als.canAttackDefender(gd, returned, player1.getId())).isTrue();
 
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -150,7 +150,7 @@ class ImmortalObligationTest extends BaseCardTest {
         advanceToUpkeep(player1);
 
         assertThat(gqs.isGoaded(gd, returned)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, returned)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, returned).size()).isEqualTo(1);
         assertThat(als.canAttackDefender(gd, returned, player1.getId())).isFalse();
     }
 

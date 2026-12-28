@@ -57,7 +57,7 @@ class LanternBearerTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent aura = putLiftAttachedTo(bears);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
@@ -71,7 +71,7 @@ class LanternBearerTest extends BaseCardTest {
         Permanent aura = putLiftAttachedTo(bears);
         UUID auraCardId = aura.getOriginalCard().getId();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(bears);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -97,7 +97,7 @@ class LanternBearerTest extends BaseCardTest {
     void frontFaceIsNotExiledWhenItDies() {
         Permanent bearer = harness.addToBattlefieldAndReturn(player1, new LanternBearer());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bearer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bearer));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(bearer.getOriginalCard());
         assertThat(gd.exiledCards).isEmpty();
@@ -115,7 +115,7 @@ class LanternBearerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castFlashback(player1, 0, bears.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -145,7 +145,7 @@ class LanternBearerTest extends BaseCardTest {
         Permanent aura = putLiftAttachedTo(bears);
         UUID auraCardId = aura.getOriginalCard().getId();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();

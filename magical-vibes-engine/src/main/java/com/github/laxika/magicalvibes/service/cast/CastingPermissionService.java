@@ -254,37 +254,6 @@ public class CastingPermissionService {
         return Optional.of(GameText.plain("Card is not playable: " + reason));
     }
 
-    public int getMaxSpellsPerTurn(GameData gameData, UUID playerId) {
-        int limit = floatedSpellLimits(gameData, playerId).stream()
-                .filter(spellLimit -> spellLimit.spellFilter() == null)
-                .mapToInt(LimitSpellsPerTurnEffect::maxSpells).min().orElse(Integer.MAX_VALUE);
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent perm : bf) {
-                if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) {
-                    continue;
-                }
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                    if (!(effect instanceof LimitSpellsPerTurnEffect spellLimit)) continue;
-                    if (spellLimit.spellFilter() != null) continue;
-                    boolean applies = switch (spellLimit.scope()) {
-                        // Rule of Law etc.: applies to every player globally.
-                        case EACH_PLAYER -> true;
-                        // Colfenor's Plans etc.: only applies to the permanent's controller.
-                        case CONTROLLER -> pid.equals(playerId);
-                        // Curse of Exhaustion etc.: only applies to the enchanted player.
-                        case ENCHANTED_PLAYER -> perm.isAttached() && playerId.equals(perm.getAttachedTo());
-                    };
-                    if (applies) {
-                        limit = Math.min(limit, spellLimit.maxSpells());
-                    }
-                }
-            }
-        }
-        return limit;
-    }
-
     /**
      * Returns whether a static spell limit already has enough matching spells cast this turn.
      * Unfiltered limits count every spell; filtered limits count only matching spells.
@@ -1547,18 +1516,6 @@ public class CastingPermissionService {
         return false;
     }
 
-    public boolean canPlayLandsFromGraveyard(GameData gameData, UUID playerId) {
-        if (findGraveyardLandPermission(gameData, playerId).isPresent()) {
-            return true;
-        }
-        return gameData.emblems.stream()
-                .filter(emblem -> emblem.controllerId().equals(playerId))
-                .flatMap(emblem -> emblem.staticEffects().stream())
-                .filter(PlayLandsFromGraveyardPermission.class::isInstance)
-                .map(PlayLandsFromGraveyardPermission.class::cast)
-                .anyMatch(permission -> permission.landFilter() == null);
-    }
-
     /** Returns whether a specific land may be played from the controller's graveyard. */
     public boolean canPlayLandsFromGraveyard(GameData gameData, UUID playerId, Card card) {
         if (findGraveyardLandPermission(gameData, playerId, card).isPresent()) {
@@ -1585,11 +1542,6 @@ public class CastingPermissionService {
                 .filter(PlayLandsFromGraveyardPermission.class::isInstance)
                 .map(PlayLandsFromGraveyardPermission.class::cast)
                 .anyMatch(permission -> matchesLandFilter(gameData, playerId, card, permission, null));
-    }
-
-    /** Returns the available permanent granting this player permission to play a land from a graveyard. */
-    public Optional<GraveyardLandPermission> findGraveyardLandPermission(GameData gameData, UUID playerId) {
-        return findGraveyardLandPermission(gameData, playerId, null);
     }
 
     /** Returns the available permanent granting permission for the specified graveyard land. */
@@ -2253,10 +2205,6 @@ public class CastingPermissionService {
             return permission.graveyardOwnerId().equals(graveyardOwnerId);
         }
         return true;
-    }
-
-    public boolean isGraveyardCastAvailable(GameData gameData, UUID playerId, GraveyardCast graveyardCast) {
-        return isGraveyardCastAvailable(gameData, playerId, null, graveyardCast);
     }
 
     public boolean isGraveyardCastAvailable(GameData gameData, UUID playerId, Card card,
@@ -3129,12 +3077,6 @@ public class CastingPermissionService {
                 && deck.getFirst().getId().equals(card.getId())
                 && card.getStaticEffects().stream()
                 .anyMatch(TopLibraryCardCastPermissionEffect.class::isInstance);
-    }
-
-    /** Returns the source permanent granting a normal-cost top-library cast. */
-    public Optional<UUID> findTopLibraryCastPermissionSource(GameData gameData, UUID playerId, Card card) {
-        TopLibraryCastPermission source = findTopLibraryCastPermissionInternal(gameData, playerId, card, null);
-        return source == null ? Optional.empty() : Optional.ofNullable(source.permanentId());
     }
 
     /**
@@ -4297,10 +4239,6 @@ public class CastingPermissionService {
                 .filter(permission -> permission.playerId().equals(playerId))
                 .findFirst()
                 .orElse(null);
-    }
-
-    public boolean hasAnyManaTypePermission(GameData gameData, UUID playerId, UUID cardId) {
-        return anyManaSpending(gameData, playerId, cardId, null).isAny();
     }
 
     /**

@@ -65,7 +65,7 @@ class NevermakerTest extends BaseCardTest {
         Permanent nevermaker = harness.addToBattlefieldAndReturn(player1, new Nevermaker());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, nevermaker));
+                () -> harness.departures().toGraveyard(gd, nevermaker));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -89,7 +89,7 @@ class NevermakerTest extends BaseCardTest {
         Permanent nevermaker = harness.addToBattlefieldAndReturn(player1, new Nevermaker());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, nevermaker));
+                () -> harness.departures().toGraveyard(gd, nevermaker));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -110,7 +110,7 @@ class NevermakerTest extends BaseCardTest {
         Permanent nevermaker = harness.addToBattlefieldAndReturn(player1, new Nevermaker());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, nevermaker));
+                () -> harness.departures().toGraveyard(gd, nevermaker));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -151,7 +151,7 @@ class NevermakerTest extends BaseCardTest {
         Permanent nevermaker = harness.addToBattlefieldAndReturn(player1, new Nevermaker());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, nevermaker));
+                () -> harness.departures().toGraveyard(gd, nevermaker));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         resolveAllTriggers();
@@ -168,7 +168,7 @@ class NevermakerTest extends BaseCardTest {
         int deckSizeBefore = gd.playerDecks.get(player2.getId()).size();
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, nevermaker));
+                () -> harness.departures().toGraveyard(gd, nevermaker));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.inMutationScope(

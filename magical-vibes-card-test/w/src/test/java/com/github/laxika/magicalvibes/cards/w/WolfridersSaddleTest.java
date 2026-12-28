@@ -105,7 +105,7 @@ class WolfridersSaddleTest extends BaseCardTest {
 
         Permanent saddle = findPermanent(player1, "Wolfrider's Saddle");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, saddle));
+                harness.departures().toGraveyard(gd, saddle));
         harness.passBothPriorities();
 
         Permanent wolf = findPermanent(player1, "Wolf");

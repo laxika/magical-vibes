@@ -90,8 +90,7 @@ class EarthbendingStudentTest extends BaseCardTest {
 
         Permanent student = gqs.findPermanentById(gd,
                 harness.getPermanentId(player1, "Earthbending Student"));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, student));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, student));
 
         assertThat(gqs.isCreature(gd, land)).isTrue();
         assertThat(gqs.getEffectivePower(gd, land)).isEqualTo(2);

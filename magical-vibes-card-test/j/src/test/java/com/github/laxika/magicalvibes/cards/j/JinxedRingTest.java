@@ -23,8 +23,7 @@ class JinxedRingTest extends BaseCardTest {
         Permanent bridge = harness.addToBattlefieldAndReturn(player1, new EnsnaringBridge());
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bridge));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bridge));
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore - 1);
@@ -38,8 +37,7 @@ class JinxedRingTest extends BaseCardTest {
         Permanent bridge = harness.addToBattlefieldAndReturn(player2, new EnsnaringBridge());
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bridge));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bridge));
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore);
@@ -55,8 +53,7 @@ class JinxedRingTest extends BaseCardTest {
         Permanent bridge = harness.addToBattlefieldAndReturn(player2, bridgeCard);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bridge));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bridge));
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore - 1);
@@ -69,8 +66,7 @@ class JinxedRingTest extends BaseCardTest {
         Permanent ring = harness.addToBattlefieldAndReturn(player1, new JinxedRing());
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ring));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ring));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Jinxed Ring");
@@ -86,8 +82,7 @@ class JinxedRingTest extends BaseCardTest {
         Permanent bridge = harness.addToBattlefieldAndReturn(player1, bridgeCard);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bridge));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bridge));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Ensnaring Bridge");
@@ -106,8 +101,7 @@ class JinxedRingTest extends BaseCardTest {
         int player1LifeBefore = gd.playerLifeTotals.get(player1.getId());
         int player2LifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bridge));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bridge));
         resolveAllTriggers();
 
         harness.assertLife(player1, player1LifeBefore);
@@ -123,8 +117,8 @@ class JinxedRingTest extends BaseCardTest {
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bridge);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ring);
+            harness.departures().toGraveyard(gd, bridge);
+            harness.departures().toGraveyard(gd, ring);
         });
         resolveAllTriggers();
 

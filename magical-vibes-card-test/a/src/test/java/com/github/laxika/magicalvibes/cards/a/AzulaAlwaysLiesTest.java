@@ -148,7 +148,7 @@ class AzulaAlwaysLiesTest extends BaseCardTest {
         prepareSpell();
         harness.castModalInstantWithModes(player1, 0, 1, 2, new int[]{0, 1},
                 List.of(weakened.getId(), strengthened.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, weakened);
+        harness.departures().toGraveyard(gd, weakened);
 
         harness.passBothPriorities();
 
@@ -166,7 +166,7 @@ class AzulaAlwaysLiesTest extends BaseCardTest {
         prepareSpell();
         harness.castModalInstantWithModes(player1, 0, 1, 2, new int[]{0, 1},
                 List.of(weakened.getId(), strengthened.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, strengthened);
+        harness.departures().toGraveyard(gd, strengthened);
 
         harness.passBothPriorities();
 

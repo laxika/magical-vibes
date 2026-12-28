@@ -60,8 +60,7 @@ class CrimsonFleetCommodoreTest extends BaseCardTest {
     void becomesMonarchAfterSourceLeaves() {
         gd.monarchPlayerId = player2.getId();
         Permanent commodore = harness.enterBattlefieldAndReturn(player1, new CrimsonFleetCommodore());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, commodore));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, commodore));
 
         assertThat(gd.monarchPlayerId).isEqualTo(player2.getId());
         resolveAllTriggers();

@@ -160,8 +160,7 @@ class LimitedResourcesTest extends BaseCardTest {
         assertThat(playableLandIndices(player1)).isEmpty();
 
         Permanent land = findPermanent(player2, "City of Traitors");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
 
         for (Player player : List.of(player1, player2)) {
             assertThat(playableLandIndices(player)).contains(0);
@@ -178,8 +177,7 @@ class LimitedResourcesTest extends BaseCardTest {
         assertThat(playableLandIndices(player2)).isEmpty();
 
         Permanent enchantment = findPermanent(player1, "Limited Resources");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchantment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchantment));
 
         for (Player player : List.of(player1, player2)) {
             assertThat(playableLandIndices(player)).contains(0);

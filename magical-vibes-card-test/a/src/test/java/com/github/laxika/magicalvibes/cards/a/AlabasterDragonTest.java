@@ -144,7 +144,7 @@ class AlabasterDragonTest extends BaseCardTest {
         melded.getMeldComponentCards().addAll(List.of(card, new GrafRats()));
         harness.setLibrary(player1, List.of());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, melded));
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).extracting(inLibrary -> inLibrary.getName())

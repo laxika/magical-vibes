@@ -360,13 +360,6 @@ public class CombatAttackService {
     }
 
     /**
-     * Validates and processes a player's attacker declaration.
-     */
-    public CombatResult declareAttackers(GameData gameData, Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {
-        return declareAttackers(gameData, player, attackerIndices, attackTargets, null);
-    }
-
-    /**
      * CR 508.1j and CR 616.1: once an attack declaration's costs are validated and before any is paid, asks the death
      * replacement questions of the Lich's Duel Mastery that paying {@code lifePayment} life would sacrifice instead
      * (paying life is losing it, CR 119.4). When one is asked, nothing is declared and {@code replay} is stored; the

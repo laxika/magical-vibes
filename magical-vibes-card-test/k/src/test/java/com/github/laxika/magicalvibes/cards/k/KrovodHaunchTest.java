@@ -47,7 +47,7 @@ class KrovodHaunchTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, haunch));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, haunch));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -64,7 +64,7 @@ class KrovodHaunchTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, haunch));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, haunch));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -105,7 +105,7 @@ class KrovodHaunchTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, haunch));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, haunch));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

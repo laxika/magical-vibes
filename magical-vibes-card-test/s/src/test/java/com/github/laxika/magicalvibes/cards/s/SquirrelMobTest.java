@@ -60,8 +60,7 @@ class SquirrelMobTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, other)).isEqualTo(3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, other));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, other));
 
         assertThat(gqs.getEffectivePower(gd, mob)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, mob)).isEqualTo(2);

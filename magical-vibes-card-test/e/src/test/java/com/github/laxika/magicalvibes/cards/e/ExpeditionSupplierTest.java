@@ -86,8 +86,7 @@ class ExpeditionSupplierTest extends BaseCardTest {
         resolveAllTriggers();
 
         Permanent knife = findPermanent(player1, "Utility Knife");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, knife));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, knife));
         harness.runStateBasedActions();
 
         harness.assertNotOnBattlefield(player1, "Utility Knife");
@@ -116,8 +115,7 @@ class ExpeditionSupplierTest extends BaseCardTest {
         Permanent supplier = addCreatureReady(player1, new ExpeditionSupplier());
         Permanent shieldmate = addCreatureReady(player1, new BeskirShieldmate());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, shieldmate));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, shieldmate));
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);

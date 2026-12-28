@@ -31,7 +31,7 @@ class TheRaniTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
         // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(2);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(2);
     }
 
     @Test
@@ -72,7 +72,7 @@ class TheRaniTest extends BaseCardTest {
 
         assertThat(findPermanent(player1, "Mark of the Rani").getAttachedTo()).isEqualTo(creature.getId());
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
         assertThat(findPermanents(player2, "Mark of the Rani")).isEmpty();
     }
 
@@ -136,7 +136,7 @@ class TheRaniTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
         // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(2);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(2);
     }
 
     @Test

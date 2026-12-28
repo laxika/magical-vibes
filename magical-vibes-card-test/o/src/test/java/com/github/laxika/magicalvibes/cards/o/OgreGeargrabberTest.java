@@ -280,7 +280,7 @@ class OgreGeargrabberTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, equipment.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ogre));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ogre));
         equipment.setAttachedTo(null);
 
         harness.inMutationScope(() ->

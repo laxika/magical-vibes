@@ -112,7 +112,7 @@ class StartingTownNpcTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.castFromExile(player1, creature.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+                harness.departures().toGraveyard(gd, source));
 
         resolveAllTriggers();
 
@@ -130,7 +130,7 @@ class StartingTownNpcTest extends BaseCardTest {
         harness.castAdventure(player1, 0, List.of());
         harness.passBothPriorities();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+                harness.departures().toGraveyard(gd, source));
         harness.castFromExile(player1, creature.getId());
         harness.addToBattlefield(player1, new StartingTownNpc());
 
@@ -151,7 +151,7 @@ class StartingTownNpcTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castAdventure(player1, 0, List.of());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+                harness.departures().toGraveyard(gd, source));
 
         harness.passBothPriorities();
 

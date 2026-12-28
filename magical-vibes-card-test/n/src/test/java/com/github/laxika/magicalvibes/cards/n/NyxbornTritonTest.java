@@ -53,7 +53,7 @@ class NyxbornTritonTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent triton = findPermanent(player1, "Nyxborn Triton");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(triton);
@@ -69,7 +69,7 @@ class NyxbornTritonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 5);
 
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.passBothPriorities();
 
         Permanent triton = findPermanent(player1, "Nyxborn Triton");
@@ -100,7 +100,7 @@ class NyxbornTritonTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(otherPower);
         assertThat(gqs.getEffectiveToughness(gd, other)).isEqualTo(otherToughness);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(triton);

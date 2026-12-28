@@ -65,7 +65,7 @@ class WindscouterTest extends BaseCardTest {
         });
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, windscouter));
+                harness.departures().sacrifice(gd, windscouter));
         harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
 
         harness.assertNotInHand(player2, "Windscouter");

@@ -138,7 +138,7 @@ class EncouragingAviatorJumpTest extends BaseCardTest {
         resolveAllTriggers();
         UUID copyId = aviator.getPreparedSpellCardId();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aviator);
+        harness.departures().toGraveyard(gd, aviator);
 
         assertThat(gd.findExiledCard(copyId)).isNull();
         assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(copyId);
@@ -154,7 +154,7 @@ class EncouragingAviatorJumpTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castFromExile(player1, aviator.getPreparedSpellCardId(), target.getId());
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aviator);
+        harness.departures().toGraveyard(gd, aviator);
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();
@@ -189,7 +189,7 @@ class EncouragingAviatorJumpTest extends BaseCardTest {
         declareAttackers(List.of(0));
         assertThat(gd.stack).hasSize(1);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aviator);
+        harness.departures().toGraveyard(gd, aviator);
         resolveAllTriggers();
 
         assertThat(gd.exiledCards).isEmpty();

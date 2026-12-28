@@ -185,8 +185,7 @@ class MountainStrongholdTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new BarbaryApes());
 
         declareBand(player1, List.of(1, 2), List.of(List.of(1, 2)));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, stronghold));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, stronghold));
         assertThat(redLegendary.getBandId()).isNotNull();
         assertThat(redLegendary.getBandId()).isEqualTo(otherLegendary.getBandId());
 

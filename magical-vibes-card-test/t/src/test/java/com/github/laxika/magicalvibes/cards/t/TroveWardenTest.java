@@ -39,7 +39,7 @@ class TroveWardenTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .containsExactly(expensivePermanent, nonPermanent);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, warden);
+        harness.departures().toGraveyard(gd, warden);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");

@@ -26,7 +26,7 @@ class DinosaurEggTest extends BaseCardTest {
         HillGiant discovered = new HillGiant();
         harness.setLibrary(player1, List.of(discovered));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, egg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, egg));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -45,7 +45,7 @@ class DinosaurEggTest extends BaseCardTest {
         Permanent egg = harness.addToBattlefieldAndReturn(player1, new DinosaurEgg());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, egg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, egg));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -95,7 +95,7 @@ class DinosaurEggTest extends BaseCardTest {
         GrizzlyBears discovered = new GrizzlyBears();
         harness.setLibrary(player1, List.of(skipped, discovered));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, egg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, egg));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -117,7 +117,7 @@ class DinosaurEggTest extends BaseCardTest {
         HillGiant discovered = new HillGiant();
         harness.setLibrary(player1, List.of(discovered));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, egg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, egg));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -135,7 +135,7 @@ class DinosaurEggTest extends BaseCardTest {
         HillGiant tooExpensive = new HillGiant();
         harness.setLibrary(player1, List.of(tooExpensive));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, egg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, egg));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -149,7 +149,7 @@ class DinosaurEggTest extends BaseCardTest {
         Permanent egg = harness.addToBattlefieldAndReturn(player1, new DinosaurEgg());
         harness.setLibrary(player1, List.of());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, egg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, egg));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

@@ -114,8 +114,7 @@ class AirCultElementalTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new HillGiantHerdgorger());
         castAirCultElemental(creature.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Hill Giant Herdgorger");
@@ -130,8 +129,7 @@ class AirCultElementalTest extends BaseCardTest {
         castAirCultElemental(creature.getId());
         harness.passBothPriorities();
         Permanent elemental = findPermanent(player1, "Air-Cult Elemental");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, elemental));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, elemental));
         harness.assertOnBattlefield(player2, "Hill Giant Herdgorger");
         resolveAllTriggers();
 

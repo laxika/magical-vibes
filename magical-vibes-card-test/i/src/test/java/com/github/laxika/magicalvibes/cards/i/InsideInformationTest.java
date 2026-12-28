@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
@@ -116,8 +117,7 @@ class InsideInformationTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1,
-                exiledSpell.getId(), 1, player2.getId()))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(exiledSpell.getId()).xValue(1).targetId(player2.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(exiledSpell);

@@ -122,7 +122,7 @@ class TowerOfMurmursTest extends BaseCardTest {
         assertThat(tower.isTapped()).isTrue();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactlyElementsOf(originalLibrary);
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, tower);
+        harness.departures().toGraveyard(gd, tower);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId()))

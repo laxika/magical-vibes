@@ -178,7 +178,7 @@ class CursedWindbreakerTest extends BaseCardTest {
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
         Permanent equipment = findPermanent(player1, "Cursed Windbreaker");
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, equipment);
+        harness.departures().sacrifice(gd, equipment);
         resolveAllTriggers();
 
         Permanent manifested = gd.playerBattlefields.get(player1.getId()).stream()

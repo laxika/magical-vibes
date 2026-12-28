@@ -132,8 +132,7 @@ class LivingLandsTest extends BaseCardTest {
 
         assertThat(gqs.isCreature(gd, forest)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, livingLands));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, livingLands));
 
         assertThat(gqs.isCreature(gd, forest)).isFalse();
         assertThat(gqs.getEffectivePower(gd, forest)).isEqualTo(0);

@@ -151,7 +151,7 @@ class HarmoniousEmergenceTest extends BaseCardTest {
         Permanent forest = addEnchantedForest();
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, forest);
+            harness.departures().sacrifice(gd, forest);
             harness.getPermanentRemovalService().removeOrphanedAuras(gd);
         });
 

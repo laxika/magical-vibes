@@ -71,7 +71,7 @@ class TwistedFealtyTest extends BaseCardTest {
         Permanent role = findPermanent(player1, "Wicked");
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, role));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, role));
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 1);
@@ -132,7 +132,7 @@ class TwistedFealtyTest extends BaseCardTest {
         stolen.tap();
         prepareTwistedFealty();
         harness.castSorcery(player1, 0, List.of(stolen.getId(), enchanted.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchanted));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchanted));
 
         harness.passBothPriorities();
 
@@ -149,7 +149,7 @@ class TwistedFealtyTest extends BaseCardTest {
         enchanted.tap();
         prepareTwistedFealty();
         harness.castSorcery(player1, 0, List.of(stolen.getId(), enchanted.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, stolen));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, stolen));
 
         harness.passBothPriorities();
 
@@ -165,7 +165,7 @@ class TwistedFealtyTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new BesottedKnight());
         prepareTwistedFealty();
         harness.castSorcery(player1, 0, List.of(target.getId(), target.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         harness.passBothPriorities();
 
@@ -199,7 +199,7 @@ class TwistedFealtyTest extends BaseCardTest {
         int opponentLifeBefore = gd.playerLifeTotals.get(player2.getId());
         int ownLifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
         resolveAllTriggers();
 

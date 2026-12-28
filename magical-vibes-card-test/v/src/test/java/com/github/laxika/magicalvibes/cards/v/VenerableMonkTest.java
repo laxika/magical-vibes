@@ -57,7 +57,7 @@ class VenerableMonkTest extends BaseCardTest {
         harness.passBothPriorities();
 
         var monk = findPermanent(player1, "Venerable Monk");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, monk));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, monk));
 
         harness.assertInGraveyard(player1, "Venerable Monk");
         resolveAllTriggers();

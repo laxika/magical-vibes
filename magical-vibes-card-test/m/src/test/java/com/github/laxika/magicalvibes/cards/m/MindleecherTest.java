@@ -55,7 +55,7 @@ class MindleecherTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(exiled));
 
         triggerMutation(mindleecher);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mindleecher);
+        harness.departures().toGraveyard(gd, mindleecher);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -76,7 +76,7 @@ class MindleecherTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(first, second));
         triggerMutation(mindleecher);
         triggerMutation(mindleecher);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mindleecher);
+        harness.departures().toGraveyard(gd, mindleecher);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -128,7 +128,7 @@ class MindleecherTest extends BaseCardTest {
         Card exiled = new GrizzlyBears();
         harness.setLibrary(player2, List.of(exiled));
         triggerMutation(mindleecher);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mindleecher);
+        harness.departures().toGraveyard(gd, mindleecher);
         harness.publishState();
 
         var mapper = new JacksonConfig().objectMapper();

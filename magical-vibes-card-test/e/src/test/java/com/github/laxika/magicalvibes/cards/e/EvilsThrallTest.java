@@ -120,7 +120,7 @@ class EvilsThrallTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new UltronDrone());
 
         castEvilsThrall(target);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, villain));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, villain));
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
@@ -146,7 +146,7 @@ class EvilsThrallTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castSorcery(player1, 0, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, villain));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, villain));
 
         harness.passBothPriorities();
 

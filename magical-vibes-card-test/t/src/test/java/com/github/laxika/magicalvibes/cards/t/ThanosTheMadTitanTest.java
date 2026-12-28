@@ -120,8 +120,7 @@ class ThanosTheMadTitanTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.activateAbility(player1, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, thanos));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, thanos));
         harness.passBothPriorities();
         harness.handleListChoice(player1, "ODD");
 

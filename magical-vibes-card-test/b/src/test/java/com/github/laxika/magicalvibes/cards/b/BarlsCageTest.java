@@ -126,8 +126,7 @@ class BarlsCageTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.activateAbility(player1, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(harness.getGameData(), target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(harness.getGameData(), target));
         harness.passBothPriorities();
         assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
     }
@@ -139,8 +138,7 @@ class BarlsCageTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.activateAbility(player1, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(harness.getGameData(), cage));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(harness.getGameData(), cage));
 
         harness.passBothPriorities();
 

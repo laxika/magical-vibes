@@ -159,8 +159,7 @@ class LeonardoSewerSamuraiTest extends BaseCardTest {
         prepareMainPhaseFor(player1);
         harness.castFromGraveyard(player1, 0);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, leonardo));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, leonardo));
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Ornithopter").getCounterCount(CounterType.FINALITY))

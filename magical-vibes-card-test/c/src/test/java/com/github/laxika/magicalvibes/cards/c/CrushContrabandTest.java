@@ -96,7 +96,7 @@ class CrushContrabandTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Spellbook());
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
         cast(new int[]{0, 1}, List.of(artifact.getId(), enchantment.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact);
+        harness.departures().toGraveyard(gd, artifact);
 
         harness.passBothPriorities();
 
@@ -112,7 +112,7 @@ class CrushContrabandTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Spellbook());
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
         cast(new int[]{0, 1}, List.of(artifact.getId(), enchantment.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchantment);
+        harness.departures().toGraveyard(gd, enchantment);
 
         harness.passBothPriorities();
 
@@ -128,8 +128,8 @@ class CrushContrabandTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Spellbook());
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
         cast(new int[]{0, 1}, List.of(artifact.getId(), enchantment.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchantment);
+        harness.departures().toGraveyard(gd, artifact);
+        harness.departures().toGraveyard(gd, enchantment);
 
         harness.passBothPriorities();
 

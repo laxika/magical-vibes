@@ -188,7 +188,7 @@ class MutavaultTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mutavault));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mutavault));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(mutavault);
         assertThat(gqs.computeStaticBonus(gd, mutavault).grantedSubtypes())

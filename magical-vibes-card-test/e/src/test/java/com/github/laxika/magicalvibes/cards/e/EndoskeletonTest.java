@@ -173,7 +173,7 @@ class EndoskeletonTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.getEffectiveToughness(gd, guma)).isEqualTo(5);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, endoskeleton));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, endoskeleton));
 
         assertThat(gqs.getEffectiveToughness(gd, guma)).isEqualTo(2);
     }
@@ -186,7 +186,7 @@ class EndoskeletonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, null, guma.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, endoskeleton));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, endoskeleton));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, guma)).isEqualTo(2);

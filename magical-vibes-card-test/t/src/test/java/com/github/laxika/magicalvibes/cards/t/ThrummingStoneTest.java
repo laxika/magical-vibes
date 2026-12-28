@@ -179,8 +179,7 @@ class ThrummingStoneTest extends BaseCardTest {
         prepareSpellCast(player1, List.of(new BorealDruid()));
         Permanent stone = gd.playerBattlefields.get(player1.getId()).getFirst();
         castBorealDruid(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, stone));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, stone));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
@@ -200,8 +199,7 @@ class ThrummingStoneTest extends BaseCardTest {
         harness.setHand(player1, List.of(new KrovikanRot()));
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.castInstant(player1, 0, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();

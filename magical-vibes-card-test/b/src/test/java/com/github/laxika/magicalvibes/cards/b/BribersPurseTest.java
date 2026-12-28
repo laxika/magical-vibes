@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.AlpineGrizzly;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -28,7 +29,7 @@ class BribersPurseTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BribersPurse()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         Permanent purse = findPermanent(player1, "Briber's Purse");
@@ -106,7 +107,7 @@ class BribersPurseTest extends BaseCardTest {
     void entersWithZeroGemCounters() {
         harness.setHand(player1, List.of(new BribersPurse()));
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Briber's Purse").getCounterCount(CounterType.GEM)).isZero();

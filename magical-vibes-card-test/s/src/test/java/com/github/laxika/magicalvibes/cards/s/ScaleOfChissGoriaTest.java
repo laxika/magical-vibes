@@ -137,8 +137,7 @@ class ScaleOfChissGoriaTest extends BaseCardTest {
         Permanent ornithopter = addCreatureReady(player1, new Ornithopter());
         harness.activateAbility(player1, 0, null, ornithopter.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, scale));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, scale));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ornithopter)).isZero();

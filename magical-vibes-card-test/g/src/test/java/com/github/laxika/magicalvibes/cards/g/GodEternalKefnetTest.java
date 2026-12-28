@@ -263,7 +263,7 @@ class GodEternalKefnetTest extends BaseCardTest {
     void mayLeaveKefnetInGraveyard() {
         harness.setLibrary(player1, List.of(new Forest()));
         var kefnet = harness.addToBattlefieldAndReturn(player1, new GodEternalKefnet());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, kefnet));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, kefnet));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -277,7 +277,7 @@ class GodEternalKefnetTest extends BaseCardTest {
         Card top = new Forest();
         harness.setLibrary(player1, List.of(top));
         var kefnet = harness.addToBattlefieldAndReturn(player1, new GodEternalKefnet());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, kefnet));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, kefnet));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -292,10 +292,10 @@ class GodEternalKefnetTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         Card card = new GodEternalKefnet();
         var first = harness.addToBattlefieldAndReturn(player1, card);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, first));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, card.getId()));
         var returned = harness.enterBattlefieldAndReturn(player1, card);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, returned));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);

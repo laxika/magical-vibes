@@ -172,7 +172,7 @@ class PurplePentapusTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getId().equals(pentapus.getId()))
                 .findFirst().orElseThrow();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, returned));
+                harness.departures().destroy(gd, returned));
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(pentapus);
 
         harness.passBothPriorities();

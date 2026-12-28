@@ -46,7 +46,7 @@ class HuntingMoaTest extends BaseCardTest {
         Permanent moa = harness.addToBattlefieldAndReturn(player1, new HuntingMoa());
         Permanent spider = harness.addToBattlefieldAndReturn(player1, new PlatedSpider());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, moa));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, moa));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, spider.getId());
         harness.passBothPriorities();
@@ -133,8 +133,7 @@ class HuntingMoaTest extends BaseCardTest {
         harness.castCreature(player1, 0, 0, spider.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, spider));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spider));
         resolveAllTriggers();
 
         advanceToUpkeep(player1);

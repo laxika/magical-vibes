@@ -119,7 +119,7 @@ class VatOfRebirthTest extends BaseCardTest {
     void doesNotTriggerForItself() {
         Permanent vat = harness.addToBattlefieldAndReturn(player1, new VatOfRebirth());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, vat));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, vat));
 
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Vat of Rebirth");
@@ -200,7 +200,7 @@ class VatOfRebirthTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 3);
         enterMainWithPriority(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
 
         assertThat(gd.stack).hasSize(1);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
@@ -265,7 +265,7 @@ class VatOfRebirthTest extends BaseCardTest {
     }
 
     private void putIntoGraveyard(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
     }
 

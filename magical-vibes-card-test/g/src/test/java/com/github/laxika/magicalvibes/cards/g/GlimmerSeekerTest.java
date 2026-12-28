@@ -91,7 +91,7 @@ class GlimmerSeekerTest extends BaseCardTest {
         seeker.tap();
         advanceToPostcombatMain();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, seeker);
+        harness.departures().toGraveyard(gd, seeker);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Glimmer");
@@ -105,7 +105,7 @@ class GlimmerSeekerTest extends BaseCardTest {
         advanceToPostcombatMain();
 
         seeker.untap();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, seeker);
+        harness.departures().toGraveyard(gd, seeker);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Glimmer");
@@ -197,7 +197,7 @@ class GlimmerSeekerTest extends BaseCardTest {
     @Test
     void noncreatureGlimmerDoesNotEnableDrawing() {
         Permanent glimmer = addGlimmerCreature();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, glimmer);
+        harness.departures().toGraveyard(gd, glimmer);
         harness.passBothPriorities();
         Permanent returnedGlimmer = findPermanent(player1, "Enduring Innocence");
         assertThat(gqs.isCreature(gd, returnedGlimmer)).isFalse();

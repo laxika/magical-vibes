@@ -143,7 +143,7 @@ class MangarasTomeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         var tome = findPermanent(player1, "Mangara's Tome");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, tome));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, tome));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
@@ -335,7 +335,7 @@ class MangarasTomeTest extends BaseCardTest {
         activateTome();
 
         var tome = findPermanent(player1, "Mangara's Tome");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, tome));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, tome));
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
 
         assertThat(handNames()).containsExactly("Disenchant");

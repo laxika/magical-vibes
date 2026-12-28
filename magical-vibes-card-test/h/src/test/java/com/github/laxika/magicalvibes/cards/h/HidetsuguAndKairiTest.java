@@ -202,7 +202,7 @@ class HidetsuguAndKairiTest extends BaseCardTest {
 
     private void kill(Permanent source) {
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+                harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
     }

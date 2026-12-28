@@ -196,7 +196,7 @@ class TormentOfScarabsTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         advanceToUpkeep(player2);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, curse);
+        harness.departures().toGraveyard(gd, curse);
         harness.passBothPriorities();
 
         harness.assertLife(player2, 17);

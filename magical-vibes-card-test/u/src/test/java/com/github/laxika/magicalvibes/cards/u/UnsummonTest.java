@@ -202,8 +202,7 @@ class UnsummonTest extends BaseCardTest {
         harness.castInstant(player1, 0, targetId);
 
         // Remove target before resolution through a real zone-changing game action.
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         harness.passBothPriorities();
 

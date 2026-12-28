@@ -93,7 +93,7 @@ class WhiplashVengefulEngineerTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, whiplash);
+            harness.departures().toGraveyard(gd, whiplash);
             harness.getPermanentRemovalService().enforceAttachmentLegality(gd);
         });
         resolveAllTriggers();

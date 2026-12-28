@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.b.BeguilerOfWills;
 import com.github.laxika.magicalvibes.cards.b.BurstOfEnergy;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -146,7 +147,7 @@ class DungeonGeistsTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.BLUE, 2);
             harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-            assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, ownBearId, null))
+            assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(ownBearId).build()))
                     .isInstanceOf(IllegalStateException.class);
         }
     }

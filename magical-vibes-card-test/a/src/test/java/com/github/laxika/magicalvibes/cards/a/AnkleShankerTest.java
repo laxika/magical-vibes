@@ -121,7 +121,7 @@ class AnkleShankerTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         assertThat(gd.stack).hasSize(1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ankleShanker);
+        harness.departures().toGraveyard(gd, ankleShanker);
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Ankle Shanker");

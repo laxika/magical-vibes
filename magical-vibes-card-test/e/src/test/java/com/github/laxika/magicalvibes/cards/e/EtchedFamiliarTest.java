@@ -20,7 +20,7 @@ class EtchedFamiliarTest extends BaseCardTest {
         harness.setLife(player1, 10);
         harness.setLife(player2, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, familiar));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, familiar));
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(12);
@@ -34,7 +34,7 @@ class EtchedFamiliarTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 10);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, familiar));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, familiar));
         resolveAllTriggers();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);

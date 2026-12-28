@@ -225,8 +225,7 @@ class RidersOfGavonyTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
 
         Permanent conscripts = findPermanent(player1, "Zealous Conscripts");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, conscripts));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, conscripts));
         addRiders(player2, CardSubtype.HUMAN);
 
         harness.passBothPriorities();
@@ -247,8 +246,7 @@ class RidersOfGavonyTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.stack).hasSize(1);
         Permanent riders = addRiders(player2, CardSubtype.HUMAN);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, riders));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, riders));
 
         harness.passBothPriorities();
 

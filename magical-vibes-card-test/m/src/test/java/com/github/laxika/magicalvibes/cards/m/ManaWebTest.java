@@ -123,7 +123,7 @@ class ManaWebTest extends BaseCardTest {
         Permanent mountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
 
         harness.tapPermanent(player2, 0);
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, firstForest);
+        harness.departures().sacrifice(gd, firstForest);
         resolveAllTriggers();
 
         assertThat(secondForest.isTapped()).isTrue();

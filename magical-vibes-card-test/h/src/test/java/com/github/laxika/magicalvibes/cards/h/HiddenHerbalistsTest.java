@@ -89,7 +89,7 @@ class HiddenHerbalistsTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new HiddenHerbalists());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new HiddenHerbalists());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, first);
             harness.getPermanentRemovalService().removePermanentToExile(gd, second);
         });
 

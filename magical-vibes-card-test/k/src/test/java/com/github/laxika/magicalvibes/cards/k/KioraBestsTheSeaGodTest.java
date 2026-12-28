@@ -118,7 +118,7 @@ class KioraBestsTheSeaGodTest extends BaseCardTest {
         Permanent laterArrival = harness.addToBattlefieldAndReturn(player2, new NyxbornColossus());
         laterArrival.tap();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, saga));
+                harness.departures().toGraveyard(gd, saga));
 
         harness.performUntapStep(player2);
 

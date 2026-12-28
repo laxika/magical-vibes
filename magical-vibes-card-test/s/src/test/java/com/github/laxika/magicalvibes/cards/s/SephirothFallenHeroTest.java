@@ -126,8 +126,7 @@ class SephirothFallenHeroTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, modified)).isEqualTo(2);
@@ -154,8 +153,7 @@ class SephirothFallenHeroTest extends BaseCardTest {
         }
         harness.passBothPriorities();
         Permanent returned = findPermanent(player1, "Sephiroth, Fallen Hero");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, returned));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Sephiroth, Fallen Hero");

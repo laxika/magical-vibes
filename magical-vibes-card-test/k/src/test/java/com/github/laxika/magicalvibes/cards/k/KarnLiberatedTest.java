@@ -816,7 +816,7 @@ class KarnLiberatedTest extends BaseCardTest {
             Permanent karn = addReadyKarn(player1);
             karn.setCounterCount(CounterType.LOYALTY, 14);
             Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-            harness.inMutationScope(() -> harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, bears));
+            harness.inMutationScope(() -> harness.departures().sacrifice(gd, bears));
             assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), player1.getId()).findAny().isPresent()).isTrue();
 
             harness.activateAbility(player1, 0, 2, null, null);

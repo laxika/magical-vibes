@@ -30,7 +30,7 @@ class ServoSchematicTest extends BaseCardTest {
     void createsServoWhenPutIntoGraveyardFromBattlefield() {
         Permanent schematic = harness.addToBattlefieldAndReturn(player1, new ServoSchematic());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, schematic));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, schematic));
         harness.passBothPriorities();
 
         assertServoTokens(1);
@@ -56,7 +56,7 @@ class ServoSchematicTest extends BaseCardTest {
     void bothTriggersResolveWhenRemovedBeforeEntryTriggerResolves() {
         Permanent schematic = harness.enterBattlefieldAndReturn(player1, new ServoSchematic());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, schematic));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, schematic));
         resolveAllTriggers();
 
         assertServoTokens(2);
@@ -92,7 +92,7 @@ class ServoSchematicTest extends BaseCardTest {
         card.setOwnerId(player1.getId());
         Permanent schematic = harness.addToBattlefieldAndReturn(player2, card);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, schematic));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, schematic));
         resolveAllTriggers();
 
         assertServoTokens(0);

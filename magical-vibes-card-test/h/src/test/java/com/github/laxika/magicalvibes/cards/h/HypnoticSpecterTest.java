@@ -7,10 +7,8 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SnappingDrake;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -138,9 +136,7 @@ class HypnoticSpecterTest extends BaseCardTest {
         harness.setHand(player2, List.of(new GrizzlyBears()));
 
         Permanent specter = addCreatureReady(player1, new HypnoticSpecter());
-        DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
-        harness.inMutationScope(() -> damageSupport.dealDividedDamageToAnyTargets(
-                gd, specter.getCard(), player1.getId(), Map.of(player2.getId(), 1)));
+        harness.dealDamage(specter.getCard(), player1, Map.of(player2.getId(), 1));
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
@@ -156,9 +152,7 @@ class HypnoticSpecterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
         Permanent specter = addCreatureReady(player1, new HypnoticSpecter());
-        DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
-        harness.inMutationScope(() -> damageSupport.dealDividedDamageToAnyTargets(
-                gd, specter.getCard(), player1.getId(), Map.of(player1.getId(), 1)));
+        harness.dealDamage(specter.getCard(), player1, Map.of(player1.getId(), 1));
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
@@ -171,10 +165,8 @@ class HypnoticSpecterTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         Permanent specter = addCreatureReady(player1, new HypnoticSpecter());
-        DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
 
-        harness.inMutationScope(() -> damageSupport.dealDividedDamageToAnyTargets(
-                gd, specter.getCard(), player1.getId(), Map.of(player2.getId(), 0)));
+        harness.dealDamage(specter.getCard(), player1, Map.of(player2.getId(), 0));
         resolveAllTriggers();
 
         harness.assertLife(player2, 20);
@@ -187,10 +179,8 @@ class HypnoticSpecterTest extends BaseCardTest {
     void discardResolvesAfterSourceLeavesBattlefield() {
         harness.setHand(player2, List.of(new GrizzlyBears()));
         Permanent specter = addCreatureReady(player1, new HypnoticSpecter());
-        DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
 
-        harness.inMutationScope(() -> damageSupport.dealDividedDamageToAnyTargets(
-                gd, specter.getCard(), player1.getId(), Map.of(player2.getId(), 2)));
+        harness.dealDamage(specter.getCard(), player1, Map.of(player2.getId(), 2));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);

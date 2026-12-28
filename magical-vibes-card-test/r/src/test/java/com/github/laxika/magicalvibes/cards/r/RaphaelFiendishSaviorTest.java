@@ -55,7 +55,7 @@ class RaphaelFiendishSaviorTest extends BaseCardTest {
     void createsDevilAfterCreatureCardEntersOwnGraveyard() {
         harness.addToBattlefield(player1, new RaphaelFiendishSavior());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         advanceToEndStep(player2);
 
@@ -67,7 +67,7 @@ class RaphaelFiendishSaviorTest extends BaseCardTest {
     void doesNotCreateDevilForOpponentsGraveyard() {
         harness.addToBattlefield(player1, new RaphaelFiendishSavior());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         advanceToEndStep(player1);
 
@@ -79,11 +79,11 @@ class RaphaelFiendishSaviorTest extends BaseCardTest {
     void devilTokenDealsDamageWhenItDies() {
         harness.addToBattlefield(player1, new RaphaelFiendishSavior());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         advanceToEndStep(player1);
 
         Permanent devil = findPermanents(player1, "Devil").getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, devil));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, devil));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
@@ -135,8 +135,8 @@ class RaphaelFiendishSaviorTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
         });
 
         advanceToEndStep(player1);
@@ -179,7 +179,7 @@ class RaphaelFiendishSaviorTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
 
         assertThat(findPermanents(player1, "Devil")).isEmpty();
@@ -189,10 +189,10 @@ class RaphaelFiendishSaviorTest extends BaseCardTest {
     void devilDeathDamageRetainsLifelinkAfterRaphaelLeaves() {
         Permanent raphael = harness.addToBattlefieldAndReturn(player1, new RaphaelFiendishSavior());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         advanceToEndStep(player1);
         Permanent devil = findPermanents(player1, "Devil").getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, devil));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, devil));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToExile(gd, raphael));
@@ -206,13 +206,13 @@ class RaphaelFiendishSaviorTest extends BaseCardTest {
     void tokenDeathOnTheFollowingTurnDoesNotSatisfyTheCreatureCardCondition() {
         harness.addToBattlefield(player1, new RaphaelFiendishSavior());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         advanceToEndStep(player1);
         Permanent devil = findPermanents(player1, "Devil").getFirst();
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.passUntilWithNoAttackers(player2, TurnStep.POSTCOMBAT_MAIN);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, devil));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, devil));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -225,7 +225,7 @@ class RaphaelFiendishSaviorTest extends BaseCardTest {
     void endStepTriggerStillCreatesDevilAfterRaphaelLeaves() {
         Permanent raphael = harness.addToBattlefieldAndReturn(player1, new RaphaelFiendishSavior());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
 

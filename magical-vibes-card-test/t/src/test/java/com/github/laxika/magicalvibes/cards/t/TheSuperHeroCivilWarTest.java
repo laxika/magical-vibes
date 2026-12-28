@@ -165,8 +165,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bear);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, saga));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bear);

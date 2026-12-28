@@ -99,7 +99,7 @@ class WiltInTheHeatTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, avatar.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, avatar));
+                harness.departures().sacrifice(gd, avatar));
 
         harness.assertNotOnBattlefield(player2, "Avatar of Might");
         harness.assertNotInGraveyard(player2, "Avatar of Might");
@@ -117,7 +117,7 @@ class WiltInTheHeatTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, avatar.getId());
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, avatar));
+                harness.departures().sacrifice(gd, avatar));
 
         harness.assertInGraveyard(player2, "Avatar of Might");
         assertThat(gd.exiledCards).noneMatch(e -> e.card().getId().equals(avatar.getCard().getId()));

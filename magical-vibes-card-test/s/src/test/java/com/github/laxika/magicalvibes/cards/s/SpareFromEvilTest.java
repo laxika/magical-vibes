@@ -332,7 +332,7 @@ class SpareFromEvilTest extends BaseCardTest {
     }
 
     private boolean isProtectedFromNonHumanCreatures(Permanent target) {
-        return gqs.hasProtectionFromSource(gd, target, new RottingFensnake());
+        return gqs.hasProtectionFromSource(gd, target, new RottingFensnake(), null);
     }
 
     private void castSpareFromEvil() {

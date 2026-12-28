@@ -140,8 +140,7 @@ class OathOfLimDLTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.getLifeSupport()
                 .applyLifeLoss(gd, player1.getId(), 1, "test"));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, oath));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, oath));
         harness.passBothPriorities();
 
         // The Bears is the only permanent left to sacrifice, so it goes without a choice.

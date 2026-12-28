@@ -59,8 +59,7 @@ class KirdApeTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, ape)).isEqualTo(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, forest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, forest));
 
         assertThat(gqs.getEffectivePower(gd, ape)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, ape)).isEqualTo(1);
@@ -90,14 +89,12 @@ class KirdApeTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, ape)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, ape)).isEqualTo(3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firstForest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstForest));
 
         assertThat(gqs.getEffectivePower(gd, ape)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, ape)).isEqualTo(3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, secondForest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondForest));
 
         assertThat(gqs.getEffectivePower(gd, ape)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, ape)).isEqualTo(1);

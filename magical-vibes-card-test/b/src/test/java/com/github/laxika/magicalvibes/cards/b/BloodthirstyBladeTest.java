@@ -27,7 +27,7 @@ class BloodthirstyBladeTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(1);
     }
 
     @Test
@@ -84,10 +84,10 @@ class BloodthirstyBladeTest extends BaseCardTest {
         assertThat(blade.getAttachedTo()).isEqualTo(second.getId());
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(2);
         assertThat(gqs.isGoaded(gd, first)).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, first)).isZero();
+        assertThat(als.attackRequirements(gd, first).size()).isZero();
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(4);
         assertThat(gqs.isGoaded(gd, second)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, second)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, second).size()).isEqualTo(1);
     }
 
     @Test

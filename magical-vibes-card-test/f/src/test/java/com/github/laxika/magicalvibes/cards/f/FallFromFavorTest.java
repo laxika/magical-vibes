@@ -97,8 +97,7 @@ class FallFromFavorTest extends BaseCardTest {
         Permanent aura = findPermanent(player1, "Fall from Favor");
         assertThat(creature.isTapped()).isFalse();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(creature.isTapped()).isTrue();

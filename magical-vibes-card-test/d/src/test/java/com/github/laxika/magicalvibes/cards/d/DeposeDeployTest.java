@@ -119,7 +119,7 @@ class DeposeDeployTest extends BaseCardTest {
         addDeposeMana();
 
         harness.castModalInstant(player1, 0, DEPOSE, List.of(target.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         harness.assertNotInHand(player1, "Sauroform Hybrid");

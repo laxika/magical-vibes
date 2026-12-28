@@ -292,15 +292,6 @@ public class BlockLegalityService {
         return true;
     }
 
-    /**
-     * Returns the reason a blocker cannot legally block the given attacker, or empty if the
-     * block is legal. Builds a fresh single-use {@link BlockLegalityContext}.
-     */
-    public Optional<GameText> getBlockingIllegalityReason(GameData gameData, Permanent blocker,
-                                                          Permanent attacker, List<Permanent> defenderBattlefield) {
-        return getBlockingIllegalityReason(createBlockLegalityContext(gameData, defenderBattlefield), blocker, attacker);
-    }
-
     /** Message form of {@link #canBlockAttacker(BlockLegalityContext, Permanent, Permanent)}. */
     public Optional<GameText> getBlockingIllegalityReason(BlockLegalityContext context, Permanent blocker,
                                                           Permanent attacker) {

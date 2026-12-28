@@ -94,7 +94,7 @@ class ServantOfVolrathTest extends BaseCardTest {
     private void destroyServant() {
         Permanent servant = findPermanent(player1, "Servant of Volrath");
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, servant));
+                () -> harness.departures().toGraveyard(gd, servant));
     }
 
     @Test
@@ -136,7 +136,7 @@ class ServantOfVolrathTest extends BaseCardTest {
 
         Permanent servant = findPermanent(player2, "Servant of Volrath");
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, servant));
+                () -> harness.departures().toGraveyard(gd, servant));
         resolveTrigger();
 
         harness.assertOnBattlefield(player1, "Lowland Giant");

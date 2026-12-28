@@ -39,7 +39,7 @@ class DrogskolInfantryTest extends BaseCardTest {
         Permanent aura = castDisturb(bears.getId());
         UUID auraCardId = aura.getOriginalCard().getId();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(bears);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -76,7 +76,7 @@ class DrogskolInfantryTest extends BaseCardTest {
     void frontFaceGoesToGraveyardNormally() {
         Permanent infantry = harness.addToBattlefieldAndReturn(player1, new DrogskolInfantry());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, infantry));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, infantry));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(infantry.getOriginalCard());
         assertThat(gd.exiledCards).isEmpty();
@@ -93,7 +93,7 @@ class DrogskolInfantryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castFlashback(player1, 0, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();

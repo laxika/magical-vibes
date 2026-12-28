@@ -17,8 +17,7 @@ class DiscordantPiperTest extends BaseCardTest {
     @DisplayName("When Discordant Piper dies, it creates a 0/1 white Goat token")
     void createsGoatWhenItDies() {
         Permanent piper = harness.addToBattlefieldAndReturn(player1, new DiscordantPiper());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, piper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, piper));
         harness.passBothPriorities();
 
         Permanent goat = findPermanent(player1, "Goat");
@@ -33,8 +32,7 @@ class DiscordantPiperTest extends BaseCardTest {
     @DisplayName("Discordant Piper's death trigger creates the Goat for its controller")
     void deathTriggerBelongsToController() {
         Permanent piper = harness.addToBattlefieldAndReturn(player2, new DiscordantPiper());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, piper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, piper));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player2, "Goat")).hasSize(1);
@@ -45,8 +43,7 @@ class DiscordantPiperTest extends BaseCardTest {
     @DisplayName("The Goat is created only when the death trigger resolves")
     void goatWaitsForDeathTriggerToResolve() {
         Permanent piper = harness.addToBattlefieldAndReturn(player1, new DiscordantPiper());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, piper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, piper));
 
         assertThat(findPermanents(player1, "Goat")).isEmpty();
         assertThat(gd.stack).hasSize(1);

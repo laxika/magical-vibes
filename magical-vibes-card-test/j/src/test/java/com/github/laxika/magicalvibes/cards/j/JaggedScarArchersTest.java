@@ -158,8 +158,7 @@ class JaggedScarArchersTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, angel.getId());
         harness.addToBattlefield(player1, new LlanowarElves());
         harness.addToBattlefield(player1, new LlanowarElves());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, archers));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, archers));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Jagged-Scar Archers");

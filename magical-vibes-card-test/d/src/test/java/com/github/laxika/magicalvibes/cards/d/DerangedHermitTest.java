@@ -67,8 +67,7 @@ class DerangedHermitTest extends BaseCardTest {
 
         Permanent hermit = findPermanent(player1, "Deranged Hermit");
         List<Permanent> squirrels = squirrelTokens(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, hermit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hermit));
 
         for (Permanent squirrel : squirrels) {
             assertThat(gqs.getEffectivePower(gd, squirrel)).isEqualTo(1);
@@ -154,8 +153,7 @@ class DerangedHermitTest extends BaseCardTest {
         harness.castFromHand(player1, new DerangedHermit(), "{3}{G}{G}");
         harness.passBothPriorities();
         Permanent hermit = findPermanent(player1, "Deranged Hermit");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, hermit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hermit));
         resolveAllTriggers();
 
         List<Permanent> squirrels = squirrelTokens(player1);

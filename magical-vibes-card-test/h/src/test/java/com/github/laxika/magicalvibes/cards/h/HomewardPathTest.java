@@ -60,7 +60,7 @@ class HomewardPathTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, path));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, path));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);

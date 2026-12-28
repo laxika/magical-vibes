@@ -216,8 +216,7 @@ class MysticMightTest extends BaseCardTest {
         Permanent warrior = harness.addToBattlefieldAndReturn(player1, new KjeldoranWarrior());
 
         harness.activateAbility(player1, 0, 0, null, warrior.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchanted.aura()));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchanted.aura()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Mystic Might");

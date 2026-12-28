@@ -121,7 +121,7 @@ class MurderousBetrayalTest extends BaseCardTest {
 
         int idx = gd.playerBattlefields.get(player1.getId()).indexOf(enchantment);
         harness.activateAbility(player1, idx, null, toady.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, toady));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, toady));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 10);

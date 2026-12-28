@@ -114,7 +114,7 @@ class HeldMoveServiceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MindRot()));
         harness.inMutationScope(() -> {
             gd.playerHands.get(player2.getId()).clear();
-            GameTestEngineContext.get().getBean(GraveyardService.class).discardCard(gd, player2.getId(), bears);
+            GameTestEngineContext.get().getBean(GraveyardService.class).discardCard(gd, player2.getId(), bears, false);
         });
         harness.runStateBasedActions();
 

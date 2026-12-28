@@ -158,7 +158,7 @@ class HamletbackGoliathTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GiantGrowth()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castAndResolveInstant(player1, 0, giant.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, giant));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, giant));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

@@ -32,7 +32,7 @@ class DruidsRepositoryTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(1, 2));
+        gs.declareAttackers(gd, player1, List.of(1, 2), null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -54,7 +54,7 @@ class DruidsRepositoryTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
         harness.passBothPriorities();
 
         assertThat(repository.getCounterCount(CounterType.CHARGE)).isZero();
@@ -131,7 +131,7 @@ class DruidsRepositoryTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(2));
+        gs.declareAttackers(gd, player1, List.of(2), null, null);
         assertThat(first.getCounterCount(CounterType.CHARGE)).isZero();
         assertThat(second.getCounterCount(CounterType.CHARGE)).isZero();
         harness.passBothPriorities();
@@ -151,7 +151,7 @@ class DruidsRepositoryTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(1));
+        gs.declareAttackers(gd, player1, List.of(1), null, null);
         gd.playerBattlefields.get(player1.getId()).remove(repository);
         gd.playerGraveyards.get(player1.getId()).add(repository.getCard());
         harness.passBothPriorities();

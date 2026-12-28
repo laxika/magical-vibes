@@ -76,7 +76,7 @@ class AshioksErasureTest extends BaseCardTest {
         GrizzlyBears bears = castErasureOnSpell();
         Permanent erasure = findPermanent(player1, "Ashiok's Erasure");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, erasure));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, erasure));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(bears);
@@ -105,7 +105,7 @@ class AshioksErasureTest extends BaseCardTest {
     void restrictionEndsWhenErasureLeaves() {
         GrizzlyBears bears = castErasureOnSpell();
         Permanent erasure = findPermanent(player1, "Ashiok's Erasure");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, erasure));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, erasure));
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(bears);
         harness.passBothPriorities();
@@ -129,7 +129,7 @@ class AshioksErasureTest extends BaseCardTest {
                 .findFirst().orElseThrow().setOwnerIdOverride(player1.getId()));
         harness.passBothPriorities();
         Permanent erasure = findPermanent(player1, "Ashiok's Erasure");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, erasure));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, erasure));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears);

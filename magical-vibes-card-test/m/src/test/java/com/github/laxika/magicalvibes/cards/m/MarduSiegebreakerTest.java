@@ -121,7 +121,7 @@ class MarduSiegebreakerTest extends BaseCardTest {
         Permanent source = findPermanent(player1, "Mardu Siegebreaker");
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().tryDestroyPermanent(gd, source));
+                harness.departures().destroy(gd, source));
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Mardu Siegebreaker");

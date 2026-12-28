@@ -190,8 +190,7 @@ class ThroneOfBoneTest extends BaseCardTest {
         harness.castFromHand(player1, new ScatheZombies(), "{2}{B}");
 
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, throne));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, throne));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

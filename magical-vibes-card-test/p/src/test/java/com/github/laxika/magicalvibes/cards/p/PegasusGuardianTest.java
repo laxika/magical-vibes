@@ -88,7 +88,7 @@ class PegasusGuardianTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PegasusGuardian());
         Permanent first = harness.addToBattlefieldAndReturn(player1, new SteadfastPaladin());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new SteadfastPaladin());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
+        harness.departures().toGraveyard(gd, first);
         harness.getPermanentRemovalService().removePermanentToHand(gd, second);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
@@ -103,7 +103,7 @@ class PegasusGuardianTest extends BaseCardTest {
     void opponentsPermanentLeavingDoesNotQualify() {
         harness.addToBattlefield(player1, new PegasusGuardian());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new SteadfastPaladin());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, opponentCreature);
+        harness.departures().toGraveyard(gd, opponentCreature);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
@@ -116,7 +116,7 @@ class PegasusGuardianTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PegasusGuardian());
         harness.forceActivePlayer(player2);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SteadfastPaladin());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+        harness.departures().toGraveyard(gd, creature);
 
         harness.passUntilWithNoAttackers(player2, TurnStep.END_STEP);
         harness.assertNotOnBattlefield(player1, "Pegasus");
@@ -162,7 +162,7 @@ class PegasusGuardianTest extends BaseCardTest {
         harness.setHand(player1, List.of(card));
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.castAdventure(player1, 0, creature.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+        harness.departures().toGraveyard(gd, creature);
 
         harness.passBothPriorities();
 
@@ -174,9 +174,9 @@ class PegasusGuardianTest extends BaseCardTest {
     void triggeredAbilityStillCreatesTokenAfterGuardianLeaves() {
         Permanent guardian = harness.addToBattlefieldAndReturn(player1, new PegasusGuardian());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SteadfastPaladin());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+        harness.departures().toGraveyard(gd, creature);
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, guardian);
+        harness.departures().toGraveyard(gd, guardian);
 
         harness.passBothPriorities();
 
@@ -188,7 +188,7 @@ class PegasusGuardianTest extends BaseCardTest {
     void rescueTheFoalExilesCreatureTokenWithoutReturningIt() {
         harness.addToBattlefield(player1, new PegasusGuardian());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SteadfastPaladin());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+        harness.departures().toGraveyard(gd, creature);
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
         UUID tokenId = harness.getPermanentId(player1, "Pegasus");

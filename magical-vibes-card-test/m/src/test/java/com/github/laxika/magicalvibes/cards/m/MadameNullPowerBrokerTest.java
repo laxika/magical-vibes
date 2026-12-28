@@ -125,7 +125,7 @@ class MadameNullPowerBrokerTest extends BaseCardTest {
 
         Permanent bears = findPermanent(player1, "Grizzly Bears");
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears);
+        harness.departures().toGraveyard(gd, bears);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -144,7 +144,7 @@ class MadameNullPowerBrokerTest extends BaseCardTest {
         harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, broker);
+        harness.departures().toGraveyard(gd, broker);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

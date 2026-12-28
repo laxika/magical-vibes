@@ -67,7 +67,7 @@ class TheBoulderReadyToRumbleTest extends BaseCardTest {
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(boulder)));
         harness.handlePermanentChosen(player1, land.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, boulder));
+                harness.departures().destroy(gd, boulder));
         resolveAllTriggers();
 
         Permanent returned = findPermanent(player1, "Forest");
@@ -99,7 +99,7 @@ class TheBoulderReadyToRumbleTest extends BaseCardTest {
             if (exile) {
                 harness.getPermanentRemovalService().removePermanentToExile(gd, land);
             } else {
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, land);
+                harness.departures().destroy(gd, land);
             }
         });
         resolveAllTriggers();

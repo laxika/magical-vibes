@@ -67,8 +67,7 @@ class BristlingBackwoodsTest extends BaseCardTest {
         harness.assertLife(player2, 20);
         assertThat(gd.stack).hasSize(1);
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.assertNotOnBattlefield(player1, "Bristling Backwoods");
 
         harness.passBothPriorities();

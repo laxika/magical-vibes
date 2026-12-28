@@ -96,8 +96,7 @@ class SpawningGroundsTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new SpawningGrounds());
         aura.setAttachedTo(land.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, aura));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -112,8 +111,7 @@ class SpawningGroundsTest extends BaseCardTest {
         aura.setAttachedTo(land.getId());
 
         harness.activateAbility(player1, 0, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, land));
         harness.runStateBasedActions();
         resolveAllTriggers();
 

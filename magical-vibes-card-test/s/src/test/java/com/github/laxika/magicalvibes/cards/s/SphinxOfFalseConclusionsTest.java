@@ -61,8 +61,7 @@ class SphinxOfFalseConclusionsTest extends BaseCardTest {
     }
 
     private void killSphinx(Permanent sphinx) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sphinx));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sphinx));
         harness.passBothPriorities();
     }
 }

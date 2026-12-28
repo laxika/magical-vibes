@@ -22,7 +22,7 @@ class ZhurTaaDruidTest extends BaseCardTest {
         addCreatureReady(player1, new ZhurTaaDruid());
         int startingLife = gd.getLife(player2.getId());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         // The damage trigger waits until a player would next receive priority.
@@ -56,7 +56,7 @@ class ZhurTaaDruidTest extends BaseCardTest {
     void summoningSicknessPreventsManaAndDamage() {
         Permanent druid = harness.addToBattlefieldAndReturn(player1, new ZhurTaaDruid());
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("summoning sickness");
 
@@ -88,8 +88,8 @@ class ZhurTaaDruidTest extends BaseCardTest {
         addCreatureReady(player1, new ZhurTaaDruid());
         addCreatureReady(player1, new ZhurTaaDruid());
 
-        gs.tapPermanent(gd, player1, 0);
-        gs.tapPermanent(gd, player1, 1);
+        gs.tapPermanent(gd, player1, 0, null);
+        gs.tapPermanent(gd, player1, 1, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);

@@ -157,8 +157,7 @@ class DomriAnarchOfBolasTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "GREEN");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, domri));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, domri));
 
         GrizzlyBears bears = new GrizzlyBears();
         harness.setHand(player1, List.of(bears));
@@ -247,8 +246,7 @@ class DomriAnarchOfBolasTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(angel.getId(), bears.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, angel));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, angel));
         resolveAllTriggers();
 
         assertThat(bears.getMarkedDamage()).isZero();
@@ -263,8 +261,7 @@ class DomriAnarchOfBolasTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(angel.getId(), bears.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         resolveAllTriggers();
 
         assertThat(angel.getMarkedDamage()).isZero();

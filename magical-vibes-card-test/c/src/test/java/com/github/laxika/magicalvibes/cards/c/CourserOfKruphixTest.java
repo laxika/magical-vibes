@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -55,7 +56,7 @@ class CourserOfKruphixTest extends BaseCardTest {
                 .satisfies(view -> assertThat(view.id()).isEqualTo(awakening.getId()));
 
         // The client names the back face, Agadeem, the Undercrypt, with X = 1.
-        gs.playCardFromLibraryTop(gd, player1, 1, null);
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().xValue(1).build());
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
 
@@ -86,7 +87,7 @@ class CourserOfKruphixTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(harness.publishedGameState(player1).playableLibraryTopCards()).isEmpty();
-        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, 1, null))
+        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().xValue(1).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(awakening);
     }

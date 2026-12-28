@@ -152,8 +152,7 @@ class BoggartMobTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, goblin.getId());
 
         Permanent mob = findPermanent(player1, "Boggart Mob");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, mob));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mob));
 
         harness.assertNotOnBattlefield(player1, "Boggart Mob");
         harness.assertNotOnBattlefield(player1, "Boggart Sprite-Chaser");
@@ -188,8 +187,7 @@ class BoggartMobTest extends BaseCardTest {
         Permanent goblin = addReadyGoblin();
         castBoggartMob();
         Permanent mob = findPermanent(player1, "Boggart Mob");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, mob));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mob));
         resolveAllTriggers();
 
         PendingInteraction.PermanentChoice choice =

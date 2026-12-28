@@ -73,7 +73,7 @@ class WarglingTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, wargling)).isEqualTo(3);
@@ -102,7 +102,7 @@ class WarglingTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new OrdinaryBear());
 
         declareAttackers(player1, List.of(0));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, wargling));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wargling));
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, bear, Keyword.TRAMPLE)).isTrue();

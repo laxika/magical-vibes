@@ -79,21 +79,6 @@ public class SpellCastFinalizer {
         public static BecomesCast of(StackEntry entry, Zone castZone) {
             return new BecomesCast(entry.getControllerId(), entry.getCard(), entry, castZone, null, null);
         }
-
-        /** This cast, writing {@code castLog} instead of the default log line. */
-        public BecomesCast logged(GameLogEntry castLog) {
-            return new BecomesCast(casterId, card, entry, castZone, castLog, exiledFrom);
-        }
-
-        /** This cast, of a card that left exile as {@code exiledEntry}. */
-        public BecomesCast exiledFrom(ExiledCardEntry exiledEntry) {
-            return new BecomesCast(casterId, card, entry, castZone, log, exiledEntry);
-        }
-    }
-
-    /** {@code entry}, cast by its controller from {@code castZone} and just put on the stack, becomes cast. */
-    public void becomesCast(GameData gameData, StackEntry entry, Zone castZone) {
-        becomesCast(gameData, BecomesCast.of(entry, castZone));
     }
 
     /**

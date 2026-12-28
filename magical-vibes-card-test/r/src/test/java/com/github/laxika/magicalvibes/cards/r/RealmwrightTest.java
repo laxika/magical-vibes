@@ -51,7 +51,7 @@ class RealmwrightTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 1, null, null);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
 
-        gs.tapPermanent(gd, player1, 2);
+        gs.tapPermanent(gd, player1, 2, null);
         harness.handleListChoice(player1, "GREEN");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
 

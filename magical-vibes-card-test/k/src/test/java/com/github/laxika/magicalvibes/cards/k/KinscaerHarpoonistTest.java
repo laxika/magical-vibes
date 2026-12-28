@@ -118,7 +118,7 @@ class KinscaerHarpoonistTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, attacker);
+        harness.departures().toGraveyard(gd, attacker);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -134,7 +134,7 @@ class KinscaerHarpoonistTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+        harness.departures().toGraveyard(gd, target);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

@@ -38,8 +38,7 @@ class SkullbriarTheWalkingGraveTest extends BaseCardTest {
         Permanent skullbriar = addCreatureReady(player1, card);
         skullbriar.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, skullbriar));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, skullbriar));
         harness.setHand(player1, List.of(new Zombify()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 
@@ -100,8 +99,7 @@ class SkullbriarTheWalkingGraveTest extends BaseCardTest {
         skullbriar.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, skullbriar);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, skullbriar));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, skullbriar));
         harness.setHand(player1, List.of(new Unearth()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castSorcery(player1, 0, card.getId());
@@ -116,8 +114,7 @@ class SkullbriarTheWalkingGraveTest extends BaseCardTest {
         Card card = new SkullbriarTheWalkingGrave();
         Permanent skullbriar = addCreatureReady(player1, card);
         skullbriar.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, skullbriar));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, skullbriar));
         harness.addToBattlefield(player2, new YixlidJailer());
         harness.setHand(player1, List.of(new Unearth()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -134,12 +131,10 @@ class SkullbriarTheWalkingGraveTest extends BaseCardTest {
         Card card = new SkullbriarTheWalkingGrave();
         Permanent skullbriar = addCreatureReady(player1, card);
         skullbriar.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, skullbriar));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, skullbriar));
         Permanent reveillark = harness.addToBattlefieldAndReturn(player1, new Reveillark());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, reveillark));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, reveillark));
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

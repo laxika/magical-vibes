@@ -70,7 +70,7 @@ class GwafaHazidProfiteerTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -87,7 +87,7 @@ class GwafaHazidProfiteerTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         int index = gd.playerBattlefields.get(player2.getId()).indexOf(attacker);
-        gs.declareAttackers(gd, player2, List.of(index));
+        gs.declareAttackers(gd, player2, List.of(index), null, null);
 
         assertThat(attacker.isAttacking()).isTrue();
     }
@@ -136,7 +136,7 @@ class GwafaHazidProfiteerTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> gs.declareAttackers(gd, player2, List.of(0)));
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> gs.declareAttackers(gd, player2, List.of(0), null, null));
         assertThat(target.isAttacking()).isTrue();
     }
 
@@ -196,7 +196,7 @@ class GwafaHazidProfiteerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            gs.declareAttackers(gd, player2, List.of(0));
+            gs.declareAttackers(gd, player2, List.of(0), null, null);
             harness.addMana(player1, ManaColor.WHITE, 1);
             harness.addMana(player1, ManaColor.BLUE, 1);
             harness.activateAbility(player1, 0, null, target.getId());
@@ -243,7 +243,7 @@ class GwafaHazidProfiteerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
 
         assertThat(attacker.isAttacking()).isTrue();
     }

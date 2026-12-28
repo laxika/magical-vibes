@@ -147,7 +147,7 @@ class NefariousImpTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         Permanent imp = harness.addToBattlefieldAndReturn(player1, new NefariousImp());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, imp));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, imp));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Nefarious Imp");

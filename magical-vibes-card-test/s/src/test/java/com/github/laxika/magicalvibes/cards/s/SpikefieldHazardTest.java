@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.h.HarmsWay;
 import com.github.laxika.magicalvibes.cards.j.JaceMirrorMage;
 import com.github.laxika.magicalvibes.cards.l.LotusCobra;
 import com.github.laxika.magicalvibes.cards.t.TurntimberAscetic;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -64,7 +65,7 @@ class SpikefieldHazardTest extends BaseCardTest {
     void caveEntersTappedAndProducesRedMana() {
         harness.setHand(player1, List.of(new SpikefieldHazard()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.getCard()).isInstanceOf(SpikefieldCave.class);

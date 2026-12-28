@@ -80,8 +80,7 @@ class ResistanceSquadTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, otherHuman));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, otherHuman));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
@@ -96,8 +95,7 @@ class ResistanceSquadTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         var source = findPermanents(player1, "Resistance Squad").get(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);

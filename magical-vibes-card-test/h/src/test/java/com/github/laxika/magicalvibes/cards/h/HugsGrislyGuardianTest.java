@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -171,7 +172,7 @@ class HugsGrislyGuardianTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, xValue);
 
-        gs.playCard(gd, player1, 0, xValue, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue).build());
         harness.passBothPriorities();
         harness.passBothPriorities();
     }

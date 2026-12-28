@@ -157,7 +157,7 @@ class ColossificationTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent aura = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Colossification"));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, aura));
 
         harness.assertInGraveyard(player1, "Colossification");
         assertThat(creature.isTapped()).isFalse();

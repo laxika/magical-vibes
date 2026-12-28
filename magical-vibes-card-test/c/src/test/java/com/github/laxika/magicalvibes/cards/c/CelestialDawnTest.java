@@ -50,7 +50,7 @@ class CelestialDawnTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player1, new CelestialDawn());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
@@ -63,7 +63,7 @@ class CelestialDawnTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CelestialDawn());
         harness.forceActivePlayer(player2);
 
-        gs.tapPermanent(gd, player2, 0);
+        gs.tapPermanent(gd, player2, 0, null);
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.RED)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.WHITE)).isZero();
@@ -113,7 +113,7 @@ class CelestialDawnTest extends BaseCardTest {
         assertThat(gqs.hasEffectiveSubtype(gd, mountain, CardSubtype.PLAINS)).isTrue();
         assertThat(gqs.hasEffectiveSubtype(gd, mountain, CardSubtype.MOUNTAIN)).isFalse();
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();

@@ -83,27 +83,7 @@ public class AuraAttachmentService {
     public record OrphanedAuraRemoval(Card card, UUID controllerId, Permanent permanent) {}
 
     /**
-     * Removes auras that are unattached or whose enchanted permanent no longer exists, and
-     * detaches equipment whose equipped creature has left the battlefield (CR 704.5m,
-     * CR 301.5c). Orphaned auras are put into their owner's graveyard; equipment simply becomes
-     * unattached. After cleanup, the layer-2 control state is reconciled so permanents whose
-     * controlling effect has ended change controllers accordingly.
-     *
-     * <p>"No longer exists" includes a host that phased out: a phased-out permanent is treated
-     * as though it does not exist (CR 702.26b), so an attachment that was kept from following it
-     * out — Spatial Binding's "target permanent can't phase out" — is orphaned here rather than
-     * waiting for the host to phase back in. That is the official Spatial Binding ruling: the
-     * Aura stays on the battlefield and is then immediately put into the graveyard.</p>
-     *
-     * @param gameData the current game state
-     * @return what the sweep changed, so the SBA loop knows whether to run another pass
-     */
-    public AttachmentSweepResult removeOrphanedAuras(GameData gameData) {
-        return removeOrphanedAuras(gameData, aura -> false);
-    }
-
-    /**
-     * {@link #removeOrphanedAuras(GameData)}, except that an Aura matching {@code leftForDepartureBatch} stays on
+     * Puts the Auras attached to nothing they can enchant into their owners' graveyards, except that an Aura matching {@code leftForDepartureBatch} stays on
      * the battlefield: the state-based check puts it into the graveyard in its departure batch instead, which asks
      * its CR 616.1 question before it leaves.
      */
@@ -375,19 +355,7 @@ public class AuraAttachmentService {
     }
 
     /**
-     * Enforces ongoing attachment legality for auras and equipment whose attached object is
-     * still on the battlefield (the departed-object case is {@link #removeOrphanedAuras}):
-     * an aura attached to an object it can't legally enchant — the object has protection from
-     * it, or no longer satisfies the card's enchant restriction (its declared target filter) —
-     * is put into its owner's graveyard (CR 704.5m); equipment attached to a permanent that is
-     * not a creature or has protection from it becomes unattached (CR 704.5n).
-     */
-    public AttachmentSweepResult enforceAttachmentLegality(GameData gameData) {
-        return enforceAttachmentLegality(gameData, aura -> false);
-    }
-
-    /**
-     * {@link #enforceAttachmentLegality(GameData)}, except that an Aura matching {@code leftForDepartureBatch} stays
+     * Ends the attachments that are no longer legal, except that an Aura matching {@code leftForDepartureBatch} stays
      * on the battlefield: the state-based check puts it into the graveyard in its departure batch instead, which asks
      * its CR 616.1 question before it leaves.
      */

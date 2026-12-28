@@ -67,7 +67,7 @@ class TerryPinTurboturtleTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(terry.isTapped()).isTrue();
         harness.assertLife(player2, 16);

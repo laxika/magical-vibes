@@ -120,8 +120,7 @@ class EpicConfrontationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castSorcery(player1, 0, List.of(ours.getId(), theirs.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, theirs));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, theirs));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ours)).isEqualTo(3);
@@ -139,8 +138,7 @@ class EpicConfrontationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castSorcery(player1, 0, List.of(ours.getId(), theirs.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ours));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ours));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Llanowar Elves");

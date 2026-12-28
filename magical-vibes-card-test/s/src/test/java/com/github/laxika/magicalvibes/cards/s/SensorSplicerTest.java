@@ -141,7 +141,7 @@ class SensorSplicerTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
 
         Permanent splicer = findPermanent(player1, "Sensor Splicer");
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, splicer);
+        harness.departures().toGraveyard(gd, splicer);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Phyrexian Golem")).hasSize(1);

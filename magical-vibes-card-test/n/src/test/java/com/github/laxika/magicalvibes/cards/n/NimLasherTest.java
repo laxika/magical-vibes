@@ -64,7 +64,7 @@ class NimLasherTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, nim)).isEqualTo(2);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().tryDestroyPermanent(gd, artifact));
+                harness.departures().destroy(gd, artifact));
 
         assertThat(gqs.getEffectivePower(gd, nim)).isEqualTo(1);
     }

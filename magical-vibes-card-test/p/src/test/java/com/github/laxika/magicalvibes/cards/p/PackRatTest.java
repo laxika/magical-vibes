@@ -137,8 +137,7 @@ class PackRatTest extends BaseCardTest {
         addActivationMana();
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, rat));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, rat));
         harness.passBothPriorities();
 
         Permanent token = findPermanent(player1, "Pack Rat");

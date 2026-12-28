@@ -46,8 +46,7 @@ class LightningReflexesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent aura = findPermanent(player1, "Lightning Reflexes");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gqs.getEffectivePower(gd, elephant)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, elephant, Keyword.FIRST_STRIKE)).isFalse();

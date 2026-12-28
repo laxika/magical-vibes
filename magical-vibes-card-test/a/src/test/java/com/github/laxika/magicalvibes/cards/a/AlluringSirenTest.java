@@ -220,7 +220,7 @@ class AlluringSirenTest extends BaseCardTest {
                 .hasMessageContaining("must attack");
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player2, List.of(0)));
+                () -> gs.declareAttackers(gd, player2, List.of(0), null, null));
 
         assertThat(target.isAttacking()).isTrue();
         assertThat(other.isAttacking()).isFalse();

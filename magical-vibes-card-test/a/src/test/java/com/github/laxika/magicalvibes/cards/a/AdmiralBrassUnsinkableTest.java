@@ -184,7 +184,7 @@ class AdmiralBrassUnsinkableTest extends BaseCardTest {
             resolveAllTriggers();
         }
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().sacrificePermanentToGraveyard(
+        harness.inMutationScope(() -> harness.departures().sacrifice(
                 gd, findPermanent(player1, "Siren Stormtamer")));
 
         harness.assertNotOnBattlefield(player1, "Siren Stormtamer");
@@ -224,7 +224,7 @@ class AdmiralBrassUnsinkableTest extends BaseCardTest {
 
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.handleMultipleCardsChosen(player1, List.of(pirate.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, brass));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, brass));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();

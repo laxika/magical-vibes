@@ -149,7 +149,7 @@ class InversionBehemothTest extends BaseCardTest {
 
         advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(behemoth.getId(), other.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, behemoth);
+        harness.departures().toGraveyard(gd, behemoth);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Inversion Behemoth");

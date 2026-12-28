@@ -149,7 +149,7 @@ class BequeathalTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new RagingGoblin(), new RagingGoblin()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, aura);
+        harness.departures().destroy(gd, aura);
         destroyCreature(creature);
 
         harness.assertInGraveyard(player1, "Bequeathal");
@@ -165,7 +165,7 @@ class BequeathalTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, creature));
+                harness.departures().sacrifice(gd, creature));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 

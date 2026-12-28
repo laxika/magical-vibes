@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.c.CommandersPlate;
 import com.github.laxika.magicalvibes.cards.c.Cytoshape;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -39,7 +40,7 @@ class ThePrismaticPiperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         gs.castCommander(gd, player1, piper.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(piper.getId()));
         assertThat(gd.commanderTaxByCardId.get(piper.getId())).isEqualTo(2);
@@ -59,7 +60,7 @@ class ThePrismaticPiperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         gs.castCommander(gd, player1, piper.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "The Prismatic Piper");
@@ -93,7 +94,7 @@ class ThePrismaticPiperTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.COLORLESS, 5);
-        gs.castCommander(gd, player1, piper.getId(), () -> gs.playCard(gd, player1, 0, null, null, null));
+        gs.castCommander(gd, player1, piper.getId(), () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
         assertThat(gqs.getEffectiveCardColors(gd, gd.stack.getLast().getCard())).containsExactly(CardColor.RED);
 
         harness.passBothPriorities();
@@ -101,7 +102,7 @@ class ThePrismaticPiperTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, permanent)).containsExactly(CardColor.RED);
         assertThat(gqs.getEffectiveColor(gd, permanent)).isEqualTo(CardColor.RED);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         assertThat(gqs.getEffectiveCardColors(gd, piper)).containsExactly(CardColor.RED);
     }
 

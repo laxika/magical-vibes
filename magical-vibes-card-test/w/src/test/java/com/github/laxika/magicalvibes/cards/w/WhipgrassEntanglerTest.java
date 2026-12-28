@@ -157,8 +157,7 @@ class WhipgrassEntanglerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, attacker.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, entangler));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, entangler));
 
         declareAttackersAndPrepareBlockers(player1, List.of(0));
 

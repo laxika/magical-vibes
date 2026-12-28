@@ -98,7 +98,7 @@ class DaemogothTitanTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Daemogoth Titan");
         harness.assertOnBattlefield(player1, "Spined Karok");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, titan));
+                harness.departures().sacrifice(gd, titan));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Spined Karok");

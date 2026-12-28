@@ -105,7 +105,7 @@ class KoyaDeathFromAboveTest extends BaseCardTest {
         Permanent koya = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof KoyaDeathFromAbove)
                 .findFirst().orElseThrow();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, koya);
+        harness.departures().toGraveyard(gd, koya);
 
         advanceToNextEndStep();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);

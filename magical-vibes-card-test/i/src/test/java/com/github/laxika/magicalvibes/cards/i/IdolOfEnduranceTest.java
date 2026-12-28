@@ -41,7 +41,7 @@ class IdolOfEnduranceTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(cheapCreature);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(expensiveCreature, nonCreature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, idol));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, idol));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -104,7 +104,7 @@ class IdolOfEnduranceTest extends BaseCardTest {
 
         gd.removeFromExile(creature.getId());
         gd.addToExile(player1.getId(), creature);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, idol));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, idol));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(creature);
@@ -122,7 +122,7 @@ class IdolOfEnduranceTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent idol = findPermanent(player1, "Idol of Endurance");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, idol));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, idol));
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -204,7 +204,7 @@ class IdolOfEnduranceTest extends BaseCardTest {
         harness.castFromExile(player1, castCreature.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, idol));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, idol));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(idol.getCard(), remainingCreature);

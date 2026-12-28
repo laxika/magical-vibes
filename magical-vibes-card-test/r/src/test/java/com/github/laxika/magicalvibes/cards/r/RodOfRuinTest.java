@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -199,9 +200,7 @@ class RodOfRuinTest extends BaseCardTest {
         UUID bearId = harness.getPermanentId(player2, "Grizzly Bears");
         UUID plainsId = harness.getPermanentId(player2, "Plains");
 
-        var response = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, rod.getCard(), rod.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(),
-                player1.getId(), 0);
+        var response = harness.getValidTargetService().computeValidTargetsForAbility(gd, rod.getCard(), rod.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), 0, List.of(), null);
 
         // "Any target" is a creature, planeswalker, battle, or player — the land and the Rod itself
         // are not legal, and activation would reject them.
@@ -293,7 +292,7 @@ class RodOfRuinTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 3);
 
         harness.activateAbility(player1, 0, null, player2.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, rod);
+        harness.departures().toGraveyard(gd, rod);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Rod of Ruin");

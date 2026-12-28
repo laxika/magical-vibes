@@ -136,7 +136,7 @@ class JunkyardScrapperTest extends BaseCardTest {
         Card candidate = new FountainOfYouth();
         harness.setLibrary(player1, List.of(candidate));
         harness.enterBattlefieldAndReturn(player1, new CommandersSphere());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
 
         harness.passBothPriorities();
         assertThat(ExilePlayPermissions.holders(gd)).containsEntry(candidate.getId(), player1.getId());
@@ -173,7 +173,7 @@ class JunkyardScrapperTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(candidate));
 
         Permanent sphere = harness.enterBattlefieldAndReturn(player1, new CommandersSphere());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sphere);
+        harness.departures().toGraveyard(gd, sphere);
         harness.passBothPriorities();
 
         assertThat(gd.getCardsExiledByPermanent(source.getId())).containsExactly(candidate);

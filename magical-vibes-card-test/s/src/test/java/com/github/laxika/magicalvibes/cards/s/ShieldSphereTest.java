@@ -67,8 +67,7 @@ class ShieldSphereTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sphere));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sphere));
         harness.passBothPriorities();
 
         assertThat(sphere.getCounterCount(CounterType.MINUS_ZERO_MINUS_ONE)).isZero();

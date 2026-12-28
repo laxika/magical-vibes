@@ -54,7 +54,7 @@ class DwalinWeaponmasterTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dwalin));
+                harness.departures().toGraveyard(gd, dwalin));
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
     }
@@ -71,7 +71,7 @@ class DwalinWeaponmasterTest extends BaseCardTest {
         Permanent staff = harness.addToBattlefieldAndReturn(player1, new WizardsStaff());
         Permanent opponentStaff = harness.addToBattlefieldAndReturn(player2, new WizardsStaff());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dwalin));
+                harness.departures().toGraveyard(gd, dwalin));
         resolveAllTriggers();
 
         assertThat(staff.getCounterCount(CounterType.HONE)).isEqualTo(1);

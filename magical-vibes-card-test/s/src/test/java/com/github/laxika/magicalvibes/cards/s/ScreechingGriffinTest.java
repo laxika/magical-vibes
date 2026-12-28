@@ -141,11 +141,11 @@ class ScreechingGriffinTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passUntil(player2, TurnStep.DECLARE_ATTACKERS);
-        gs.declareAttackers(gd, player2, List.of());
+        gs.declareAttackers(gd, player2, List.of(), null, null);
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1, List.of());
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));

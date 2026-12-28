@@ -183,7 +183,7 @@ class ArgivianArchaeologistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(artifact.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, archaeologist);
+        harness.departures().toGraveyard(gd, archaeologist);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(artifact);

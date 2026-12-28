@@ -105,7 +105,7 @@ class AngelicQuartermasterTest extends BaseCardTest {
 
         castWithTargets(List.of(removed.getId(), remaining.getId()));
         harness.passBothPriorities();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, removed);
+        harness.departures().toGraveyard(gd, removed);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Persistent Specimen");
@@ -121,7 +121,7 @@ class AngelicQuartermasterTest extends BaseCardTest {
         castWithTargets(List.of(creature.getId()));
         harness.passBothPriorities();
         Permanent quartermaster = findPermanent(player1, "Angelic Quartermaster");
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, quartermaster);
+        harness.departures().toGraveyard(gd, quartermaster);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Angelic Quartermaster");

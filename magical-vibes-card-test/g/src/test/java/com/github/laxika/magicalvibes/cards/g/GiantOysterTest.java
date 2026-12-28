@@ -154,7 +154,7 @@ class GiantOysterTest extends BaseCardTest {
         Permanent creature = lockCreature(oyster);
 
         advanceToDraw(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, oyster));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, oyster));
         harness.passBothPriorities(); // resolve the counter-removal trigger first
         harness.passBothPriorities();
 
@@ -248,7 +248,7 @@ class GiantOysterTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, oyster));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, oyster));
 
         assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
         harness.passBothPriorities();
@@ -309,7 +309,7 @@ class GiantOysterTest extends BaseCardTest {
         Permanent oyster = addOyster(player1);
         lockCreature(oyster);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, oyster));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, oyster));
 
         assertThat(drawStepAbilities()).isEmpty();
     }

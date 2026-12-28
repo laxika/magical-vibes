@@ -160,7 +160,7 @@ class EarthbenderAscensionTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new Forest());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, creature.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ascension);
+        harness.departures().toGraveyard(gd, ascension);
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -208,7 +208,7 @@ class EarthbenderAscensionTest extends BaseCardTest {
         if (exile) {
             harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToExile(gd, land));
         } else {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land);
+            harness.departures().toGraveyard(gd, land);
         }
         harness.passBothPriorities();
         harness.passBothPriorities();

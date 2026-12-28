@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -35,7 +36,7 @@ class DarkborePathwayTest extends BaseCardTest {
     void playingBackFaceProducesGreenMana() {
         harness.setHand(player1, List.of(new DarkborePathway()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         land.untap();
         harness.activateAbility(player1, 0, 0, null, null);
@@ -51,7 +52,7 @@ class DarkborePathwayTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DarkborePathway()));
 
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, face, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(face).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.isTapped()).isFalse();
@@ -79,7 +80,7 @@ class DarkborePathwayTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DarkborePathway(), new DarkborePathway()));
 
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, face, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(face).build());
 
         assertThatThrownBy(() -> harness.playLand(player1, 0))
                 .isInstanceOf(IllegalStateException.class);

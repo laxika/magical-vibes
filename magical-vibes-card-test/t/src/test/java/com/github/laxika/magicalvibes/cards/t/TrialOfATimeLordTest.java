@@ -132,7 +132,7 @@ class TrialOfATimeLordTest extends BaseCardTest {
         advanceToNextChapter();
         harness.handlePermanentChosen(player1, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -145,7 +145,7 @@ class TrialOfATimeLordTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ClockworkDroid());
         resolveExileChapter(target);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .anyMatch(permanent -> permanent.getCard() == target.getCard());

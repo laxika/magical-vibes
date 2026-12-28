@@ -64,7 +64,7 @@ class LunarchVeteranTest extends BaseCardTest {
         Permanent phantom = putTransformedPhantomOnBattlefield();
         Permanent ally = harness.addToBattlefieldAndReturn(player1, new CatharCommando());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ally));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ally));
         harness.passBothPriorities(); // resolve leave trigger
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(21);
@@ -77,7 +77,7 @@ class LunarchVeteranTest extends BaseCardTest {
         Permanent phantom = putTransformedPhantomOnBattlefield();
         UUID phantomId = phantom.getOriginalCard().getId();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, phantom));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, phantom));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -108,7 +108,7 @@ class LunarchVeteranTest extends BaseCardTest {
     void phantomDoesNotGainLifeWhenItLeaves() {
         Permanent phantom = putTransformedPhantomOnBattlefield();
         harness.setLife(player1, 20);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, phantom));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, phantom));
         resolveAllTriggers();
 
         harness.assertLife(player1, 20);
@@ -119,7 +119,7 @@ class LunarchVeteranTest extends BaseCardTest {
         putTransformedPhantomOnBattlefield();
         harness.setLife(player1, 20);
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new CatharCommando());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, opponentCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opponentCreature));
         resolveAllTriggers();
 
         harness.assertLife(player1, 20);
@@ -155,7 +155,7 @@ class LunarchVeteranTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent veteran = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(veteran.isTransformed()).isFalse();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, veteran));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, veteran));
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player1.getId()).stream().map(card -> card.getId())).contains(physicalId);

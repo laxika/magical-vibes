@@ -36,7 +36,7 @@ class RenegadeSilentTest extends BaseCardTest {
 
         assertThat(silent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(silent);
-        assertThat(als.getMustAttackRequirementCount(gd, opposingCreature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, opposingCreature).size()).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownCreature);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(noncreature, opposingCreature);
     }
@@ -65,7 +65,7 @@ class RenegadeSilentTest extends BaseCardTest {
 
         assertThat(silent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(silent);
-        assertThat(als.getMustAttackRequirementCount(gd, opposingCreature)).isZero();
+        assertThat(als.attackRequirements(gd, opposingCreature).size()).isZero();
     }
 
     @Test

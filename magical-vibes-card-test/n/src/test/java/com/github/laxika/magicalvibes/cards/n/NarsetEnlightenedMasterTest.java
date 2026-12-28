@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.t.TibaltCosmicImpostor;
 import com.github.laxika.magicalvibes.cards.t.TreasureCruise;
 import com.github.laxika.magicalvibes.cards.v.ValkiGodOfLies;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -215,7 +216,7 @@ class NarsetEnlightenedMasterTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, spell.getId(), 5, player2.getId()))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(spell.getId()).xValue(5).targetId(player2.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
     }

@@ -62,7 +62,7 @@ class TitaniaProudPummelerTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         assertThat(gqs.hasKeyword(gd, creature, Keyword.MELEE)).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, titania);
+        harness.departures().toGraveyard(gd, titania);
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.MELEE)).isFalse();
         int powerBefore = gqs.getEffectivePower(gd, creature);

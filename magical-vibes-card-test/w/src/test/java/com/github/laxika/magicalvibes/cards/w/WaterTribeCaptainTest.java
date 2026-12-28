@@ -91,7 +91,7 @@ class WaterTribeCaptainTest extends BaseCardTest {
         Permanent opponentCaptain = harness.addToBattlefieldAndReturn(player2, new WaterTribeCaptain());
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.activateAbility(player1, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, captain));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, captain));
 
         harness.passBothPriorities();
 

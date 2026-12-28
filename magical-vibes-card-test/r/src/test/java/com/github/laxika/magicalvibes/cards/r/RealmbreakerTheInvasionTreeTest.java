@@ -56,7 +56,7 @@ class RealmbreakerTheInvasionTreeTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(existingLand, milledIsland, milledCreature)
                 .doesNotContain(milledForest);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, fetchedLand));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, fetchedLand));
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(milledForest);
         assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(milledForest);
     }
@@ -215,8 +215,7 @@ class RealmbreakerTheInvasionTreeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Dress Down");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, fetched));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, fetched));
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(arbor);
         assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(arbor);

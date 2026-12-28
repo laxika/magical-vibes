@@ -89,7 +89,7 @@ class MeteorGolemTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         var source = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, source));
+                harness.departures().destroy(gd, source));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

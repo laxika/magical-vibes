@@ -85,7 +85,7 @@ class DiamondLionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        assertThatThrownBy(() -> gs.activateAbility(gd, player1, 0, 0, null, null, null))
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, 0, null, 0, null, null, null, null, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Diamond Lion");
@@ -107,7 +107,7 @@ class DiamondLionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        gs.activateAbility(gd, player1, 0, 0, null, null, null);
+        gs.activateAbility(gd, player1, 0, null, 0, null, null, null, null, null, null);
         harness.handleListChoice(player1, "BLUE");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);

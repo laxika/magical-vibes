@@ -65,8 +65,7 @@ class HundredBattleVeteranTest extends BaseCardTest {
         Permanent veteran = findPermanent(player1, "Hundred-Battle Veteran");
         assertThat(veteran.getCounterCount(CounterType.FINALITY)).isEqualTo(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, veteran));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, veteran));
 
         harness.assertNotOnBattlefield(player1, "Hundred-Battle Veteran");
         harness.assertNotInGraveyard(player1, "Hundred-Battle Veteran");
@@ -111,8 +110,7 @@ class HundredBattleVeteranTest extends BaseCardTest {
         Permanent veteran = findPermanent(player1, "Hundred-Battle Veteran");
         assertThat(veteran.getCounterCount(CounterType.FINALITY)).isZero();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, veteran));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, veteran));
         harness.assertInGraveyard(player1, "Hundred-Battle Veteran");
 
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -135,8 +133,7 @@ class HundredBattleVeteranTest extends BaseCardTest {
         Permanent veteran = findPermanent(player1, "Hundred-Battle Veteran");
         veteran.setCounterCount(CounterType.FINALITY, 0);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, veteran));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, veteran));
         harness.assertInGraveyard(player1, "Hundred-Battle Veteran");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
 

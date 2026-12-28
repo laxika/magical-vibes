@@ -157,7 +157,7 @@ class FesteringWoundTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         aura.setCounterCount(CounterType.INFECTION, 4);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura);
+        harness.departures().toGraveyard(gd, aura);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
@@ -170,7 +170,7 @@ class FesteringWoundTest extends BaseCardTest {
         Permanent aura = attachWoundToCreature();
 
         advanceToUpkeep(player1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura);
+        harness.departures().toGraveyard(gd, aura);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

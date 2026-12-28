@@ -146,7 +146,7 @@ class WitnessOfTomorrowsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.activateAbility(player1, 0, null, null);
         assertThat(gd.stack).hasSize(2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd,
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd,
                 gd.playerBattlefields.get(player1.getId()).getFirst()));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class).cards())

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.c.CursedScroll;
 import com.github.laxika.magicalvibes.cards.m.MoggFanatic;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -30,7 +31,7 @@ class EndlessScreamTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        gs.playCard(gd, player1, 0, 3, bears.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).targetId(bears.getId()).build());
         harness.passBothPriorities();
 
         Permanent aura = findPermanent(player1, "Endless Scream");
@@ -112,7 +113,7 @@ class EndlessScreamTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        gs.playCard(gd, player1, 0, 2, bears.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).targetId(bears.getId()).build());
         gd.playerBattlefields.get(player1.getId()).remove(bears);
         harness.passBothPriorities();
 
@@ -130,7 +131,7 @@ class EndlessScreamTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        gs.playCard(gd, player1, 0, 3, creature.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).targetId(creature.getId()).build());
         harness.passBothPriorities();
 
         Permanent aura = findPermanent(player1, "Endless Scream");
@@ -155,14 +156,14 @@ class EndlessScreamTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        gs.playCard(gd, player1, 0, 2, creature.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).targetId(creature.getId()).build());
         harness.passBothPriorities();
         Permanent firstAura = findPermanent(player1, "Endless Scream");
         assertThat(firstAura.getAttachedTo()).isEqualTo(creature.getId());
         assertThat(firstAura.getCounterCount(CounterType.SCREAM)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
 
-        gs.playCard(gd, player1, 0, 3, creature.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).targetId(creature.getId()).build());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(1);

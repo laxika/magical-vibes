@@ -69,7 +69,7 @@ class HofriGhostforgeTest extends BaseCardTest {
         assertThat(gd.exiledCards).anyMatch(exiled -> exiled.card().getName().equals("Grizzly Bears"));
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spiritCopy));
+                harness.departures().toGraveyard(gd, spiritCopy));
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
@@ -124,7 +124,7 @@ class HofriGhostforgeTest extends BaseCardTest {
     void doesNotCopyItself() {
         Permanent hofri = harness.addToBattlefieldAndReturn(player1, new HofriGhostforge());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hofri));
+                harness.departures().toGraveyard(gd, hofri));
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 

@@ -102,13 +102,13 @@ class TazeemTest extends BaseCardTest {
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
 
-        assertThat(bls.getBlockingIllegalityReason(gd, blocker, attacker,
-                gd.playerBattlefields.get(player1.getId())).map(GameText::renderPublic))
+        assertThat(bls.getBlockingIllegalityReason(bls.createBlockLegalityContext(gd,
+                gd.playerBattlefields.get(player1.getId())), blocker, attacker).map(GameText::renderPublic))
                 .contains("Creatures can't block");
 
         gd.planechase.faceUp.clear();
 
-        assertThat(bls.getBlockingIllegalityReason(gd, blocker, attacker,
-                gd.playerBattlefields.get(player1.getId()))).isEmpty();
+        assertThat(bls.getBlockingIllegalityReason(bls.createBlockLegalityContext(gd,
+                gd.playerBattlefields.get(player1.getId())), blocker, attacker)).isEmpty();
     }
 }

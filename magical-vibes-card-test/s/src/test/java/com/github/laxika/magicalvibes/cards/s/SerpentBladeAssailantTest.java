@@ -76,7 +76,7 @@ class SerpentBladeAssailantTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, tracker.getId());
         Permanent assailant = findPermanent(player1, "Serpent-Blade Assailant");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, assailant));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, assailant));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Serpent-Blade Assailant");
@@ -92,7 +92,7 @@ class SerpentBladeAssailantTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, tracker.getId());
         Permanent assailant = findPermanent(player1, "Serpent-Blade Assailant");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, tracker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, tracker));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Portent Tracker");

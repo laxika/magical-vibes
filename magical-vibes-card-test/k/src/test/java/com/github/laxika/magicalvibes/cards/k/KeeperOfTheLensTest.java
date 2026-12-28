@@ -47,7 +47,7 @@ class KeeperOfTheLensTest extends BaseCardTest {
         Permanent keeper = harness.addToBattlefieldAndReturn(player1, new KeeperOfTheLens());
         Permanent faceDownCreature = harness.addToBattlefieldAndReturn(player2, new AvenSunstriker());
         faceDownCreature.setFaceDown(2, 2, Set.of(CardType.CREATURE));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, keeper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, keeper));
         harness.clearMessages();
 
         harness.publishState();
@@ -76,7 +76,7 @@ class KeeperOfTheLensTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KeeperOfTheLens());
         Permanent faceDownCreature = harness.addToBattlefieldAndReturn(player2, new AvenSunstriker());
         faceDownCreature.setFaceDown(2, 2, Set.of(CardType.CREATURE));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, keeper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, keeper));
         harness.clearMessages();
 
         harness.publishState();

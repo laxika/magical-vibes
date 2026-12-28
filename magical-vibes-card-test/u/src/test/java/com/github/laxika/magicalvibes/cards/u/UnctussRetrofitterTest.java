@@ -45,7 +45,7 @@ class UnctussRetrofitterTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         Permanent source = findPermanent(player1, "Unctus's Retrofitter");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         Permanent target = gqs.findPermanentById(gd, artifactId);
         assertThat(gqs.isCreature(gd, target)).isFalse();
@@ -113,7 +113,7 @@ class UnctussRetrofitterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent source = findPermanent(player1, "Unctus's Retrofitter");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         resolveAllTriggers();
 
         assertThat(gqs.isCreature(gd, artifact)).isFalse();
@@ -143,7 +143,7 @@ class UnctussRetrofitterTest extends BaseCardTest {
         harness.castCreature(player1, 0, List.of(artifact.getId()));
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
         resolveAllTriggers();
 
         assertThat(gd.stack).isEmpty();

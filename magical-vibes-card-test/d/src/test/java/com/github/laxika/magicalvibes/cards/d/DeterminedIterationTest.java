@@ -134,7 +134,7 @@ class DeterminedIterationTest extends BaseCardTest {
         advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
         assertThat(soldierTokens(player1)).hasSize(2);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, iteration);
+        harness.departures().toGraveyard(gd, iteration);
 
         advanceToEndStep(player1);
 

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.DenyTheWitch;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -90,7 +91,7 @@ class TheirNumberIsLegionTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.ensurePriority(player1);
-        gs.playFlashbackSpell(gd, player1, 0, 3, null);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Necron Warrior"))

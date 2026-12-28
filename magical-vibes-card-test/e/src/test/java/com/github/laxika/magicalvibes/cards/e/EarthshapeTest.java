@@ -135,7 +135,7 @@ class EarthshapeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castAndResolveInstant(player1, 0, land.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, land));
         harness.passBothPriorities();
 
         Permanent returned = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Forest"));

@@ -39,7 +39,7 @@ class ReputableMerchantTest extends BaseCardTest {
         Permanent merchant = harness.addToBattlefieldAndReturn(player1, new ReputableMerchant());
         Permanent packbeasts = harness.addToBattlefieldAndReturn(player1, new DalkovanPackbeasts());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, merchant));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, merchant));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, packbeasts.getId());
         harness.passBothPriorities();
@@ -93,7 +93,7 @@ class ReputableMerchantTest extends BaseCardTest {
         harness.castCreature(player1, 0, 0, packbeasts.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, packbeasts));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, packbeasts));
         resolveAllTriggers();
 
         assertThat(packbeasts.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -105,7 +105,7 @@ class ReputableMerchantTest extends BaseCardTest {
     @DisplayName("Death with no remaining creatures does not require an illegal target")
     void deathWithNoLegalTargets() {
         Permanent merchant = harness.addToBattlefieldAndReturn(player1, new ReputableMerchant());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, merchant));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, merchant));
         harness.passBothPriorities();
         resolveAllTriggers();
 

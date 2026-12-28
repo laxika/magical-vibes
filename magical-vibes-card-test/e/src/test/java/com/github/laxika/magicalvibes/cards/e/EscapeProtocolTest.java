@@ -202,8 +202,7 @@ class EscapeProtocolTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, creature.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Almighty Brushwagg");

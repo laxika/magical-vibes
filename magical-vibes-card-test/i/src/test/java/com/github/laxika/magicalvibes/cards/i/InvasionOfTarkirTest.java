@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.w.WhipOfErebos;
 import com.github.laxika.magicalvibes.cards.d.DefiantThundermaw;
@@ -33,7 +34,7 @@ class InvasionOfTarkirTest extends BaseCardTest {
         harness.setHand(player1, List.of(new InvasionOfTarkir(), dragon, forest));
         addManaToCast();
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         resolveAllTriggers();
 
         PendingInteraction.MultiGraveyardChoice reveal =
@@ -101,7 +102,7 @@ class InvasionOfTarkirTest extends BaseCardTest {
         ZurgoAndOjutai unrevealed = new ZurgoAndOjutai();
         harness.setHand(player1, List.of(new InvasionOfTarkir(), first, second, unrevealed));
         addManaToCast();
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         resolveAllTriggers();
 
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
@@ -117,7 +118,7 @@ class InvasionOfTarkirTest extends BaseCardTest {
         ZurgoAndOjutai dragon = new ZurgoAndOjutai();
         harness.setHand(player1, List.of(new InvasionOfTarkir(), dragon));
         addManaToCast();
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         resolveAllTriggers();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -196,7 +197,7 @@ class InvasionOfTarkirTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(dragon)));
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);

@@ -43,8 +43,7 @@ class HymnOfTheFallerTest extends BaseCardTest {
     @DisplayName("Void draws an additional card")
     void voidDrawsAdditionalCard() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BygoneColossus());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         Card surveilled = new BygoneColossus();
         Card firstDraw = new Forest();
         Card additionalDraw = new Forest();
@@ -66,8 +65,7 @@ class HymnOfTheFallerTest extends BaseCardTest {
     @DisplayName("A land leaving the battlefield does not enable Void")
     void landLeavingBattlefieldDoesNotEnableVoid() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         Card surveilled = new BygoneColossus();
         Card drawn = new Forest();
         Card remaining = new Forest();

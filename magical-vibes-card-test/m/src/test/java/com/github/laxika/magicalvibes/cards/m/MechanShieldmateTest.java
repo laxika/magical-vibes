@@ -104,8 +104,7 @@ class MechanShieldmateTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         Permanent entered = findPermanents(player1, "Mechan Shieldmate").get(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, entered));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, entered));
         harness.assertInGraveyard(player1, "Mechan Shieldmate");
 
         declareAttackersAndPrepareBlockers(List.of(0));

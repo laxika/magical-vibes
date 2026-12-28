@@ -72,7 +72,7 @@ class CarryAwayTest extends BaseCardTest {
 
         Permanent aura = findPermanent(player1, "Carry Away");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+                harness.departures().toGraveyard(gd, aura));
 
         harness.assertOnBattlefield(player2, "Nemesis Mask");
         harness.assertNotOnBattlefield(player1, "Nemesis Mask");

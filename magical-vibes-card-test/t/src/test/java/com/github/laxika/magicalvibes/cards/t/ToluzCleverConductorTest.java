@@ -53,7 +53,7 @@ class ToluzCleverConductorTest extends BaseCardTest {
         discardByName("Grizzly Bears");
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, toluz));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, toluz));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(discarded);
@@ -128,7 +128,7 @@ class ToluzCleverConductorTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent toluz = findPermanent(player1, "Toluz, Clever Conductor");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, toluz));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, toluz));
         harness.passBothPriorities();
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).contains(drawn);

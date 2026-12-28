@@ -113,8 +113,7 @@ class BaxterStockmanTest extends BaseCardTest {
 
         advanceToCombat(player1);
         harness.handlePermanentChosen(player1, robot.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, baxter));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, baxter));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, robot)).isEqualTo(4);
@@ -129,8 +128,7 @@ class BaxterStockmanTest extends BaseCardTest {
     @DisplayName("The enters trigger still creates exactly one Robot after Baxter leaves")
     void entersTriggerCreatesTokenAfterBaxterLeaves() {
         Permanent baxter = harness.enterBattlefieldAndReturn(player1, new BaxterStockman());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, baxter));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, baxter));
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Robot")).isEqualTo(1);

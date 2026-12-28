@@ -230,8 +230,7 @@ class StoryCircleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, battlefieldIndex(player1, storyCircle), null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, storyCircle));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, storyCircle));
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =

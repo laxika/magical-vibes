@@ -94,7 +94,7 @@ class MaraudingBlightPriestTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.getLife(player2.getId())).isEqualTo(opponentStartingLife);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, priest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, priest));
         harness.assertInGraveyard(player1, "Marauding Blight-Priest");
         harness.passBothPriorities();
 

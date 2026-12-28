@@ -24,7 +24,7 @@ class DemonWallTest extends BaseCardTest {
         Permanent wall = addReadyDemonWall();
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(wall))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(wall)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -37,7 +37,7 @@ class DemonWallTest extends BaseCardTest {
         beginDeclareAttackers();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of(indexOf(wall))));
+                () -> gs.declareAttackers(gd, player1, List.of(indexOf(wall)), null, null));
 
         assertThat(wall.isAttacking()).isTrue();
     }
@@ -56,7 +56,7 @@ class DemonWallTest extends BaseCardTest {
 
         beginDeclareAttackers();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of(indexOf(wall))));
+                () -> gs.declareAttackers(gd, player1, List.of(indexOf(wall)), null, null));
 
         assertThat(wall.isAttacking()).isTrue();
     }
@@ -68,7 +68,7 @@ class DemonWallTest extends BaseCardTest {
         wall.setCounterCount(CounterType.CHARGE, 0);
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(wall))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(wall)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -80,7 +80,7 @@ class DemonWallTest extends BaseCardTest {
         wall.setCounterCount(CounterType.CHARGE, 1);
         beginDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(wall))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(wall)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -107,7 +107,7 @@ class DemonWallTest extends BaseCardTest {
         wall.setCounterCount(CounterType.CHARGE, 1);
         harness.addToBattlefield(player2, new DemonWall());
         beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of(indexOf(wall)));
+        gs.declareAttackers(gd, player1, List.of(indexOf(wall)), null, null);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         harness.beginBlockerDeclarationInput();
@@ -125,7 +125,7 @@ class DemonWallTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new DemonWall());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new DemonWall());
         beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of(indexOf(wall)));
+        gs.declareAttackers(gd, player1, List.of(indexOf(wall)), null, null);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         harness.beginBlockerDeclarationInput();

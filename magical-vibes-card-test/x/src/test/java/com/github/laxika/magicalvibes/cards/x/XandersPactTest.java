@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.Fireball;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SphereOfResistance;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -108,7 +109,7 @@ class XandersPactTest extends BaseCardTest {
         castPact();
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, fireball.getId(), 5, player2.getId()))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(fireball.getId()).xValue(5).targetId(player2.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(fireball);
         harness.assertLife(player1, 20);

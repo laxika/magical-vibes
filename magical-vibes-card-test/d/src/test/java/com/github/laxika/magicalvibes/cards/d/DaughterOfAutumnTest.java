@@ -110,8 +110,7 @@ class DaughterOfAutumnTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent daughter = findPermanent(player1, "Daughter of Autumn");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, daughter));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, daughter));
         harness.passBothPriorities();
 
         harness.activateAbility(player1, 1, null, target.getId());

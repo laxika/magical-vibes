@@ -90,8 +90,7 @@ class FrostwielderTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, targetId);
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, frostwielder));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, frostwielder));
 
         castGlacialRay(targetId);
 
@@ -157,8 +156,7 @@ class FrostwielderTest extends BaseCardTest {
         harness.addToBattlefield(player2, new LanternKami());
 
         harness.activateAbility(player1, 0, null, harness.getPermanentId(player2, "Lantern Kami"));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, frostwielder));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, frostwielder));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Lantern Kami");

@@ -195,7 +195,7 @@ class PathOfMettleTest extends BaseCardTest {
         List<Integer> indices = java.util.Arrays.stream(attackers)
                 .map(attacker -> indexOf(player, attacker))
                 .toList();
-        gs.declareAttackers(gd, player, indices);
+        gs.declareAttackers(gd, player, indices, null, null);
     }
 
     private Permanent addTransformedMetzali(Player player) {

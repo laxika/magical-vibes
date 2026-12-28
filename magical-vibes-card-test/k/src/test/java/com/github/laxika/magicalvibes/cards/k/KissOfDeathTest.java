@@ -111,7 +111,7 @@ class KissOfDeathTest extends BaseCardTest {
         harness.setHand(player1, List.of(new KissOfDeath()));
         addManaForKissOfDeath();
         harness.castSorcery(player1, 0, planeswalker.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, planeswalker);
+        harness.departures().toGraveyard(gd, planeswalker);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);

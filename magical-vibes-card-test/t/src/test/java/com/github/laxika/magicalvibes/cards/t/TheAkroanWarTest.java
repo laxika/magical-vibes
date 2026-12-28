@@ -127,8 +127,7 @@ class TheAkroanWarTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, saga));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
@@ -142,8 +141,7 @@ class TheAkroanWarTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
         triggerNextChapter();
         harness.handlePermanentChosen(player1, creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, saga));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);

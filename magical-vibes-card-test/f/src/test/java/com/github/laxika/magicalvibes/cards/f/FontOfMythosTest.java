@@ -143,8 +143,7 @@ class FontOfMythosTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
         advanceToDraw(player2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, font));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, font));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 3);

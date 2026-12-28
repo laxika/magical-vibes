@@ -139,8 +139,7 @@ class EmbodimentOfInsightTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, embodiment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, embodiment));
 
         assertThat(gqs.isCreature(gd, forest)).isTrue();
         assertThat(gqs.getEffectivePower(gd, forest)).isEqualTo(3);

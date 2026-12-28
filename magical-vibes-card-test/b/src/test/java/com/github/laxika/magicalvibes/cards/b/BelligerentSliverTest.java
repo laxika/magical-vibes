@@ -59,7 +59,7 @@ class BelligerentSliverTest extends BaseCardTest {
         Permanent sliver = addCreatureReady(player1, new DiffusionSliver());
         assertThat(gqs.hasKeyword(gd, sliver, Keyword.MENACE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         assertThat(gqs.hasKeyword(gd, sliver, Keyword.MENACE)).isFalse();
     }
@@ -70,7 +70,7 @@ class BelligerentSliverTest extends BaseCardTest {
         Permanent survivor = addCreatureReady(player1, new BelligerentSliver());
         Permanent sliver = addCreatureReady(player1, new DiffusionSliver());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         assertThat(gqs.hasKeyword(gd, survivor, Keyword.MENACE)).isTrue();
         assertThat(gqs.hasKeyword(gd, sliver, Keyword.MENACE)).isTrue();

@@ -34,8 +34,7 @@ class AnticausalVestigeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Gravkill(), new BroodguardElite(), new AnticausalVestige()));
         harness.setLibrary(player1, List.of(new Forest()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, vestige));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, vestige));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -149,8 +148,7 @@ class AnticausalVestigeTest extends BaseCardTest {
         IntrepidTenderfoot creature = new IntrepidTenderfoot();
         harness.setHand(player1, List.of(creature));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, vestige));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, vestige));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId()))
@@ -174,8 +172,7 @@ class AnticausalVestigeTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(drawnLand));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, vestige));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, vestige));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnLand);
@@ -194,8 +191,7 @@ class AnticausalVestigeTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(drawnLand));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, vestige));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, vestige));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -215,8 +211,7 @@ class AnticausalVestigeTest extends BaseCardTest {
         harness.setHand(player1, List.of(creature));
         harness.setLibrary(player1, List.of(drawnLand));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, vestige));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, vestige));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -243,8 +238,7 @@ class AnticausalVestigeTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, vestige));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, vestige));
         resolveAllTriggers();
         harness.handlePermanentChosen(player1, firstLand.getId());
         if (gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null) {

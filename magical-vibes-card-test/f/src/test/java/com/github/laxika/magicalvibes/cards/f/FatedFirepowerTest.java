@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -138,7 +139,7 @@ class FatedFirepowerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FatedFirepower()));
         harness.addMana(player1, ManaColor.RED, 5);
         gs.passPriority(gd, player2);
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
         Permanent firepower = findPermanent(player1, "Fated Firepower");
         assertThat(firepower.getCounterCount(CounterType.FIRE)).isEqualTo(2);
@@ -160,7 +161,7 @@ class FatedFirepowerTest extends BaseCardTest {
     private Permanent castFatedFirepower(int xValue) {
         harness.setHand(player1, List.of(new FatedFirepower()));
         harness.addMana(player1, ManaColor.RED, xValue + 3);
-        gs.playCard(gd, player1, 0, xValue, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue).build());
         harness.passBothPriorities();
         return findPermanent(player1, "Fated Firepower");
     }

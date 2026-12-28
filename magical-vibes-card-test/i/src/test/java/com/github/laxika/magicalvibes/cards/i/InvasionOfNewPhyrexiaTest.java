@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TeferiAkosaOfZhalfir;
 import com.github.laxika.magicalvibes.cards.y.YouthfulKnight;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -234,7 +235,7 @@ class InvasionOfNewPhyrexiaTest extends BaseCardTest {
         harness.addMana(player, ManaColor.WHITE, 1);
         harness.addMana(player, ManaColor.BLUE, 1);
         harness.addMana(player, ManaColor.COLORLESS, x);
-        gs.playCard(gd, player, 0, x, null, null);
+        gs.playCard(gd, player, CastRequest.forCard(0).xValue(x).build());
         harness.passBothPriorities();
         harness.passBothPriorities();
     }

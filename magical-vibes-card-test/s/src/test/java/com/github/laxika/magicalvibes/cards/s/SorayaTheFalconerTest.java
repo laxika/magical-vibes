@@ -143,7 +143,7 @@ class SorayaTheFalconerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 0, null, bird.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, soraya);
+        harness.departures().toGraveyard(gd, soraya);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, bird, Keyword.BANDING)).isTrue();

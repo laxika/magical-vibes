@@ -40,7 +40,7 @@ class AudacityTest extends BaseCardTest {
         aura.setAttachedTo(bears.getId());
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
@@ -85,7 +85,7 @@ class AudacityTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -103,7 +103,7 @@ class AudacityTest extends BaseCardTest {
         int ownerHandBefore = gd.playerHands.get(player1.getId()).size();
         int controllerHandBefore = gd.playerHands.get(player2.getId()).size();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Audacity");
@@ -136,7 +136,7 @@ class AudacityTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, creature.getId());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Audacity");

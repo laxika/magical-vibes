@@ -68,7 +68,7 @@ class LoomingHoverguardTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact));
+                harness.departures().toGraveyard(gd, artifact));
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckSizeBefore);
@@ -146,7 +146,7 @@ class LoomingHoverguardTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard() instanceof LoomingHoverguard)
                 .findFirst().orElseThrow();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hoverguard));
+                harness.departures().toGraveyard(gd, hoverguard));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Looming Hoverguard");

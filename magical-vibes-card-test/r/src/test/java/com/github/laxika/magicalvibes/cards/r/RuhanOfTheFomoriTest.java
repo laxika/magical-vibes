@@ -36,7 +36,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         assertThat(FloatingCombatRules.mustAttackDefender(gd, ruhan.getId())).isEqualTo(player2.getId());
 
         beginDeclareAttackers(player1);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }
@@ -74,7 +74,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackEffect.class)).isTrue();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of(0)));
+                () -> gs.declareAttackers(gd, player1, List.of(0), null, null));
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
 
         assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackEffect.class)).isFalse();
@@ -88,7 +88,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         beginDeclareAttackers(player1);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of(0)));
+                () -> gs.declareAttackers(gd, player1, List.of(0), null, null));
 
         assertThat(ruhan.isAttacking()).isTrue();
         assertThat(ruhan.getAttackTarget()).isEqualTo(player2.getId());
@@ -102,7 +102,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         harness.passBothPriorities();
         beginDeclareAttackers(player1);
 
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(ruhan.isAttacking()).isFalse();
     }
@@ -115,7 +115,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         ruhan.tap();
         beginDeclareAttackers(player1);
 
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(ruhan.isAttacking()).isFalse();
     }
@@ -142,7 +142,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         harness.passBothPriorities();
         beginDeclareAttackers(player1);
 
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(ruhan.isAttacking()).isFalse();
     }

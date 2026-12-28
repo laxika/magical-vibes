@@ -101,8 +101,7 @@ class RagingRegisaurTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(player1, List.of(0));
             harness.handlePermanentChosen(player1, player2.getId());
-            harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                    .removePermanentToGraveyard(gd, regisaur));
+            harness.inMutationScope(() -> harness.departures().toGraveyard(gd, regisaur));
             harness.passBothPriorities();
 
             harness.assertLife(player2, 19);
@@ -119,8 +118,7 @@ class RagingRegisaurTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(player1, List.of(0));
             harness.handlePermanentChosen(player1, target.getId());
-            harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                    .removePermanentToGraveyard(gd, target));
+            harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
             harness.passBothPriorities();
 
             assertThat(target.getMarkedDamage()).isZero();

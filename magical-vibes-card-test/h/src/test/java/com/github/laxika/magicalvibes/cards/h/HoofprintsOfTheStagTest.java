@@ -197,8 +197,7 @@ class HoofprintsOfTheStagTest extends BaseCardTest {
 
         assertThat(hoofprints.getCounterCount(CounterType.HOOFPRINT)).isEqualTo(1);
         assertThat(countPermanents(player1, "Elemental")).isZero();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, hoofprints));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hoofprints));
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Elemental")).isEqualTo(1);

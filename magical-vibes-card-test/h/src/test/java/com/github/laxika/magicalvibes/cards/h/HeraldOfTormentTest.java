@@ -58,7 +58,7 @@ class HeraldOfTormentTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent herald = findPermanent(player1, "Herald of Torment");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(herald);
@@ -86,7 +86,7 @@ class HeraldOfTormentTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
         harness.castWithAlternateCost(player1, 0, bear.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 

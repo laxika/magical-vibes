@@ -39,8 +39,7 @@ class CloseEncounterTest extends BaseCardTest {
         Permanent target = addTargetCreature();
 
         castCloseEncounterWithoutResolving(chosen.getId(), target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, chosen));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, chosen));
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(4);
@@ -53,8 +52,7 @@ class CloseEncounterTest extends BaseCardTest {
 
         castCloseEncounterWithoutResolving(chosen.getId(), target.getId());
         chosen.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, chosen));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, chosen));
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(6);
@@ -192,8 +190,7 @@ class CloseEncounterTest extends BaseCardTest {
         Permanent target = addTargetCreature();
 
         castCloseEncounterWithoutResolving(chosen.getId(), target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

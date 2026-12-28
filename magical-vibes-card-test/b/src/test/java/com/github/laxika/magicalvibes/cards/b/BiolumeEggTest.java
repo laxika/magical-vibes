@@ -63,7 +63,7 @@ class BiolumeEggTest extends BaseCardTest {
     @DisplayName("Destroying does not return transformed")
     void destroyDoesNotReturn() {
         Permanent egg = harness.addToBattlefieldAndReturn(player1, new BiolumeEgg());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, egg, false));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, egg, false));
 
         harness.assertInGraveyard(player1, "Biolume Egg");
 

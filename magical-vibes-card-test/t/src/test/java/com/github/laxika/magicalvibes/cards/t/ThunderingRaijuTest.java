@@ -109,7 +109,7 @@ class ThunderingRaijuTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
             harness.handlePermanentChosen(player1, target.getId());
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+            harness.departures().toGraveyard(gd, target);
             harness.passBothPriorities();
         });
 
@@ -124,7 +124,7 @@ class ThunderingRaijuTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
             harness.handlePermanentChosen(player1, target.getId());
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, raiju);
+            harness.departures().toGraveyard(gd, raiju);
             harness.passBothPriorities();
         });
 
@@ -142,7 +142,7 @@ class ThunderingRaijuTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
             harness.handlePermanentChosen(player1, raiju.getId());
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, removed);
+            harness.departures().toGraveyard(gd, removed);
             newlyModified.setCounterCount(CounterType.CHARGE, 1);
             harness.passBothPriorities();
         });

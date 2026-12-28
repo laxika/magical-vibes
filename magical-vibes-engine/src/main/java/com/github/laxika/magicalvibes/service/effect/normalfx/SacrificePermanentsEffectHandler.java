@@ -91,13 +91,6 @@ public class SacrificePermanentsEffectHandler implements NormalEffectHandlerBean
         }
     }
 
-    void resolveForPlayer(GameData gameData, StackEntry entry, SacrificePermanentsEffect effect,
-            UUID playerId) {
-        resolveSinglePlayer(gameData, entry, effect, playerId,
-                effect.filter() instanceof PermanentIsCreaturePredicate,
-                evaluateCount(gameData, entry, effect, playerId));
-    }
-
     public boolean hasLegalSacrificeChoice(GameData gameData, StackEntry entry,
             SacrificePermanentsEffect effect, UUID playerId) {
         int count = sacrificeCount(gameData, entry, effect, playerId);

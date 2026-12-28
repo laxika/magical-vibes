@@ -81,7 +81,7 @@ class YidrisMaelstromWielderTest extends BaseCardTest {
     @Test
     void cascadeContinuesAfterYidrisLeavesTheBattlefield() {
         Permanent yidris = grantCascade();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, yidris));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yidris));
         harness.setLibrary(player1, List.of(new LlanowarElves()));
         harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();

@@ -31,8 +31,8 @@ class TheWarGamesTest extends BaseCardTest {
         assertThat(ownWarriors).allMatch(Permanent::isTapped);
         assertThat(opposingWarriors).allMatch(Permanent::isTapped);
         // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
-        assertThat(ownWarriors).allMatch(warrior -> als.getMustAttackRequirementCount(gd, warrior) == 2);
-        assertThat(opposingWarriors).allMatch(warrior -> als.getMustAttackRequirementCount(gd, warrior) == 1);
+        assertThat(ownWarriors).allMatch(warrior -> als.attackRequirements(gd, warrior).size() == 2);
+        assertThat(opposingWarriors).allMatch(warrior -> als.attackRequirements(gd, warrior).size() == 1);
     }
 
     @Test
@@ -139,8 +139,8 @@ class TheWarGamesTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .containsAll(ownWarriors).contains(creature).doesNotContain(saga);
         assertThat(gd.playerBattlefields.get(player2.getId())).containsAll(opposingWarriors);
-        assertThat(ownWarriors).allMatch(warrior -> als.getMustAttackRequirementCount(gd, warrior) == 0);
-        assertThat(opposingWarriors).allMatch(warrior -> als.getMustAttackRequirementCount(gd, warrior) == 0);
+        assertThat(ownWarriors).allMatch(warrior -> als.attackRequirements(gd, warrior).size() == 0);
+        assertThat(opposingWarriors).allMatch(warrior -> als.attackRequirements(gd, warrior).size() == 0);
     }
 
     @Test

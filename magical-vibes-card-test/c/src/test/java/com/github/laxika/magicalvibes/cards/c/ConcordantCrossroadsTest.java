@@ -47,8 +47,7 @@ class ConcordantCrossroadsTest extends BaseCardTest {
         Permanent crossroads = harness.addToBattlefieldAndReturn(player1, new ConcordantCrossroads());
         Permanent apes = harness.addToBattlefieldAndReturn(player2, new BarbaryApes());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, crossroads));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, crossroads));
 
         assertThat(gqs.hasKeyword(gd, apes, Keyword.HASTE)).isFalse();
     }

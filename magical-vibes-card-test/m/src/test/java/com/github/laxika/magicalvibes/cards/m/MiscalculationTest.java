@@ -104,8 +104,8 @@ class MiscalculationTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, cockroach.getId());
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        gs.tapPermanent(gd, player1, 0);
-        gs.tapPermanent(gd, player1, 1);
+        gs.tapPermanent(gd, player1, 0, null);
+        gs.tapPermanent(gd, player1, 1, null);
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 

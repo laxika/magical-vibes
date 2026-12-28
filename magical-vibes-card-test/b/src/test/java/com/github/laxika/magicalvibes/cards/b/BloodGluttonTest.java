@@ -25,7 +25,7 @@ class BloodGluttonTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         resolveCombat();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(24);

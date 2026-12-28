@@ -150,7 +150,7 @@ class EarthenAllyTest extends BaseCardTest {
         if (exile) {
             harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToExile(gd, land));
         } else {
-            harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, land));
+            harness.inMutationScope(() -> harness.departures().destroy(gd, land));
         }
         harness.passBothPriorities();
 

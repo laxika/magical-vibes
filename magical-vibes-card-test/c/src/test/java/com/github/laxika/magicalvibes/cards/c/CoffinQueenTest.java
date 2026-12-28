@@ -124,9 +124,7 @@ class CoffinQueenTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(ownFanatic));
         harness.setGraveyard(player2, List.of(opponentFanatic));
 
-        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, queen.getCard(), queen.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(),
-                player1.getId(), gd.playerBattlefields.get(player1.getId()).indexOf(queen));
+        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(gd, queen.getCard(), queen.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), gd.playerBattlefields.get(player1.getId()).indexOf(queen), List.of(), null);
 
         assertThat(response.validGraveyardCardIds())
                 .containsExactlyInAnyOrder(ownFanatic.getId(), opponentFanatic.getId());

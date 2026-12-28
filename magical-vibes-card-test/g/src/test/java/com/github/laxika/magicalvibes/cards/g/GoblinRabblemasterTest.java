@@ -125,7 +125,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
 
         beginDeclareAttackers(player1);
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }
@@ -136,7 +136,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
         Permanent rabblemaster = addRabblemaster(player1);
 
         beginDeclareAttackers(player1);
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(rabblemaster.isAttacking()).isFalse();
     }
@@ -148,7 +148,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
         Permanent opponentGoblin = addGoblin(player2);
 
         beginDeclareAttackers(player2);
-        gs.declareAttackers(gd, player2, List.of());
+        gs.declareAttackers(gd, player2, List.of(), null, null);
 
         assertThat(opponentGoblin.isAttacking()).isFalse();
     }
@@ -160,7 +160,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new RuneclawBear());
 
         beginDeclareAttackers(player1);
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(bears.isAttacking()).isFalse();
     }
@@ -178,7 +178,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
         assertThat(token.isAttacking()).isFalse();
 
         beginDeclareAttackers(player1);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
 
@@ -213,7 +213,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
         Permanent second = addRabblemaster(player1);
 
         beginDeclareAttackers(player1);
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
 

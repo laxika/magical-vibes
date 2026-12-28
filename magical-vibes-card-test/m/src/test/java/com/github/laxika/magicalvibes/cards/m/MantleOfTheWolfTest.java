@@ -48,7 +48,7 @@ class MantleOfTheWolfTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(6);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
@@ -59,7 +59,7 @@ class MantleOfTheWolfTest extends BaseCardTest {
     void createsTwoWolvesWhenPutIntoGraveyard() {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new MantleOfTheWolf());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         List<Permanent> wolves = findPermanents(player1, "Wolf");

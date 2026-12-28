@@ -103,8 +103,7 @@ class KitsuneDragonsDaughterTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId(), opponentCreature.getId()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, opponentCreature));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, opponentCreature));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -125,8 +124,7 @@ class KitsuneDragonsDaughterTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard() instanceof KitsuneDragonsDaughter)
                 .findFirst().orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, kitsune));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, kitsune));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

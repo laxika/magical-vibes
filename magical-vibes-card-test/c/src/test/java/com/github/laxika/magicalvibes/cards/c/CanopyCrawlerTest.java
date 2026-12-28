@@ -163,7 +163,7 @@ class CanopyCrawlerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         crawler.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, crawler));
+                harness.departures().toGraveyard(gd, crawler));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(5);

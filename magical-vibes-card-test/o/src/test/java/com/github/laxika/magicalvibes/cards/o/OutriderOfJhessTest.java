@@ -111,7 +111,7 @@ class OutriderOfJhessTest extends BaseCardTest {
         declareAttackers(player1, List.of(1));
         assertThat(gd.stack).hasSize(1);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, outrider));
+                harness.departures().toGraveyard(gd, outrider));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Outrider of Jhess");

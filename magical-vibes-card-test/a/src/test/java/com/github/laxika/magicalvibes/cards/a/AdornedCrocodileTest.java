@@ -25,8 +25,7 @@ class AdornedCrocodileTest extends BaseCardTest {
     @DisplayName("When Adorned Crocodile dies, it creates a 2/2 black Zombie Druid")
     void createsZombieDruidWhenItDies() {
         Permanent crocodile = harness.addToBattlefieldAndReturn(player1, new AdornedCrocodile());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, crocodile));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, crocodile));
         harness.passBothPriorities();
 
         Permanent token = findPermanent(player1, "Zombie Druid");
@@ -79,8 +78,7 @@ class AdornedCrocodileTest extends BaseCardTest {
         AdornedCrocodile card = new AdornedCrocodile();
         card.setOwnerId(player1.getId());
         Permanent crocodile = harness.addToBattlefieldAndReturn(player2, card);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, crocodile));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, crocodile));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Adorned Crocodile");
@@ -94,8 +92,7 @@ class AdornedCrocodileTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         Permanent crocodile = harness.addToBattlefieldAndReturn(player1, new AdornedCrocodile());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, crocodile));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, crocodile));
         harness.passBothPriorities();
         Permanent token = findPermanent(player1, "Zombie Druid");
 

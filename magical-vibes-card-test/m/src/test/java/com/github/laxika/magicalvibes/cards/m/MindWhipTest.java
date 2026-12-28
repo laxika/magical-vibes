@@ -129,7 +129,7 @@ class MindWhipTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+                harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
 
@@ -170,7 +170,7 @@ class MindWhipTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+                harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
 

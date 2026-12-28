@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.z.ZombieOgre;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -35,7 +36,7 @@ class WhiteDragonTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WhiteDragon()));
         harness.addMana(player1, ManaColor.WHITE, 6);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, bearsId, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(bearsId).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

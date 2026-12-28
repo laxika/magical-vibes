@@ -126,7 +126,7 @@ class DragonBloodTest extends BaseCardTest {
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(dragonBlood.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dragonBlood);
+        harness.departures().toGraveyard(gd, dragonBlood);
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

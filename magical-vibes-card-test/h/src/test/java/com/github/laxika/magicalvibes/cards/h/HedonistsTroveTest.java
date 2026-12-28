@@ -162,7 +162,7 @@ class HedonistsTroveTest extends BaseCardTest {
     void losesPlayPermissionWhenTroveLeavesTheBattlefield() {
         KolaghanStormsinger spell = new KolaghanStormsinger();
         Permanent trove = castTrove(List.of(spell));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, trove));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, trove));
         harness.addMana(player1, ManaColor.RED, 1);
 
         assertThatThrownBy(() -> harness.castFromExile(player1, spell.getId()))

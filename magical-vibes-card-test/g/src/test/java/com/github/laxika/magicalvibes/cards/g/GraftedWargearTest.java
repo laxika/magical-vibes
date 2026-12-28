@@ -89,8 +89,7 @@ class GraftedWargearTest extends BaseCardTest {
         Permanent wargear = harness.addToBattlefieldAndReturn(player1, new GraftedWargear());
         wargear.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, wargear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wargear));
 
         harness.assertInGraveyard(player1, "Grafted Wargear");
         harness.assertOnBattlefield(player1, "Skyhunter Prowler");
@@ -107,8 +106,7 @@ class GraftedWargearTest extends BaseCardTest {
         Permanent wargear = harness.addToBattlefieldAndReturn(player1, new GraftedWargear());
         wargear.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, wargear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wargear));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Skyhunter Prowler");
@@ -122,8 +120,7 @@ class GraftedWargearTest extends BaseCardTest {
         Permanent wargear = harness.addToBattlefieldAndReturn(player1, new GraftedWargear());
         wargear.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, wargear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wargear));
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -182,8 +179,7 @@ class GraftedWargearTest extends BaseCardTest {
         wargear.setAttachedTo(wearer.getId());
         harness.activateAbility(player1, 0, null, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(wargear.getAttachedTo()).isEqualTo(wearer.getId());

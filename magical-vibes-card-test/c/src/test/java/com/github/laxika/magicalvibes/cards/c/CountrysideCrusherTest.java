@@ -89,7 +89,7 @@ class CountrysideCrusherTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new RusticClachan());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+                harness.departures().toGraveyard(gd, land));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Rustic Clachan");
@@ -118,7 +118,7 @@ class CountrysideCrusherTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new RusticClachan());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+                harness.departures().toGraveyard(gd, land));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Rustic Clachan");

@@ -167,8 +167,7 @@ class ArchonOfTheTriumvirateTest extends BaseCardTest {
 
         declareAttackers(List.of(indexOf(player1, archon)));
         harness.handleMultiplePermanentsChosen(player1, List.of(leaving.getId(), staying.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, leaving));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, leaving));
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> declareAttack(staying))
@@ -183,8 +182,7 @@ class ArchonOfTheTriumvirateTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         attackAndDetain(List.of(bear.getId()), archon);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, archon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, archon));
 
         assertThatThrownBy(() -> declareAttack(bear))
                 .isInstanceOf(IllegalStateException.class)

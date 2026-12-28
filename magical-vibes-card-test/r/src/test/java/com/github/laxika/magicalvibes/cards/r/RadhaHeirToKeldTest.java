@@ -23,7 +23,7 @@ class RadhaHeirToKeldTest extends BaseCardTest {
     void tappingProducesGreenMana() {
         Permanent radha = addCreatureReady(player1, new RadhaHeirToKeld());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(radha.isTapped()).isTrue();

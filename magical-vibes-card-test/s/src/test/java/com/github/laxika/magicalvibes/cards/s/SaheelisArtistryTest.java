@@ -103,7 +103,7 @@ class SaheelisArtistryTest extends BaseCardTest {
 
         harness.castModalSorceryWithModes(player1, 0, 1, 2, new int[]{0, 1},
                 List.of(timepiece.getId(), prowler.getId()), null);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, timepiece);
+        harness.departures().toGraveyard(gd, timepiece);
         harness.passBothPriorities();
 
         assertThat(tokenCopies(player1)).hasSize(1);
@@ -119,7 +119,7 @@ class SaheelisArtistryTest extends BaseCardTest {
 
         harness.castModalSorceryWithModes(player1, 0, 1, 2, new int[]{0, 1},
                 List.of(timepiece.getId(), prowler.getId()), null);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, prowler);
+        harness.departures().toGraveyard(gd, prowler);
         harness.passBothPriorities();
 
         assertThat(tokenCopies(player1)).hasSize(1);
@@ -134,7 +134,7 @@ class SaheelisArtistryTest extends BaseCardTest {
 
         harness.castModalSorceryWithModes(player1, 0, 1, 2, new int[]{0, 1},
                 List.of(peafowl.getId(), peafowl.getId()), null);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, peafowl);
+        harness.departures().toGraveyard(gd, peafowl);
         harness.passBothPriorities();
 
         assertThat(tokenCopies(player1)).isEmpty();

@@ -115,7 +115,7 @@ class AkrasanSquireTest extends BaseCardTest {
         declareAttackers(player1, List.of(1));
         assertThat(gd.stack).hasSize(1);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, squire));
+                harness.departures().toGraveyard(gd, squire));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Akrasan Squire");
@@ -131,7 +131,7 @@ class AkrasanSquireTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0, 1));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, squire));
+                harness.departures().toGraveyard(gd, squire));
         resolveAllTriggers();
 
         assertThat(gd.stack).isEmpty();

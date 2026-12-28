@@ -56,8 +56,7 @@ class HornedSliverTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, otherSliver, Keyword.TRAMPLE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         assertThat(gqs.hasKeyword(gd, otherSliver, Keyword.TRAMPLE)).isFalse();
     }
@@ -87,15 +86,13 @@ class HornedSliverTest extends BaseCardTest {
         Permanent ownSliver = addCreatureReady(player1, new MuscleSliver());
         Permanent opposingSliver = addCreatureReady(player2, new MuscleSliver());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firstSource));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstSource));
 
         assertThat(gqs.hasKeyword(gd, secondSource, Keyword.TRAMPLE)).isTrue();
         assertThat(gqs.hasKeyword(gd, ownSliver, Keyword.TRAMPLE)).isTrue();
         assertThat(gqs.hasKeyword(gd, opposingSliver, Keyword.TRAMPLE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, secondSource));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondSource));
 
         assertThat(gqs.hasKeyword(gd, ownSliver, Keyword.TRAMPLE)).isFalse();
         assertThat(gqs.hasKeyword(gd, opposingSliver, Keyword.TRAMPLE)).isFalse();

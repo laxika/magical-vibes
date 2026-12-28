@@ -111,8 +111,7 @@ class RotisserieElementalTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.resolveCombatDamage();
         assertThat(gd.stack).isNotEmpty();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, elemental));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, elemental));
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);

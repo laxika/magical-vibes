@@ -84,7 +84,7 @@ class IxidronTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, ixidron)).isEqualTo(2);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, removedCreature));
+                harness.departures().toGraveyard(gd, removedCreature));
 
         assertThat(gqs.getEffectivePower(gd, ixidron)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, ixidron)).isEqualTo(1);

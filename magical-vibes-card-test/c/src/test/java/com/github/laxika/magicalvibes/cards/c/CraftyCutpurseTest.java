@@ -159,7 +159,7 @@ class CraftyCutpurseTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
         harness.passBothPriorities();
 
         List<Permanent> cats = gd.playerBattlefields.get(player1.getId()).stream()

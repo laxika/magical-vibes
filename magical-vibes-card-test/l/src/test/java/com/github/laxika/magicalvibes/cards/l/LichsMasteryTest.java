@@ -167,7 +167,7 @@ class LichsMasteryTest extends BaseCardTest {
 
         // Directly remove Lich's Mastery from the battlefield (simulating destruction)
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lichsMastery));
+                () -> harness.departures().toGraveyard(gd, lichsMastery));
 
         // The LTB trigger puts ControllerLosesGameEffect on the stack
         // Pass priorities to resolve it
@@ -234,7 +234,7 @@ class LichsMasteryTest extends BaseCardTest {
         Permanent lichsMastery = harness.getGameQueryService().findPermanentById(
                 gd, harness.getPermanentId(player1, "Lich's Mastery"));
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lichsMastery));
+                () -> harness.departures().toGraveyard(gd, lichsMastery));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

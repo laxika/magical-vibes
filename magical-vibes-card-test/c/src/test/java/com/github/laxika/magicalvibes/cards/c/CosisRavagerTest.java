@@ -151,8 +151,7 @@ class CosisRavagerTest extends BaseCardTest {
 
         harness.playLand(player1, 0);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ravager));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ravager));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

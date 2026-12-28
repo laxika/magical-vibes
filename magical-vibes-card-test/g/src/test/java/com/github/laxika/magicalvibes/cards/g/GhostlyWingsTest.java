@@ -111,7 +111,7 @@ class GhostlyWingsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 1, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, wings));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, wings));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId()))
@@ -189,7 +189,7 @@ class GhostlyWingsTest extends BaseCardTest {
         assertThat(wings.getAttachedTo()).isEqualTo(destination.getId());
 
         if (auraLeavesBeforeResolution) {
-            harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, wings));
+            harness.inMutationScope(() -> harness.departures().destroy(gd, wings));
         }
         resolveAllTriggers();
 

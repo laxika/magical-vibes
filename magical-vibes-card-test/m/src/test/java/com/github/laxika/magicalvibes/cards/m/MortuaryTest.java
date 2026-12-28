@@ -24,7 +24,7 @@ class MortuaryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Mortuary());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new WallOfRazors());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -40,7 +40,7 @@ class MortuaryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Mortuary());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new MoxDiamond());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(artifact.getCard());
@@ -55,7 +55,7 @@ class MortuaryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Mortuary());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new WallOfRazors());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         Card deadCard = creature.getCard();
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removeCardFromGraveyardByIdForExile(gd, deadCard.getId()));
@@ -77,8 +77,8 @@ class MortuaryTest extends BaseCardTest {
         Permanent secondCreature = harness.addToBattlefieldAndReturn(player1, new WallOfRazors());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstCreature);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, secondCreature);
+            harness.departures().toGraveyard(gd, firstCreature);
+            harness.departures().toGraveyard(gd, secondCreature);
         });
         resolveAllTriggers();
 
@@ -98,7 +98,7 @@ class MortuaryTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, creatureCard);
         setOwnerAndController(creature, player1, player2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -115,7 +115,7 @@ class MortuaryTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, creatureCard);
         setOwnerAndController(creature, player2, player1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(creatureCard);
@@ -130,8 +130,8 @@ class MortuaryTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new WallOfRazors());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mortuary);
+            harness.departures().toGraveyard(gd, creature);
+            harness.departures().toGraveyard(gd, mortuary);
         });
         resolveAllTriggers();
 
@@ -163,13 +163,12 @@ class MortuaryTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new WallOfRazors());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mortuary);
+            harness.departures().toGraveyard(gd, creature);
+            harness.departures().toGraveyard(gd, mortuary);
             harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, creature.getCard().getId());
         });
         Permanent returnedCreature = harness.addToBattlefieldAndReturn(player1, creature.getCard());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returnedCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returnedCreature));
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
@@ -186,7 +185,7 @@ class MortuaryTest extends BaseCardTest {
         Permanent melded = harness.addToBattlefieldAndReturn(player1, new ChitteringHost());
         melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, melded));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();

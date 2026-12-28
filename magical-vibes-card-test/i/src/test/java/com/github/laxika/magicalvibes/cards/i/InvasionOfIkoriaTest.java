@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.cards.z.ZilorthaApexOfIkoria;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -288,6 +289,6 @@ class InvasionOfIkoriaTest extends BaseCardTest {
     private void castInvasion(int xValue) {
         harness.setHand(player1, List.of(new InvasionOfIkoria()));
         harness.addMana(player1, ManaColor.GREEN, xValue + 2);
-        gs.playCard(gd, player1, 0, xValue, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue).build());
     }
 }

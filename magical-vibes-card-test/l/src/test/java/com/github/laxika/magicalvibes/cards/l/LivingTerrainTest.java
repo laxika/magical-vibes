@@ -50,7 +50,7 @@ class LivingTerrainTest extends BaseCardTest {
         // Controlled since last turn: no summoning sickness on the now-creature land.
         forest.setSummoningSick(false);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gqs.isLand(gd, forest)).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -65,7 +65,7 @@ class LivingTerrainTest extends BaseCardTest {
         enchant(forest);
 
         assertThat(gqs.isCreature(gd, forest)).isTrue();
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("summoning sickness");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
@@ -147,7 +147,7 @@ class LivingTerrainTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
 
         harness.castEnchantment(player1, 0, forest.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, forest));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, forest));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Forest");

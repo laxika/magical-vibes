@@ -52,7 +52,7 @@ class ChaosMoonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BalduvianBarbarians());
 
         advanceToUpkeep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mountain));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mountain));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, findPermanent(player1, "Balduvian Barbarians"))).isEqualTo(2);
@@ -200,7 +200,7 @@ class ChaosMoonTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, moon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, moon));
         harness.tapPermanent(player2, 0);
 
         assertThat(gqs.getEffectivePower(gd, findPermanent(player1, "Balduvian Barbarians"))).isEqualTo(4);

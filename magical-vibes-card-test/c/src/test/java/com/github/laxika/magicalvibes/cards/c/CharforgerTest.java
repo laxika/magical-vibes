@@ -251,7 +251,7 @@ class CharforgerTest extends BaseCardTest {
         Card top = putCardOnTopOfLibrary();
         enterMainWithPriority(player1);
         harness.activateAbility(player1, 0, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, charforger));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, charforger));
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).anyMatch(card -> card.getId().equals(top.getId()));
@@ -263,7 +263,7 @@ class CharforgerTest extends BaseCardTest {
     }
 
     private void putIntoGraveyard(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
     }
 

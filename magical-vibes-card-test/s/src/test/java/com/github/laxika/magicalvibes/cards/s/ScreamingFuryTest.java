@@ -93,7 +93,7 @@ class ScreamingFuryTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of(0)));
+                () -> gs.declareAttackers(gd, player1, List.of(0), null, null));
 
         assertThat(creature.isAttacking()).isTrue();
         assertThat(creature.isTapped()).isTrue();

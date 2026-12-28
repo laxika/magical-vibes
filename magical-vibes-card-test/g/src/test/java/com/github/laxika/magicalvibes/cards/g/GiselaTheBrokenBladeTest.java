@@ -97,7 +97,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, gisela));
+                harness.departures().toGraveyard(gd, gisela));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Gisela, the Broken Blade");
@@ -244,7 +244,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
 
         Permanent brisela = findPermanent(player1, "Brisela, Voice of Nightmares");
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, brisela);
+        harness.departures().toGraveyard(gd, brisela);
 
         harness.assertNotOnBattlefield(player1, "Brisela, Voice of Nightmares");
         assertThat(gd.playerGraveyards.get(player1.getId()))

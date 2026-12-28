@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -43,7 +44,7 @@ class StarnheimUnleashedTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.ensurePriority(player1);
-        gs.playCardFromExile(gd, player1, card.getId(), 2, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(card.getId()).xValue(2).build());
         harness.passBothPriorities();
 
         assertAngelWarriors(2);
@@ -92,7 +93,7 @@ class StarnheimUnleashedTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, card.getId(), 2, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(card.getId()).xValue(2).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertAngelWarriors(0);
@@ -109,7 +110,7 @@ class StarnheimUnleashedTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.ensurePriority(player1);
-        gs.playCardFromExile(gd, player1, card.getId(), 1, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(card.getId()).xValue(1).build());
         harness.passBothPriorities();
 
         assertAngelWarriors(1);

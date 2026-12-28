@@ -114,8 +114,7 @@ class BarbedBloodletterTest extends BaseCardTest {
         harness.castArtifact(player1, 0, creature.getId());
         harness.passBothPriorities();
         Permanent equipment = findPermanent(player1, "Barbed Bloodletter");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, equipment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, equipment));
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.WITHER)).isTrue();
@@ -175,8 +174,7 @@ class BarbedBloodletterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castArtifact(player1, 0, target.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Barbed Bloodletter").getAttachedTo()).isNull();

@@ -91,7 +91,7 @@ class HammerOfPurphorosTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Forest");
         harness.assertNotOnBattlefield(player1, "Golem");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hammer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hammer));
         harness.passBothPriorities();
 
         Permanent golem = findPermanent(player1, "Golem");

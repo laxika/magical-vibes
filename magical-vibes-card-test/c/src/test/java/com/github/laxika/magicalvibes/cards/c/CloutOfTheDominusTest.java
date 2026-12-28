@@ -121,7 +121,7 @@ class CloutOfTheDominusTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Giant is battlefield index 0 (Clout aura added after). Succeeding proves haste.
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
     }
 
     @Test

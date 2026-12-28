@@ -121,8 +121,7 @@ class KeeperOfTheFlameTest extends BaseCardTest {
         Permanent keeper = readyKeeper(10, 11);
 
         harness.activateAbility(player1, 0, null, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, keeper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, keeper));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 10);

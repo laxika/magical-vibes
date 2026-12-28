@@ -120,8 +120,7 @@ class PhyrexianSlayerTest extends BaseCardTest {
 
         PermanentGrants.endKeywordGrants(gd, blocker, Keyword.INDESTRUCTIBLE);
         WaitingEffects.addRegenerationShields(gd, blocker.getId(), 1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .tryDestroyPermanent(gd, blocker));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, blocker));
 
         harness.assertOnBattlefield(player2, "Glimmering Angel");
         harness.assertNotInGraveyard(player2, "Glimmering Angel");

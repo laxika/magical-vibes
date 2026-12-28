@@ -23,8 +23,7 @@ class HobblingZombieTest extends BaseCardTest {
     @DisplayName("When Hobbling Zombie dies, it creates a 2/2 black Zombie token with decayed")
     void createsDecayedZombieWhenItDies() {
         Permanent hobblingZombie = harness.addToBattlefieldAndReturn(player1, new HobblingZombie());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, hobblingZombie));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hobblingZombie));
         harness.passBothPriorities();
 
         Permanent token = findPermanent(player1, "Zombie");
@@ -41,8 +40,7 @@ class HobblingZombieTest extends BaseCardTest {
     @DisplayName("An opponent's Hobbling Zombie creates its token for that opponent")
     void deathCreatesTokenForController() {
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new HobblingZombie());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, zombie));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, zombie));
 
         assertThat(countPermanents(player2, "Zombie")).isZero();
         resolveAllTriggers();
@@ -70,8 +68,7 @@ class HobblingZombieTest extends BaseCardTest {
     void decayedSacrificesOnlyAttackingTokenAtEndOfCombat() {
         for (int i = 0; i < 2; i++) {
             Permanent zombie = harness.addToBattlefieldAndReturn(player1, new HobblingZombie());
-            harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                    .removePermanentToGraveyard(gd, zombie));
+            harness.inMutationScope(() -> harness.departures().toGraveyard(gd, zombie));
             resolveAllTriggers();
         }
         List<Permanent> tokens = findPermanents(player1, "Zombie");

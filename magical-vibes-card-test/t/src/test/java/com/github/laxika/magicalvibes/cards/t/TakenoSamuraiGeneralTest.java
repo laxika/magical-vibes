@@ -98,7 +98,7 @@ class TakenoSamuraiGeneralTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(8);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, takeno);
+        harness.departures().toGraveyard(gd, takeno);
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(3);

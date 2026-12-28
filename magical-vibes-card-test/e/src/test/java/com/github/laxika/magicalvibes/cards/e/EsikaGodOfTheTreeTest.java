@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.t.ThePrismaticBridge;
 import com.github.laxika.magicalvibes.cards.t.TyvarKell;
 import com.github.laxika.magicalvibes.cards.v.VorinclexMonstrousRaider;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -44,7 +45,7 @@ class EsikaGodOfTheTreeTest extends BaseCardTest {
         Permanent halvar = addCreatureReady(player1, new HalvarGodOfBattle());
         Permanent nonlegendary = harness.addToBattlefieldAndReturn(player1, new GrizzledOutrider());
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, halvar, Keyword.VIGILANCE)).isTrue();

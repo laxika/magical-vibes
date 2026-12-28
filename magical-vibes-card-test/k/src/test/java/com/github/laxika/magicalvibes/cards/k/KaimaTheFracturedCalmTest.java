@@ -31,9 +31,9 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
 
         resolveControllerEndStep();
 
-        assertThat(als.getMustAttackRequirementCount(gd, enchantedOpponent)).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, opponentWithOpponentsAura)).isZero();
-        assertThat(als.getMustAttackRequirementCount(gd, ownCreature)).isZero();
+        assertThat(als.attackRequirements(gd, enchantedOpponent).size()).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, opponentWithOpponentsAura).size()).isZero();
+        assertThat(als.attackRequirements(gd, ownCreature).size()).isZero();
         assertThat(kaima.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
@@ -47,7 +47,7 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         resolveControllerEndStep();
         gd.rulesEvents.occur(new TurnEvent.Began(player1.getId()));
 
-        assertThat(als.getMustAttackRequirementCount(gd, enchantedOpponent)).isZero();
+        assertThat(als.attackRequirements(gd, enchantedOpponent).size()).isZero();
     }
 
     @Test
@@ -64,9 +64,9 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         resolveControllerEndStep();
 
         assertThat(kaima.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-        assertThat(als.getMustAttackRequirementCount(gd, first)).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, second)).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, unenchanted)).isZero();
+        assertThat(als.attackRequirements(gd, first).size()).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, second).size()).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, unenchanted).size()).isZero();
     }
 
     @Test
@@ -79,9 +79,9 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         resolveControllerEndStep();
         gd.playerBattlefields.get(player1.getId()).remove(aura);
 
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
         gd.rulesEvents.occur(new TurnEvent.Began(player2.getId()));
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
     }
 
     @Test
@@ -99,7 +99,7 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         addAura(player1, creature);
         resolveAllTriggers();
 
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
         assertThat(kaima.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
@@ -118,7 +118,7 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(aura);
         resolveAllTriggers();
 
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isZero();
+        assertThat(als.attackRequirements(gd, creature).size()).isZero();
         assertThat(kaima.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
@@ -134,7 +134,7 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.END_STEP);
         resolveAllTriggers();
 
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isZero();
+        assertThat(als.attackRequirements(gd, creature).size()).isZero();
         assertThat(kaima.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
@@ -148,7 +148,7 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         resolveControllerEndStep();
         resolveControllerEndStep();
 
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
     }
 
     @Test
@@ -181,7 +181,7 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         resolveControllerEndStep();
 
         assertThat(kaima.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
     }
 
     private Permanent addAura(com.github.laxika.magicalvibes.model.Player controller, Permanent host) {

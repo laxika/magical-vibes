@@ -151,8 +151,7 @@ class CosmicSovereignTest extends BaseCardTest {
                 harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
                     harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
                     assertThat(gd.stack).hasSize(1);
-                    harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                            .removePermanentToGraveyard(gd, sovereign));
+                    harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sovereign));
                     harness.runStateBasedActions();
                     assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
                     resolveAllTriggers();

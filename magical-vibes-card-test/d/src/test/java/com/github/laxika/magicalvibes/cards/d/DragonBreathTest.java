@@ -110,8 +110,7 @@ class DragonBreathTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 

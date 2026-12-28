@@ -37,7 +37,7 @@ class ImperialCosmographerTest extends BaseCardTest {
         Permanent cosmographer = addCreatureReady(player1, new ImperialCosmographer());
         Permanent dying = addCreatureReady(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
 
         assertThat(cosmographer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -47,7 +47,7 @@ class ImperialCosmographerTest extends BaseCardTest {
         Permanent cosmographer = addCreatureReady(player1, new ImperialCosmographer());
         Permanent dying = addCreatureReady(player1, new ImperialCosmographer());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         resolveAllTriggers();
 
         assertThat(cosmographer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

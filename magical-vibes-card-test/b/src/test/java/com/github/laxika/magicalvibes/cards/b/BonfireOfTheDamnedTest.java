@@ -309,11 +309,9 @@ class BonfireOfTheDamnedTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
                 .isEqualTo(4);
-        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(altar),
-                null, null, null, null);
+        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(altar), null, null, null, null, null, null, null, null);
         harness.handlePermanentChosen(player1, firstBears.getId());
-        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(altar),
-                null, null, null, null);
+        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(altar), null, null, null, null, null, null, null, null);
         harness.handleXValueChosen(player1, 4);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();

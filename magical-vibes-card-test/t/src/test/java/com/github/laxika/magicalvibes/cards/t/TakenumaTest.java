@@ -83,7 +83,7 @@ class TakenumaTest extends BaseCardTest {
             if (exile) {
                 harness.getPermanentRemovalService().removePermanentToExile(gd, creature);
             } else {
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+                harness.departures().toGraveyard(gd, creature);
             }
         });
         harness.passBothPriorities();

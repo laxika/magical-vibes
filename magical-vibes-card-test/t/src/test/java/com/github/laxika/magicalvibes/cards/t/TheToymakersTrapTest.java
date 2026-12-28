@@ -98,8 +98,7 @@ class TheToymakersTrapTest extends BaseCardTest {
 
         gd.turnNumber = 2;
         advanceToUpkeep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, trap));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, trap));
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();

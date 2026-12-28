@@ -243,7 +243,7 @@ class MysticRemoraTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player2.getId());
         for (int i = 0; i < 4; i++) {
-            gs.tapPermanent(gd, player2, i);
+            gs.tapPermanent(gd, player2, i, null);
         }
         harness.handleMayAbilityChosen(player2, true);
 
@@ -334,7 +334,7 @@ class MysticRemoraTest extends BaseCardTest {
             harness.passBothPriorities();
 
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-            gs.tapPermanent(gd, player1, 0);
+            gs.tapPermanent(gd, player1, 0, null);
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
             harness.handleMayAbilityChosen(player1, true);
 

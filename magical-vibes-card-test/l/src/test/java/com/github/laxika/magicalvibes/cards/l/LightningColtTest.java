@@ -122,8 +122,7 @@ class LightningColtTest extends BaseCardTest {
         harness.castCreature(player1, 0, player2.getId());
         harness.passBothPriorities();
         Permanent source = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Lightning Colt"));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, source));
 
         resolveAllTriggers();
 
@@ -138,8 +137,7 @@ class LightningColtTest extends BaseCardTest {
         addLightningColtMana();
         harness.castCreature(player1, 0, target.getId());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
 
         resolveAllTriggers();
 
@@ -264,8 +262,7 @@ class LightningColtTest extends BaseCardTest {
         void doesNotResolveWithAnIllegalSplicedTarget() {
             Permanent target = addCreatureReady(player2, new GrizzlyBears());
             castWithSplicedBolt(target);
-            harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                    .destroyPermanentToGraveyard(gd, target));
+            harness.inMutationScope(() -> harness.departures().destroy(gd, target));
 
             harness.passBothPriorities();
 

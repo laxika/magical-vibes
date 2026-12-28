@@ -140,7 +140,7 @@ class TobyBeastieBefrienderTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Gremlin")).hasSize(3);
         assertThat(gqs.hasKeyword(gd, beast, Keyword.FLYING)).isTrue();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd,
+        harness.departures().toGraveyard(gd,
                 findPermanents(player1, "Gremlin").getFirst());
         assertThat(gqs.hasKeyword(gd, beast, Keyword.FLYING)).isFalse();
 
@@ -148,7 +148,7 @@ class TobyBeastieBefrienderTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, beast, Keyword.FLYING)).isTrue();
         addTokenCreature("Fifth Token");
         assertThat(gqs.hasKeyword(gd, beast, Keyword.FLYING)).isTrue();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, toby);
+        harness.departures().toGraveyard(gd, toby);
         assertThat(gqs.hasKeyword(gd, beast, Keyword.FLYING)).isFalse();
     }
 
@@ -190,7 +190,7 @@ class TobyBeastieBefrienderTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         Permanent toby = findPermanent(player1, "Toby, Beastie Befriender");
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, toby);
+        harness.departures().toGraveyard(gd, toby);
 
         resolveAllTriggers();
 

@@ -90,8 +90,7 @@ class ClingingDarknessTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent aura = findPermanent(player1, "Clinging Darkness");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(aura.getCard());

@@ -119,8 +119,8 @@ class SearchPartyCaptainTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new GavonyTrapper());
         declareAttackers(List.of(0, 1));
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
         });
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.setHand(player1, List.of(new SearchPartyCaptain()));
@@ -177,7 +177,7 @@ class SearchPartyCaptainTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         Permanent captain = findPermanent(player1, "Search Party Captain");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, captain));
+                harness.departures().toGraveyard(gd, captain));
 
         resolveAllTriggers();
 

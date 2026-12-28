@@ -83,7 +83,7 @@ class BarrensteppeSiegeTest extends BaseCardTest {
         Permanent siege = castAndChoose("Abzan");
         advanceToEndStep(player1);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, siege);
+        harness.departures().toGraveyard(gd, siege);
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -141,7 +141,7 @@ class BarrensteppeSiegeTest extends BaseCardTest {
         TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         advanceToEndStep(player1);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, siege);
+        harness.departures().toGraveyard(gd, siege);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
@@ -207,7 +207,7 @@ class BarrensteppeSiegeTest extends BaseCardTest {
         castAndChoose("Mardu");
         advanceToEndStep(player1);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ownCreature);
+        harness.departures().toGraveyard(gd, ownCreature);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(ownCreature.getCard());
         assertThat(gd.stack).isEmpty();
@@ -220,7 +220,7 @@ class BarrensteppeSiegeTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new SaltRoadPackbeast());
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new SaltRoadPackbeast());
         castAndChoose("Mardu");
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ownCreature);
+        harness.departures().toGraveyard(gd, ownCreature);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();

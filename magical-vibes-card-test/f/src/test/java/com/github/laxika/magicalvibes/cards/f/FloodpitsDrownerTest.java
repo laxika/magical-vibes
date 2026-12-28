@@ -125,7 +125,7 @@ class FloodpitsDrownerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.activateAbility(player1, 0, null, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Patchwork Beastie");

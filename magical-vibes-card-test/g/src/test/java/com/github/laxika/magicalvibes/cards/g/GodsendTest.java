@@ -312,7 +312,7 @@ class GodsendTest extends BaseCardTest {
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, attacker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, attacker));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

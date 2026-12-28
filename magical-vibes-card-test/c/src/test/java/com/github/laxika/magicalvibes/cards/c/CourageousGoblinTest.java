@@ -66,8 +66,7 @@ class CourageousGoblinTest extends BaseCardTest {
         Permanent largeCreature = addCreatureReady(player1, makeCreature("Large Creature", 4, 4));
 
         declareAttackers(player1, List.of(0));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, largeCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, largeCreature));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(3);

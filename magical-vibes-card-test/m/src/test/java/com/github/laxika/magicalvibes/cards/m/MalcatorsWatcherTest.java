@@ -86,8 +86,7 @@ class MalcatorsWatcherTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(drawnCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, watcher));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, watcher));
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         resolveAllTriggers();

@@ -130,7 +130,7 @@ class GoliathMassManipulatorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, goliath));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, goliath));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(draw);

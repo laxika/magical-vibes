@@ -31,8 +31,7 @@ class PhantomSteedTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bear);
         assertThat(gd.getCardsExiledByPermanent(steed.getId())).containsExactly(bear.getCard());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, steed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, steed));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == bear.getCard());
@@ -170,8 +169,7 @@ class PhantomSteedTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent steed = findPermanent(player1, "Phantom Steed");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, steed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, steed));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bear);

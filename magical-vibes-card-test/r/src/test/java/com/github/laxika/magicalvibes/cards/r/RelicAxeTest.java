@@ -123,7 +123,7 @@ class RelicAxeTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, creature.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+                harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         assertThat(axe.getAttachedTo()).isNull();
@@ -157,7 +157,7 @@ class RelicAxeTest extends BaseCardTest {
         harness.activateAbility(player1, 2, null, target.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+                harness.departures().toGraveyard(gd, target));
         resolveAllTriggers();
 
         assertThat(axe.getAttachedTo()).isEqualTo(original.getId());
@@ -195,7 +195,7 @@ class RelicAxeTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, firstCreature.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, originalAxe));
+                harness.departures().toGraveyard(gd, originalAxe));
         harness.setGraveyard(player1, List.of());
         Permanent returnedAxe = harness.enterBattlefieldAndReturn(player1, originalAxe.getCard());
         harness.handlePermanentChosen(player1, secondCreature.getId());

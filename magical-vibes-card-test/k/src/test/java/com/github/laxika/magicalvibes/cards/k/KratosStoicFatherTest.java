@@ -46,8 +46,7 @@ class KratosStoicFatherTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KratosStoicFather());
         Permanent god = harness.addToBattlefieldAndReturn(player2, new ZodiarkUmbralGod());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, god));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, god));
         harness.passBothPriorities();
 
         assertThat(gd.playerExperienceCounters).containsEntry(player1.getId(), 1);
@@ -57,8 +56,7 @@ class KratosStoicFatherTest extends BaseCardTest {
     void getsExperienceWhenKratosDies() {
         Permanent kratos = harness.addToBattlefieldAndReturn(player1, new KratosStoicFather());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, kratos));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kratos));
         harness.passBothPriorities();
 
         assertThat(gd.playerExperienceCounters).containsEntry(player1.getId(), 1);
@@ -115,8 +113,7 @@ class KratosStoicFatherTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KratosStoicFather());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         assertThat(gd.playerExperienceCounters).doesNotContainKey(player1.getId());
@@ -129,8 +126,7 @@ class KratosStoicFatherTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 1, null, kratos.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, kratos));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kratos));
         resolveAllTriggers();
 
         assertThat(gd.playerExperienceCounters.getOrDefault(player1.getId(), 0)).isZero();
@@ -145,8 +141,7 @@ class KratosStoicFatherTest extends BaseCardTest {
 
         advanceToEndStep(player1);
         harness.handlePermanentChosen(player1, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, god));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, god));
         resolveAllTriggers();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);

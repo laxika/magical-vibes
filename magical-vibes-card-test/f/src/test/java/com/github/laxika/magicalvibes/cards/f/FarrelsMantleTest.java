@@ -258,7 +258,7 @@ class FarrelsMantleTest extends BaseCardTest {
 
         advanceToUnblockedTrigger();
         harness.handlePermanentChosen(player1, victim.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, attacker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, attacker));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

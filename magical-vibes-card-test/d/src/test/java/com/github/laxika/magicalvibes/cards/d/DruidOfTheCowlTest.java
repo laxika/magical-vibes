@@ -18,7 +18,7 @@ class DruidOfTheCowlTest extends BaseCardTest {
     void tappingProducesGreenMana() {
         addCreatureReady(player1, new DruidOfTheCowl());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isTrue();
@@ -31,7 +31,7 @@ class DruidOfTheCowlTest extends BaseCardTest {
         Permanent perm = harness.addToBattlefieldAndReturn(player1, new DruidOfTheCowl());
         perm.setSummoningSick(true);
 
-        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0))
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();

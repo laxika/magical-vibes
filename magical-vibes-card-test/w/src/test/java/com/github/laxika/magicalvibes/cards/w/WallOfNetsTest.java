@@ -99,7 +99,7 @@ class WallOfNetsTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getOriginalCard() == attacker.getOriginalCard());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, wall));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wall));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(attacker.getOriginalCard());
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -130,7 +130,7 @@ class WallOfNetsTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(attacker.getOriginalCard());
         assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(attacker.getOriginalCard());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, wall));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wall));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(attacker.getOriginalCard());
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -154,7 +154,7 @@ class WallOfNetsTest extends BaseCardTest {
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, wall));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wall));
         harness.passUntil(TurnStep.END_OF_COMBAT);
         resolveAllTriggers();
 
@@ -173,7 +173,7 @@ class WallOfNetsTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         harness.passUntil(TurnStep.END_OF_COMBAT);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, wall));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wall));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

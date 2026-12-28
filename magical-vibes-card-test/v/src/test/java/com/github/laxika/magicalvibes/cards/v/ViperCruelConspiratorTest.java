@@ -82,8 +82,7 @@ class ViperCruelConspiratorTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         Permanent otherAttacker = addCreatureReady(player1, new GrizzlyBears());
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(1, 2)));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, otherAttacker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, otherAttacker));
         int power = gqs.getEffectivePower(gd, attacker);
 
         activate(abilityIndex, attacker);

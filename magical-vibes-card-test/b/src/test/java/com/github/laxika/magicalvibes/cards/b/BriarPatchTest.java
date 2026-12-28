@@ -146,7 +146,7 @@ class BriarPatchTest extends BaseCardTest {
         declareAttackers(player2, List.of(0));
 
         Permanent patch = findPermanent(player1, "Briar Patch");
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, patch);
+        harness.departures().toGraveyard(gd, patch);
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(2);

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.CanopyBaloth;
 import com.github.laxika.magicalvibes.cards.e.ExpeditionDiviner;
 import com.github.laxika.magicalvibes.cards.f.FieldResearch;
 import com.github.laxika.magicalvibes.cards.i.IntoTheRoil;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -87,7 +88,7 @@ class UmaraWizardTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new UmaraWizard()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.getCard()).isInstanceOf(UmaraSkyfalls.class);
@@ -144,7 +145,7 @@ class UmaraWizardTest extends BaseCardTest {
         Permanent umara = addCreatureReady(player1, new UmaraWizard());
         harness.setHand(player1, List.of(new UmaraWizard()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         assertThat(gqs.hasKeyword(gd, umara, Keyword.FLYING)).isFalse();
         assertThat(gd.stack).isEmpty();

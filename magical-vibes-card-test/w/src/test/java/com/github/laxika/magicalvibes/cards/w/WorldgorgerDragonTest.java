@@ -62,8 +62,7 @@ class WorldgorgerDragonTest extends BaseCardTest {
         castAndResolveWorldgorgerDragon(player1);
 
         var dragon = findPermanent(player1, "Worldgorger Dragon");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
 
         resolveAllTriggers();
         harness.assertOnBattlefield(player1, "Suntail Hawk");
@@ -86,8 +85,7 @@ class WorldgorgerDragonTest extends BaseCardTest {
         var dragon = findPermanent(player2, "Worldgorger Dragon");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Suntail Hawk"));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
 
         resolveAllTriggers();
         harness.assertOnBattlefield(player1, "Suntail Hawk");
@@ -104,8 +102,7 @@ class WorldgorgerDragonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         var dragon = findPermanent(player1, "Worldgorger Dragon");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Worldgorger Dragon");
@@ -121,8 +118,7 @@ class WorldgorgerDragonTest extends BaseCardTest {
         castAndResolveWorldgorgerDragon(player1);
 
         var dragon = findPermanent(player1, "Worldgorger Dragon");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
 
         harness.assertNotOnBattlefield(player1, "Suntail Hawk");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -143,8 +139,7 @@ class WorldgorgerDragonTest extends BaseCardTest {
         castAndResolveWorldgorgerDragon(player1);
 
         var dragon = findPermanent(player1, "Worldgorger Dragon");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Suntail Hawk");
@@ -188,8 +183,7 @@ class WorldgorgerDragonTest extends BaseCardTest {
         castAndResolveWorldgorgerDragonForJudReview();
 
         var dragon = findPermanent(player1, "Worldgorger Dragon");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");

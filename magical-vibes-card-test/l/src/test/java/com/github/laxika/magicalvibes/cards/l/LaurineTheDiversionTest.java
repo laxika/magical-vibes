@@ -58,7 +58,7 @@ class LaurineTheDiversionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(artifact);
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test
@@ -72,7 +72,7 @@ class LaurineTheDiversionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(laurine);
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test
@@ -132,7 +132,7 @@ class LaurineTheDiversionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Laurine, the Diversion");
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test
@@ -148,7 +148,7 @@ class LaurineTheDiversionTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Laurine, the Diversion");
         // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(2);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(2);
     }
 
     private Permanent addReadyLaurine() {

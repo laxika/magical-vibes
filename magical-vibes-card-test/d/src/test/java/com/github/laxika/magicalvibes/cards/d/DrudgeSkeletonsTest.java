@@ -188,7 +188,7 @@ class DrudgeSkeletonsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, skelePerm));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, skelePerm));
 
         harness.passBothPriorities();
 

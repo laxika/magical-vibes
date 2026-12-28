@@ -28,7 +28,7 @@ class SlimyKavuTest extends BaseCardTest {
         assertThat(bonus.landSubtypeOverriding()).isTrue();
         assertThat(bonus.grantedSubtypes()).containsExactly(CardSubtype.SWAMP);
         assertThat(gqs.effectiveBasicLandTypes(gd, forest)).containsExactly(CardSubtype.SWAMP);
-        assertThat(gqs.getOverriddenLandManaColor(gd, forest)).isEqualTo(ManaColor.BLACK);
+        assertThat(gqs.getOverriddenLandManaColors(gd, forest)).containsExactly(ManaColor.BLACK);
     }
 
     @Test

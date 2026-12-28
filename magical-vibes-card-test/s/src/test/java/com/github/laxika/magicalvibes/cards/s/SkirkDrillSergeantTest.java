@@ -146,8 +146,7 @@ class SkirkDrillSergeantTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topGoblin));
         harness.addMana(player1, ManaColor.RED, 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, goblinEnchantment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, goblinEnchantment));
 
         harness.assertInGraveyard(player2, "Boggart Shenanigans");
         assertThat(gd.stack).hasSize(1);

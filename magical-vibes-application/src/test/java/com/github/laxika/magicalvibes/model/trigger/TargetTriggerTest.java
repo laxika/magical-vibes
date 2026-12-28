@@ -131,7 +131,8 @@ class TargetTriggerTest {
         UUID cardId = UUID.randomUUID();
         gameData.grantPerpetualAbility(cardId, new TriggeredAbility(Triggers.becomesTargetOfOpponentSpellOrAbility(), WARD));
 
-        assertThat(PermanentGrants.perpetualTriggerEffects(gameData, cardId, Triggers.becomesTargetOfOpponentSpellOrAbility(), Zone.BATTLEFIELD)).containsExactly(WARD);
+        assertThat(PermanentGrants.perpetualTriggerEffects(gameData, cardId,
+                Triggers.becomesTargetOfOpponentSpellOrAbility(), Zone.BATTLEFIELD)).containsExactly(WARD);
         assertThat(PermanentGrants.perpetualTriggerEffects(gameData, cardId, Triggers.becomesTargetOfOpponentSpell(), Zone.BATTLEFIELD)).isEmpty();
     }
 

@@ -68,9 +68,9 @@ class SyrArmontTheRedeemerTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, findPermanent(player1, "Pacifism"));
+        harness.departures().toGraveyard(gd, findPermanent(player1, "Pacifism"));
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, findPermanent(player2, "Pacifism"));
+        harness.departures().toGraveyard(gd, findPermanent(player2, "Pacifism"));
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
     }
@@ -82,7 +82,7 @@ class SyrArmontTheRedeemerTest extends BaseCardTest {
         addMana();
         harness.castCreature(player1, 0, 0, target.getId());
         harness.passBothPriorities();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd,
+        harness.departures().toGraveyard(gd,
                 findPermanent(player1, "Syr Armont, the Redeemer"));
         resolveAllTriggers();
 
@@ -99,7 +99,7 @@ class SyrArmontTheRedeemerTest extends BaseCardTest {
         addMana();
         harness.castCreature(player1, 0, 0, target.getId());
         harness.passBothPriorities();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+        harness.departures().toGraveyard(gd, target);
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Monster")).isZero();
@@ -111,7 +111,7 @@ class SyrArmontTheRedeemerTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         castSyrArmont(target);
         Permanent oldRole = findPermanent(player1, "Monster");
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd,
+        harness.departures().toGraveyard(gd,
                 findPermanent(player1, "Syr Armont, the Redeemer"));
         castSyrArmont(target);
 

@@ -37,7 +37,7 @@ class GravityWellTest extends BaseCardTest {
     void flyingCreatureTriggersAbility() {
         Permanent attacker = setUpAttack(new AirElemental());
 
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
 
         assertThat(gd.stack).hasSize(1);
         StackEntry entry = gd.stack.getFirst();
@@ -51,7 +51,7 @@ class GravityWellTest extends BaseCardTest {
     void removesFlyingFromAttackingCreature() {
         Permanent attacker = setUpAttack(new AirElemental());
 
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
         assertThat(gqs.hasKeyword(gd, attacker, Keyword.FLYING)).isFalse();
@@ -68,7 +68,7 @@ class GravityWellTest extends BaseCardTest {
     void nonFlyingCreatureDoesNotTrigger() {
         Permanent attacker = setUpAttack(new GrizzlyBears());
 
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.hasKeyword(gd, attacker, Keyword.FLYING)).isFalse();
@@ -85,7 +85,7 @@ class GravityWellTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(1));
+        gs.declareAttackers(gd, player1, List.of(1), null, null);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gqs.hasKeyword(gd, attacker, Keyword.FLYING)).isTrue();
@@ -104,7 +104,7 @@ class GravityWellTest extends BaseCardTest {
         second.setSummoningSick(false);
         ground.setSummoningSick(false);
 
-        gs.declareAttackers(gd, player2, List.of(0, 1, 2));
+        gs.declareAttackers(gd, player2, List.of(0, 1, 2), null, null);
 
         assertThat(gd.stack).hasSize(2);
         assertThat(gqs.hasKeyword(gd, first, Keyword.FLYING)).isTrue();
@@ -121,7 +121,7 @@ class GravityWellTest extends BaseCardTest {
     @DisplayName("A pending trigger resolves even after Gravity Well leaves the battlefield")
     void triggerSurvivesSourceLeavingBattlefield() {
         Permanent attacker = setUpAttack(new AirElemental());
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
         Permanent source = gd.playerBattlefields.get(player1.getId()).getFirst();
         gd.playerBattlefields.get(player1.getId()).remove(source);
         gd.playerGraveyards.get(player1.getId()).add(source.getCard());

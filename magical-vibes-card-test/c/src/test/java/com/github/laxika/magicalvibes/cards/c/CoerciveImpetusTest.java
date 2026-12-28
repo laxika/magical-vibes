@@ -26,7 +26,7 @@ class CoerciveImpetusTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(3);
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(1);
     }
 
     @Test

@@ -82,7 +82,7 @@ class MemnarchTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
 
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, memnarch);
+        harness.departures().destroy(gd, memnarch);
         harness.forceStep(TurnStep.END_STEP);
         harness.passBothPriorities();
 
@@ -101,7 +101,7 @@ class MemnarchTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.activateAbility(player1, 0, 1, null, target.getId());
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, memnarch);
+        harness.departures().destroy(gd, memnarch);
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Darksteel Ingot").getId()).isEqualTo(target.getId());

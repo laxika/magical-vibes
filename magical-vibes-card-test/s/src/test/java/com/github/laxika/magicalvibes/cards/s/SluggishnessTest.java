@@ -51,7 +51,7 @@ class SluggishnessTest extends BaseCardTest {
         Permanent enchanted = addCreatureReady(player1, new PlagueBeetle());
         Permanent aura = attachSluggishness(player1, enchanted);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Sluggishness");
@@ -69,7 +69,7 @@ class SluggishnessTest extends BaseCardTest {
         aura.setAttachedTo(enchanted.getId());
         gd.playerBattlefields.get(player2.getId()).add(aura);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Sluggishness");
@@ -84,7 +84,7 @@ class SluggishnessTest extends BaseCardTest {
         Permanent enchanted = addCreatureReady(player1, new PlagueBeetle());
         Permanent aura = attachSluggishness(player1, enchanted);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchanted));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchanted));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -119,7 +119,7 @@ class SluggishnessTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castEnchantment(player1, 0, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Sluggishness");
@@ -135,7 +135,7 @@ class SluggishnessTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new PlagueBeetle());
         Permanent aura = attachSluggishness(player1, creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(aura.getCard()).doesNotContain(otherCopy);
@@ -152,7 +152,7 @@ class SluggishnessTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new PlagueBeetle(), new PlagueBeetle()));
         harness.addMana(player1, ManaColor.BLUE, 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(aura.getCard().getId()));
         harness.passBothPriorities();
         harness.assertInHand(player1, "Sluggishness");

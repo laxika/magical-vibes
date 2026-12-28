@@ -81,7 +81,7 @@ class CurseArtifactTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.inMutationScope(() ->
-                assertThat(harness.getPermanentRemovalService().removePermanentToGraveyard(gd, curse)).isTrue());
+                assertThat(harness.departures().toGraveyard(gd, curse)).isTrue());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -116,7 +116,7 @@ class CurseArtifactTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.inMutationScope(() -> {
-            assertThat(harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact)).isTrue();
+            assertThat(harness.departures().toGraveyard(gd, artifact)).isTrue();
             assertThat(harness.getPermanentRemovalService().removeOrphanedAuras(gd)).isTrue();
         });
         harness.passBothPriorities();

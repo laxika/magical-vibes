@@ -80,7 +80,7 @@ class SunfrillImitatorTest extends BaseCardTest {
         Permanent secondDinosaur = addCreatureReady(player1, new PygmyAllosaurus());
         harness.passBothPriorities();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(1));
+        gs.declareAttackers(gd, player1, List.of(1), null, null);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(firstDinosaur.getId(), secondDinosaur.getId())

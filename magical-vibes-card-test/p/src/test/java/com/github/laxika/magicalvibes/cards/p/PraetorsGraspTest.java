@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -138,7 +139,7 @@ class PraetorsGraspTest extends BaseCardTest {
         // Now player1 should be able to cast the exiled Grizzly Bears
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        gs.playCardFromExile(gd, player1, bears.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(bears.getId()).build());
         harness.passBothPriorities();
 
         // Bears should be on player1's battlefield
@@ -177,12 +178,12 @@ class PraetorsGraspTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
         harness.addMana(player1, ManaColor.RED, 2);
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, bears.getId(), null, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(bears.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.findExiledCard(bears.getId())).isNotNull();
         assertThat(ExilePlayPermissions.holder(gd, bears.getId())).isEqualTo(player1.getId());
         harness.addMana(player1, ManaColor.GREEN, 1);
-        gs.playCardFromExile(gd, player1, bears.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(bears.getId()).build());
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Grizzly Bears");
     }
@@ -198,7 +199,7 @@ class PraetorsGraspTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
         harness.addMana(player1, ManaColor.RED, 4);
 
-        assertThatCode(() -> gs.playCardFromExile(gd, player1, artillerize.getId(), null, player2.getId()))
+        assertThatCode(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(artillerize.getId()).targetId(player2.getId()).build()))
                 .doesNotThrowAnyException();
     }
 
@@ -215,7 +216,7 @@ class PraetorsGraspTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
 
         // Play the exiled land
-        gs.playCardFromExile(gd, player1, swamp.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(swamp.getId()).build());
 
         // Land should be on player1's battlefield
         harness.assertOnBattlefield(player1, "Swamp");

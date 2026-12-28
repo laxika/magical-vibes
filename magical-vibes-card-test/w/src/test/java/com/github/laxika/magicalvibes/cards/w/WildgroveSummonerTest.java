@@ -98,8 +98,7 @@ class WildgroveSummonerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Island()));
         Permanent summoner = harness.addToBattlefieldAndReturn(player1, new WildgroveSummoner());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, summoner));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, summoner));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Forest")).hasSize(2);
@@ -114,8 +113,7 @@ class WildgroveSummonerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island(), new Forest(), new Island()));
         Permanent summoner = harness.addToBattlefieldAndReturn(player1, new WildgroveSummoner());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, summoner));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, summoner));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Forest")).hasSize(1);
@@ -131,8 +129,7 @@ class WildgroveSummonerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(island));
         Permanent summoner = harness.addToBattlefieldAndReturn(player1, new WildgroveSummoner());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, summoner));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, summoner));
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(island);
@@ -146,8 +143,7 @@ class WildgroveSummonerTest extends BaseCardTest {
         Permanent summoner = harness.enterBattlefieldAndReturn(player1, new WildgroveSummoner());
         resolveAllTriggers();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, summoner));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, summoner));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Forest")).hasSize(2);
@@ -170,8 +166,7 @@ class WildgroveSummonerTest extends BaseCardTest {
         Permanent summoner = harness.enterBattlefieldAndReturn(player1, new WildgroveSummoner());
         resolveAllTriggers();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, summoner));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, summoner));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Forest")).hasSize(2);
@@ -221,8 +216,7 @@ class WildgroveSummonerTest extends BaseCardTest {
         Permanent forest = harness.enterBattlefieldAndReturn(
                 player1, gd.playerHands.get(player1.getId()).removeFirst());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, forest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, forest));
         Permanent returnedForest = harness.enterBattlefieldAndReturn(
                 player1, gd.playerGraveyards.get(player1.getId()).removeFirst());
         resolveAllTriggers();

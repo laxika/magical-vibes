@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.p.PlatinumEmperion;
 import com.github.laxika.magicalvibes.cards.t.Tazeem;
 import com.github.laxika.magicalvibes.cards.k.KarnLiberated;
 import com.github.laxika.magicalvibes.cards.f.Fork;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -154,7 +155,7 @@ class ShahrazadTest extends BaseCardTest {
         game.priorityPassedBy.clear();
         game.playerHands.get(player1.getId()).addFirst(card);
         for (int i = 0; i < mana; i++) game.playerManaPools.get(player1.getId()).add(color);
-        gs.playCard(game, player1, 0, 0, null, null);
+        gs.playCard(game, player1, CastRequest.forCard(0).xValue(0).build());
         for (int i = 0; i < 2 && game.session.active() == game && !game.stack.isEmpty(); i++) {
             UUID priority = gqs.getPriorityPlayerId(game);
             gs.passPriority(game, priority.equals(player1.getId()) ? player1 : player2);
@@ -409,7 +410,7 @@ class ShahrazadTest extends BaseCardTest {
         child.activePlayerId = player1.getId();
         child.currentStep = TurnStep.PRECOMBAT_MAIN;
         child.priorityPassedBy.clear();
-        gs.activateAbility(child, player1, 0, 2, null, null, null);
+        gs.activateAbility(child, player1, 0, null, 2, null, null, null, null, null, null);
         for (int i = 0; i < 2 && !child.stack.isEmpty(); i++) {
             UUID priority = gqs.getPriorityPlayerId(child);
             gs.passPriority(child, priority.equals(player1.getId()) ? player1 : player2);

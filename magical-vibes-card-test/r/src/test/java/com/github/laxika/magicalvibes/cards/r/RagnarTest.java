@@ -70,14 +70,14 @@ class RagnarTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, source.getId());
         harness.passBothPriorities();
         source.setMarkedDamage(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, source));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, source));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(source);
         assertThat(gd.regenerationShieldCount(source.getId())).isZero();
         assertThat(source.getMarkedDamage()).isZero();
         assertThat(source.isTapped()).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, source));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, source));
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(source);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(source.getCard());
     }
@@ -118,7 +118,7 @@ class RagnarTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, source));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, source));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(source);
@@ -154,7 +154,7 @@ class RagnarTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);

@@ -127,7 +127,7 @@ class BloodMistTest extends BaseCardTest {
 
         advanceToCombat(player1);
         harness.handlePermanentChosen(player1, bear.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mist);
+        harness.departures().toGraveyard(gd, mist);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, bear, Keyword.DOUBLE_STRIKE)).isTrue();
@@ -142,7 +142,7 @@ class BloodMistTest extends BaseCardTest {
 
         advanceToCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+        harness.departures().toGraveyard(gd, target);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

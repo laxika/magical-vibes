@@ -50,8 +50,7 @@ class MeTheImmortalTest extends BaseCardTest {
         Permanent me = addCreatureReady(player1, card);
         me.setCounterCount(CounterType.MENACE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, me));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, me));
         harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         addMana();
 
@@ -121,8 +120,7 @@ class MeTheImmortalTest extends BaseCardTest {
         MeTheImmortal card = new MeTheImmortal();
         Permanent me = harness.addToBattlefieldAndReturn(player1, card);
         me.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, me));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, me));
 
         harness.assertInGraveyard(player1, "Me, the Immortal");
         assertThat(gqs.getEffectiveCardPower(gd, card)).isEqualTo(5);
@@ -139,8 +137,7 @@ class MeTheImmortalTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, me.getId());
         assertThat(me.isFaceDown()).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, me));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, me));
         harness.setHand(player1, List.of(new MeTheImmortal(), new MeTheImmortal()));
         addMana();
         harness.castFromGraveyardWithDiscards(player1, 1, 0, List.of(1));
@@ -182,8 +179,7 @@ class MeTheImmortalTest extends BaseCardTest {
         me.setCounterCount(CounterType.VIGILANCE, 1);
         me.setCounterCount(CounterType.MENACE, 1);
         me.setCounterCount(CounterType.CHARGE, 3);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, me));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, me));
         harness.setHand(player1, List.of(new MeTheImmortal(), new MeTheImmortal()));
         addMana();
 

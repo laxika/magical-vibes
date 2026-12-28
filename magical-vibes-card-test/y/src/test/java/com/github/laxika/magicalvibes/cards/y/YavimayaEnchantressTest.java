@@ -125,8 +125,7 @@ class YavimayaEnchantressTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, enchantress)).isEqualTo(3);
 
         // Remove the enchantment
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, enchantment));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchantment));
 
         assertThat(gqs.getEffectivePower(gd, enchantress)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, enchantress)).isEqualTo(2);

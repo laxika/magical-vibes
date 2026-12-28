@@ -102,8 +102,7 @@ class CenterSoulTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.castInstant(player1, 0, bear.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Center Soul");

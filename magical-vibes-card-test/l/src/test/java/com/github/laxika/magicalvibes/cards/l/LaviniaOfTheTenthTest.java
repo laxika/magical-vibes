@@ -252,7 +252,7 @@ class LaviniaOfTheTenthTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player2, List.of(indexOf(player2, creature)));
+        gs.declareAttackers(gd, player2, List.of(indexOf(player2, creature)), null, null);
     }
 
     private int indexOf(Player player, Permanent permanent) {

@@ -1770,18 +1770,8 @@ public class AmountEvaluationService {
     }
 
     /**
-     * Evaluates a death-trigger amount with the object that died, as it last existed, as its source. This is used for
-     * a graveyard target's dynamic mana value limit, fixed as the target is chosen while the ability goes on the stack,
-     * such as Kodama of the Center Tree's soulshift value (which counts the Kodama itself).
-     */
-    public int evaluateAtDeath(GameData gameData, DynamicAmount amount, UUID controllerId,
-                               Permanent dyingPermanent) {
-        return evaluateAtDeath(gameData, amount, controllerId, dyingPermanent, null);
-    }
-
-    /**
-     * {@link #evaluateAtDeath(GameData, DynamicAmount, UUID, Permanent)} with {@code record}, the triggered ability's
-     * record of the event, as the context's stack entry: an amount about the event ("that creature's mana value",
+     * {@code amount} for a triggered ability of {@code dyingPermanent}, read as it last existed, with {@code record},
+     * the ability's record of the event, as the context's stack entry: an amount about the event ("that creature's mana value",
      * {@code TriggeringPermanentManaValue}) reads it.
      */
     public int evaluateAtDeath(GameData gameData, DynamicAmount amount, UUID controllerId,

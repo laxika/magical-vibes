@@ -148,7 +148,7 @@ class AngelicBenedictionTest extends BaseCardTest {
         declareAttackers(player1, List.of(1));
         harness.handlePermanentChosen(player1, enemy.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, benediction));
+                harness.departures().toGraveyard(gd, benediction));
         resolveUntilMayPrompt();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
@@ -169,7 +169,7 @@ class AngelicBenedictionTest extends BaseCardTest {
         declareAttackers(player1, List.of(1));
         harness.handlePermanentChosen(player1, enemy.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enemy));
+                harness.departures().toGraveyard(gd, enemy));
         resolveAllTriggers();
 
         assertThat(gd.stack).isEmpty();

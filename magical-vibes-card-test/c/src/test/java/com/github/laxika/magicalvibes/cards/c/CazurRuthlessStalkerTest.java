@@ -133,8 +133,7 @@ class CazurRuthlessStalkerTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> resolveCombat());
         assertThat(cazur.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, cazur));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, cazur));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Cazur, Ruthless Stalker");
@@ -150,8 +149,7 @@ class CazurRuthlessStalkerTest extends BaseCardTest {
         harness.assertLife(player2, 18);
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, cazur));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, cazur));
         resolveAllTriggers();
 
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -161,8 +159,7 @@ class CazurRuthlessStalkerTest extends BaseCardTest {
     void noncombatDamageDoesNotGiveCounters() {
         Permanent cazur = addCreatureReady(player1, new CazurRuthlessStalker());
         Permanent ukkima = addCreatureReady(player1, new UkkimaStalkingShadow());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ukkima));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ukkima));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         resolveAllTriggers();

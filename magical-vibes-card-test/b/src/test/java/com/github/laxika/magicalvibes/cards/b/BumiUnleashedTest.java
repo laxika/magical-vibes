@@ -52,10 +52,10 @@ class BumiUnleashedTest extends BaseCardTest {
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
 
         harness.beginAttackerDeclarationInput();
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(battlefieldIndex(nonlandCreature))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(battlefieldIndex(nonlandCreature)), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        gs.declareAttackers(gd, player1, List.of(battlefieldIndex(forest)));
+        gs.declareAttackers(gd, player1, List.of(battlefieldIndex(forest)), null, null);
     }
 
     @Test

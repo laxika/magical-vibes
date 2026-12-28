@@ -99,8 +99,7 @@ class NaturesRevoltTest extends BaseCardTest {
 
         assertThat(gqs.isCreature(gd, forest)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, revolt));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, revolt));
 
         assertThat(gqs.isCreature(gd, forest)).isFalse();
         assertThat(gqs.getEffectivePower(gd, forest)).isEqualTo(0);

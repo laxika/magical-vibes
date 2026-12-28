@@ -76,8 +76,7 @@ class ChampionsOfTheShoalTest extends BaseCardTest {
         Permanent source = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(p -> p.getCard() instanceof ChampionsOfTheShoal)
                 .findFirst().orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         assertThat(gd.findExiledCard(beheldCard.getId())).isNotNull();
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(beheldCard);

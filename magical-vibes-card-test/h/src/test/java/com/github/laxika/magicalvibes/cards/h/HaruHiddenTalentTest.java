@@ -106,8 +106,7 @@ class HaruHiddenTalentTest extends BaseCardTest {
     void dyingEarthbendedLandReturnsTappedWithoutAnimationOrCounters() {
         Permanent land = earthbendForest();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, land));
         harness.assertInGraveyard(player1, "Forest");
         harness.passBothPriorities();
 
@@ -146,10 +145,8 @@ class HaruHiddenTalentTest extends BaseCardTest {
         Permanent haru = gqs.findPermanentById(gd,
                 harness.getPermanentId(player1, "Haru, Hidden Talent"));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, haru));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, haru));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, land));
         harness.passBothPriorities();
 
         assertReturnedForest(land);

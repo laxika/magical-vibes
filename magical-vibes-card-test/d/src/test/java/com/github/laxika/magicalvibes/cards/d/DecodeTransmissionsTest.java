@@ -40,8 +40,7 @@ class DecodeTransmissionsTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.setHand(player1, List.of(new DecodeTransmissions()));
         harness.setLibrary(player1, List.of(new Forest(), new GrizzlyBears()));
         addMana();
@@ -60,8 +59,7 @@ class DecodeTransmissionsTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.setHand(player1, List.of(new DecodeTransmissions()));
         harness.setLibrary(player1, List.of(new Forest(), new GrizzlyBears()));
         addMana();
@@ -121,8 +119,7 @@ class DecodeTransmissionsTest extends BaseCardTest {
         addMana();
         harness.castSorcery(player1, 0, 0);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);

@@ -163,8 +163,7 @@ class BowOfNyleaTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(foreign));
 
         var ability = bow.getCard().getActivatedAbilities(Zone.BATTLEFIELD).get(3);
-        var targets = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, bow.getCard(), ability, player1.getId(), bowIndex(bow));
+        var targets = harness.getValidTargetService().computeValidTargetsForAbility(gd, bow.getCard(), ability, player1.getId(), bowIndex(bow), List.of(), null);
 
         assertThat(targets.validGraveyardCardIds()).containsExactly(own.getId());
         assertThat(targets.minTargets()).isZero();

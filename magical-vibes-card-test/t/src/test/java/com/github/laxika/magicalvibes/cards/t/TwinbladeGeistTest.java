@@ -52,7 +52,7 @@ class TwinbladeGeistTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent aura = putInvocationAttachedTo(bears);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.DOUBLE_STRIKE)).isFalse();
     }
@@ -64,7 +64,7 @@ class TwinbladeGeistTest extends BaseCardTest {
         Permanent aura = putInvocationAttachedTo(bears);
         UUID auraCardId = aura.getOriginalCard().getId();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(bears);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -100,7 +100,7 @@ class TwinbladeGeistTest extends BaseCardTest {
     void frontFaceDiesNormallyRatherThanBeingExiled() {
         Permanent geist = harness.addToBattlefieldAndReturn(player1, new TwinbladeGeist());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, geist));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, geist));
 
         harness.assertInGraveyard(player1, "Twinblade Geist");
         assertThat(gd.exiledCards).isEmpty();
@@ -128,7 +128,7 @@ class TwinbladeGeistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castFlashback(player1, 0, bears.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Twinblade Invocation");
@@ -156,7 +156,7 @@ class TwinbladeGeistTest extends BaseCardTest {
         Permanent aura = putInvocationAttachedTo(bears);
         UUID auraCardId = aura.getOriginalCard().getId();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");

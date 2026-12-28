@@ -52,8 +52,7 @@ class TotentanzSwarmPiperTest extends BaseCardTest {
         destroyToGraveyard(mouse);
 
         Permanent rat = findPermanent(player1, "Rat");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, rat));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, rat));
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Rat")).isEmpty();
@@ -176,8 +175,7 @@ class TotentanzSwarmPiperTest extends BaseCardTest {
     }
 
     private void destroyToGraveyard(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
     }
 }

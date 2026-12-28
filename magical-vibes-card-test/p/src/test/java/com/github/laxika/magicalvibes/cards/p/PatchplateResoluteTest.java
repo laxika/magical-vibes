@@ -58,8 +58,7 @@ class PatchplateResoluteTest extends BaseCardTest {
     @Test
     void leavingGivesAOneTimeCreatureSpellBoon() {
         Permanent patchplate = harness.addToBattlefieldAndReturn(player1, new PatchplateResolute());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, patchplate));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, patchplate));
         resolveAllTriggers();
 
         GrizzlyBears first = new GrizzlyBears();

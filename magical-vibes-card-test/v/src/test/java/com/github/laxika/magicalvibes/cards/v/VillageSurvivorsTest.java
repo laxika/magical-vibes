@@ -126,7 +126,7 @@ class VillageSurvivorsTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isTrue();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, survivors);
+        harness.departures().toGraveyard(gd, survivors);
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isFalse();
         harness.assertInGraveyard(player1, "Village Survivors");

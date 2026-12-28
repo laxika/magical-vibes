@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AncestralMask;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.s.SpreadingAlgae;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -30,7 +31,7 @@ class KnickknackOupheTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(eligibleAura, tooExpensiveAura));
         harness.addMana(player1, ManaColor.GREEN, 3);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
         resolveAllTriggers();
 
@@ -59,7 +60,7 @@ class KnickknackOupheTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(algae, other));
         harness.addMana(player1, ManaColor.GREEN, 3);
 
-        gs.playCard(gd, player1, 0, 2, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
         resolveAllTriggers();
 

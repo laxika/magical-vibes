@@ -26,8 +26,7 @@ class AxavarFateThiefTest extends BaseCardTest {
     void voidDiscardsThenHeistsThreeRandomNonlandCards() {
         harness.addToBattlefield(player1, new AxavarFateThief());
         Permanent leavingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, leavingCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, leavingCreature));
 
         Card discarded = new Forest();
         Card land = new Forest();
@@ -81,8 +80,7 @@ class AxavarFateThiefTest extends BaseCardTest {
     void landLeavingDoesNotEnableVoid() {
         harness.addToBattlefield(player1, new AxavarFateThief());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         enterEndStep();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -214,8 +212,7 @@ class AxavarFateThiefTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(stolen.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, axavar));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, axavar));
 
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -261,8 +258,7 @@ class AxavarFateThiefTest extends BaseCardTest {
 
     private void enableVoid() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
     }
 
     private void enterEndStep() {

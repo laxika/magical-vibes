@@ -101,7 +101,7 @@ class SivitriDragonMasterTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         harness.activateAbility(player1, battlefieldIndex(player1, sivitri), 0, null, null);
         harness.passBothPriorities();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sivitri);
+        harness.departures().toGraveyard(gd, sivitri);
         harness.setLife(player2, 10);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
@@ -196,7 +196,7 @@ class SivitriDragonMasterTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, List.of(battlefieldIndex(player, attacker)));
+        gs.declareAttackers(gd, player, List.of(battlefieldIndex(player, attacker)), null, null);
     }
 
     private int battlefieldIndex(Player player, Permanent permanent) {

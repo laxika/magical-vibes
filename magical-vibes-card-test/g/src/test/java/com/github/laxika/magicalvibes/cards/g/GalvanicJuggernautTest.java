@@ -77,7 +77,7 @@ class GalvanicJuggernautTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }
@@ -106,7 +106,7 @@ class GalvanicJuggernautTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatCode(() -> gs.declareAttackers(gd, player1, List.of()))
+        assertThatCode(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .doesNotThrowAnyException();
     }
 
@@ -119,7 +119,7 @@ class GalvanicJuggernautTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatCode(() -> gs.declareAttackers(gd, player1, List.of()))
+        assertThatCode(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .doesNotThrowAnyException();
     }
 

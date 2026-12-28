@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.DregscapeZombie;
 
 import com.github.laxika.magicalvibes.cards.p.Plains;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -40,7 +41,7 @@ class CruelUltimatumTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CruelUltimatum()));
         addUltimatumMana();
 
-        assertThatThrownBy(() -> harness.getGameService().playCard(gd, player1, 0, 0, player1.getId(), null))
+        assertThatThrownBy(() -> harness.getGameService().playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(player1.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be an opponent");
     }

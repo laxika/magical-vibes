@@ -52,7 +52,7 @@ class NarnamRenegadeTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new DruidOfTheCowl());
         harness.inMutationScope(() -> {
             harness.getPermanentRemovalService().removePermanentToHand(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, second);
         });
 
         castRenegade();
@@ -65,7 +65,7 @@ class NarnamRenegadeTest extends BaseCardTest {
     @DisplayName("Revolt applies immediately when entering without being cast")
     void revoltAppliesToNoncastEntry() {
         Permanent support = harness.addToBattlefieldAndReturn(player1, new DruidOfTheCowl());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, support));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, support));
 
         Permanent renegade = harness.enterBattlefieldAndReturn(player1, new NarnamRenegade());
 

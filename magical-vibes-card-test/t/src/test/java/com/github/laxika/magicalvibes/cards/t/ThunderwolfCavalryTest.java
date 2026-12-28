@@ -117,8 +117,7 @@ class ThunderwolfCavalryTest extends BaseCardTest {
         harness.resolveCombatDamage();
 
         assertThat(ally.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, cavalry));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, cavalry));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(cavalry);

@@ -113,7 +113,7 @@ class TawnossWeaponryTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, weaponry));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, weaponry));
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(2);
@@ -127,7 +127,7 @@ class TawnossWeaponryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, null, bear.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, weaponry));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, weaponry));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
@@ -225,7 +225,7 @@ class TawnossWeaponryTest extends BaseCardTest {
         Permanent otherBear = addReadyBear(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
         harness.passBothPriorities();
 
         assertThat(weaponry.isTapped()).isTrue();

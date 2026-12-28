@@ -27,7 +27,7 @@ class HavocEaterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent havocEater = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Havoc Eater"));
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
         assertThat(havocEater.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
     }
 
@@ -44,7 +44,7 @@ class HavocEaterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent havocEater = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Havoc Eater"));
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isZero();
+        assertThat(als.attackRequirements(gd, target).size()).isZero();
         assertThat(havocEater.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
@@ -57,7 +57,7 @@ class HavocEaterTest extends BaseCardTest {
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
         assertThat(havocEater.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(7);
     }
 
@@ -70,7 +70,7 @@ class HavocEaterTest extends BaseCardTest {
         target.setCounterCount(CounterType.HEXPROOF, 1);
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isZero();
+        assertThat(als.attackRequirements(gd, target).size()).isZero();
         assertThat(havocEater.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
@@ -83,7 +83,7 @@ class HavocEaterTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(havocEater);
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
         harness.assertNotOnBattlefield(player1, "Havoc Eater");
     }
 

@@ -109,10 +109,10 @@ class TheBrothersWarTest extends BaseCardTest {
         Permanent lateBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        assertThat(als.getMustAttackRequirementCount(gd, earlyBears)).isPositive();
-        assertThat(als.getRequiredAttackTargetIds(gd, earlyBears)).containsExactly(Set.of(player1.getId()));
-        assertThat(als.getMustAttackRequirementCount(gd, lateBears)).isPositive();
-        assertThat(als.getRequiredAttackTargetIds(gd, lateBears)).containsExactly(Set.of(player1.getId()));
-        assertThat(als.getRequiredAttackTargetIds(gd, ownBears)).containsExactly(Set.of(player2.getId()));
+        assertThat(als.attackRequirements(gd, earlyBears).size()).isPositive();
+        assertThat(als.attackRequirements(gd, earlyBears).stream().filter(targets -> !targets.isEmpty()).toList()).containsExactly(Set.of(player1.getId()));
+        assertThat(als.attackRequirements(gd, lateBears).size()).isPositive();
+        assertThat(als.attackRequirements(gd, lateBears).stream().filter(targets -> !targets.isEmpty()).toList()).containsExactly(Set.of(player1.getId()));
+        assertThat(als.attackRequirements(gd, ownBears).stream().filter(targets -> !targets.isEmpty()).toList()).containsExactly(Set.of(player2.getId()));
     }
 }

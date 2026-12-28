@@ -171,7 +171,7 @@ class SilverSurferCosmicVoyagerTest extends BaseCardTest {
         Permanent surfer = findPermanent(player1, "Silver Surfer, Cosmic Voyager");
         harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, surfer));
+                harness.departures().toGraveyard(gd, surfer));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Forest");
@@ -190,7 +190,7 @@ class SilverSurferCosmicVoyagerTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), forest.getId()));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+                harness.departures().toGraveyard(gd, bears));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");

@@ -154,7 +154,7 @@ class ShriekwoodDevourerTest extends BaseCardTest {
         addTappedLand(player1);
 
         declareAttackers(List.of(1));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, attacker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, attacker));
         harness.passBothPriorities();
 
         PendingInteraction.MultiPermanentChoice choice =

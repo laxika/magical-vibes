@@ -75,8 +75,7 @@ class WerewhatTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         Permanent werewhat = gd.playerBattlefields.get(player1.getId()).getFirst();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, werewhat));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, werewhat));
 
         assertThat(gd.findExiledCard(bears.getId())).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears);
@@ -216,7 +215,7 @@ class WerewhatTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, werewhat));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, werewhat));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Werewhat", "Grizzly Bears");

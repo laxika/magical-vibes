@@ -156,8 +156,7 @@ class NissaVastwoodSeerTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
 
         Permanent mountain = findPermanent(player1, "Mountain");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, mountain));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mountain));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Nissa, Vastwood Seer");

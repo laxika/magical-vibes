@@ -212,8 +212,7 @@ class AppaSteadfastGuardianTest extends BaseCardTest {
         addAppaMana();
         harness.castCreature(player1, 0, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
 
         resolveAllTriggers();
 
@@ -230,8 +229,7 @@ class AppaSteadfastGuardianTest extends BaseCardTest {
         addAppaMana();
         harness.castCreature(player1, 0, List.of(crawler.getId()));
         resolveAllTriggers();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, findPermanent(player1, "Appa, Steadfast Guardian")));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, findPermanent(player1, "Appa, Steadfast Guardian")));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.castFromExile(player1, crawler.getOriginalCard().getId());

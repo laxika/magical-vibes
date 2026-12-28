@@ -125,8 +125,7 @@ class ArcaneLighthouseTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, lighthouse));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, lighthouse));
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.activateAbility(player2, 0, 0, null, null);
         harness.passBothPriorities();

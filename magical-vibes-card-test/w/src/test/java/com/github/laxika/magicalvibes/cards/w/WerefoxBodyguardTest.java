@@ -39,8 +39,7 @@ class WerefoxBodyguardTest extends BaseCardTest {
         castAndResolve(bears.getId());
         Permanent bodyguard = findPermanent(player1, "Werefox Bodyguard");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bodyguard));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bodyguard));
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player2.getId()))

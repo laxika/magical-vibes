@@ -70,7 +70,7 @@ class TaleOfMomoTest extends BaseCardTest {
     @DisplayName("A creature dying under your control enables the discount")
     void costsOnlyWhiteAfterCreatureDies() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new AardvarkSloth());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.setLibrary(player1, List.of(new AangAirNomad()));
 
         harness.castFromHand(player1, new TaleOfMomo(), "{W}");

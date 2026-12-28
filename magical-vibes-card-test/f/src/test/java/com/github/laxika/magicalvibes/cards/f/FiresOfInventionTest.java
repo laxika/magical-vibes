@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Stomp;
 import com.github.laxika.magicalvibes.cards.s.StonecoilSerpent;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -119,10 +120,10 @@ class FiresOfInventionTest extends BaseCardTest {
         }
         harness.setHand(player1, List.of(new StonecoilSerpent()));
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 3, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Stonecoil Serpent")

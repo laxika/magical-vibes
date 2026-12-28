@@ -154,12 +154,14 @@ class GraviticHeraldTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(sought));
         resolveHeraldEntry(player1);
 
-        assertThat(harness.getCastingCostService().canPayAlternateHandCast(gd, player1.getId(), sought))
+        assertThat(harness.getCastingCostService().canPayAlternateHandCast(gd, player1.getId(), sought,
+                gd.playerManaPools.get(player1.getId()), gd.castingSourceZone(player1.getId())))
                 .isTrue();
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(sought);
-        assertThat(harness.getCastingCostService().canPayAlternateHandCast(gd, player1.getId(), sought))
+        assertThat(harness.getCastingCostService().canPayAlternateHandCast(gd, player1.getId(), sought,
+                gd.playerManaPools.get(player1.getId()), gd.castingSourceZone(player1.getId())))
                 .isFalse();
     }
 

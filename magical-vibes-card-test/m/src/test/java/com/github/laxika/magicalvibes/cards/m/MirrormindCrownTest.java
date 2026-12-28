@@ -616,8 +616,7 @@ class MirrormindCrownTest extends BaseCardTest {
         Permanent token = tokens(player2, "Grizzly Bears").getFirst();
         assertThat(tokens(player2, "Hill Giant")).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dualNature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dualNature));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(token);

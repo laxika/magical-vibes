@@ -239,8 +239,7 @@ class WoodenSphereTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         int lifeBefore = gd.getLife(player1.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sphere));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sphere));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

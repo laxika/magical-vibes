@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.w.WallOfCaltrops;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -65,7 +66,7 @@ class TolariaTest extends BaseCardTest {
 
         Permanent wolf = findPermanent(player1, "Wolves of the Hunt");
         Permanent tolaria = harness.addToBattlefieldAndReturn(player1, new Tolaria());
-        assertThat(gqs.bandsWithOtherNames(gd, wolf)).containsExactly("Wolves of the Hunt");
+        assertBandsWithOtherWolvesOnly(player1, wolf);
 
         harness.forceStep(TurnStep.UPKEEP);
         harness.clearPriorityPassed();
@@ -73,13 +74,13 @@ class TolariaTest extends BaseCardTest {
         harness.activateAbility(player1, tolariaIndex, 1, null, wolf.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.bandsWithOtherNames(gd, wolf)).isEmpty();
+        assertThat(gqs.canUseBandsWithOther(gd, List.of(wolf), false)).isFalse();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.bandsWithOtherNames(gd, wolf)).containsExactly("Wolves of the Hunt");
+        assertBandsWithOtherWolvesOnly(player1, wolf);
     }
 
     @Test
@@ -188,5 +189,12 @@ class TolariaTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new FortifiedArea());
 
         assertThat(gqs.hasKeyword(gd, wall, Keyword.BANDING)).isTrue();
+    }
+
+    /** {@code wolf} has "bands with other creatures named Wolves of the Hunt": it bands with no other creature. */
+    private void assertBandsWithOtherWolvesOnly(Player controller, Permanent wolf) {
+        Permanent master = findPermanent(controller, "Master of the Hunt");
+        assertThat(gqs.canUseBandsWithOther(gd, List.of(wolf), false)).isTrue();
+        assertThat(gqs.canUseBandsWithOther(gd, List.of(wolf, master), false)).isFalse();
     }
 }

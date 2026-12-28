@@ -75,7 +75,7 @@ class TriggerPipelineTest extends BaseCardTest {
         Permanent bears = battlefieldCreatureWith(Triggers.dies(ObjectRelation.THIS), DRAW);
         int librarySize = gd.playerDecks.get(player1.getId()).size();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         StackEntry trigger = onlyTriggerOf(bears.getCard());
         assertThat(trigger.getEffectsToResolve()).containsExactly(DRAW);
@@ -114,8 +114,8 @@ class TriggerPipelineTest extends BaseCardTest {
         leaves.addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), GAIN);
         Permanent other = harness.addToBattlefieldAndReturn(player1, leaves);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, other));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, other));
 
         assertThat(triggersOf(bears.getCard())).isEmpty();
         assertThat(triggersOf(leaves)).hasSize(1);
@@ -126,7 +126,7 @@ class TriggerPipelineTest extends BaseCardTest {
         Permanent bears = battlefieldCreatureWith(Triggers.dies(ObjectRelation.THIS), DRAW);
         PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, bears);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         assertThat(triggersOf(bears.getCard())).isEmpty();
     }
@@ -152,8 +152,8 @@ class TriggerPipelineTest extends BaseCardTest {
         Permanent met = battlefieldCreatureWith(new TriggerCondition(Triggers.dies(ObjectRelation.THIS)),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeAtLeast(1)), DRAW);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, unmet));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, met));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, unmet));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, met));
 
         assertThat(triggersOf(unmet.getCard())).isEmpty();
         assertThat(onlyTriggerOf(met.getCard()).getEffectsToResolve())
@@ -167,8 +167,8 @@ class TriggerPipelineTest extends BaseCardTest {
         Permanent met = battlefieldCreatureWith(new TriggerCondition(Triggers.dies(ObjectRelation.THIS)),
                 TriggerOptions.DEFAULT.withEventCondition(Conditions.lifeAtLeast(1)), DRAW);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, unmet));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, met));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, unmet));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, met));
 
         assertThat(triggersOf(unmet.getCard())).isEmpty();
         assertThat(onlyTriggerOf(met.getCard()).getEffectsToResolve()).containsExactly(DRAW);
@@ -218,8 +218,8 @@ class TriggerPipelineTest extends BaseCardTest {
         countered.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         Permanent plain = battlefieldCreatureWith(diesWithCounter, DRAW);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, countered));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, plain));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, countered));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, plain));
 
         // CR 603.10a: the counter left the game with the creature, but the ability looks back at it.
         assertThat(onlyTriggerOf(countered.getCard()).getEffectsToResolve()).containsExactly(DRAW);
@@ -234,8 +234,8 @@ class TriggerPipelineTest extends BaseCardTest {
         enchantment.addTrigger(diesAsCreature, DRAW);
         Permanent noncreature = harness.addToBattlefieldAndReturn(player1, enchantment);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd,
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd,
                 noncreature));
 
         assertThat(triggersOf(creature.getCard())).hasSize(1);
@@ -247,7 +247,7 @@ class TriggerPipelineTest extends BaseCardTest {
         Permanent bears = battlefieldCreatureWith(Triggers.dies(ObjectRelation.THIS),
                 DealDamageEffect.toAnyTarget(2));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         assertThat(triggersOf(bears.getCard())).isEmpty();
         assertThat(gd.pendingInteractions).anySatisfy(interaction -> {
@@ -266,7 +266,7 @@ class TriggerPipelineTest extends BaseCardTest {
         card.addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), GAIN);
         Permanent bears = harness.addToBattlefieldAndReturn(player1, card);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         assertThat(triggersOf(card)).extracting(StackEntry::getEffectsToResolve)
                 .containsExactly(List.of(GAIN), List.of(DRAW));
@@ -278,7 +278,7 @@ class TriggerPipelineTest extends BaseCardTest {
         card.addTrigger(Triggers.dies(ObjectRelation.THIS), DRAW, GAIN);
         Permanent bears = harness.addToBattlefieldAndReturn(player1, card);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         assertThat(onlyTriggerOf(card).getEffectsToResolve()).containsExactly(DRAW, GAIN);
     }
@@ -287,7 +287,7 @@ class TriggerPipelineTest extends BaseCardTest {
     void aCreatureYouControlAbilityTriggersForItsSourcesOwnDeath() {
         Permanent bears = battlefieldCreatureWith(Triggers.creatureDies(ObjectRelation.YOU_CONTROL), GAIN);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         // It was a creature its controller controlled as it died (CR 603.10a).
         assertThat(onlyTriggerOf(bears.getCard()).getEffectsToResolve()).containsExactly(GAIN);
@@ -300,7 +300,7 @@ class TriggerPipelineTest extends BaseCardTest {
         Permanent wake = harness.addToBattlefieldAndReturn(player1, new MoonlitWake());
         int lifeBefore = gd.getLife(player1.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, wake));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wake));
 
         // Opalescence made it a creature, so "whenever a creature dies" sees it die (CR 603.10a).
         onlyTriggerOf(wake.getCard());
@@ -313,11 +313,11 @@ class TriggerPipelineTest extends BaseCardTest {
         Permanent watcher = battlefieldCreatureWith(Triggers.creatureDies(ObjectRelation.ANOTHER_YOU_CONTROL), GAIN);
         Permanent other = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, other));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, other));
         assertThat(triggersOf(watcher.getCard())).hasSize(1);
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, watcher));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, watcher));
         assertThat(triggersOf(watcher.getCard())).isEmpty();
     }
 
@@ -350,14 +350,14 @@ class TriggerPipelineTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent zombie = harness.addToBattlefieldAndReturn(player1, new WalkingCorpse());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         assertThat(triggersOf(watcher.getCard())).isEmpty();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, zombie));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, zombie));
         assertThat(triggersOf(watcher.getCard())).hasSize(1);
         harness.passBothPriorities();
 
         // "This creature or another Zombie": a Grizzly Bears isn't a Zombie, but it is "this creature".
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, watcher));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, watcher));
         assertThat(triggersOf(watcher.getCard())).hasSize(1);
     }
 
@@ -370,9 +370,9 @@ class TriggerPipelineTest extends BaseCardTest {
         countered.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         Permanent plain = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, plain));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, plain));
         assertThat(triggersOf(watcher.getCard())).isEmpty();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, countered));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, countered));
 
         // CR 603.10a: the counter left the game with the creature, but the ability looks back at it.
         assertThat(onlyTriggerOf(watcher.getCard()).getEffectsToResolve()).containsExactly(DRAW);
@@ -386,8 +386,8 @@ class TriggerPipelineTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, second));
 
         assertThat(triggersOf(watcher.getCard())).hasSize(1);
     }
@@ -402,9 +402,9 @@ class TriggerPipelineTest extends BaseCardTest {
         bigger.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         int lifeBefore = gd.getLife(player1.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, equal));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, equal));
         assertThat(triggersOf(watcher.getCard())).isEmpty();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bigger));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bigger));
 
         // "If that creature's power is greater than this creature's" (CR 603.4): checked as it triggers, with the
         // creature's last-known power, and again as it resolves.
@@ -524,9 +524,9 @@ class TriggerPipelineTest extends BaseCardTest {
         Permanent theirs = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
         Permanent mine = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, theirs));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, theirs));
         assertThat(triggersOf(watcher.getCard())).isEmpty();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mine));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mine));
 
         assertThat(onlyTriggerOf(watcher.getCard()).getEffectsToResolve()).containsExactly(DRAW);
     }
@@ -544,14 +544,14 @@ class TriggerPipelineTest extends BaseCardTest {
         Permanent countered = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         countered.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, plain));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, plain));
         assertThat(triggersOf(card)).isEmpty();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, countered));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, countered));
         assertThat(triggersOf(card)).hasSize(1);
         harness.passBothPriorities();
 
         watcher.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, watcher));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, watcher));
 
         // "Whenever a permanent you control leaves the battlefield, if it had counters on it": this one too.
         assertThat(triggersOf(card)).hasSize(1);
@@ -749,7 +749,7 @@ class TriggerPipelineTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         PermanentGrants.ability(gd, bears, new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DRAW));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         assertThat(triggersOf(bears.getCard())).hasSize(1);
     }
@@ -766,7 +766,7 @@ class TriggerPipelineTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, bears.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         assertThat(triggersOf(bears.getCard())).isEmpty();
     }

@@ -171,7 +171,7 @@ class GlorifyingVerseTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, giant.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, giant));
+                harness.departures().toGraveyard(gd, giant));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId()))

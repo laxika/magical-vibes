@@ -77,7 +77,7 @@ class RoboticsMasteryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castEnchantment(player1, 0, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Robotics Mastery");
@@ -97,7 +97,7 @@ class RoboticsMasteryTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Robot")).isZero();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);

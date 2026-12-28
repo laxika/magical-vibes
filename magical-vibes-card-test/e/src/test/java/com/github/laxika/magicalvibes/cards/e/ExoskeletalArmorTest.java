@@ -138,8 +138,7 @@ class ExoskeletalArmorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.castEnchantment(player1, 0, hawk.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, hawk));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, hawk));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Exoskeletal Armor");

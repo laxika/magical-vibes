@@ -83,8 +83,7 @@ class DurableHandicraftTest extends BaseCardTest {
         Permanent handicraft = harness.addToBattlefieldAndReturn(player1, new DurableHandicraft());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         Permanent creature = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, handicraft));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, handicraft));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -99,8 +98,7 @@ class DurableHandicraftTest extends BaseCardTest {
         Permanent existing = harness.addToBattlefieldAndReturn(player1, new GiantSpider());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         Permanent creature = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

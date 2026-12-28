@@ -114,8 +114,7 @@ class TophTheFirstMetalbenderTest extends BaseCardTest {
     @Test
     void earthbentArtifactReturnsTappedAfterDyingWithoutToph() {
         Permanent artifact = earthbendArtifactAndRemoveToph();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, artifact));
         harness.passBothPriorities();
 
         assertReturnedArtifact();

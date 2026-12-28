@@ -125,7 +125,7 @@ class ThorinMountainKingTest extends BaseCardTest {
 
         castThorin(List.of(host.getId(), firstEquipment.getId(), secondEquipment.getId()));
         harness.passBothPriorities();
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, firstEquipment);
+        harness.departures().sacrifice(gd, firstEquipment);
         resolveAllTriggers();
         harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         resolveAllTriggers();
@@ -144,7 +144,7 @@ class ThorinMountainKingTest extends BaseCardTest {
         castThorin(List.of(host.getId(), equipment.getId()));
         resolveAllTriggers();
         harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, host);
+        harness.departures().sacrifice(gd, host);
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");

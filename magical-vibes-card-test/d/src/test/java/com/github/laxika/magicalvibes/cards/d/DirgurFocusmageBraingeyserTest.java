@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.b.Braingeyser;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -56,7 +57,7 @@ class DirgurFocusmageBraingeyserTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 4);
         harness.ensurePriority(player1);
 
-        gs.playCardFromExile(gd, player1, preparedSpellId, 3, player2.getId());
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(preparedSpellId).xValue(3).targetId(player2.getId()).build());
 
         assertThat(dirgur.isPrepared()).isFalse();
         assertThat(dirgur.getPreparedSpellCardId()).isNull();

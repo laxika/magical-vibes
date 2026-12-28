@@ -68,8 +68,7 @@ class LushOasisTest extends BaseCardTest {
 
         harness.assertLife(player2, 20);
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
 
         harness.passBothPriorities();
 

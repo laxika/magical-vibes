@@ -32,7 +32,7 @@ class GravegougerTest extends BaseCardTest {
 
         Permanent gravegouger = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, gravegouger));
+                () -> harness.departures().toGraveyard(gd, gravegouger));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

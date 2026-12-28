@@ -55,7 +55,7 @@ class ErebossEmissaryTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ErebossEmissary()));
         harness.addMana(player1, ManaColor.BLACK, 6);
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Erebos's Emissary");
@@ -74,7 +74,7 @@ class ErebossEmissaryTest extends BaseCardTest {
         Permanent emissary = gd.playerBattlefields.get(player1.getId()).getLast();
         harness.activateAbility(player1, 1, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -94,7 +94,7 @@ class ErebossEmissaryTest extends BaseCardTest {
         Permanent emissary = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, emissary));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, emissary));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(4);

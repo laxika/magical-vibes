@@ -21,8 +21,7 @@ class TemporalInterventionTest extends BaseCardTest {
     @Test
     void choosesAndDiscardsNonlandCardFromOpponentsHand() {
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new ExaltedSunborn());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         ExaltedSunborn discarded = new ExaltedSunborn();
         harness.setHand(player2, List.of(discarded, new Forest()));
@@ -45,8 +44,7 @@ class TemporalInterventionTest extends BaseCardTest {
     @Test
     void reducesCostAfterNonlandPermanentLeavesBattlefield() {
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new ExaltedSunborn());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         harness.setHand(player2, List.of(new ExaltedSunborn()));
         harness.setHand(player1, List.of(new TemporalIntervention()));
@@ -86,8 +84,7 @@ class TemporalInterventionTest extends BaseCardTest {
     @Test
     void landLeavingBattlefieldDoesNotEnableVoid() {
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         harness.setHand(player2, List.of(new ExaltedSunborn()));
         harness.setHand(player1, List.of(new TemporalIntervention()));

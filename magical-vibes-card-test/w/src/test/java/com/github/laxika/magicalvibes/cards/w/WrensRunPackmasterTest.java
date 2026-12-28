@@ -128,8 +128,7 @@ class WrensRunPackmasterTest extends BaseCardTest {
                 .anyMatch(card -> card.getName().equals("Avian Changeling"));
 
         Permanent packmaster = findPermanent(player1, "Wren's Run Packmaster");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, packmaster));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, packmaster));
 
         harness.assertNotOnBattlefield(player1, "Avian Changeling");
         harness.passBothPriorities();
@@ -147,8 +146,7 @@ class WrensRunPackmasterTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, ownWolf, Keyword.DEATHTOUCH)).isTrue();
         assertThat(gqs.hasKeyword(gd, opponentWolf, Keyword.DEATHTOUCH)).isFalse();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, packmaster));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, packmaster));
 
         assertThat(gqs.hasKeyword(gd, ownWolf, Keyword.DEATHTOUCH)).isFalse();
     }
@@ -172,8 +170,7 @@ class WrensRunPackmasterTest extends BaseCardTest {
         Permanent packmaster = harness.addToBattlefieldAndReturn(player1, new WrensRunPackmaster());
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.activateAbility(player1, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, packmaster));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, packmaster));
         resolveAllTriggers();
 
         Permanent wolf = wolfOnBattlefield(player1.getId());

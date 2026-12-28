@@ -258,6 +258,6 @@ class VoidMawTest extends BaseCardTest {
 
     private void removeToGraveyard(Permanent permanent) {
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+                harness.departures().toGraveyard(gd, permanent));
     }
 }

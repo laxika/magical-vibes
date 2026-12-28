@@ -1528,8 +1528,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
             cast(shock, FOR_MANA_COST.forGeneric(1));
             harness.handlePermanentChosen(player1, bloodPet.getId());
-            gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), 0, null,
-                    null, null);
+            gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), null, 0, null, null, null, null, null, null);
             harness.handleListChoice(player1, CastAnnouncer.PAY);
 
             assertThat(gd.stack).singleElement().satisfies(entry -> {

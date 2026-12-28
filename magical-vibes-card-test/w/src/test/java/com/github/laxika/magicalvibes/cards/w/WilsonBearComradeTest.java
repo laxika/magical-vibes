@@ -88,8 +88,7 @@ class WilsonBearComradeTest extends BaseCardTest {
     @Test
     void greenGraveyardAbilityPerpetuallyBoostsAndGrantsKeywords() {
         Permanent wilson = specialize(CardColor.GREEN, 4, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, wilson));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wilson));
 
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -288,8 +287,7 @@ class WilsonBearComradeTest extends BaseCardTest {
 
     private Card specializeIntoGraveyard(CardColor color, int abilityIndex, Card discard) {
         Permanent wilson = specialize(color, abilityIndex, discard);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, wilson));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wilson));
         return wilson.getCard();
     }
 

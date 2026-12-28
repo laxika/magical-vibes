@@ -135,8 +135,7 @@ class AncientStoneIdolTest extends BaseCardTest {
     void createsConstructWhenItDies() {
         Permanent idol = addCreatureReady(player1, new AncientStoneIdol());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, idol));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, idol));
         harness.passBothPriorities();
 
         List<Permanent> constructs = findPermanents(player1, "Construct");
@@ -158,8 +157,7 @@ class AncientStoneIdolTest extends BaseCardTest {
         Permanent idol = addCreatureReady(player2, new AncientStoneIdol());
         setOwnerAndController(idol, player1, player2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, idol));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, idol));
         resolveAllTriggers();
 
         assertThat(countPermanents(player2, "Construct")).isEqualTo(1);

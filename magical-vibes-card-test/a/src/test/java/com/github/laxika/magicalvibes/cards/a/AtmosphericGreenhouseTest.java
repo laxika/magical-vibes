@@ -158,7 +158,7 @@ class AtmosphericGreenhouseTest extends BaseCardTest {
 
         harness.activateAbility(player1, battlefieldIndex(greenhouse), null, null);
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(greenhouse.getCounterCount(CounterType.CHARGE)).isEqualTo(4);
@@ -197,7 +197,7 @@ class AtmosphericGreenhouseTest extends BaseCardTest {
     void enteringTriggerUsesCreaturesPresentAtResolutionAndSurvivesSourceRemoval() {
         Permanent greenhouse = harness.enterBattlefieldAndReturn(player1, new AtmosphericGreenhouse());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, greenhouse));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, greenhouse));
 
         resolveAllTriggers();
 

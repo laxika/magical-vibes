@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -56,7 +57,7 @@ class ExclusionMageTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ExclusionMage()));
         harness.addMana(player1, ManaColor.BLUE, 3);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, ownBearsId, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(ownBearsId).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

@@ -48,8 +48,8 @@ class SaviorOfTheSleepingTest extends BaseCardTest {
         Permanent enchantment2 = harness.addToBattlefieldAndReturn(player1, new UpTheBeanstalk());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchantment1);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchantment2);
+            harness.departures().toGraveyard(gd, enchantment1);
+            harness.departures().toGraveyard(gd, enchantment2);
         });
         resolveAllTriggers();
 
@@ -100,7 +100,7 @@ class SaviorOfTheSleepingTest extends BaseCardTest {
         Permanent original = harness.addToBattlefieldAndReturn(player1, card);
         Permanent enchantment = harness.addToBattlefieldAndReturn(player1, new UpTheBeanstalk());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchantment);
+            harness.departures().toGraveyard(gd, enchantment);
             harness.getPermanentRemovalService().removePermanentToExile(gd, original);
         });
         gd.exiledCards.removeIf(entry -> entry.card().getId().equals(card.getId()));
@@ -122,7 +122,7 @@ class SaviorOfTheSleepingTest extends BaseCardTest {
     }
 
     private void putIntoGraveyard(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
     }
 }

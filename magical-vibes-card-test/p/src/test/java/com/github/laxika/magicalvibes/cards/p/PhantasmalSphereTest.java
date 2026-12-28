@@ -161,7 +161,7 @@ class PhantasmalSphereTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sphere));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sphere));
         resolveAllTriggers();
 
         for (int step = 0; step < 4 && gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) == null;

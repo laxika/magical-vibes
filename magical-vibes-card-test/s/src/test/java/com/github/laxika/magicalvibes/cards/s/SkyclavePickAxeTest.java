@@ -112,7 +112,7 @@ class SkyclavePickAxeTest extends BaseCardTest {
         assertThat(equipment.getAttachedTo()).isNull();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+                harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         assertThat(equipment.getAttachedTo()).isNull();
@@ -218,7 +218,7 @@ class SkyclavePickAxeTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new Forest());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, equipment));
+                harness.departures().toGraveyard(gd, equipment));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);

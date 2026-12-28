@@ -29,7 +29,7 @@ class HeraldOfFaithTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(22);
@@ -50,7 +50,7 @@ class HeraldOfFaithTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Only the sentinel attacks
-        gs.declareAttackers(gd, player1, List.of(1));
+        gs.declareAttackers(gd, player1, List.of(1), null, null);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
@@ -67,7 +67,7 @@ class HeraldOfFaithTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(gd.stack).hasSize(1);
         harness.assertLife(player1, 20);
@@ -88,7 +88,7 @@ class HeraldOfFaithTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0, 1));
+        gs.declareAttackers(gd, player1, List.of(0, 1), null, null);
 
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
@@ -108,7 +108,7 @@ class HeraldOfFaithTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, harness::passBothPriorities);
 
         harness.assertLife(player1, 20);
@@ -127,7 +127,7 @@ class HeraldOfFaithTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         harness.castInstant(player1, 0, herald.getId());
         harness.passBothPriorities();
 

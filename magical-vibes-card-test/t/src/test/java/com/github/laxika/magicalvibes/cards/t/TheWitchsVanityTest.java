@@ -81,8 +81,7 @@ class TheWitchsVanityTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, target, Keyword.MENACE)).isFalse();
 
         int opponentLife = gd.getLife(player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, role));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, role));
         harness.passBothPriorities();
         assertThat(gd.getLife(player2.getId())).isEqualTo(opponentLife - 1);
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
@@ -109,8 +108,7 @@ class TheWitchsVanityTest extends BaseCardTest {
         advanceToNextMainPhase();
         harness.handlePermanentChosen(player1, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Wicked")).isZero();

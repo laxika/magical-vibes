@@ -149,7 +149,7 @@ class LazavWearerOfFacesTest extends BaseCardTest {
         }
         assertThat(lazav.getCard().getName()).isEqualTo("Hoarding Dragon");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lazav));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, lazav));
         resolveAllTriggers();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);
@@ -179,7 +179,7 @@ class LazavWearerOfFacesTest extends BaseCardTest {
         }
         assertThat(lazav.getCard().getName()).isEqualTo("Underworld Sentinel");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lazav));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, lazav));
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(sentinelCard.getId())).isNotNull();

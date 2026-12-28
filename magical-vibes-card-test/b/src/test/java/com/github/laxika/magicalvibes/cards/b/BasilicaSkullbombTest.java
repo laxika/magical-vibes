@@ -156,8 +156,7 @@ class BasilicaSkullbombTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.activateAbility(player1, 0, 1, null, bears.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, bears));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

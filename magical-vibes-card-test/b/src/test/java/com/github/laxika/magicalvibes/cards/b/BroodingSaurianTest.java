@@ -110,8 +110,7 @@ class BroodingSaurianTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(null, TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, saurian));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saurian));
         harness.inMutationScope(() -> GameTestEngineContext.get().getBean(CreatureControlService.class)
                 .applyControlEffect(gd, player2.getId(), stolenLand,
                         new GainControlOfTargetEffect(Duration.PERMANENT), Duration.PERMANENT,

@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -122,7 +121,7 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, deadCreatureId)).thenReturn(null);
 
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(aura);
             verify(permanentRemovalService).placeDeparted(
@@ -134,7 +133,7 @@ class AuraAttachmentServiceTest {
         void unattachedAuraGoesToGraveyard() {
             Permanent aura = createAura("Errantry");
             gd.playerBattlefields.get(player1Id).add(aura);
-            var result = service.removeOrphanedAuras(gd);
+            var result = service.removeOrphanedAuras(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(aura);
             assertThat(result.removals()).containsExactly(
@@ -153,7 +152,7 @@ class AuraAttachmentServiceTest {
             second.setAttachedTo(UUID.randomUUID());
             gd.playerBattlefields.get(player1Id).addAll(List.of(first, kept, second));
 
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(kept);
             verify(permanentRemovalService).placeDeparted(
@@ -188,7 +187,7 @@ class AuraAttachmentServiceTest {
             gd.interaction.beginInteraction(new PendingInteraction.PermanentChoice(
                     player1Id, List.of(), List.of(player1Id, player2Id), context, "Choose a player"));
 
-            var result = service.removeOrphanedAuras(gd);
+            var result = service.removeOrphanedAuras(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).contains(aura);
             assertThat(result.anyChange()).isFalse();
@@ -209,7 +208,7 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, deadCreatureId)).thenReturn(null);
 
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).isEmpty();
             verify(permanentRemovalService).placeDeparted(
@@ -228,7 +227,7 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, deadCreatureId)).thenReturn(null);
 
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player2Id)).doesNotContain(aura);
             verify(permanentRemovalService).placeDeparted(
@@ -247,7 +246,7 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, creature.getId())).thenReturn(creature);
 
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).contains(aura);
             assertThat(aura.getAttachedTo()).isEqualTo(creature.getId());
@@ -265,7 +264,7 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, departedLandId)).thenReturn(null);
 
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Blight is put into the graveyard (enchanted permanent left the battlefield).")));
         }
@@ -280,7 +279,7 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, deadCreatureId)).thenReturn(null);
 
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             verify(permanentRemovalService).placeDeparted(
                     gd, aura, player2Id, player1Id, Destination.graveyard(), GRAVEYARD, false);
@@ -296,7 +295,7 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, deadCreatureId)).thenReturn(null);
 
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             verify(permanentRemovalService).placeDeparted(
                     gd, aura, player1Id, player1Id, Destination.graveyard(), GRAVEYARD, false);
@@ -319,7 +318,7 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, deadCreatureId)).thenReturn(null);
 
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).contains(equipment);
             assertThat(equipment.getAttachedTo()).isNull();
@@ -335,7 +334,7 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, deadCreatureId)).thenReturn(null);
 
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Darksteel Axe becomes unattached (attached permanent left the battlefield).")));
         }
@@ -352,7 +351,7 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, creature.getId())).thenReturn(creature);
 
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             assertThat(equipment.getAttachedTo()).isEqualTo(creature.getId());
         }
@@ -365,7 +364,7 @@ class AuraAttachmentServiceTest {
             gd.playerBattlefields.get(player1Id).add(aura);
 
             assertThat(service.aurasPutIntoGraveyardByAttachmentSweeps(gd)).containsExactly(aura);
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).isEmpty();
         }
@@ -385,7 +384,7 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, deadCreatureId)).thenReturn(null);
 
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             // Aura should be removed from battlefield
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(aura);
@@ -413,7 +412,7 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
             when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(true);
-            var result = service.enforceAttachmentLegality(gd);
+            var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host);
             assertThat(result.anyChange()).isTrue();
@@ -427,7 +426,7 @@ class AuraAttachmentServiceTest {
         void auraEvictedByProtectionBesideTheExemptGrant() {
             Permanent aura = auraOnHostWithAuraKeepingGrant(true);
 
-            service.enforceAttachmentLegality(gd);
+            service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(aura);
         }
@@ -437,7 +436,7 @@ class AuraAttachmentServiceTest {
         void auraKeptByExemptGrantAlone() {
             Permanent aura = auraOnHostWithAuraKeepingGrant(false);
 
-            service.enforceAttachmentLegality(gd);
+            service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).contains(aura);
         }
@@ -478,7 +477,7 @@ class AuraAttachmentServiceTest {
             when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(false);
             when(predicateEvaluationService.checkTargetFilter(eq(filter), eq(host), any()))
                     .thenReturn(Optional.of(GameText.plain("Target must be a creature")));
-            var result = service.enforceAttachmentLegality(gd);
+            var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host);
             assertThat(result.removals()).hasSize(1);
@@ -494,7 +493,7 @@ class AuraAttachmentServiceTest {
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
             when(gameQueryService.hasLostAllAbilities(gd, aura)).thenReturn(true);
 
-            service.enforceAttachmentLegality(gd);
+            service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).isEmpty();
         }
@@ -510,7 +509,7 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
             when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(true);
-            var result = service.enforceAttachmentLegality(gd);
+            var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host);
             assertThat(result.removals()).hasSize(1);
@@ -532,7 +531,7 @@ class AuraAttachmentServiceTest {
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
             when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(true);
 
-            var result = service.enforceAttachmentLegality(gd);
+            var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host);
             assertThat(result.removals()).isEmpty();
@@ -556,7 +555,7 @@ class AuraAttachmentServiceTest {
             when(predicateEvaluationService.checkTargetFilter(eq(filter), eq(host), any()))
                     .thenReturn(Optional.empty());
 
-            var result = service.enforceAttachmentLegality(gd);
+            var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host, aura);
             assertThat(result.anyChange()).isFalse();
@@ -573,7 +572,7 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, departedHostId)).thenReturn(null);
 
-            var result = service.enforceAttachmentLegality(gd);
+            var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(aura);
             assertThat(result.anyChange()).isFalse();
@@ -589,7 +588,7 @@ class AuraAttachmentServiceTest {
             when(gameQueryService.getEffectiveColors(gd, aura)).thenReturn(Set.of(CardColor.BLACK));
             when(gameQueryService.playerProtectionFrom(eq(gd), eq(player2Id),
                     argThat(source -> source.colors().contains(CardColor.BLACK)))).thenReturn("black");
-            var result = service.enforceAttachmentLegality(gd);
+            var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).isEmpty();
             assertThat(result.removals()).hasSize(1);
@@ -614,7 +613,7 @@ class AuraAttachmentServiceTest {
             when(gameQueryService.isCreature(gd, equipment)).thenReturn(false);
             when(gameQueryService.isCreature(gd, host)).thenReturn(false);
 
-            var result = service.enforceAttachmentLegality(gd);
+            var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host, equipment);
             assertThat(equipment.getAttachedTo()).isNull();
@@ -635,7 +634,7 @@ class AuraAttachmentServiceTest {
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
             when(gameQueryService.hasProtectionFromSource(gd, host, equipment)).thenReturn(true);
 
-            var result = service.enforceAttachmentLegality(gd);
+            var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(equipment.getAttachedTo()).isNull();
             assertThat(result.anyChange()).isTrue();
@@ -657,7 +656,7 @@ class AuraAttachmentServiceTest {
             when(gameQueryService.isCreature(gd, host)).thenReturn(true);
             when(predicateEvaluationService.matchesPermanentPredicate(gd, host, restriction)).thenReturn(false);
 
-            var result = service.enforceAttachmentLegality(gd);
+            var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(equipment.getAttachedTo()).isNull();
             assertThat(result.anyChange()).isTrue();
@@ -679,7 +678,7 @@ class AuraAttachmentServiceTest {
             when(gameQueryService.isCreature(gd, host)).thenReturn(true);
             when(predicateEvaluationService.matchesPermanentPredicate(gd, host, restriction)).thenReturn(true);
 
-            var result = service.enforceAttachmentLegality(gd);
+            var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(equipment.getAttachedTo()).isEqualTo(host.getId());
             assertThat(result.anyChange()).isFalse();
@@ -698,7 +697,7 @@ class AuraAttachmentServiceTest {
             when(gameQueryService.isCreature(gd, equipment)).thenReturn(true);
             lenient().when(gameQueryService.hasReconfigure(gd, equipment)).thenReturn(true);
 
-            var result = service.enforceAttachmentLegality(gd);
+            var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(equipment.getAttachedTo()).isNull();
             assertThat(gd.playerBattlefields.get(player1Id)).contains(equipment);
@@ -719,7 +718,7 @@ class AuraAttachmentServiceTest {
             when(gameQueryService.isCreature(gd, equipment)).thenReturn(false);
             when(gameQueryService.isCreature(gd, host)).thenReturn(true);
 
-            var result = service.enforceAttachmentLegality(gd);
+            var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(equipment.getAttachedTo()).isEqualTo(host.getId());
             assertThat(result.anyChange()).isFalse();
@@ -738,7 +737,7 @@ class AuraAttachmentServiceTest {
             Permanent creature = createCreature("Grizzly Bears");
             gd.playerBattlefields.get(player2Id).add(creature);
 
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player2Id)).contains(creature);
             verify(permanentRemovalService, never()).placeDeparted(
@@ -748,7 +747,7 @@ class AuraAttachmentServiceTest {
         @Test
         @DisplayName("removeOrphanedAuras reconciles the CR 613.1b control state afterwards")
         void removeOrphanedAurasReconcilesControl() {
-            service.removeOrphanedAuras(gd);
+            service.removeOrphanedAuras(gd, candidate -> false);
 
             verify(creatureControlService).reconcileControl(gd);
         }

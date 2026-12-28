@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CanopyBaloth;
 import com.github.laxika.magicalvibes.cards.n.NissaOfShadowedBoughs;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -77,7 +78,7 @@ class ShatterskullSmashingTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setHand(player1, List.of(new ShatterskullSmashing()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
@@ -187,7 +188,7 @@ class ShatterskullSmashingTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setHand(player1, List.of(new ShatterskullSmashing()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isTrue();
@@ -201,7 +202,7 @@ class ShatterskullSmashingTest extends BaseCardTest {
         harness.setLife(player1, 2);
         harness.setHand(player1, List.of(new ShatterskullSmashing()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isTrue();
         harness.assertLife(player1, 2);

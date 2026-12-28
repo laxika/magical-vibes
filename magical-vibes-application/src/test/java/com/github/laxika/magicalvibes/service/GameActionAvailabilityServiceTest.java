@@ -1639,7 +1639,7 @@ class GameActionAvailabilityServiceTest {
             CardView faceUpView = org.mockito.Mockito.mock(CardView.class);
             when(cardViewFactory.create(faceUpCard)).thenReturn(faceUpView);
 
-            projectionFactory.getBattlefields(gd);
+            projectionFactory.getBoard(gd).battlefields();
 
             @SuppressWarnings("unchecked")
             ArgumentCaptor<List<CardView>> faceUpCaptor = ArgumentCaptor.forClass(List.class);

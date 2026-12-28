@@ -103,7 +103,7 @@ class GavonySilversmithTest extends BaseCardTest {
         harness.castCreature(player1, 0, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first));
+                harness.departures().toGraveyard(gd, first));
         resolveAllTriggers();
 
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -121,7 +121,7 @@ class GavonySilversmithTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent silversmith = findPermanent(player1, "Gavony Silversmith");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, silversmith));
+                harness.departures().toGraveyard(gd, silversmith));
         resolveAllTriggers();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

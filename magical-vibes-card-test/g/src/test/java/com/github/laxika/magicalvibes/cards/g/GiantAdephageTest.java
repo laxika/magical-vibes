@@ -156,8 +156,7 @@ class GiantAdephageTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, wurm.getId());
         assertThat(adephage.getCard().getName()).isEqualTo("Ruination Wurm");
         if (sourceLeavesBattlefield) {
-            harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                    .removePermanentToGraveyard(gd, adephage));
+            harness.inMutationScope(() -> harness.departures().toGraveyard(gd, adephage));
         }
         resolveAllTriggers();
 

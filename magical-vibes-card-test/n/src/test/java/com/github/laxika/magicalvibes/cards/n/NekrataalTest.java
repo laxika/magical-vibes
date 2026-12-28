@@ -185,8 +185,7 @@ class NekrataalTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
 
         Permanent source = findPermanent(player1, "Nekrataal");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Nekrataal");
@@ -253,8 +252,7 @@ class NekrataalTest extends BaseCardTest {
 
         // Remove target before ETB resolves
         Permanent target = findPermanent(player2, "Grizzly Bears");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         // Resolve ETB → fizzles
         harness.passBothPriorities();

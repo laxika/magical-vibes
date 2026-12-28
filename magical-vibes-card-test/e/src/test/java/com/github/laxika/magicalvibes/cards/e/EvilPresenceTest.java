@@ -76,7 +76,7 @@ class EvilPresenceTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         addEvilPresenceTo(forest);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(0);
@@ -88,7 +88,7 @@ class EvilPresenceTest extends BaseCardTest {
         Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
         addEvilPresenceTo(mountain);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(0);
@@ -102,7 +102,7 @@ class EvilPresenceTest extends BaseCardTest {
         addEvilPresenceTo(firstForest);
 
         // Tap second (non-enchanted) Forest
-        gs.tapPermanent(gd, player1, 1);
+        gs.tapPermanent(gd, player1, 1, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(0);
@@ -125,7 +125,7 @@ class EvilPresenceTest extends BaseCardTest {
 
         // Remove the aura
         gd.playerBattlefields.get(player1.getId()).remove(aura);
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(0);
@@ -137,7 +137,7 @@ class EvilPresenceTest extends BaseCardTest {
         Permanent swamp = harness.addToBattlefieldAndReturn(player1, new Swamp());
         addEvilPresenceTo(swamp);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
     }

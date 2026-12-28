@@ -51,7 +51,7 @@ class DiabolicServitudeTest extends BaseCardTest {
         Card gorilla = castServitudeAndReturnGorilla();
         Permanent servitude = findPermanent(player1, "Diabolic Servitude");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, servitude));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, servitude));
         harness.clearPriorityPassed();
         resolveAllTriggers();
 
@@ -68,7 +68,7 @@ class DiabolicServitudeTest extends BaseCardTest {
         Permanent servitude = findPermanent(player1, "Diabolic Servitude");
         Permanent reanimated = findPermanentByCardId(gorilla.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, servitude));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, servitude));
         harness.clearPriorityPassed();
         harness.setHand(player1, List.of(new HeatRay()));
         harness.addMana(player1, ManaColor.RED, 4);

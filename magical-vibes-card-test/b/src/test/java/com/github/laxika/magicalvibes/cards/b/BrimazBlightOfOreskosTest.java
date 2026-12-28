@@ -159,7 +159,7 @@ class BrimazBlightOfOreskosTest extends BaseCardTest {
         Permanent shepherd = findPermanent(player1, "Basilica Shepherd");
         gd.playerPoisonCounters.put(player2.getId(), 1);
 
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, shepherd);
+        harness.departures().destroy(gd, shepherd);
         advanceToEndStep(player1);
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));

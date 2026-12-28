@@ -37,7 +37,7 @@ class NestedManaAbilityPromptTest extends BaseCardTest {
         castSpellAndFaceLoseFocus(1);
         UUID payDecision = gd.interaction.activeDecisionId();
 
-        gs.activateAbility(gd, player1, 0, 0, null, null, null);
+        gs.activateAbility(gd, player1, 0, null, 0, null, null, null, null, null, null);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         assertThat(gd.interaction.activeDecisionId()).isNotEqualTo(payDecision);
@@ -67,7 +67,7 @@ class NestedManaAbilityPromptTest extends BaseCardTest {
         castSpellAndFaceLoseFocus(1);
         UUID payDecision = gd.interaction.activeDecisionId();
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
 
@@ -92,13 +92,13 @@ class NestedManaAbilityPromptTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
         UUID declarationDecision = gd.interaction.activeDecisionId();
 
-        gs.activateAbility(gd, player2, 1, 0, null, null, null);
+        gs.activateAbility(gd, player2, 1, null, 0, null, null, null, null, null, null);
         harness.handleListChoice(player2, "GREEN");
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.AttackerDeclaration.class);
         assertThat(gd.interaction.activeDecisionId()).isEqualTo(declarationDecision);
 
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);
@@ -112,7 +112,7 @@ class NestedManaAbilityPromptTest extends BaseCardTest {
         harness.passPriority(player1);
         assertThat(gd.currentPriorityPlayerId()).isEqualTo(player2.getId());
 
-        gs.activateAbility(gd, player2, 0, 0, null, null, null);
+        gs.activateAbility(gd, player2, 0, null, 0, null, null, null, null, null, null);
         harness.handleListChoice(player2, "BLUE");
 
         // CR 117.3c: a player who activates an ability while holding priority receives it afterward.
@@ -128,7 +128,7 @@ class NestedManaAbilityPromptTest extends BaseCardTest {
         castSpellAndFaceLoseFocus(1);
         int stackSize = gd.stack.size();
 
-        gs.activateAbility(gd, player1, 0, 0, null, null, null);
+        gs.activateAbility(gd, player1, 0, null, 0, null, null, null, null, null, null);
         harness.handleListChoice(player1, "BLUE");
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())

@@ -479,7 +479,7 @@ class CombatBlockServiceTest extends BaseCardTest {
             enterDeclareBlockers();
 
             // Nobody holds priority during the declaration; the mana window is open anyway.
-            gs.tapPermanent(gd, player2, defenderIndex(forest));
+            gs.tapPermanent(gd, player2, defenderIndex(forest), null);
 
             assertThatCode(() -> gs.declareBlockers(gd, player2, List.of(
                     new BlockerAssignment(defenderIndex(hipparion), attackerIndex(giant)))))
@@ -497,7 +497,7 @@ class CombatBlockServiceTest extends BaseCardTest {
             Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
             enterDeclareBlockers();
 
-            assertThatThrownBy(() -> gs.tapPermanent(gd, player1, attackerIndex(forest)))
+            assertThatThrownBy(() -> gs.tapPermanent(gd, player1, attackerIndex(forest), null))
                     .isInstanceOf(IllegalStateException.class);
             assertThat(forest.isTapped()).isFalse();
         }

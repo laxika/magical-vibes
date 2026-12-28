@@ -221,7 +221,7 @@ class GlimmerpointStagTest extends BaseCardTest {
 
         harness.castCreature(player1, 0, target.getId());
         resolveAllTriggers();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Glimmerpoint Stag"));
         advanceToEndStep();
 

@@ -69,7 +69,7 @@ class BadMoonTest extends BaseCardTest {
         Permanent skeletons = harness.addToBattlefieldAndReturn(player1, new DrudgeSkeletons());
         assertThat(gqs.getEffectivePower(gd, skeletons)).isEqualTo(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, badMoon));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, badMoon));
 
         assertThat(gqs.getEffectivePower(gd, skeletons)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, skeletons)).isEqualTo(1);
@@ -160,7 +160,7 @@ class BadMoonTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, skeletons)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, skeletons)).isEqualTo(3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, badMoon));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, badMoon));
 
         assertThat(gqs.getEffectivePower(gd, skeletons)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, skeletons)).isEqualTo(2);

@@ -37,8 +37,7 @@ class BloodtrackerTest extends BaseCardTest {
         Permanent bloodtracker = harness.addToBattlefieldAndReturn(player1, new Bloodtracker());
         bloodtracker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bloodtracker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bloodtracker));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -92,8 +91,7 @@ class BloodtrackerTest extends BaseCardTest {
         Permanent bloodtracker = harness.addToBattlefieldAndReturn(player1, new Bloodtracker());
         bloodtracker.setCounterCount(CounterType.CHARGE, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bloodtracker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bloodtracker));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

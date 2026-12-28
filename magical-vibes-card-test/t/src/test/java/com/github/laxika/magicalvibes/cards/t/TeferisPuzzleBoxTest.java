@@ -255,8 +255,7 @@ class TeferisPuzzleBoxTest extends BaseCardTest {
         harness.setLibrary(player1, library);
 
         advanceToDraw(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, puzzleBox));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, puzzleBox));
         harness.passBothPriorities();
         chooseCurrentOrder(player1);
 

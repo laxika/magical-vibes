@@ -84,7 +84,7 @@ class SuddenSalvationTest extends BaseCardTest {
     private void moveToGraveyard(com.github.laxika.magicalvibes.model.Player player, Card... cards) {
         for (Card card : cards) {
             Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-            harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+            harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         }
     }
 

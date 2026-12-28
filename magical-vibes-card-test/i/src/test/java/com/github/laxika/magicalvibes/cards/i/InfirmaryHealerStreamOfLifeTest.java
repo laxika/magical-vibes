@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.s.StreamOfLife;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -42,7 +43,7 @@ class InfirmaryHealerStreamOfLifeTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.addMana(player1, ManaColor.GREEN, 5);
 
-        gs.playCardFromExile(gd, player1, copyId, 4, player2.getId());
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(copyId).xValue(4).targetId(player2.getId()).build());
 
         assertThat(healer.isPrepared()).isFalse();
         assertThat(healer.getPreparedSpellCardId()).isNull();
@@ -61,7 +62,7 @@ class InfirmaryHealerStreamOfLifeTest extends BaseCardTest {
         UUID copyId = healer.getPreparedSpellCardId();
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, copyId, 4, player1.getId()))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(copyId).xValue(4).targetId(player1.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(healer.isPrepared()).isTrue();
@@ -77,7 +78,7 @@ class InfirmaryHealerStreamOfLifeTest extends BaseCardTest {
         UUID copyId = healer.getPreparedSpellCardId();
         harness.setLife(player1, 20);
         harness.addMana(player1, ManaColor.GREEN, 4);
-        gs.playCardFromExile(gd, player1, copyId, 3, player1.getId());
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(copyId).xValue(3).targetId(player1.getId()).build());
 
         healer.setMarkedDamage(3);
         harness.runStateBasedActions();

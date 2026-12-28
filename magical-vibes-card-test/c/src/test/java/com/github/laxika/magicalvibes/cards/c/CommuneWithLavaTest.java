@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.cards.r.RaiseDead;
 import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
@@ -76,9 +77,9 @@ class CommuneWithLavaTest extends BaseCardTest {
         harness.castInstantForX(player1, 0, 2, List.of());
         harness.passBothPriorities();
 
-        gs.playCardFromExile(gd, player1, exiledLand.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(exiledLand.getId()).build());
         harness.addMana(player1, ManaColor.GREEN, 2);
-        gs.playCardFromExile(gd, player1, exiledCreature.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(exiledCreature.getId()).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Forest");
@@ -97,7 +98,7 @@ class CommuneWithLavaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        gs.playCardFromExile(gd, player1, halvar.getId(), 1, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(halvar.getId()).xValue(1).build());
 
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Sword of the Realms"));
@@ -145,7 +146,7 @@ class CommuneWithLavaTest extends BaseCardTest {
                 .singleElement()
                 .satisfies(view -> assertThat(view.id()).isEqualTo(fireIce.getId()));
 
-        gs.playCardFromExile(gd, player1, fireIce.getId(), 1, bears.getId());
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(fireIce.getId()).xValue(1).targetId(bears.getId()).build());
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Ice"));
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
@@ -170,7 +171,7 @@ class CommuneWithLavaTest extends BaseCardTest {
         // {R}{R} pays Fire's {1}{R}, not Ice's {1}{U} (CR 709.3b).
         harness.addMana(player1, ManaColor.RED, 2);
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, fireIce.getId(), 1, bears.getId()))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(fireIce.getId()).xValue(1).targetId(bears.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(bears.isTapped()).isFalse();
@@ -272,7 +273,7 @@ class CommuneWithLavaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        gs.playCardFromExile(gd, player1, halvar.getId(), 1, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(halvar.getId()).xValue(1).build());
 
         assertThat(gd.spellManaValueOf(gd.stack.getLast())).isEqualTo(2);
         harness.setHand(player2, List.of(new SpellSnare()));
@@ -298,7 +299,7 @@ class CommuneWithLavaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.addMana(player1, ManaColor.WHITE, 4);
-        gs.playCardFromExile(gd, player1, halvar.getId(), 0, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(halvar.getId()).xValue(0).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Halvar, God of Battle");
@@ -322,7 +323,7 @@ class CommuneWithLavaTest extends BaseCardTest {
                 .extracting(view -> view.id())
                 .containsExactlyInAnyOrder(awakening.getId(), forest.getId());
 
-        gs.playCardFromExile(gd, player1, awakening.getId(), 1, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(awakening.getId()).xValue(1).build());
         harness.handleMayAbilityChosen(player1, false);
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
@@ -352,7 +353,7 @@ class CommuneWithLavaTest extends BaseCardTest {
         harness.castFromExile(player1, forest.getId());
 
         assertThat(harness.publishedGameState(player1).playableExileCards()).isEmpty();
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, awakening.getId(), 1, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(awakening.getId()).xValue(1).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(awakening);
     }

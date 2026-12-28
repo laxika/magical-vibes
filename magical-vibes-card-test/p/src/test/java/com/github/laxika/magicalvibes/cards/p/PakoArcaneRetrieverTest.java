@@ -142,8 +142,7 @@ class PakoArcaneRetrieverTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         assertThat(gd.stack).isNotEmpty();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, pako));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, pako));
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(land);

@@ -114,7 +114,7 @@ class SoulswornSpiritTest extends BaseCardTest {
         harness.addToBattlefield(player2, new DrudgeBeetle());
         Permanent beetle = detain("Drudge Beetle");
         Permanent spirit = findPermanent(player1, "Soulsworn Spirit");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spirit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spirit));
 
         assertThatThrownBy(() -> declareAttack(beetle))
                 .isInstanceOf(IllegalStateException.class)

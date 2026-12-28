@@ -77,7 +77,7 @@ class MazesMantleTest extends BaseCardTest {
         castAndResolve(creature);
         Permanent aura = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Maze's Mantle"));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         harness.assertInGraveyard(player1, "Maze's Mantle");
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(1);

@@ -53,8 +53,7 @@ class CantStayAwayTest extends BaseCardTest {
         castCantStayAway(creature);
         Permanent returned = findCreaturePermanent(player1, "Grizzly Bears");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(creature.getId()));
@@ -153,8 +152,7 @@ class CantStayAwayTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0, returned.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -174,8 +172,7 @@ class CantStayAwayTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent recast = findCreaturePermanent(player1, "Grizzly Bears");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, recast));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, recast));
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId()))

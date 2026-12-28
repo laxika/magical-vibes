@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.planar;
 
+import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -487,7 +488,7 @@ class PlanechaseServiceTest extends BaseCardTest {
     void lobbyCreationEnablesPlanarStateOnlyWhenRequested() {
         var setup = harness.getGameSetupService();
         var creator = new Player(java.util.UUID.randomUUID(), "Planar player");
-        GameData enabled = setup.createGame("Planechase", creator, "10e-white-theme-deck", false, null, true);
+        GameData enabled = setup.createGame("Planechase", creator, "10e-white-theme-deck", false, null, true, DeckFormat.CASUAL);
         try {
             assertThat(enabled.planechase.deck).hasSize(20);
             assertThat(enabled.planechase.faceUp).isEmpty();
@@ -495,7 +496,7 @@ class PlanechaseServiceTest extends BaseCardTest {
         } finally {
             harness.getGameRegistry().remove(enabled.id);
         }
-        GameData ordinary = setup.createGame("Ordinary", creator, "10e-white-theme-deck", false);
+        GameData ordinary = setup.createGame("Ordinary", creator, "10e-white-theme-deck", false, null, false, DeckFormat.CASUAL);
         try {
             assertThat(ordinary.planechase).isNull();
         } finally {

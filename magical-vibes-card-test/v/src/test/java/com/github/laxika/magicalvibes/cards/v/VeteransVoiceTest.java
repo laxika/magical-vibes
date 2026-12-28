@@ -88,7 +88,7 @@ class VeteransVoiceTest extends BaseCardTest {
         setupAura();
 
         harness.activateAbility(player1, 1, null, other.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, aura));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, aura));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(4);
@@ -204,7 +204,7 @@ class VeteransVoiceTest extends BaseCardTest {
         setupAura();
 
         harness.activateAbility(player1, 1, null, other.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, host));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, host));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -233,7 +233,7 @@ class VeteransVoiceTest extends BaseCardTest {
         setupAura();
 
         harness.activateAbility(player1, 1, null, other.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, other));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, other));
         harness.passBothPriorities();
 
         assertThat(host.isTapped()).isTrue();

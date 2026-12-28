@@ -133,8 +133,7 @@ class GrimRepriserTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent returned = findPermanent(player1, "Grim Repriser");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
 
         harness.assertNotInGraveyard(player1, "Grim Repriser");
         assertThat(gd.exiledCards).anyMatch(e -> e.card().getName().equals("Grim Repriser"));

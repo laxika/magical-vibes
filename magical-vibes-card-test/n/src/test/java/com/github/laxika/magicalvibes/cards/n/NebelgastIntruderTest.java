@@ -92,8 +92,7 @@ class NebelgastIntruderTest extends BaseCardTest {
 
         Permanent source = gqs.findPermanentById(gd,
                 harness.getPermanentId(player1, "Nebelgast Intruder"));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Nebelgast Intruder");

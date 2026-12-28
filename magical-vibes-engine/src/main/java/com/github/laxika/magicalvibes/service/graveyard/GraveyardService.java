@@ -331,17 +331,7 @@ public class GraveyardService {
     }
 
     /**
-     * Moves a discarded card to its owner's graveyard, or into exile when it has madness (CR 702.35a). Returns whether
-     * it entered the graveyard. The owner of a card a {@link DiscardToTopOfLibraryInsteadEffect} applies to is asked
-     * before this whether it goes on top of the library ({@link #findDiscardToLibraryReplacementSource}).
-     */
-    public boolean discardCard(GameData gameData, UUID ownerId, Card card) {
-        return discardCard(gameData, ownerId, card, false);
-    }
-
-    /**
-     * {@link #discardCard(GameData, UUID, Card)}, where {@code applyDiscardToLibraryReplacement} is whether its owner
-     * chose to put it on top of their library instead; {@code false} is then returned. Discard triggers still fire, as
+     * Discards {@code card}, where {@code applyDiscardToLibraryReplacement} is whether its owner chose to put it on top of their library instead; {@code false} is then returned. Discard triggers still fire, as
      * the card was still discarded.
      */
     public boolean discardCard(GameData gameData, UUID ownerId, Card card,
@@ -1171,14 +1161,6 @@ public class GraveyardService {
         }
         gameData.rulesEvents.endBatch();
         gameData.graveyardLeaveNotificationDepth--;
-    }
-
-    /**
-     * Notifies that one or more cards left the given player's graveyard.
-     * When inside a batch ({@link #beginGraveyardLeaveBatch}), defers until the batch ends.
-     */
-    public void notifyCardsLeftGraveyard(GameData gameData, UUID ownerId) {
-        notifyCardsLeftGraveyard(gameData, ownerId, 1, List.of());
     }
 
     private void notifyCardsLeftGraveyard(GameData gameData, UUID ownerId, int count, List<Card> cards) {

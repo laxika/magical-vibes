@@ -62,7 +62,7 @@ class MarvinMurderousMimicTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, null, null);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, donor);
+        harness.departures().toGraveyard(gd, donor);
         harness.passBothPriorities();
 
         assertThat(gd.regenerationShieldCount(marvin.getId())).isEqualTo(1);
@@ -72,7 +72,7 @@ class MarvinMurderousMimicTest extends BaseCardTest {
     void losesAbilityWhenDonorLeaves() {
         addCreatureReady(player1, new MarvinMurderousMimic());
         Permanent donor = addCreatureReady(player1, new DrudgeSkeletons());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, donor);
+        harness.departures().toGraveyard(gd, donor);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))

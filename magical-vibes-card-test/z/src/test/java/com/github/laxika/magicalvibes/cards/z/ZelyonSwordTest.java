@@ -95,7 +95,7 @@ class ZelyonSwordTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(4);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, sword));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, sword));
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(4);
@@ -109,7 +109,7 @@ class ZelyonSwordTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, null, bear.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, sword));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, sword));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
@@ -170,7 +170,7 @@ class ZelyonSwordTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, null, creature.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, creature));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, creature));
         Permanent replacement = addReadyBear(player1);
         harness.passBothPriorities();
 
@@ -196,7 +196,7 @@ class ZelyonSwordTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, firstSword));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, firstSword));
 
         assertThat(secondSword.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);

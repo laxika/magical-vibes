@@ -415,14 +415,6 @@ public class CastingCostService {
                 .sum();
     }
 
-    /** Returns the generic cast-cost adjustment for a face-down creature spell when requested. */
-    public int getCastCostModifier(GameData gameData, UUID playerId, Card card, int xValue,
-                                   boolean castingFaceDown) {
-        return getCastCostModifier(gameData, playerId, card,
-                buildCostModifierSnapshot(gameData, playerId), false, xValue, false, null,
-                castingFaceDown);
-    }
-
     public int getCastCostModifier(GameData gameData, UUID playerId, Card card, int xValue, Zone sourceZone) {
         return getCastCostModifier(gameData, playerId, card,
                 buildCostModifierSnapshot(gameData, playerId), false, xValue, false, sourceZone, false);
@@ -433,10 +425,6 @@ public class CastingCostService {
         return getCastCostModifier(gameData, playerId, card,
                 buildCostModifierSnapshot(gameData, playerId), false, xValue, false, sourceZone, false,
                 collectEvidenceCostPaid, kicked);
-    }
-
-    public int getCastCostModifier(GameData gameData, UUID playerId, Card card, CostModifierSnapshot snapshot) {
-        return getCastCostModifier(gameData, playerId, card, snapshot, false);
     }
 
     public int getCastCostModifier(GameData gameData, UUID playerId, Card card,
@@ -450,22 +438,9 @@ public class CastingCostService {
     }
 
     public int getCastCostModifier(GameData gameData, UUID playerId, Card card,
-                                   CostModifierSnapshot snapshot, Zone sourceZone) {
-        return getCastCostModifier(gameData, playerId, card, snapshot, false, 0,
-                false, sourceZone, false, false);
-    }
-
-    public int getCastCostModifier(GameData gameData, UUID playerId, Card card,
                                    boolean flashbackCost, int xValue, Zone sourceZone) {
         return getCastCostModifier(gameData, playerId, card,
                 buildCostModifierSnapshot(gameData, playerId), flashbackCost, xValue,
-                false, sourceZone, false, false);
-    }
-
-    public int getCastCostModifier(GameData gameData, UUID playerId, Card card,
-                                   CostModifierSnapshot snapshot, boolean flashbackCost, int xValue,
-                                   Zone sourceZone) {
-        return getCastCostModifier(gameData, playerId, card, snapshot, flashbackCost, xValue,
                 false, sourceZone, false, false);
     }
 
@@ -487,14 +462,6 @@ public class CastingCostService {
                                          int changeOutsideModifiers) {
         return getTotalCostChange(gameData, playerId, card, xValue, sourceZone, paidManaCost, changeOutsideModifiers
                 + getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz()));
-    }
-
-    /**
-     * The generic change from effects that name one kind of alternative cost (a dash cost, a blitz granted to
-     * spells); a cast cost change applies to every alternative cost through {@link #alternativeManaCostChange}.
-     */
-    public int getAlternateHandCastCostModifier(GameData gameData, UUID playerId, Card card) {
-        return getAlternateHandCastCostModifier(gameData, playerId, card, false);
     }
 
     public int getAlternateHandCastCostModifier(GameData gameData, UUID playerId, Card card,
@@ -898,16 +865,6 @@ public class CastingCostService {
                 : cost.increasedBy(new ManaCost("{" + change + "}"))).toManaCostString();
     }
 
-    /**
-     * Computes the additional cost imposed by static effects that tax spells or abilities
-     * targeting permanents with a specific subtype (e.g. Kopala, Warden of Waves).
-     * The tax applies once per source permanent with the effect, regardless of how many
-     * matching permanents are targeted.
-     */
-    public int getTargetingSubtypeTax(GameData gameData, UUID casterId, UUID targetId, List<UUID> targetIds) {
-        return getTargetingSubtypeTax(gameData, casterId, targetId, targetIds, true);
-    }
-
     public int getTargetingSubtypeTax(GameData gameData, UUID casterId, UUID targetId, List<UUID> targetIds,
                                       boolean activatedAbility) {
         return getTargetingSubtypeTaxByController(gameData, casterId, targetId, targetIds, activatedAbility)
@@ -1059,24 +1016,6 @@ public class CastingCostService {
      */
     public int getTargetingSpellCostReduction(GameData gameData, UUID playerId, Card card, List<UUID> targetIds) {
         return -targetingCostChange(gameData, playerId, card, null, null, targetsOf(null, targetIds), true);
-    }
-
-    /**
-     * Whether the targets {@code casterId} chooses for {@code card} could make it cost more (CR 601.2f): its own
-     * targeting surcharge, a {@link ModifyCostForTargetingEffect} increase naming them, or an opponent's targeting tax
-     * ({@link IncreaseOpponentCostForTargetingControlledPermanentEffect}, Icefall Regent) on the battlefield.
-     */
-    public boolean mayIncreaseSpellCostForTargets(GameData gameData, UUID casterId, Card card) {
-        return hasTargetBasedCostIncrease(card)
-                || gameQueryService.activeStaticEffects(gameData, ModifyCostForTargetingEffect.class).stream()
-                .anyMatch(active -> active.effect().amount() > 0 && active.effect().spellFilter() != null
-                        && active.effect().scope().names(active.controllerId(), casterId))
-                || java.util.stream.Stream.concat(
-                        gameQueryService.activeStaticEffects(gameData,
-                                IncreaseOpponentCostForTargetingControlledPermanentEffect.class).stream(),
-                        gameQueryService.grantedStaticEffects(gameData,
-                                IncreaseOpponentCostForTargetingControlledPermanentEffect.class).stream())
-                .anyMatch(active -> !active.controllerId().equals(casterId));
     }
 
     /** Whether some {@link ModifyCostForTargetingEffect} on the battlefield could make {@code playerId}'s spells cheaper. */
@@ -1940,11 +1879,6 @@ public class CastingCostService {
                 .orElse(null);
     }
 
-    /** Whether a permanent lets {@code playerId} discard a card rather than pay {@code card}'s mana cost. */
-    public boolean hasDiscardAlternativeCostFromBattlefield(GameData gameData, UUID playerId, Card card) {
-        return findDiscardAlternativeCost(gameData, playerId, card) != null;
-    }
-
     /**
      * Whether {@code playerId} has a card in hand other than {@code card} that the discard a permanent offers rather
      * than {@code card}'s mana cost accepts.
@@ -2610,18 +2544,7 @@ public class CastingCostService {
     }
 
     /**
-     * Returns true if one of the card's alternative costs from hand ({@link GameQueryService#handAlternativeCosts}:
-     * printed, perpetual or granted by a permanent, e.g. Demon of Death's Gate's) can be paid in full (life,
-     * sacrifices, taps, mana), or, when it has none, its Adventure or bestow cost can.
-     */
-    public boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card) {
-        return canPayAlternateHandCast(gameData, playerId, card, gameData.playerManaPools.get(playerId),
-                gameData.castingSourceZone(playerId));
-    }
-
-    /**
-     * {@link #canPayAlternateHandCast(GameData, UUID, Card)} paying the mana from {@code pool} instead of the caster's
-     * mana pool, such as a pool that also holds the mana the caster's untapped sources make, with the cost changes of a
+     * Whether one of {@code card}'s alternative hand costs can be paid with the mana of {@code pool}, such as a pool that also holds the mana the caster's untapped sources make, with the cost changes of a
      * cast from {@code sourceZone}.
      */
     public boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card, ManaPool pool,
@@ -2650,18 +2573,9 @@ public class CastingCostService {
     }
 
     /**
-     * Whether {@code playerId} can pay {@code card}'s bestow cost with its cost modifiers and {@code additionalGenericCost}
-     * more generic mana (negative: less), such as the change a chosen target's {@link ModifyCostForTargetingEffect}
-     * modifiers make (CR 118.9d). False when the card has no bestow cost.
-     */
-    public boolean canPayBestowCost(GameData gameData, UUID playerId, Card card, int additionalGenericCost) {
-        return canPayBestowCost(gameData, playerId, card, additionalGenericCost, gameData.playerManaPools.get(playerId),
-                gameData.castingSourceZone(playerId));
-    }
-
-    /**
-     * {@link #canPayBestowCost(GameData, UUID, Card, int)} paying the mana from {@code pool}. The cost changes are
-     * those of a cast from {@code sourceZone}, judged by the bestowed spell, an Aura enchantment spell rather than a creature spell (CR 702.103b).
+     * Whether {@code card}'s bestow cost can be paid with the mana of {@code pool}. The cost changes are those of a
+     * cast from {@code sourceZone}, judged by the bestowed spell, an Aura enchantment spell rather than a creature
+     * spell (CR 702.103b).
      */
     public boolean canPayBestowCost(GameData gameData, UUID playerId, Card card, int additionalGenericCost,
                                     ManaPool pool, Zone sourceZone) {
@@ -2675,25 +2589,6 @@ public class CastingCostService {
                             playerId, auraSpell, 0, sourceZone, cost.manaCost(), additionalGenericCost), pool, sourceZone);
                 })
                 .orElse(false);
-    }
-
-    /**
-     * Whether {@code playerId} can pay {@code cost}, one of {@code card}'s alternative costs from hand, in full: its
-     * availability (prowl's combat damage, a condition such as freerunning's, sneak's step) and each of its parts.
-     */
-    public boolean canPayHandAlternativeCost(GameData gameData, UUID playerId, Card card, HandAlternativeCost cost) {
-        return canPayHandAlternativeCost(gameData, playerId, card, cost, 0);
-    }
-
-    /**
-     * Whether {@code playerId} can pay {@code cost} with {@code additionalGenericCost} more generic mana (negative:
-     * less), such as the change a chosen target's {@link ModifyCostForTargetingEffect} modifiers make, which applies
-     * to an alternative cost too (CR 118.9d).
-     */
-    public boolean canPayHandAlternativeCost(GameData gameData, UUID playerId, Card card, HandAlternativeCost cost,
-                                             int additionalGenericCost) {
-        return canPayHandAlternativeCost(gameData, playerId, card, cost, additionalGenericCost,
-                gameData.playerManaPools.get(playerId), gameData.castingSourceZone(playerId));
     }
 
     /**
@@ -3368,18 +3263,7 @@ public class CastingCostService {
     }
 
     /**
-     * CR 601.2b/601.2f: can the player currently satisfy every non-mana additional cast cost on
-     * the card? Thin delegate to {@link AdditionalSpellCostService#satisfiable} — the engine's
-     * single satisfiability query — so the playable-card previews and the AI's move generation
-     * can never disagree with cast-time validation. Pure query; never mutates state.
-     */
-    public boolean canPayAdditionalSpellCosts(GameData gameData, UUID playerId, Card card) {
-        return canPayAdditionalSpellCosts(gameData, playerId, card, gameData.playerManaPools.get(playerId),
-                gameData.castingSourceZone(playerId));
-    }
-
-    /**
-     * {@link #canPayAdditionalSpellCosts(GameData, UUID, Card)} with the mana a cost may take instead ("[A] or pay
+     * Whether {@code card}'s additional costs can be paid, with the mana a cost may take instead ("[A] or pay
      * {N}") judged against {@code pool}, the mana the caster could have, rather than the mana in their pool now, with
      * the cost changes of a cast from {@code sourceZone}.
      */

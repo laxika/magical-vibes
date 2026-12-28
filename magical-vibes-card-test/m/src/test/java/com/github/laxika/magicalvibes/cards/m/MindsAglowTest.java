@@ -122,9 +122,9 @@ class MindsAglowTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Island());
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
         harness.handleXValueChosen(player1, 1);
-        gs.tapPermanent(gd, player2, 0);
+        gs.tapPermanent(gd, player2, 0, null);
         harness.handleXValueChosen(player2, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -147,7 +147,7 @@ class MindsAglowTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
         harness.handleXValueChosen(player1, 1);
         harness.handleXValueChosen(player2, 1);
 

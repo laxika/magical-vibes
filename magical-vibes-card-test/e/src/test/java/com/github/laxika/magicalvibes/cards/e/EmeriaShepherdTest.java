@@ -190,8 +190,7 @@ class EmeriaShepherdTest extends BaseCardTest {
         Permanent plainsPermanent = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getId().equals(plains.getId()))
                 .findFirst().orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, plainsPermanent));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, plainsPermanent));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

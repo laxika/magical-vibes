@@ -334,11 +334,6 @@ public class AdditionalSpellCostService {
             extractedCosts = List.copyOf(extractedCosts);
         }
 
-        /** True when the spell has any additional cast cost at all. */
-        public boolean any() {
-            return hasNonEscalateCost() || hasEscalate();
-        }
-
         /** True when the spell has an additional cost that is not charged per extra mode. */
         public boolean hasNonEscalateCost() {
             return repeatableManaCost != null || hasCostBesidesRepeatableOrEscalate();
@@ -1844,16 +1839,6 @@ public class AdditionalSpellCostService {
                 }
             }
             return mana.toString();
-        }
-
-        /** The life paid when every unit is paid with life. */
-        public int lifeAmount() {
-            return units.stream().mapToInt(AnyOfCost::lifeAlternative).sum();
-        }
-
-        /** The mana paid when every unit is paid with mana. */
-        public String manaCost() {
-            return units.stream().map(AnyOfCost::manaAlternative).collect(java.util.stream.Collectors.joining());
         }
     }
 

@@ -112,7 +112,7 @@ class ZygonInfiltratorTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(infiltrator.getCard().getName()).isEqualTo("Grizzly Bears");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         assertThat(infiltrator.getCard().getName()).isEqualTo("Zygon Infiltrator");
     }

@@ -40,7 +40,7 @@ class SandalsOfAbdallahTest extends BaseCardTest {
         Permanent target = addCreature(player2);
 
         activate(sandals, target);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Bird Maiden");
@@ -81,7 +81,7 @@ class SandalsOfAbdallahTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Bird Maiden");
@@ -96,7 +96,7 @@ class SandalsOfAbdallahTest extends BaseCardTest {
         Permanent other = addCreature(player1);
         activate(sandals, target);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, other));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, other));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Bird Maiden");
@@ -129,7 +129,7 @@ class SandalsOfAbdallahTest extends BaseCardTest {
         harness.castFromHand(player1, sandals.getCard(), "{4}");
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, target));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, target));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Bird Maiden");

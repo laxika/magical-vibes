@@ -70,13 +70,10 @@ class ForcemageAdvocateTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(returnedCard));
 
         var ability = advocate.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst();
-        ValidTargetsResponse firstTargets = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, advocate.getCard(), ability, player1.getId(), index(advocate));
+        ValidTargetsResponse firstTargets = harness.getValidTargetService().computeValidTargetsForAbility(gd, advocate.getCard(), ability, player1.getId(), index(advocate), List.of(), null);
         assertThat(firstTargets.validGraveyardCardIds()).containsExactly(returnedCard.getId());
 
-        ValidTargetsResponse creatureTargets = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, advocate.getCard(), ability, player1.getId(), index(advocate),
-                List.of(returnedCard.getId()));
+        ValidTargetsResponse creatureTargets = harness.getValidTargetService().computeValidTargetsForAbility(gd, advocate.getCard(), ability, player1.getId(), index(advocate), List.of(returnedCard.getId()), null);
         assertThat(creatureTargets.validPermanentIds()).contains(creature.getId());
     }
 

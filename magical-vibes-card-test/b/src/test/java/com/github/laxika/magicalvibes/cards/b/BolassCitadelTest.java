@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.p.PlatinumEmperion;
 import com.github.laxika.magicalvibes.cards.s.SparkHarvest;
 import com.github.laxika.magicalvibes.cards.s.SparkReaper;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -235,7 +236,7 @@ class BolassCitadelTest extends BaseCardTest {
                 .satisfies(view -> assertThat(view.id()).isEqualTo(celebrant.getId()));
 
         // The client names the back face as the cast's face, X = 1.
-        gs.playCardFromLibraryTop(gd, player1, 1, null);
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().xValue(1).build());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 18);
@@ -256,7 +257,7 @@ class BolassCitadelTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         // Ice's mana value is 2; the whole card's would be 4 (CR 709.3b).
-        gs.playCardFromLibraryTop(gd, player1, 1, bears.getId());
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().xValue(1).targetId(bears.getId()).build());
 
         harness.assertLife(player1, 18);
         assertThat(gd.stack).singleElement()

@@ -58,8 +58,7 @@ class PainwrackerOniTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, oni));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, oni));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Painwracker Oni");
@@ -147,8 +146,7 @@ class PainwrackerOniTest extends BaseCardTest {
         advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ogre));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ogre));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())

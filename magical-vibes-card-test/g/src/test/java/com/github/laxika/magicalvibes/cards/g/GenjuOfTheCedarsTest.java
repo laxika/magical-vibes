@@ -65,7 +65,7 @@ class GenjuOfTheCedarsTest extends BaseCardTest {
     void returnsToHandWhenEnchantedForestDies() {
         Permanent forest = addEnchantedForest(player1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, forest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, forest));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -79,7 +79,7 @@ class GenjuOfTheCedarsTest extends BaseCardTest {
     void decliningReturnLeavesGenjuInGraveyard() {
         Permanent forest = addEnchantedForest(player1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, forest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, forest));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -127,7 +127,7 @@ class GenjuOfTheCedarsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         activateGenju(player1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, genju));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, genju));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, forest)).isTrue();
@@ -147,7 +147,7 @@ class GenjuOfTheCedarsTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent genju = findPermanent(player1, "Genju of the Cedars");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, genju));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, genju));
 
         assertThat(gqs.isCreature(gd, forest)).isTrue();
         assertThat(gqs.getEffectivePower(gd, forest)).isEqualTo(4);
@@ -163,7 +163,7 @@ class GenjuOfTheCedarsTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, forest.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, forest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, forest));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 

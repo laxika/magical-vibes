@@ -68,8 +68,7 @@ class UginTheIneffableTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent spirit = findPermanent(player1, "Spirit");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, spirit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spirit));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Grizzly Bears");
@@ -87,10 +86,8 @@ class UginTheIneffableTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent spirit = findPermanent(player1, "Spirit");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ugin));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, spirit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ugin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spirit));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Grizzly Bears");
@@ -146,8 +143,7 @@ class UginTheIneffableTest extends BaseCardTest {
     @Test
     void costReductionEndsWhenUginLeaves() {
         Permanent ugin = addReadyUgin();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ugin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ugin));
         harness.setHand(player1, List.of(new MindStone()));
 
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
@@ -192,8 +188,7 @@ class UginTheIneffableTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(exiledCard));
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ugin));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ugin));
         harness.publishState();
 
         var mapper = new JacksonConfig().objectMapper();
@@ -224,15 +219,13 @@ class UginTheIneffableTest extends BaseCardTest {
                 .filter(permanent -> permanent.getOriginalCard().getId().equals(sparkDouble.getId()))
                 .findFirst().orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, copy));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, copy));
         resolveAllTriggers();
 
         harness.assertNotInHand(player1, "Grizzly Bears");
         assertThat(gd.findExiledCard(exiledCard.getId())).isNotNull();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, spirit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spirit));
         resolveAllTriggers();
         harness.assertInHand(player1, "Grizzly Bears");
     }
@@ -251,8 +244,7 @@ class UginTheIneffableTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, spirit.getId());
         resolveAllTriggers();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, spirit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spirit));
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Grizzly Bears");
@@ -267,8 +259,7 @@ class UginTheIneffableTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent spirit = findPermanent(player1, "Spirit");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, spirit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spirit));
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Grizzly Bears");
@@ -296,7 +287,7 @@ class UginTheIneffableTest extends BaseCardTest {
         gd.removeFromExile(exiledCard.getId());
         gd.addToExile(player1.getId(), exiledCard);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spirit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spirit));
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(exiledCard.getId())).isNotNull();

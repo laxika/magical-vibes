@@ -206,13 +206,6 @@ public class AiGameActions {
         return gameService.canActivateAbility(gameData, aiPlayer.getId(), permanent, abilityIndex, manaPool);
     }
 
-    public boolean canActivateAbility(
-            GameData gameData, Permanent permanent, int abilityIndex, ManaPool manaPool,
-            UUID targetId, List<UUID> targetIds) {
-        return gameService.canActivateAbility(
-                gameData, aiPlayer.getId(), permanent, abilityIndex, manaPool, targetId, targetIds);
-    }
-
     public int getActivatedAbilityAdditionalGenericCost(
             GameData gameData, Permanent permanent, int abilityIndex,
             UUID targetId, List<UUID> targetIds) {

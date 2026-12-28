@@ -47,8 +47,7 @@ class EarthbendingLessonTest extends BaseCardTest {
     void dyingLandReturnsTappedWithoutAnimationOrCounters() {
         Permanent land = earthbendForest();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, land));
         harness.assertInGraveyard(player1, "Forest");
         harness.passBothPriorities();
 

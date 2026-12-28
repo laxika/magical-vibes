@@ -100,11 +100,10 @@ class EmblemZoneChangeTriggersTest extends BaseCardTest {
         Permanent opponentsArtifact = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, opponentsArtifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opponentsArtifact));
         assertThat(entriesOf(source)).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
 
         assertThat(entriesOf(source)).singleElement().satisfies(entry -> {
             assertThat(entry.getControllerId()).isEqualTo(player1.getId());
@@ -125,7 +124,7 @@ class EmblemZoneChangeTriggersTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
         artifact.setCounterCount(CounterType.CHARGE, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, artifact));
 
         assertThat(entriesOf(source)).singleElement().satisfies(entry ->
                 assertThat(entry.getTriggeringPermanentSnapshot().getCounterCount(CounterType.CHARGE)).isEqualTo(2));
@@ -144,7 +143,7 @@ class EmblemZoneChangeTriggersTest extends BaseCardTest {
                 new DrawCardEffect(1)));
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
         assertThat(entriesOf(source)).isEmpty();
         assertThat(entriesOf(artifactSource)).isEmpty();

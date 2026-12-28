@@ -190,7 +190,7 @@ class SovereignsOfLostAlaraTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(aura));
 
         declareAttackers(player1, List.of(1));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, attacker));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, attacker));
         resolveUntilMayPrompt();
         harness.handleMayAbilityChosen(player1, true);
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.LibrarySearch) {

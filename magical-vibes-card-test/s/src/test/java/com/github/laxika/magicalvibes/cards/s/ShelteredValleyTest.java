@@ -194,8 +194,7 @@ class ShelteredValleyTest extends BaseCardTest {
         advanceToUpkeep(player1);
 
         assertThat(gd.stack).isEmpty();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, otherLand));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, otherLand));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -209,8 +208,7 @@ class ShelteredValleyTest extends BaseCardTest {
         advanceToUpkeep(player1);
 
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, valley));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, valley));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 21);

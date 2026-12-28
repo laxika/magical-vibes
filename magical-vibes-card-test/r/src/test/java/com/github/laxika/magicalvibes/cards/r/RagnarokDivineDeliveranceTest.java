@@ -103,7 +103,7 @@ class RagnarokDivineDeliveranceTest extends BaseCardTest {
 
     private void kill(Permanent ragnarok) {
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ragnarok));
+                harness.departures().toGraveyard(gd, ragnarok));
         harness.runStateBasedActions();
     }
 }

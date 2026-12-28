@@ -86,7 +86,7 @@ class GrafRatsTest extends BaseCardTest {
 
         Permanent host = findPermanent(player1, "Chittering Host");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
 
         harness.assertNotOnBattlefield(player1, "Chittering Host");
         assertThat(gd.playerGraveyards.get(player1.getId()))

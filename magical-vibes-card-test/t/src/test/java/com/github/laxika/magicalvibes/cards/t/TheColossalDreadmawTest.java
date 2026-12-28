@@ -178,6 +178,6 @@ class TheColossalDreadmawTest extends BaseCardTest {
     }
 
     private void tapForMana(Permanent land) {
-        gs.tapPermanent(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(land));
+        gs.tapPermanent(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(land), null);
     }
 }

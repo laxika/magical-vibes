@@ -104,8 +104,7 @@ class GenesisOfTheDaleksTest extends BaseCardTest {
     void chapterUsesLastKnownLoreCountersAfterSagaLeaves() {
         Permanent saga = addSagaWithLore(1);
         advanceToNextChapter();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, saga));
 
         harness.passBothPriorities();
 
@@ -121,8 +120,7 @@ class GenesisOfTheDaleksTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent earlierDeath = findDaleks().getFirst();
         earlierDeath.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, earlierDeath));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, earlierDeath));
         saga.setCounterCount(CounterType.LORE, 3);
 
         advanceToNextChapter();

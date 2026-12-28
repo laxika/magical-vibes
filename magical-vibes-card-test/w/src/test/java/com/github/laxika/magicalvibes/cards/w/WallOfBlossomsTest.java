@@ -59,8 +59,7 @@ class WallOfBlossomsTest extends BaseCardTest {
         var wall = harness.enterBattlefieldAndReturn(player1, new WallOfBlossoms());
 
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, wall));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wall));
         harness.assertInGraveyard(player1, "Wall of Blossoms");
         harness.assertNotOnBattlefield(player1, "Wall of Blossoms");
 

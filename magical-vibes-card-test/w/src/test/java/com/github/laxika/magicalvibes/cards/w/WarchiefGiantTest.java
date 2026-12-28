@@ -102,7 +102,7 @@ class WarchiefGiantTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> declareAttackers(List.of(0)));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, giant));
+                harness.departures().toGraveyard(gd, giant));
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
             resolveAllTriggers();

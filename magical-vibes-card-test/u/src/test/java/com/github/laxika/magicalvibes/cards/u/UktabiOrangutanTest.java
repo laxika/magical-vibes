@@ -76,8 +76,7 @@ class UktabiOrangutanTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent target = findPermanent(player2, "The Hive");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         harness.passBothPriorities();
 
@@ -154,8 +153,7 @@ class UktabiOrangutanTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent source = findPermanent(player1, "Uktabi Orangutan");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
 
         harness.passBothPriorities();
 

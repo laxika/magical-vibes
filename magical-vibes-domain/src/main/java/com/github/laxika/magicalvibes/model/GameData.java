@@ -4316,14 +4316,6 @@ public class GameData {
         return working;
     }
 
-    /**
-     * The control effects waiting for the controlled player's next turn, as controlled player to controller (one per
-     * player, CR 724.1a).
-     */
-    public Map<UUID, UUID> pendingTurnControl() {
-        return pendingPlayerControl(com.github.laxika.magicalvibes.model.effect.Duration.Start.AFFECTED_PLAYERS_NEXT_TURN);
-    }
-
     /** The player being controlled by another player now, or {@code null}. */
     public UUID mindControlledPlayerId() {
         FloatingContinuousEffect control = playerControl();

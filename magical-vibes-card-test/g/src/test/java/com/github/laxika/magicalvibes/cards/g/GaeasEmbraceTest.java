@@ -106,7 +106,7 @@ class GaeasEmbraceTest extends BaseCardTest {
 
         assertThat(creature.isTapped()).isFalse();
         harness.inMutationScope(() -> assertThat(
-                harness.getPermanentRemovalService().tryDestroyPermanent(gd, creature)).isFalse());
+                harness.departures().destroy(gd, creature)).isFalse());
 
         harness.assertOnBattlefield(player1, "Gorilla Warrior");
         harness.assertOnBattlefield(player1, "Gaea's Embrace");
@@ -121,7 +121,7 @@ class GaeasEmbraceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(aura), null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, aura));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Gaea's Embrace");

@@ -42,8 +42,7 @@ class DualNatureTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(token);
@@ -60,8 +59,7 @@ class DualNatureTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dualNature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dualNature));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(token);
@@ -76,8 +74,7 @@ class DualNatureTest extends BaseCardTest {
         harness.castFromHand(player1, new PygmyRazorback(), "{1}{G}");
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dualNature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dualNature));
         harness.clearPriorityPassed();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -99,8 +96,7 @@ class DualNatureTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Pygmy Razorback")).hasSize(2);
         assertThat(findPermanents(player2, "Pygmy Razorback")).hasSize(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, leavingCreature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, leavingCreature));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Pygmy Razorback")).isEmpty();
@@ -124,8 +120,7 @@ class DualNatureTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, tokenLeaving));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, tokenLeaving));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Pygmy Razorback")).contains(remainingToken);
@@ -141,8 +136,7 @@ class DualNatureTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent creature = findPermanent(player2, "Pygmy Razorback");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.clearPriorityPassed();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -185,15 +179,13 @@ class DualNatureTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(findPermanents(player2, "Pygmy Razorback")).hasSize(3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
         harness.clearPriorityPassed();
         harness.passBothPriorities();
         assertThat(findPermanents(player2, "Pygmy Razorback")).hasSize(2)
                 .anyMatch(permanent -> permanent.getCard().isToken());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, second));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, second));
         harness.clearPriorityPassed();
         harness.passBothPriorities();
         assertThat(findPermanents(player2, "Pygmy Razorback")).hasSize(1)

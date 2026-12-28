@@ -21,8 +21,7 @@ class InsatiableSkittermawTest extends BaseCardTest {
     void putsCounterAtEndStepAfterNonlandPermanentLeaves() {
         Permanent skittermaw = addReadySkittermaw();
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new InsatiableSkittermaw());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         advanceToEndStep();
 
@@ -42,8 +41,7 @@ class InsatiableSkittermawTest extends BaseCardTest {
     void doesNotPutCounterAfterOnlyLandLeaves() {
         Permanent skittermaw = addReadySkittermaw();
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
 
         advanceToEndStep();
 
@@ -73,8 +71,8 @@ class InsatiableSkittermawTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new InsatiableSkittermaw());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new InsatiableSkittermaw());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
         });
 
         advanceToEndStep();
@@ -86,8 +84,7 @@ class InsatiableSkittermawTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsEndStep() {
         Permanent skittermaw = addReadySkittermaw();
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new InsatiableSkittermaw());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
@@ -106,8 +103,7 @@ class InsatiableSkittermawTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.END_STEP);
         assertThat(gd.stack).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         assertThat(gd.stack).isEmpty();
         assertThat(skittermaw.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -116,8 +112,7 @@ class InsatiableSkittermawTest extends BaseCardTest {
     @Test
     void departureBeforeSkittermawEntersStillEnablesVoid() {
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new InsatiableSkittermaw());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         Permanent skittermaw = addReadySkittermaw();
 
         advanceToEndStep();

@@ -81,7 +81,7 @@ class FertileGroundTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, bears.getId());
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
         harness.handleListChoice(player1, "RED");
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);

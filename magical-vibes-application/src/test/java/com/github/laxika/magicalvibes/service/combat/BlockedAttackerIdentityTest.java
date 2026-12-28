@@ -133,14 +133,12 @@ class BlockedAttackerIdentityTest extends BaseCardTest {
     }
 
     private void dies(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
     }
 
     private List<java.util.UUID> targetsOf(Permanent source) {
         Card card = source.getCard();
-        return harness.getValidTargetService().computeValidTargetsForAbility(gd, card,
-                card.getActivatedAbilities().getFirst(), player1.getId(),
-                gd.playerBattlefields.get(player1.getId()).indexOf(source)).validPermanentIds();
+        return harness.getValidTargetService().computeValidTargetsForAbility(gd, card, card.getActivatedAbilities().getFirst(), player1.getId(), gd.playerBattlefields.get(player1.getId()).indexOf(source), List.of(), null).validPermanentIds();
     }
 
     private PermanentView blockerView() {

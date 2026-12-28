@@ -83,7 +83,7 @@ class StolenStrategyTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.withAutoStop(TurnStep.UPKEEP, this::resolveAllTriggers);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, strategy);
+        harness.departures().toGraveyard(gd, strategy);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -102,7 +102,7 @@ class StolenStrategyTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         assertThat(gd.stack).isNotEmpty();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, strategy);
+        harness.departures().toGraveyard(gd, strategy);
         harness.withAutoStop(TurnStep.UPKEEP, this::resolveAllTriggers);
         assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

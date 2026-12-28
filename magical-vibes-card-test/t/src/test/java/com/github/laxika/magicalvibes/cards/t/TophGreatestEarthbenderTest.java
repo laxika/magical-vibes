@@ -91,7 +91,7 @@ class TophGreatestEarthbenderTest extends BaseCardTest {
         Permanent source = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(p -> p.getCard().getId().equals(toph.getId()))
                 .findFirst().orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
 
         assertThat(land.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
@@ -114,7 +114,7 @@ class TophGreatestEarthbenderTest extends BaseCardTest {
             if (exile) {
                 harness.getPermanentRemovalService().removePermanentToExile(gd, land);
             } else {
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land);
+                harness.departures().toGraveyard(gd, land);
             }
         });
         harness.passBothPriorities();

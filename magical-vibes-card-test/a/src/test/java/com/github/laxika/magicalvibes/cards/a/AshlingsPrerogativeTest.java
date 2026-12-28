@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.h.HowlingMine;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.cards.p.ProteanHydra;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaValueParity;
@@ -277,7 +278,7 @@ class AshlingsPrerogativeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ProteanHydra())); // {X}{G}: mana value 2 on the stack, 1 here
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         harness.passBothPriorities();
 
         Permanent hydra = find(player1, "Protean Hydra");

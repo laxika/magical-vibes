@@ -73,7 +73,7 @@ class DranasEmissaryTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Drana's Emissary"));
         harness.passBothPriorities();
 

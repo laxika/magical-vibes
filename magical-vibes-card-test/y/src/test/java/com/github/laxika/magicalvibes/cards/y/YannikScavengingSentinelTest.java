@@ -87,8 +87,7 @@ class YannikScavengingSentinelTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent yannik = harness.enterBattlefieldAndReturn(player1, new YannikScavengingSentinel());
         resolvePartnerWithNoSearch();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, yannik));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yannik));
 
         harness.passBothPriorities();
 
@@ -109,8 +108,7 @@ class YannikScavengingSentinelTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(creature.getCard());
         assertThat(yannik.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, yannik));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, yannik));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(creature.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -144,8 +142,7 @@ class YannikScavengingSentinelTest extends BaseCardTest {
         resolvePartnerWithNoSearch();
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(yannik.getId(), otherTarget.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, otherTarget));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, otherTarget));
         harness.passBothPriorities();
 
         assertThat(yannik.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

@@ -172,8 +172,7 @@ class InvocationOfSaintTraftTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(player1, List.of(0));
-            harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                    .destroyPermanentToGraveyard(gd, aura));
+            harness.inMutationScope(() -> harness.departures().destroy(gd, aura));
             resolveAllTriggers();
             assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                     .filter(p -> p.getCard().isToken())).hasSize(1);
@@ -191,8 +190,7 @@ class InvocationOfSaintTraftTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(player1, List.of(0));
-            harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                    .destroyPermanentToGraveyard(gd, creature));
+            harness.inMutationScope(() -> harness.departures().destroy(gd, creature));
             resolveAllTriggers();
             assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                     .filter(p -> p.getCard().isToken())).hasSize(1);

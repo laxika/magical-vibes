@@ -93,7 +93,7 @@ class OrzhovaTheChurchOfDealsTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, orzhova));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, orzhova));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(orzhova);

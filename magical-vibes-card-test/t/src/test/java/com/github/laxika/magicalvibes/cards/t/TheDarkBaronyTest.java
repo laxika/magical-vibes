@@ -37,8 +37,8 @@ class TheDarkBaronyTest extends BaseCardTest {
         Permanent opposingCard = harness.addToBattlefieldAndReturn(player2, new HillGiant());
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ownCard);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, opposingCard);
+            harness.departures().toGraveyard(gd, ownCard);
+            harness.departures().toGraveyard(gd, opposingCard);
         });
         resolveAllTriggers();
 
@@ -50,8 +50,7 @@ class TheDarkBaronyTest extends BaseCardTest {
     void blackCardsDoNotCauseLifeLoss() {
         Permanent blackCard = harness.addToBattlefieldAndReturn(player2, new ZulaportEnforcer());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, blackCard));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, blackCard));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
@@ -91,8 +90,7 @@ class TheDarkBaronyTest extends BaseCardTest {
         tokenCard.setToken(true);
         Permanent token = harness.addToBattlefieldAndReturn(player2, tokenCard);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
         resolveAllTriggers();
 
         harness.assertLife(player1, 20);

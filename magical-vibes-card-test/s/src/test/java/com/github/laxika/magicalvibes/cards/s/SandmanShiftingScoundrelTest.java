@@ -194,7 +194,7 @@ class SandmanShiftingScoundrelTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent returnedSandman = findPermanent(player1, "Sandman, Shifting Scoundrel");
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, returnedSandman);
+        harness.departures().destroy(gd, returnedSandman);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Sandman, Shifting Scoundrel");

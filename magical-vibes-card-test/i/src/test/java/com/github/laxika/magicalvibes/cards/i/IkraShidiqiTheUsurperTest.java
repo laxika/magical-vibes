@@ -90,8 +90,7 @@ class IkraShidiqiTheUsurperTest extends BaseCardTest {
 
         resolveCombat();
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, ikra));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, ikra));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Ikra Shidiqi, the Usurper");

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AbbeyGriffin;
 import com.github.laxika.magicalvibes.cards.c.Cloudshift;
 import com.github.laxika.magicalvibes.cards.d.DearlyDeparted;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -26,7 +27,7 @@ class MikaeusTheLunarchTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MikaeusTheLunarch()));
         harness.addMana(player1, ManaColor.WHITE, 4); // 1 white + 3 generic for X=3
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         Permanent mikaeus = findPermanent(player1, "Mikaeus, the Lunarch");
@@ -40,7 +41,7 @@ class MikaeusTheLunarchTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MikaeusTheLunarch()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Mikaeus, the Lunarch");

@@ -73,8 +73,7 @@ class LearnedLearnerTest extends BaseCardTest {
         addCreatureReady(player1, new LearnedLearner());
         Permanent scrollkeeper = harness.addToBattlefieldAndReturn(player1, new MinamoScrollkeeper());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, scrollkeeper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, scrollkeeper));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -92,8 +91,7 @@ class LearnedLearnerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         assertThat(learner.isTapped()).isTrue();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, scrollkeeper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, scrollkeeper));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1)

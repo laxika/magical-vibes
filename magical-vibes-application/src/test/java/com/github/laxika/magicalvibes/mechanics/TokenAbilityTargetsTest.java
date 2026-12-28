@@ -69,7 +69,7 @@ class TokenAbilityTargetsTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        gs.tapPermanent(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(forest));
+        gs.tapPermanent(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(forest), null);
 
         assertThat(targetChoices()).contains(bears.getId()).doesNotContain(forest.getId());
     }

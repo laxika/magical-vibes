@@ -81,7 +81,7 @@ class HookSwordsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent swords = findPermanent(player1, "Hook Swords");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, swords));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, swords));
         harness.passBothPriorities();
 
         Permanent ally = findPermanent(player1, "Ally");

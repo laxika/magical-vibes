@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.a.AngelsFeather;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -31,7 +32,7 @@ class SteelbaneHydraTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        harness.getGameService().playCard(harness.getGameData(), player1, 0, 2, null, null);
+        harness.getGameService().playCard(harness.getGameData(), player1, CastRequest.forCard(0).xValue(2).build());
         harness.passBothPriorities();
 
         Permanent hydra = findHydra(player1);
@@ -88,7 +89,7 @@ class SteelbaneHydraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SteelbaneHydra()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        harness.getGameService().playCard(gd, player1, 0, 0, null, null);
+        harness.getGameService().playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Steelbane Hydra");

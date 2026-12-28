@@ -77,7 +77,7 @@ class SlyRequisitionerTest extends BaseCardTest {
         Permanent requisitioner = harness.addToBattlefieldAndReturn(player1, new SlyRequisitioner());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Memnite());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
         assertThat(gd.stack).hasSize(1);
         removeToGraveyard(requisitioner);
 
@@ -131,7 +131,7 @@ class SlyRequisitionerTest extends BaseCardTest {
                 .count()).isEqualTo(1);
     }
     private void removeToGraveyard(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
     }
 }

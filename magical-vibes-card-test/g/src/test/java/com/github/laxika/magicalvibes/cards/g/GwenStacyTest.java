@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.t.Threaten;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -48,7 +49,7 @@ class GwenStacyTest extends BaseCardTest {
         assertThat(gwen.isTransformed()).isTrue();
 
         harness.clearPriorityPassed();
-        gs.playCardFromExile(gd, player1, topCard.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(topCard.getId()).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Forest");
@@ -64,7 +65,7 @@ class GwenStacyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         prepareMainPhase();
-        gs.playCardFromExile(gd, player1, spell.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(spell.getId()).build());
         resolveAllTriggers();
 
         assertThat(ghostSpider.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -94,7 +95,7 @@ class GwenStacyTest extends BaseCardTest {
         Permanent gwen = findPermanent(player1, "Gwen Stacy");
         stealGwen(gwen);
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player2, topCard.getId(), null, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player2, CastRequest.forCard(topCard.getId()).build()))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("No permission");
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
     }
@@ -111,7 +112,7 @@ class GwenStacyTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(gwen);
         prepareMainPhase();
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, topCard.getId(), null, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(topCard.getId()).build()))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("No permission");
     }
 
@@ -132,7 +133,7 @@ class GwenStacyTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
         harness.clearPriorityPassed();
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, topCard.getId(), null, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(topCard.getId()).build()))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("No permission");
     }
 
@@ -152,7 +153,7 @@ class GwenStacyTest extends BaseCardTest {
         resolveAllTriggers();
         harness.clearPriorityPassed();
 
-        gs.playCardFromExile(gd, player1, topCard.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(topCard.getId()).build());
         harness.assertOnBattlefield(player1, "Forest");
     }
 
@@ -170,7 +171,7 @@ class GwenStacyTest extends BaseCardTest {
         harness.passBothPriorities();
         prepareMainPhase();
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, topCard.getId(), null, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(topCard.getId()).build()))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("No permission");
     }
 

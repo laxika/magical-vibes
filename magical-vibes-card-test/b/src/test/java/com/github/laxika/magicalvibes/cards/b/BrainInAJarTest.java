@@ -167,7 +167,7 @@ class BrainInAJarTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, 0, null, null);
         jar.setCounterCount(CounterType.CHARGE, 2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, jar));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, jar));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();

@@ -24,8 +24,7 @@ class ImpulsivePilfererTest extends BaseCardTest {
     void deathCreatesTreasure() {
         Permanent pilferer = addCreatureReady(player1, new ImpulsivePilferer());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, pilferer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, pilferer));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

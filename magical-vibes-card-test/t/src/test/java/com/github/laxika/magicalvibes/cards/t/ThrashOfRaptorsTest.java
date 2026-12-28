@@ -72,8 +72,7 @@ class ThrashOfRaptorsTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, thrash)).isEqualTo(5);
         assertThat(gqs.hasKeyword(gd, thrash, Keyword.TRAMPLE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, findPermanent(player1, "Nest Robber")));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, findPermanent(player1, "Nest Robber")));
 
         assertThat(gqs.getEffectivePower(gd, thrash)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, thrash)).isEqualTo(3);
@@ -128,8 +127,7 @@ class ThrashOfRaptorsTest extends BaseCardTest {
         Permanent other = harness.addToBattlefieldAndReturn(player1, new NestRobber());
 
         assertThat(gqs.getEffectivePower(gd, thrash)).isEqualTo(5);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, other));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, other));
 
         assertThat(gqs.getEffectivePower(gd, thrash)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, thrash)).isEqualTo(3);

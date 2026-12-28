@@ -139,8 +139,7 @@ class WalkingBulwarkTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bulwark));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bulwark));
         harness.passBothPriorities();
 
         declareAttackers(List.of(battlefieldIndex(player1, target)));

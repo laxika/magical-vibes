@@ -68,8 +68,7 @@ class RiptideDirectorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 4);
 
         harness.activateAbility(player1, battlefieldIndex(player1, director), null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, director));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, director));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Riptide Director");

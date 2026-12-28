@@ -54,8 +54,7 @@ class WanderwineProphetsTest extends BaseCardTest {
                 .anyMatch(card -> card.getName().equals("Deeptread Merrow"));
 
         Permanent prophets = findPermanent(player1, "Wanderwine Prophets");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, prophets));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, prophets));
 
         harness.assertNotOnBattlefield(player1, "Deeptread Merrow");
         harness.passBothPriorities();

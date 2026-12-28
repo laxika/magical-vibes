@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.s.StitchersSupplier;
 import com.github.laxika.magicalvibes.cards.t.TormentingVoice;
 import com.github.laxika.magicalvibes.cards.w.WalkingBallista;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -279,7 +280,7 @@ class BanonTheReturnersLeaderTest extends BaseCardTest {
 
             harness.addMana(player1, ManaColor.COLORLESS, 2);
             harness.ensurePriority(player1);
-            gs.playFlashbackSpell(gd, player1, ballistaIndex, 1, null);
+            gs.playFlashbackSpell(gd, player1, CastRequest.forCard(ballistaIndex).xValue(1).build());
             harness.passBothPriorities();
         });
 

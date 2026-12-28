@@ -212,9 +212,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(ownForest, nonBasic));
         harness.setGraveyard(player2, List.of(opponentIsland));
 
-        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, bauble.getCard(), bauble.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(),
-                player1.getId(), baubleIndex(bauble));
+        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(gd, bauble.getCard(), bauble.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), baubleIndex(bauble), List.of(), null);
 
         assertThat(response.validGraveyardCardIds())
                 .containsExactlyInAnyOrder(ownForest.getId(), opponentIsland.getId());
@@ -228,9 +226,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         Card forest = new Forest();
         harness.setGraveyard(player1, List.of(forest));
 
-        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, bauble.getCard(), bauble.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(),
-                player1.getId(), baubleIndex(bauble));
+        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(gd, bauble.getCard(), bauble.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), baubleIndex(bauble), List.of(), null);
 
         SoftAssertions softly = new SoftAssertions();
         softly.assertThat(response.minTargets()).isZero();

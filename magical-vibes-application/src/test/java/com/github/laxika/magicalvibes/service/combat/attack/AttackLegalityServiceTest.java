@@ -510,14 +510,14 @@ class AttackLegalityServiceTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent berserkers = addCreatureReady(player1, new BerserkersOfBloodRidge());
 
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isZero();
-        assertThat(als.getMustAttackRequirementCount(gd, berserkers)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, bears).size()).isZero();
+        assertThat(als.attackRequirements(gd, berserkers).size()).isEqualTo(1);
 
         // A transient "must attack this turn" stacks with the printed requirement rather than
         // replacing it — CR 508.1d compares totals, so two requirements must outrank one.
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
                 new MustAttackEffect(), berserkers.getId(), Duration.UNTIL_END_OF_TURN));
-        assertThat(als.getMustAttackRequirementCount(gd, berserkers)).isEqualTo(2);
+        assertThat(als.attackRequirements(gd, berserkers).size()).isEqualTo(2);
     }
 
     @Test
@@ -531,7 +531,7 @@ class AttackLegalityServiceTest extends BaseCardTest {
                 new MustAttackEffect(), bears.getId(), Duration.UNTIL_END_OF_TURN));
 
         // CR 508.1d counts requirements, and each effect that says the creature attacks if able is one.
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(2);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(2);
     }
 
     @Test
@@ -542,7 +542,7 @@ class AttackLegalityServiceTest extends BaseCardTest {
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
                 new MustAttackEffect(), bears.getId(), Duration.UNTIL_END_OF_COMBAT));
 
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(1);
     }
 
     @Test
@@ -552,14 +552,14 @@ class AttackLegalityServiceTest extends BaseCardTest {
 
         FloatingContinuousEffect requirement = gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test",
                 null, null, MustAttackEffect.target(player2.getId()), bears.getId(), Duration.UNTIL_END_OF_TURN));
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(1);
 
         // A permanent id no living permanent carries — e.g. the planeswalker that imposed the
         // requirement has since left the battlefield.
         gd.endFloatingEffect(requirement);
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
                 MustAttackEffect.target(UUID.randomUUID()), bears.getId(), Duration.UNTIL_END_OF_TURN));
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isZero();
+        assertThat(als.attackRequirements(gd, bears).size()).isZero();
     }
 
     @Test
@@ -568,14 +568,14 @@ class AttackLegalityServiceTest extends BaseCardTest {
         // Okk is a Goblin, so Goblin Assault's board-wide requirement finds it.
         Permanent okk = addCreatureReady(player1, new Okk());
 
-        assertThat(als.getMustAttackRequirementCount(gd, okk)).isZero();
+        assertThat(als.attackRequirements(gd, okk).size()).isZero();
 
         harness.addToBattlefield(player2, new GoblinAssault());
-        assertThat(als.getMustAttackRequirementCount(gd, okk)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, okk).size()).isEqualTo(1);
 
         // A taunt adds a second requirement, but only while the taunter is attackable.
         FloatingCombatRules.taunt(gd, player2.getId(), player1.getId(), player2.getId());
-        assertThat(als.getMustAttackRequirementCount(gd, okk)).isEqualTo(2);
+        assertThat(als.attackRequirements(gd, okk).size()).isEqualTo(2);
     }
 
     @Test
@@ -623,8 +623,8 @@ class AttackLegalityServiceTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         Permanent ownBears = addCreatureReady(player1, new GrizzlyBears());
 
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, ownBears)).isZero();
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, ownBears).size()).isZero();
     }
 
     @Test
@@ -636,8 +636,8 @@ class AttackLegalityServiceTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ChandraNalaar());
 
-        assertThat(als.getMustAttackRequirementCount(gd, bears, planeswalker.getId())).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, bears, player2.getId())).isEqualTo(2);
+        assertThat(attackRequirementCount(bears, planeswalker.getId())).isEqualTo(1);
+        assertThat(attackRequirementCount(bears, player2.getId())).isEqualTo(2);
     }
 
     @Test
@@ -648,8 +648,8 @@ class AttackLegalityServiceTest extends BaseCardTest {
                 player1.getId(), Duration.UNTIL_YOUR_NEXT_TURN));
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, bears, player1.getId())).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(1);
+        assertThat(attackRequirementCount(bears, player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -664,13 +664,13 @@ class AttackLegalityServiceTest extends BaseCardTest {
                 new GoadTargetCreatureUntilNextTurnEffect(), bears.getId(), Duration.UNTIL_YOUR_NEXT_TURN));
 
         // The only other player goaded it, so it attacks if able and that's all.
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(1);
 
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player1.getId(),
                 new GoadTargetCreatureUntilNextTurnEffect(), bears.getId(), Duration.UNTIL_YOUR_NEXT_TURN));
 
         // Its own controller's goad: attacks if able, and attacks a player other than its controller.
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(3);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(3);
     }
 
     @Test
@@ -682,8 +682,8 @@ class AttackLegalityServiceTest extends BaseCardTest {
                 new MustAttackPlayerEffect(), bears.getId(),
                 Duration.UNTIL_END_OF_TURN));
 
-        assertThat(als.getMustAttackRequirementCount(gd, bears, player2.getId())).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, bears, planeswalker.getId())).isZero();
+        assertThat(attackRequirementCount(bears, player2.getId())).isEqualTo(1);
+        assertThat(attackRequirementCount(bears, planeswalker.getId())).isZero();
     }
 
     @Test
@@ -695,7 +695,7 @@ class AttackLegalityServiceTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ChandraNalaar());
 
-        assertThat(als.getMustAttackRequirementCount(gd, bears, planeswalker.getId())).isEqualTo(1);
+        assertThat(attackRequirementCount(bears, planeswalker.getId())).isEqualTo(1);
     }
 
     @Test
@@ -708,9 +708,9 @@ class AttackLegalityServiceTest extends BaseCardTest {
                 UUID.randomUUID(), "Silver Surfer, Galactus's Herald", null, player1.getId(), requirement,
                 bears.getId(), null, null, Duration.UNTIL_END_OF_YOUR_NEXT_TURN, 0));
 
-        assertThat(als.getRequiredAttackTargetIds(gd, bears)).containsExactly(Set.of(player2.getId()));
-        assertThat(als.getMustAttackRequirementCount(gd, bears, player2.getId())).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, bears, planeswalker.getId())).isZero();
+        assertThat(als.attackRequirements(gd, bears).stream().filter(targets -> !targets.isEmpty()).toList()).containsExactly(Set.of(player2.getId()));
+        assertThat(attackRequirementCount(bears, player2.getId())).isEqualTo(1);
+        assertThat(attackRequirementCount(bears, planeswalker.getId())).isZero();
     }
 
     @Test
@@ -721,9 +721,9 @@ class AttackLegalityServiceTest extends BaseCardTest {
 
         FloatingCombatRules.taunt(gd, player2.getId(), player1.getId(), player2.getId());
 
-        assertThat(als.getRequiredAttackTargetIds(gd, bears)).containsExactly(Set.of(player2.getId()));
-        assertThat(als.getMustAttackRequirementCount(gd, bears, player2.getId())).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, bears, planeswalker.getId())).isZero();
+        assertThat(als.attackRequirements(gd, bears).stream().filter(targets -> !targets.isEmpty()).toList()).containsExactly(Set.of(player2.getId()));
+        assertThat(attackRequirementCount(bears, player2.getId())).isEqualTo(1);
+        assertThat(attackRequirementCount(bears, planeswalker.getId())).isZero();
     }
 
     @Test
@@ -736,8 +736,8 @@ class AttackLegalityServiceTest extends BaseCardTest {
         Permanent ownBears = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentBears = addCreatureReady(player2, new GrizzlyBears());
 
-        assertThat(als.getMustAttackRequirementCount(gd, ownBears)).isZero();
-        assertThat(als.getMustAttackRequirementCount(gd, opponentBears)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, ownBears).size()).isZero();
+        assertThat(als.attackRequirements(gd, opponentBears).size()).isEqualTo(1);
     }
 
     @Test
@@ -749,9 +749,9 @@ class AttackLegalityServiceTest extends BaseCardTest {
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player2.getId(),
                 new MustAttackEffect(), forced.getId(), Duration.UNTIL_END_OF_TURN));
 
-        assertThat(als.getMustAttackRequirementCount(gd, forced)).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, other)).isZero();
-        assertThat(als.getRequiredAttackTargetIds(gd, forced)).isEmpty();
+        assertThat(als.attackRequirements(gd, forced).size()).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, other).size()).isZero();
+        assertThat(als.attackRequirements(gd, forced).stream().filter(targets -> !targets.isEmpty()).toList()).isEmpty();
     }
 
     @Test
@@ -763,9 +763,9 @@ class AttackLegalityServiceTest extends BaseCardTest {
         Permanent opponentGoblin = addCreatureReady(player2, new Okk());
         Permanent rabblemaster = harness.addToBattlefieldAndReturn(player1, new GoblinRabblemaster());
 
-        assertThat(als.getMustAttackRequirementCount(gd, ownGoblin)).isEqualTo(1);
-        assertThat(als.getMustAttackRequirementCount(gd, opponentGoblin)).isZero();
-        assertThat(als.getMustAttackRequirementCount(gd, rabblemaster)).isZero();
+        assertThat(als.attackRequirements(gd, ownGoblin).size()).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, opponentGoblin).size()).isZero();
+        assertThat(als.attackRequirements(gd, rabblemaster).size()).isZero();
     }
 
     @Test
@@ -775,10 +775,10 @@ class AttackLegalityServiceTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent curse = harness.addToBattlefieldAndReturn(player2, new CurseOfTheNightlyHunt());
 
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isZero();
+        assertThat(als.attackRequirements(gd, bears).size()).isZero();
 
         curse.setAttachedTo(player1.getId());
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(1);
     }
 
     @Test
@@ -811,7 +811,7 @@ class AttackLegalityServiceTest extends BaseCardTest {
                     new MustAttackPlayerEffect(), bears.getId(), Duration.UNTIL_END_OF_TURN));
         }
 
-        assertThat(als.getMustAttackRequirementCount(gd, bears, player2.getId())).isEqualTo(2);
+        assertThat(attackRequirementCount(bears, player2.getId())).isEqualTo(2);
     }
 
     @Test
@@ -820,17 +820,17 @@ class AttackLegalityServiceTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player2.getId(),
                 new MustAttackEffect(), bears.getId(), Duration.UNTIL_END_OF_TURN));
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(1);
 
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("test", null, player2.getId(),
                 new MustAttackEffect(Subjects.creaturesYourOpponentsControl()), player2.getId(),
                 Duration.UNTIL_END_OF_TURN));
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(2);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(2);
 
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player2.getId(),
                 new GrantEffectEffect(new MustAttackEffect(), Subjects.target()), bears.getId(),
                 Duration.UNTIL_END_OF_TURN));
-        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(3);
+        assertThat(als.attackRequirements(gd, bears).size()).isEqualTo(3);
     }
 
     @Test
@@ -846,5 +846,11 @@ class AttackLegalityServiceTest extends BaseCardTest {
 
         assertThat(als.canAttack(gd, later, player1.getId())).isFalse();
         assertThat(als.canAttack(gd, casters, player2.getId())).isTrue();
+    }
+
+    /** How many requirements {@code creature} obeys by attacking {@code targetId} (CR 508.1d). */
+    private int attackRequirementCount(Permanent creature, UUID targetId) {
+        return (int) als.attackRequirements(gd, creature).stream()
+                .filter(targets -> targets.isEmpty() || targets.contains(targetId)).count();
     }
 }

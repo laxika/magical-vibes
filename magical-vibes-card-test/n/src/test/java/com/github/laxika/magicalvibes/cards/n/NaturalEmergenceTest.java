@@ -68,8 +68,7 @@ class NaturalEmergenceTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, land)).isTrue();
         assertThat(gqs.hasKeyword(gd, land, Keyword.FIRST_STRIKE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, emergence));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, emergence));
 
         assertThat(gqs.isCreature(gd, land)).isFalse();
         assertThat(gqs.hasKeyword(gd, land, Keyword.FIRST_STRIKE)).isFalse();
@@ -147,8 +146,7 @@ class NaturalEmergenceTest extends BaseCardTest {
     void etbResolvesAfterSourceLeaves() {
         Permanent eligible = harness.addToBattlefieldAndReturn(player1, new DralnusCrusade());
         Permanent emergence = harness.enterBattlefieldAndReturn(player1, new NaturalEmergence());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, emergence));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, emergence));
 
         resolveAllTriggers();
 

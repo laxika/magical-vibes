@@ -51,8 +51,7 @@ class CemeteryGatekeeperTest extends BaseCardTest {
 
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
         harness.castFromHand(player2, new GrizzlyBears(), "{1}{G}");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, gatekeeper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gatekeeper));
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);

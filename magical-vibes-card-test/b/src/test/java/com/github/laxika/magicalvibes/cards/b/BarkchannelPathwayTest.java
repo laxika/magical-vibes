@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.CrucibleOfWorlds;
 import com.github.laxika.magicalvibes.cards.h.HowltoothHollow;
 import com.github.laxika.magicalvibes.cards.t.TidechannelPathway;
 import com.github.laxika.magicalvibes.cards.w.WalkingAtlas;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -42,7 +43,7 @@ class BarkchannelPathwayTest extends BaseCardTest {
     void playingBackFaceProducesBlueMana() {
         harness.setHand(player1, List.of(new BarkchannelPathway()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         land.untap();
         harness.activateAbility(player1, 0, 0, null, null);
@@ -58,7 +59,7 @@ class BarkchannelPathwayTest extends BaseCardTest {
     void eitherFaceEntersUntappedAndPaysTapCostForImmediateMana(int face) {
         harness.setHand(player1, List.of(new BarkchannelPathway()));
 
-        gs.playCard(gd, player1, 0, face, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(face).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.isTapped()).isFalse();
@@ -86,10 +87,10 @@ class BarkchannelPathwayTest extends BaseCardTest {
     void eitherFaceUsesTheNormalLandPlayForTheTurn(int face) {
         harness.setHand(player1, List.of(new BarkchannelPathway(), new BarkchannelPathway()));
 
-        gs.playCard(gd, player1, 0, face, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(face).build());
 
         harness.ensurePriority(player1);
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1 - face, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1 - face).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -101,7 +102,7 @@ class BarkchannelPathwayTest extends BaseCardTest {
     @DisplayName("Returned to hand, the card can be played again with its other face up")
     void otherFaceCanBePlayedAfterReturningToHand(int face) {
         harness.setHand(player1, List.of(new BarkchannelPathway(), new Boomerang()));
-        gs.playCard(gd, player1, 0, face, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(face).build());
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.addMana(player1, ManaColor.BLUE, 2);
 
@@ -112,7 +113,7 @@ class BarkchannelPathwayTest extends BaseCardTest {
 
         harness.allowAnotherLandPlay(player1);
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, 1 - face, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1 - face).build());
         harness.activateAbility(player1, 0, 0, null, null);
 
         ManaPool mana = gd.playerManaPools.get(player1.getId());

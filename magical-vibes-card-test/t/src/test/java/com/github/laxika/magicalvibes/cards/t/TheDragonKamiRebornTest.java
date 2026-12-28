@@ -83,8 +83,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         gd.addExiledCardCounters(noncreature.getId(), CounterType.HATCHING, 1);
         gd.addExiledCardCounters(opponentCreature.getId(), CounterType.HATCHING, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, egg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, egg));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -108,8 +107,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         harness.setExile(player1, List.of(creature));
         gd.addExiledCardCounters(creature.getId(), CounterType.HATCHING, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -184,8 +182,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(card));
         Permanent saga = addSagaWithLore(0);
         triggerChapter();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
         harness.publishState();
 
         var mapper = new JacksonConfig().objectMapper();
@@ -212,8 +209,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         gd.grantExileLookPermission(second.getId(), player1.getId());
         gd.addExiledCardCounters(first.getId(), CounterType.HATCHING, 1);
         gd.addExiledCardCounters(second.getId(), CounterType.HATCHING, 1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, egg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, egg));
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
@@ -239,8 +235,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         harness.setExile(player1, List.of(first, second));
         gd.addExiledCardCounters(first.getId(), CounterType.HATCHING, 1);
         gd.addExiledCardCounters(second.getId(), CounterType.HATCHING, 1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, egg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, egg));
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, false);
@@ -260,8 +255,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         harness.setExile(player1, List.of(creature));
         gd.addExiledCardCounters(creature.getId(), CounterType.HATCHING, 1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, egg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, egg));
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, false);
@@ -281,8 +275,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         harness.setExile(player1, List.of(creature));
         gd.addExiledCardCounters(creature.getId(), CounterType.HATCHING, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -298,8 +291,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         harness.setExile(player1, List.of(creature));
         gd.addExiledCardCounters(creature.getId(), CounterType.HATCHING, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, dragon));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -312,8 +304,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         Permanent egg = addTransformedEgg();
         Card creature = new GrizzlyBears();
         harness.setExile(player1, List.of(creature));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, egg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, egg));
 
         harness.passBothPriorities();
 
@@ -376,8 +367,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         assertThat(gd.findExiledCard(creature.getId()).faceDown()).isTrue();
         Permanent egg = addTransformedEgg();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, egg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, egg));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
@@ -395,8 +385,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         harness.inMutationScope(() -> gd.addToExile(player1.getId(), creature, null, true));
         gd.addExiledCardCounters(creature.getId(), CounterType.HATCHING, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, egg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, egg));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -413,8 +402,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         gd.grantExileLookPermission(spell.getId(), player1.getId());
         gd.addExiledCardCounters(spell.getId(), CounterType.HATCHING, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, egg));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, egg));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();

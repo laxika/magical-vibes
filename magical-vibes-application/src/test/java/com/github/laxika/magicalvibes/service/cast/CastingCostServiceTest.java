@@ -173,7 +173,6 @@ class CastingCostServiceTest {
         gd.currentStep = TurnStep.PRECOMBAT_MAIN;
         lenient().when(gameQueryService.withQueryScope(any(), any()))
                 .thenAnswer(invocation -> invocation.<java.util.function.Supplier<?>>getArgument(1).get());
-        lenient().when(gameQueryService.canPayLifeOrSacrificeCreaturesForCosts(any())).thenReturn(true);
         lenient().when(gameQueryService.canPayLifeForCosts(any())).thenReturn(true);
         lenient().when(gameQueryService.canPayLifeForCosts(any(), any(java.util.UUID.class))).thenReturn(true);
         lenient().when(gameQueryService.canSacrificePermanentForCosts(any(), any())).thenReturn(true);
@@ -185,8 +184,7 @@ class CastingCostServiceTest {
                 .thenAnswer(inv -> gameQueryService.canSacrificePermanentForCosts(
                         inv.getArgument(0), inv.getArgument(1)));
         lenient().when(gameQueryService.computeStaticBonus(eq(gd), any(Permanent.class)))
-                .thenReturn(new com.github.laxika.magicalvibes.service.effect.StaticBonusAccumulator()
-                        .toStaticBonus(0, 0, false));
+                .thenReturn(GameQueryService.StaticBonus.NONE);
         ActiveStaticEffectStubs.stub(gameQueryService, predicateEvaluationService);
     }
 
@@ -288,10 +286,10 @@ class CastingCostServiceTest {
             Card ordinarySpell = new Card();
             ordinarySpell.setKeywords(Set.of());
 
-            assertThat(svc.getAlternateHandCastCostModifier(gd, player1Id, dashSpell)).isEqualTo(-2);
+            assertThat(svc.getAlternateHandCastCostModifier(gd, player1Id, dashSpell, false)).isEqualTo(-2);
             assertThat(svc.getCastCostModifier(gd, player1Id, dashSpell)).isZero();
-            assertThat(svc.getAlternateHandCastCostModifier(gd, player1Id, ordinarySpell)).isZero();
-            assertThat(svc.getAlternateHandCastCostModifier(gd, player2Id, dashSpell)).isZero();
+            assertThat(svc.getAlternateHandCastCostModifier(gd, player1Id, ordinarySpell, false)).isZero();
+            assertThat(svc.getAlternateHandCastCostModifier(gd, player2Id, dashSpell, false)).isZero();
         }
 
         @Test
@@ -317,9 +315,9 @@ class CastingCostServiceTest {
             creature.setManaCost("{1}{G}");
 
             // Instant should be taxed
-            assertThat(svc.getCastCostModifier(gd, player1Id, instant, snapshot)).isEqualTo(1);
+            assertThat(svc.getCastCostModifier(gd, player1Id, instant, snapshot, false)).isEqualTo(1);
             // Creature should not be taxed
-            assertThat(svc.getCastCostModifier(gd, player1Id, creature, snapshot)).isZero();
+            assertThat(svc.getCastCostModifier(gd, player1Id, creature, snapshot, false)).isZero();
         }
 
         @Test
@@ -434,9 +432,9 @@ class CastingCostServiceTest {
             enchantment.setManaCost("{1}{W}");
 
             // Creature gets -2 reduction
-            assertThat(svc.getCastCostModifier(gd, player1Id, creature, snapshot)).isEqualTo(-2);
+            assertThat(svc.getCastCostModifier(gd, player1Id, creature, snapshot, false)).isEqualTo(-2);
             // Enchantment is unaffected
-            assertThat(svc.getCastCostModifier(gd, player1Id, enchantment, snapshot)).isZero();
+            assertThat(svc.getCastCostModifier(gd, player1Id, enchantment, snapshot, false)).isZero();
         }
 
         @Test
@@ -454,8 +452,9 @@ class CastingCostServiceTest {
             creature.setName("Grizzly Bears");
             creature.setType(CardType.CREATURE);
 
-            assertThat(svc.getCastCostModifier(gd, player1Id, creature, 0, false)).isZero();
-            assertThat(svc.getCastCostModifier(gd, player1Id, creature, 0, true)).isEqualTo(-1);
+            assertThat(svc.getCastCostModifier(gd, player1Id, creature)).isZero();
+            assertThat(svc.getFaceDownTotalCostChange(gd, player1Id, creature, Zone.HAND, "{3}", 0))
+                    .isEqualTo(-1);
         }
 
         @Test
@@ -474,7 +473,7 @@ class CastingCostServiceTest {
 
             assertThat(svc.getMorphCostModifier(gd, player1Id, morphCard, snapshot)).isEqualTo(1);
             assertThat(svc.getMorphCostModifier(gd, player2Id, morphCard, snapshot)).isEqualTo(2);
-            assertThat(svc.getCastCostModifier(gd, player1Id, morphCard, snapshot)).isZero();
+            assertThat(svc.getCastCostModifier(gd, player1Id, morphCard, snapshot, false)).isZero();
         }
 
         @Test
@@ -493,10 +492,10 @@ class CastingCostServiceTest {
             spell.setType(CardType.INSTANT);
             spell.setManaCost("{1}{R}");
 
-            assertThat(svc.getCastCostModifier(gd, player1Id, spell, snapshot)).isZero();
-            assertThat(svc.getCastCostModifier(gd, player1Id, spell, snapshot, false, 0, Zone.GRAVEYARD))
+            assertThat(svc.getCastCostModifier(gd, player1Id, spell, snapshot, false)).isZero();
+            assertThat(svc.getCastCostModifier(gd, player1Id, spell, false, 0, Zone.GRAVEYARD))
                     .isEqualTo(-1);
-            assertThat(svc.getCastCostModifier(gd, player1Id, spell, snapshot, false, 0, Zone.EXILE))
+            assertThat(svc.getCastCostModifier(gd, player1Id, spell, false, 0, Zone.EXILE))
                     .isZero();
         }
 
@@ -512,10 +511,10 @@ class CastingCostServiceTest {
             spell.setType(CardType.INSTANT);
             spell.setManaCost("{1}{R}");
 
-            assertThat(svc.getCastCostModifier(gd, player1Id, spell, snapshot)).isZero();
-            assertThat(svc.getCastCostModifier(gd, player1Id, spell, snapshot, false, 0, Zone.GRAVEYARD))
+            assertThat(svc.getCastCostModifier(gd, player1Id, spell, snapshot, false)).isZero();
+            assertThat(svc.getCastCostModifier(gd, player1Id, spell, false, 0, Zone.GRAVEYARD))
                     .isEqualTo(-1);
-            assertThat(svc.getCastCostModifier(gd, player1Id, spell, snapshot, false, 0, Zone.EXILE))
+            assertThat(svc.getCastCostModifier(gd, player1Id, spell, false, 0, Zone.EXILE))
                     .isEqualTo(-1);
         }
 
@@ -538,8 +537,8 @@ class CastingCostServiceTest {
             creature.setName("Grizzly Bears");
             creature.setType(CardType.CREATURE);
 
-            assertThat(svc.getCastCostModifier(gd, player1Id, artifact, snapshot)).isEqualTo(-2);
-            assertThat(svc.getCastCostModifier(gd, player1Id, creature, snapshot)).isZero();
+            assertThat(svc.getCastCostModifier(gd, player1Id, artifact, snapshot, false)).isEqualTo(-2);
+            assertThat(svc.getCastCostModifier(gd, player1Id, creature, snapshot, false)).isZero();
         }
 
         @Test
@@ -556,9 +555,9 @@ class CastingCostServiceTest {
             artifact.setName("Mind Stone");
             artifact.setType(CardType.ARTIFACT);
 
-            assertThat(svc.getCastCostModifier(gd, player2Id, artifact, svc.buildCostModifierSnapshot(gd, player2Id)))
+            assertThat(svc.getCastCostModifier(gd, player2Id, artifact, svc.buildCostModifierSnapshot(gd, player2Id), false))
                     .isEqualTo(-2);
-            assertThat(svc.getCastCostModifier(gd, player1Id, artifact, svc.buildCostModifierSnapshot(gd, player1Id)))
+            assertThat(svc.getCastCostModifier(gd, player1Id, artifact, svc.buildCostModifierSnapshot(gd, player1Id), false))
                     .isZero();
         }
 
@@ -598,7 +597,7 @@ class CastingCostServiceTest {
             spell.setType(CardType.INSTANT);
             var snapshot = svc.buildCostModifierSnapshot(gd, player1Id);
 
-            assertThat(svc.getCastCostModifier(gd, player1Id, spell, snapshot)).isZero();
+            assertThat(svc.getCastCostModifier(gd, player1Id, spell, snapshot, false)).isZero();
             assertThat(svc.getCastCostModifier(gd, player1Id, spell, snapshot, true)).isEqualTo(-2);
         }
 
@@ -780,7 +779,7 @@ class CastingCostServiceTest {
 
             var snapshot = svc.buildCostModifierSnapshot(gd, player1Id);
 
-            assertThat(svc.getCastCostModifier(gd, player1Id, retort, snapshot)).isEqualTo(-1);
+            assertThat(svc.getCastCostModifier(gd, player1Id, retort, snapshot, false)).isEqualTo(-1);
         }
 
         @Test
@@ -836,7 +835,7 @@ class CastingCostServiceTest {
             bolt.setManaCost("{R}");
 
             // +1 from Thalia, -1 from reducer = net 0
-            assertThat(svc.getCastCostModifier(gd, player1Id, bolt, snapshot)).isZero();
+            assertThat(svc.getCastCostModifier(gd, player1Id, bolt, snapshot, false)).isZero();
         }
 
         @Test
@@ -871,8 +870,8 @@ class CastingCostServiceTest {
             elf.setManaCost("{G}");
             elf.setSubtypes(List.of(CardSubtype.ELF));
 
-            assertThat(svc.getCastCostModifier(gd, player1Id, goblin, snapshot)).isEqualTo(-1);
-            assertThat(svc.getCastCostModifier(gd, player1Id, elf, snapshot)).isZero();
+            assertThat(svc.getCastCostModifier(gd, player1Id, goblin, snapshot, false)).isEqualTo(-1);
+            assertThat(svc.getCastCostModifier(gd, player1Id, elf, snapshot, false)).isZero();
         }
 
         @Test
@@ -903,7 +902,7 @@ class CastingCostServiceTest {
             bolt.setManaCost("{R}");
 
             // +2 from Thalia, -3 from reducer = net -1 (a clearly non-zero value both ways)
-            assertThat(svc.getCastCostModifier(gd, player1Id, bolt, snapshot)).isEqualTo(-1);
+            assertThat(svc.getCastCostModifier(gd, player1Id, bolt, snapshot, false)).isEqualTo(-1);
         }
 
         @Test
@@ -927,7 +926,7 @@ class CastingCostServiceTest {
 
             // The service reports the raw signed delta of -5; the generic floor / colored-pip
             // protection is applied downstream by ManaCost.canPay, not here.
-            assertThat(svc.getCastCostModifier(gd, player1Id, creature, snapshot)).isEqualTo(-5);
+            assertThat(svc.getCastCostModifier(gd, player1Id, creature, snapshot, false)).isEqualTo(-5);
         }
 
         @Test
@@ -947,7 +946,7 @@ class CastingCostServiceTest {
 
             var snapshot = svc.buildCostModifierSnapshot(gd, player1Id);
 
-            assertThat(svc.getCastCostModifier(gd, player1Id, spell, snapshot)).isEqualTo(1);
+            assertThat(svc.getCastCostModifier(gd, player1Id, spell, snapshot, false)).isEqualTo(1);
         }
 
         @Test
@@ -1011,7 +1010,7 @@ class CastingCostServiceTest {
             // The spell's own effect is not a battlefield modifier.
             assertThat(snapshot.modifiers()).isEmpty();
             // But it is applied exactly once through the spell-self path: 1 creature → -1.
-            assertThat(svc.getCastCostModifier(gd, player1Id, blasphemousAct, snapshot)).isEqualTo(-1);
+            assertThat(svc.getCastCostModifier(gd, player1Id, blasphemousAct, snapshot, false)).isEqualTo(-1);
         }
 
         @Test
@@ -1048,7 +1047,7 @@ class CastingCostServiceTest {
 
             var snapshot = svc.buildCostModifierSnapshot(gd, player1Id);
             assertThat(svc.getCastCostModifier(gd, player1Id, instant))
-                    .isEqualTo(svc.getCastCostModifier(gd, player1Id, instant, snapshot));
+                    .isEqualTo(svc.getCastCostModifier(gd, player1Id, instant, snapshot, false));
         }
     }
 
@@ -1519,7 +1518,7 @@ class CastingCostServiceTest {
             when(predicateEvaluationService.matchesPermanentPredicate(
                     eq(merfolkPermanent), eq(predicate), any(FilterContext.class))).thenReturn(true);
 
-            assertThat(svc.getTargetingSubtypeTax(gd, player2Id, merfolkPermanent.getId(), null)).isEqualTo(2);
+            assertThat(svc.getTargetingSubtypeTax(gd, player2Id, merfolkPermanent.getId(), null, true)).isEqualTo(2);
         }
 
         @Test
@@ -1544,7 +1543,7 @@ class CastingCostServiceTest {
             when(predicateEvaluationService.matchesPermanentPredicate(
                     eq(bearPermanent), eq(predicate), any(FilterContext.class))).thenReturn(false);
 
-            assertThat(svc.getTargetingSubtypeTax(gd, player2Id, bearPermanent.getId(), null)).isZero();
+            assertThat(svc.getTargetingSubtypeTax(gd, player2Id, bearPermanent.getId(), null, true)).isZero();
         }
 
         @Test
@@ -1564,7 +1563,7 @@ class CastingCostServiceTest {
             Permanent merfolkPermanent = new Permanent(merfolk);
             gd.playerBattlefields.get(player1Id).add(merfolkPermanent);
 
-            assertThat(svc.getTargetingSubtypeTax(gd, player1Id, merfolkPermanent.getId(), null)).isZero();
+            assertThat(svc.getTargetingSubtypeTax(gd, player1Id, merfolkPermanent.getId(), null, true)).isZero();
         }
 
         @Test
@@ -1790,33 +1789,14 @@ class CastingCostServiceTest {
         }
 
         @Test
-        @DisplayName("Targets may raise a spell's cost only with an increase that names its caster")
-        void mayIncreaseSpellCostForTargetsFollowsScope() {
+        @DisplayName("Targets raise a spell's cost only with an increase that names its caster")
+        void spellCostIncreaseForTargetsFollowsScope() {
             addModifier(player1Id,
                     ModifyCostForTargetingEffect.spellsTargeting(null, 1, CostModificationScope.OPPONENT));
 
-            assertThat(svc.mayIncreaseSpellCostForTargets(gd, player2Id, new Card())).isTrue();
-            assertThat(svc.mayIncreaseSpellCostForTargets(gd, player1Id, new Card())).isFalse();
-        }
-
-        @Test
-        @DisplayName("An opponent's targeting tax lets targets raise a spell's cost, not its controller's own")
-        void mayIncreaseSpellCostForTargetsWithAnOpponentsTax() {
-            Card regent = new Card();
-            regent.addStaticEffect(new IncreaseOpponentCostForTargetingControlledPermanentEffect(
-                    new PermanentHasSubtypePredicate(CardSubtype.DRAGON), 2));
-            gd.playerBattlefields.get(player1Id).add(new Permanent(regent));
-
-            assertThat(svc.mayIncreaseSpellCostForTargets(gd, player2Id, new Card())).isTrue();
-            assertThat(svc.mayIncreaseSpellCostForTargets(gd, player1Id, new Card())).isFalse();
-        }
-
-        @Test
-        @DisplayName("A reduction alone doesn't let targets raise a spell's cost")
-        void reductionDoesNotIncreaseSpellCostForTargets() {
-            addModifier(player1Id, ModifyCostForTargetingEffect.spellsTargeting(null, -1, CostModificationScope.SELF));
-
-            assertThat(svc.mayIncreaseSpellCostForTargets(gd, player1Id, new Card())).isFalse();
+            List<UUID> targets = List.of(UUID.randomUUID());
+            assertThat(svc.getTargetingSpellCostModifier(gd, player2Id, new Card(), null, targets)).isEqualTo(1);
+            assertThat(svc.getTargetingSpellCostModifier(gd, player1Id, new Card(), null, targets)).isZero();
         }
 
         @Test
@@ -1966,20 +1946,20 @@ class CastingCostServiceTest {
         @Test
         @DisplayName("No additional costs → always payable")
         void noAdditionalCosts() {
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spellWith())).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spellWith(), gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
         @DisplayName("Sacrifice-a-creature cost — false with no creature, true with one")
         void sacrificeCreatureCost() {
             Card spell = spellWith(SacrificePermanentCost.creature());
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             Permanent creature = new Permanent(graveyardCard("Bear", CardType.CREATURE));
             gd.playerBattlefields.get(player1Id).add(creature);
             when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any())).thenReturn(true);
 
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -1991,7 +1971,7 @@ class CastingCostServiceTest {
             when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any())).thenReturn(true);
             when(gameQueryService.canSacrificePermanentForCosts(gd, creature)).thenReturn(false);
 
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
         }
 
         @Test
@@ -2004,10 +1984,10 @@ class CastingCostServiceTest {
             when(predicateEvaluationService.matchesPermanentPredicate(gd, creature, filter)).thenReturn(true);
             when(gameQueryService.canSacrificePermanentForCosts(gd, creature)).thenReturn(true);
 
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
 
             when(gameQueryService.canSacrificePermanentForCosts(gd, creature)).thenReturn(false);
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
         }
 
         @Test
@@ -2017,17 +1997,17 @@ class CastingCostServiceTest {
                     new SacrificePermanentCost(new PermanentIsCreaturePredicate(), "a creature"),
                     new com.github.laxika.magicalvibes.model.effect.PayManaCost("{3}{B}")));
             spell.setManaCost("{B}");
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             gd.playerManaPools.get(player1Id).add(ManaColor.BLACK, 5);
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
 
             gd.playerManaPools.get(player1Id).clear();
             Permanent creature = new Permanent(graveyardCard("Bear", CardType.CREATURE));
             gd.playerBattlefields.get(player1Id).add(creature);
             when(predicateEvaluationService.matchesPermanentPredicate(
                     eq(gd), eq(creature), any(PermanentIsCreaturePredicate.class))).thenReturn(true);
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2038,15 +2018,15 @@ class CastingCostServiceTest {
                     new com.github.laxika.magicalvibes.model.effect.PayManaCost("{5}")));
             spell.setManaCost("{R}");
             gd.playerHands.get(player1Id).add(spell);
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             gd.playerManaPools.get(player1Id).add(ManaColor.RED, 1);
             gd.playerManaPools.get(player1Id).add(ManaColor.COLORLESS, 5);
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
 
             gd.playerManaPools.get(player1Id).clear();
             gd.playerHands.get(player1Id).add(graveyardCard("Bear", CardType.CREATURE));
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2056,13 +2036,13 @@ class CastingCostServiceTest {
                     new DiscardCardTypeCost(null, null), new PayLifeCost(3)));
             gd.playerHands.get(player1Id).add(spell);
 
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
 
             gd.playerLifeTotals.put(player1Id, 2);
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             gd.playerHands.get(player1Id).add(graveyardCard("Bear", CardType.CREATURE));
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2072,20 +2052,20 @@ class CastingCostServiceTest {
                     new DiscardCardTypeCost(null, null), new PayLifeCost(4)));
             gd.playerHands.get(player1Id).add(spell);
             gd.playerLifeTotals.put(player1Id, 3);
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             gd.playerLifeTotals.put(player1Id, 4);
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
 
             gd.playerLifeTotals.put(player1Id, 3);
             gd.playerHands.get(player1Id).add(graveyardCard("Bear", CardType.CREATURE));
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
 
             gd.playerHands.get(player1Id).clear();
             Permanent creature = new Permanent(graveyardCard("Fodder", CardType.CREATURE));
             gd.playerBattlefields.get(player1Id).add(creature);
             when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any())).thenReturn(true);
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2093,13 +2073,13 @@ class CastingCostServiceTest {
         void sacrificeArtifactCost() {
             var filter = new com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate();
             Card spell = spellWith(new SacrificePermanentCost(filter, "an artifact", false));
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             Permanent artifact = new Permanent(graveyardCard("Trinket", CardType.ARTIFACT));
             gd.playerBattlefields.get(player1Id).add(artifact);
             when(predicateEvaluationService.matchesPermanentPredicate(gd, artifact, filter)).thenReturn(true);
 
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2110,13 +2090,13 @@ class CastingCostServiceTest {
             Permanent first = new Permanent(graveyardCard("Forest", CardType.LAND));
             gd.playerBattlefields.get(player1Id).add(first);
             when(predicateEvaluationService.matchesPermanentPredicate(gd, first, filter)).thenReturn(true);
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             Permanent second = new Permanent(graveyardCard("Island", CardType.LAND));
             gd.playerBattlefields.get(player1Id).add(second);
             when(predicateEvaluationService.matchesPermanentPredicate(gd, second, filter)).thenReturn(true);
 
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2124,13 +2104,13 @@ class CastingCostServiceTest {
         void sacrificePermanentCost() {
             var filter = new com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate();
             Card spell = spellWith(new SacrificePermanentCost(filter, "a creature"));
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             Permanent perm = new Permanent(graveyardCard("Bear", CardType.CREATURE));
             gd.playerBattlefields.get(player1Id).add(perm);
             when(predicateEvaluationService.matchesPermanentPredicate(gd, perm, filter)).thenReturn(true);
 
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2140,10 +2120,10 @@ class CastingCostServiceTest {
             gd.playerGraveyards.get(player1Id).add(graveyardCard("Bear", CardType.CREATURE));
             gd.playerGraveyards.get(player1Id).add(graveyardCard("Bolt", CardType.INSTANT));
             // Only one creature card — not enough
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             gd.playerGraveyards.get(player1Id).add(graveyardCard("Elf", CardType.CREATURE));
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2151,20 +2131,20 @@ class CastingCostServiceTest {
         void exileOneCardFromGraveyardCost() {
             Card spell = spellWith(ExileCardsFromGraveyardCost.one(CardType.CREATURE));
             gd.playerGraveyards.get(player1Id).add(graveyardCard("Bolt", CardType.INSTANT));
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             gd.playerGraveyards.get(player1Id).add(graveyardCard("Bear", CardType.CREATURE));
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
         @DisplayName("An X graveyard exile cost needs a non-empty graveyard")
         void exileXCardsFromGraveyardCost() {
             Card spell = spellWith(ExileCardsFromGraveyardCost.x());
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             gd.playerGraveyards.get(player1Id).add(graveyardCard("Bolt", CardType.INSTANT));
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2173,7 +2153,7 @@ class CastingCostServiceTest {
             Card spell = spellWith(ExileCardsFromGraveyardCost.anyNumber(
                     new com.github.laxika.magicalvibes.model.filter.CardTypePredicate(CardType.CREATURE), 2));
 
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2181,7 +2161,7 @@ class CastingCostServiceTest {
         void delveCost() {
             Card spell = spellWith(new DelveCost());
             spell.setManaCost("{6}{U}{U}");
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
 
             for (int i = 0; i < 8; i++) {
                 gd.playerGraveyards.get(player1Id).add(graveyardCard("Card " + i, CardType.INSTANT));
@@ -2222,10 +2202,10 @@ class CastingCostServiceTest {
             gd.playerHands.get(player1Id).add(spell);
             // Only the spell itself in hand — it is on the stack when costs are paid, so it
             // can never be its own discard.
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             gd.playerHands.get(player1Id).add(graveyardCard("Bear", CardType.CREATURE));
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2234,10 +2214,10 @@ class CastingCostServiceTest {
             Card spell = spellWith(new com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost());
             gd.playerHands.get(player1Id).add(spell);
 
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             gd.playerHands.get(player1Id).add(graveyardCard("Bear", CardType.CREATURE));
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2251,10 +2231,10 @@ class CastingCostServiceTest {
             when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any()))
                     .thenAnswer(inv -> ((Card) inv.getArgument(0)).hasType(CardType.LAND));
 
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             gd.playerHands.get(player1Id).add(graveyardCard("Mountain", CardType.LAND));
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2292,10 +2272,10 @@ class CastingCostServiceTest {
             gd.playerBattlefields.get(player1Id).add(creature);
             when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any())).thenReturn(true);
             // Sacrifice is payable but the graveyard is empty → overall false
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
 
             gd.playerGraveyards.get(player1Id).add(graveyardCard("Bolt", CardType.INSTANT));
-            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
     }
 
@@ -2353,7 +2333,7 @@ class CastingCostServiceTest {
 
             assertThat(svc.canPayHandDiscardAlternativeCost(gd, player1Id, other,
                     gd.playerManaPools.get(player1Id), Zone.HAND)).isFalse();
-            assertThat(svc.hasDiscardAlternativeCostFromBattlefield(gd, player1Id, other)).isFalse();
+            assertThat(svc.findDiscardAlternativeCost(gd, player1Id, other) != null).isFalse();
         }
 
         @Test
@@ -2531,7 +2511,8 @@ class CastingCostServiceTest {
                             new AlternateHandCast(List.of(new ManaCastingCost("{3}"))))));
             gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 3);
 
-            assertThat(svc.canPayAlternateHandCast(gd, player1Id, enchantmentCreature)).isTrue();
+            assertThat(svc.canPayAlternateHandCast(gd, player1Id, enchantmentCreature,
+                    gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
     }
 
@@ -2621,9 +2602,11 @@ class CastingCostServiceTest {
                     .thenReturn(List.of(printedFive, perpetualRed));
             gd.playerManaPools.get(player1Id).add(ManaColor.RED);
 
-            assertThat(svc.canPayAlternateHandCast(gd, player1Id, card)).isTrue();
-            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedFive)).isFalse();
-            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, perpetualRed)).isTrue();
+            assertThat(svc.canPayAlternateHandCast(gd, player1Id, card, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedFive, 0,
+                    gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, perpetualRed, 0,
+                    gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2633,7 +2616,7 @@ class CastingCostServiceTest {
                     .thenReturn(List.of(printedFive, perpetualRed));
             gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 4);
 
-            assertThat(svc.canPayAlternateHandCast(gd, player1Id, card)).isFalse();
+            assertThat(svc.canPayAlternateHandCast(gd, player1Id, card, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
         }
 
         @Test
@@ -2641,10 +2624,14 @@ class CastingCostServiceTest {
         void genericChangeAppliesToAlternativeCost() {
             gd.playerManaPools.get(player1Id).add(ManaColor.RED, 4);
 
-            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedFive)).isFalse();
-            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedFive, -1)).isTrue();
-            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, perpetualRed, 3)).isTrue();
-            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, perpetualRed, 4)).isFalse();
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedFive, 0,
+                    gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedFive, -1,
+                    gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, perpetualRed, 3,
+                    gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, perpetualRed, 4,
+                    gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
         }
 
         @Test
@@ -2659,9 +2646,11 @@ class CastingCostServiceTest {
             HandAlternativeCost printedLife = HandAlternativeCost.printed(payLife);
 
             assertThat(svc.handAlternativeCostWithoutManaIncrease(gd, player1Id, card, 0, Zone.HAND, 0)).isEqualTo(1);
-            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedLife)).isFalse();
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedLife, 0,
+                    gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
             gd.playerManaPools.get(player1Id).add(ManaColor.COLORLESS);
-            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedLife)).isTrue();
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedLife, 0,
+                    gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
 
         @Test
@@ -2684,9 +2673,9 @@ class CastingCostServiceTest {
             bestowCard.addCastingOption(new BestowCast("{2}{W}"));
             gd.playerManaPools.get(player1Id).add(ManaColor.WHITE);
 
-            assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, 0)).isFalse();
-            assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, -2)).isTrue();
-            assertThat(svc.canPayBestowCost(gd, player1Id, card, -2)).isFalse();
+            assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, 0, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
+            assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, -2, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
+            assertThat(svc.canPayBestowCost(gd, player1Id, card, -2, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
         }
 
         @Test
@@ -2706,9 +2695,9 @@ class CastingCostServiceTest {
             bestowCard.addCastingOption(new BestowCast("{2}{W}"));
             gd.playerManaPools.get(player1Id).add(ManaColor.WHITE, 3);
 
-            assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, 0)).isFalse();
+            assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, 0, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isFalse();
             gd.playerManaPools.get(player1Id).add(ManaColor.WHITE);
-            assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, 0)).isTrue();
+            assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, 0, gd.playerManaPools.get(player1Id), gd.castingSourceZone(player1Id))).isTrue();
         }
     }
 

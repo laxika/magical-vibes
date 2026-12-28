@@ -33,7 +33,7 @@ class GeistHonoredMonkTest extends BaseCardTest {
             assertThat(gqs.isCreature(gd, token)).isTrue();
             assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(1);
             assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(1);
-            assertThat(gqs.getEffectiveCardColor(gd, token.getCard())).isEqualTo(CardColor.WHITE);
+            assertThat(gqs.getEffectiveCardColors(gd, token.getCard())).containsExactly(CardColor.WHITE);
         }
     }
 

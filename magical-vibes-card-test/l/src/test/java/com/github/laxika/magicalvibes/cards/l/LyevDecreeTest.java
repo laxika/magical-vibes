@@ -126,7 +126,7 @@ class LyevDecreeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.castSorcery(player1, 0, List.of(first.getId(), second.getId()));
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
+        harness.departures().toGraveyard(gd, first);
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> declareAttack(List.of(second)))

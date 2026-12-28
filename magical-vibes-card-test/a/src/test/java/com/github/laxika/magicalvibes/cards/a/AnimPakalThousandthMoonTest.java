@@ -104,7 +104,7 @@ class AnimPakalThousandthMoonTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GoblinTombRaider());
 
         declareAttackers(List.of(1));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, attacker);
+        harness.departures().toGraveyard(gd, attacker);
         resolveAllTriggers();
 
         assertThat(anim.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -120,7 +120,7 @@ class AnimPakalThousandthMoonTest extends BaseCardTest {
 
         declareAttackers(List.of(1));
         anim.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, anim);
+        harness.departures().toGraveyard(gd, anim);
         resolveAllTriggers();
 
         assertThat(gnomeTokens()).hasSize(3);
@@ -134,7 +134,7 @@ class AnimPakalThousandthMoonTest extends BaseCardTest {
 
         declareAttackers(List.of(1));
         assertThat(gd.stack).hasSize(1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, anim);
+        harness.departures().toGraveyard(gd, anim);
         resolveAllTriggers();
 
         assertThat(gnomeTokens()).isEmpty();

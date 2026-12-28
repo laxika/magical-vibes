@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -25,7 +26,7 @@ class CrypticTrilobiteTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CrypticTrilobite()));
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         Permanent trilobite = findPermanent(player1, "Cryptic Trilobite");
@@ -52,7 +53,7 @@ class CrypticTrilobiteTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         harness.setHand(player1, List.of(new CrypticTrilobite()));
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -85,7 +86,7 @@ class CrypticTrilobiteTest extends BaseCardTest {
     void zeroXDiesOnEntry() {
         harness.setHand(player1, List.of(new CrypticTrilobite()));
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Cryptic Trilobite");
@@ -98,7 +99,7 @@ class CrypticTrilobiteTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CrypticTrilobite()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 3, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Cryptic Trilobite");
     }

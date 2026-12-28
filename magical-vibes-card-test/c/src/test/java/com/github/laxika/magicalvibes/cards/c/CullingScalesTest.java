@@ -160,7 +160,7 @@ class CullingScalesTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, scales);
+        harness.departures().toGraveyard(gd, scales);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Culling Scales");

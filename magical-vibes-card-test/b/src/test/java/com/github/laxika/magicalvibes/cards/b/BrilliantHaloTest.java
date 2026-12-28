@@ -43,7 +43,7 @@ class BrilliantHaloTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, haloCard);
         aura.setAttachedTo(swine.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player2.getId());
         harness.passBothPriorities();
@@ -92,7 +92,7 @@ class BrilliantHaloTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, swine.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, swine));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, swine));
         harness.runStateBasedActions();
 
         harness.assertInGraveyard(player1, "Brilliant Halo");
@@ -114,7 +114,7 @@ class BrilliantHaloTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, triggeringHalo);
         aura.setAttachedTo(swine.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(triggeringHalo).doesNotContain(otherHalo);

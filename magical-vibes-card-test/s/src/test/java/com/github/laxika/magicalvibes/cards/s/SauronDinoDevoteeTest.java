@@ -57,7 +57,7 @@ class SauronDinoDevoteeTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         harness.handleListChoice(player1, CURE_CANCER);
         harness.passBothPriorities();
@@ -79,7 +79,7 @@ class SauronDinoDevoteeTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         harness.handleListChoice(player1, TURN_INTO_DINOSAURS);
         harness.handlePermanentChosen(player1, target.getId());
@@ -98,8 +98,7 @@ class SauronDinoDevoteeTest extends BaseCardTest {
         transform(target);
         Permanent sauron = gd.playerBattlefields.get(player1.getId()).getFirst();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, sauron));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sauron));
 
         assertThat(gqs.getEffectiveColors(gd, target)).containsExactly(CardColor.GREEN);
         assertThat(gqs.effectiveCreatureSubtypes(gd, target)).containsExactly(CardSubtype.DINOSAUR);

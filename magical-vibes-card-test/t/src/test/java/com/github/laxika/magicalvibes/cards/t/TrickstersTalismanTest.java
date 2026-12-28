@@ -170,8 +170,7 @@ class TrickstersTalismanTest extends BaseCardTest {
         creature.setAttacking(true);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, creature));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -194,8 +193,7 @@ class TrickstersTalismanTest extends BaseCardTest {
         creature.setAttacking(true);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, talisman));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, talisman));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

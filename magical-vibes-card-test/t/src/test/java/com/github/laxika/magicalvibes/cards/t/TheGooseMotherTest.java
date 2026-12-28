@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -116,7 +117,7 @@ class TheGooseMotherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, xValue);
-        gs.playCard(gd, player1, 0, xValue, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue).build());
         resolveAllTriggers();
         return findPermanent(player1, "The Goose Mother");
     }

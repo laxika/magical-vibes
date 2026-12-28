@@ -95,7 +95,7 @@ class BlackWidowDoubleAgentTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> declareAttackers(player1, List.of(1)));
         assertThat(gd.stack).hasSize(1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, widow);
+        harness.departures().toGraveyard(gd, widow);
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FIRST_STRIKE)).isTrue();

@@ -97,7 +97,7 @@ class AppetiteForTheUnnaturalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 3);
 
         harness.castInstant(player1, 0, artifact.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, artifact));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, artifact));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Prophetic Prism");

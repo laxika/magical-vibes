@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.n.NessianCourser;
 import com.github.laxika.magicalvibes.cards.n.NewBenalia;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -31,7 +32,7 @@ class GiftOfGraniteTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.passPriority(player1);
 
-        gs.playCard(gd, player2, 0, 0, creature.getId(), null);
+        gs.playCard(gd, player2, CastRequest.forCard(0).xValue(0).targetId(creature.getId()).build());
 
         assertThat(gd.stack).hasSize(1);
         StackEntry entry = gd.stack.getFirst();

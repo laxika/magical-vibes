@@ -163,7 +163,7 @@ class CamouflageTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.POSTCOMBAT_MAIN, () -> harness.passBothPriorities());
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of(0)));
+                () -> gs.declareAttackers(gd, player1, List.of(0), null, null));
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> harness.passBothPriorities());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,

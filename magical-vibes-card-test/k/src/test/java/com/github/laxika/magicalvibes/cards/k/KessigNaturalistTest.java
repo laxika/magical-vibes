@@ -117,7 +117,7 @@ class KessigNaturalistTest extends BaseCardTest {
     void backFaceAttackStillAddsManaAfterSourceLeavesBattlefield() {
         Permanent lord = addCreatureReady(player1, new LordOfTheUlvenwald());
         declareAttackers(player1, List.of(0));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lord));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, lord));
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Add {R}");
         harness.passBothPriorities();

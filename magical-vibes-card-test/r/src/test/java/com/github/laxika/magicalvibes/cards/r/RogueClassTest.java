@@ -184,7 +184,7 @@ class RogueClassTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(card, new UnderdarkBasilisk()));
         resolveCombatAndTrigger();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, rogueClass);
+        harness.departures().toGraveyard(gd, rogueClass);
         harness.publishState();
 
         var mapper = new JacksonConfig().objectMapper();
@@ -227,7 +227,7 @@ class RogueClassTest extends BaseCardTest {
         Card card = new UnderdarkBasilisk();
         harness.setLibrary(player2, List.of(card, new UnderdarkBasilisk()));
         resolveCombatAndTrigger();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, rogueClass);
+        harness.departures().toGraveyard(gd, rogueClass);
         prepareForSorcery();
         harness.addMana(player1, ManaColor.GREEN, 2);
 

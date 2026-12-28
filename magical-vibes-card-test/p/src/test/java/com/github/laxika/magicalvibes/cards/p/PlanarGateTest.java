@@ -103,8 +103,7 @@ class PlanarGateTest extends BaseCardTest {
     @DisplayName("Planar Gate stops reducing costs after leaving the battlefield")
     void reductionEndsWhenGateLeavesBattlefield() {
         var gate = harness.addToBattlefieldAndReturn(player1, new PlanarGate());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, gate));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gate));
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new BronzeHorse(), "{5}"))
                 .isInstanceOf(IllegalStateException.class);

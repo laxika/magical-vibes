@@ -129,7 +129,7 @@ class MaulOfTheSkyclavesTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, creature.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+                harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Maul of the Skyclaves").getAttachedTo()).isNull();
@@ -145,7 +145,7 @@ class MaulOfTheSkyclavesTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+                harness.departures().toGraveyard(gd, target));
         resolveAllTriggers();
 
         assertThat(maul.getAttachedTo()).isEqualTo(original.getId());
@@ -197,7 +197,7 @@ class MaulOfTheSkyclavesTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, firstCreature.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, originalMaul));
+                harness.departures().toGraveyard(gd, originalMaul));
         harness.setGraveyard(player1, List.of());
         Permanent returnedMaul = harness.enterBattlefieldAndReturn(player1, originalMaul.getCard());
         harness.handlePermanentChosen(player1, secondCreature.getId());
@@ -218,7 +218,7 @@ class MaulOfTheSkyclavesTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, secondCreature.getId());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, originalMaul));
+                harness.departures().toGraveyard(gd, originalMaul));
         harness.setGraveyard(player1, List.of());
         Permanent returnedMaul = harness.enterBattlefieldAndReturn(player1, originalMaul.getCard());
         harness.handlePermanentChosen(player1, firstCreature.getId());

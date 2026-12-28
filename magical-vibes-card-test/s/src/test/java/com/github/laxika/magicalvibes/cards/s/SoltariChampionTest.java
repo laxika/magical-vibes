@@ -92,8 +92,7 @@ class SoltariChampionTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
             assertThat(gd.stack).hasSize(1);
-            harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                    .sacrificePermanentToGraveyard(gd, champion));
+            harness.inMutationScope(() -> harness.departures().sacrifice(gd, champion));
             resolveAllTriggers();
         });
 

@@ -279,7 +279,7 @@ class KoglaTheTitanApeTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(koglaIndex));
+        gs.declareAttackers(gd, player1, List.of(koglaIndex), null, null);
         harness.passBothPriorities();
     }
 }

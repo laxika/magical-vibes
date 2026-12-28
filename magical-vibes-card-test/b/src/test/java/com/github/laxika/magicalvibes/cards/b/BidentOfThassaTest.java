@@ -59,8 +59,8 @@ class BidentOfThassaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(bident.isTapped()).isTrue();
-        assertThat(harness.getAttackLegalityService().getMustAttackRequirementCount(gd, ownBear)).isZero();
-        assertThat(harness.getAttackLegalityService().getMustAttackRequirementCount(gd, enemyBear)).isEqualTo(1);
+        assertThat(harness.getAttackLegalityService().attackRequirements(gd, ownBear).size()).isZero();
+        assertThat(harness.getAttackLegalityService().attackRequirements(gd, enemyBear).size()).isEqualTo(1);
     }
 
     @Test

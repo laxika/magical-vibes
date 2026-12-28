@@ -4421,7 +4421,7 @@ class EasyAiDecisionEngineTest {
             testHarness.beginAttackerDeclarationInput();
 
             int dragonIndex = testGd.playerBattlefields.get(aiTestPlayer.getId()).indexOf(dragon);
-            testHarness.getGameService().declareAttackers(testGd, aiTestPlayer, List.of(dragonIndex));
+            testHarness.getGameService().declareAttackers(testGd, aiTestPlayer, List.of(dragonIndex), null, null);
             testHarness.handlePermanentChosen(aiTestPlayer, target.getId());
             testHarness.passBothPriorities();
 

@@ -94,7 +94,7 @@ class SilkweaverEliteTest extends BaseCardTest {
     @DisplayName("The revolt trigger still draws after Silkweaver Elite leaves")
     void drawsAfterSourceLeavesBeforeTriggerResolves() {
         Permanent permanent = harness.addToBattlefieldAndReturn(player1, new DruidOfTheCowl());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         Card drawnCard = new DruidOfTheCowl();
         harness.setLibrary(player1, List.of(drawnCard));
         harness.setHand(player1, List.of(new SilkweaverElite()));

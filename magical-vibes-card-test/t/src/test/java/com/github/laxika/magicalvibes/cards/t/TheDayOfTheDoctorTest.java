@@ -59,8 +59,7 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), found));
 
         advanceToNextChapter();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(found.getId());
         assertThat(gd.findExiledCard(found.getId())).isNotNull();
@@ -213,7 +212,7 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(TurnStep.PRECOMBAT_MAIN);
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         harness.passBothPriorities();
 

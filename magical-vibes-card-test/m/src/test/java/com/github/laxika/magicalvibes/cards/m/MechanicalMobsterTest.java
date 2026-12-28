@@ -74,7 +74,7 @@ class MechanicalMobsterTest extends BaseCardTest {
         castMobster(new Mountain(), new GrizzlyBears());
 
         chooseTargets(List.of(graveyardCard.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears);
+        harness.departures().toGraveyard(gd, bears);
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(graveyardCard);

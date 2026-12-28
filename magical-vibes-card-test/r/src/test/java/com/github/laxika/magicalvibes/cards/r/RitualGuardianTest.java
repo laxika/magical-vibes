@@ -90,7 +90,7 @@ class RitualGuardianTest extends BaseCardTest {
 
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, wurm));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wurm));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, guardian, Keyword.LIFELINK)).isFalse();
@@ -117,7 +117,7 @@ class RitualGuardianTest extends BaseCardTest {
 
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, wurm));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, wurm));
 
         assertThat(gqs.hasKeyword(gd, guardian, Keyword.LIFELINK)).isTrue();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.LIFELINK)).isFalse();

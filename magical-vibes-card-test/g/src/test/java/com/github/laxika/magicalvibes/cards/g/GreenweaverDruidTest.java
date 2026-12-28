@@ -18,7 +18,7 @@ class GreenweaverDruidTest extends BaseCardTest {
     void tappingProducesTwoGreenMana() {
         Permanent perm = addCreatureReady(player1, new GreenweaverDruid());
 
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
         assertThat(perm.isTapped()).isTrue();

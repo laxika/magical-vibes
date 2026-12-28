@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.FeedTheSerpent;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
 import com.github.laxika.magicalvibes.cards.t.ThroneOfDeath;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -88,7 +89,7 @@ class EgonGodOfDeathTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawCard));
         harness.addMana(player1, ManaColor.BLACK, 4);
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);

@@ -20,7 +20,7 @@ class RecyclaBirdTest extends BaseCardTest {
         Permanent recyclaBird = harness.addToBattlefieldAndReturn(player1, new RecyclaBird());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, recyclaBird));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, recyclaBird));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -36,7 +36,7 @@ class RecyclaBirdTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent legalTarget = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, recyclaBird));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, recyclaBird));
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, target.getId()))
@@ -54,7 +54,7 @@ class RecyclaBirdTest extends BaseCardTest {
         Permanent recyclaBird = harness.addToBattlefieldAndReturn(player2, new RecyclaBird());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, recyclaBird));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, recyclaBird));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player2, target.getId());
         harness.passBothPriorities();
@@ -68,7 +68,7 @@ class RecyclaBirdTest extends BaseCardTest {
         Permanent recyclaBird = harness.addToBattlefieldAndReturn(player1, new RecyclaBird());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, recyclaBird));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, recyclaBird));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -83,10 +83,10 @@ class RecyclaBirdTest extends BaseCardTest {
         Permanent recyclaBird = harness.addToBattlefieldAndReturn(player1, new RecyclaBird());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, recyclaBird));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, recyclaBird));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.FLYING)).isZero();

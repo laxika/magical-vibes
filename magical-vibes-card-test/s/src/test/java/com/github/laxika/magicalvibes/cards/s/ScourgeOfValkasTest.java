@@ -125,7 +125,7 @@ class ScourgeOfValkasTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         Permanent whelp = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(p -> p.getCard() instanceof FurnaceWhelp).findFirst().orElseThrow();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, whelp);
+        harness.departures().toGraveyard(gd, whelp);
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);
@@ -194,7 +194,7 @@ class ScourgeOfValkasTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         Permanent whelp = findPermanent(player1, "Furnace Whelp");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, whelp));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, whelp));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);

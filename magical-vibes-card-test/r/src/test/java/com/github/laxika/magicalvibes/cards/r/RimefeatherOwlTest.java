@@ -127,7 +127,7 @@ class RimefeatherOwlTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, owl)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, owl)).isEqualTo(3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, owl));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, owl));
         assertThat(target.getCounterCount(CounterType.ICE)).isEqualTo(2);
         assertThat(gqs.hasEffectiveSupertype(gd, target, CardSupertype.SNOW)).isFalse();
         assertThat(gqs.hasEffectiveSupertype(gd, naturalSnow, CardSupertype.SNOW)).isTrue();
@@ -163,7 +163,7 @@ class RimefeatherOwlTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new MishrasBauble());
         prepareSnowActivation();
         harness.activateAbility(player1, 0, 0, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, owl));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, owl));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.ICE)).isEqualTo(1);

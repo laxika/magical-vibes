@@ -96,7 +96,7 @@ class HelvaultTest extends BaseCardTest {
         assertThat(gd.getCardsExiledByPermanent(helvault.getId())).hasSize(2);
 
         // Destroy Helvault — its death trigger goes onto the stack.
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, helvault));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, helvault));
         harness.passBothPriorities();
 
         // Both creatures return to the battlefield under their owners' control.
@@ -113,7 +113,7 @@ class HelvaultTest extends BaseCardTest {
     void deathWithNoExiledCards() {
         Permanent helvault = harness.addToBattlefieldAndReturn(player1, new Helvault());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, helvault));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, helvault));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Helvault");
@@ -195,7 +195,7 @@ class HelvaultTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, 0, null, pendingCreature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, helvault));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, helvault));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -229,7 +229,7 @@ class HelvaultTest extends BaseCardTest {
         Permanent replayed = findPermanent(player1, "Helvault");
         assertThat(replayed.getId()).isNotEqualTo(original.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, replayed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, replayed));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Dawntreader Elk");
@@ -263,7 +263,7 @@ class HelvaultTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, stolenCreature.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, helvault));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, helvault));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Dawntreader Elk");
@@ -297,14 +297,14 @@ class HelvaultTest extends BaseCardTest {
         harness.activateAbility(player2, 0, 0, null, secondCreature.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, first));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Dawntreader Elk");
         harness.assertNotOnBattlefield(player2, "Dawntreader Elk");
         assertThat(gd.getCardsExiledByPermanent(second.getId())).hasSize(1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, second));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Dawntreader Elk");
@@ -330,7 +330,7 @@ class HelvaultTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(p -> p.getCard().isToken()).hasSize(1);
         assertThat(gd.getCardsExiledByPermanent(helvault.getId())).isEmpty();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, helvault));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, helvault));
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(p -> p.getCard().isToken()).hasSize(1);
@@ -348,7 +348,7 @@ class HelvaultTest extends BaseCardTest {
             gd.addToExile(player1.getId(), new HolyStrength(), helvault.getId());
             gd.addToExile(player1.getId(), stays, helvault.getId());
             gd.addToExile(player2.getId(), new Pacifism(), helvault.getId());
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, helvault);
+            harness.departures().toGraveyard(gd, helvault);
         });
         harness.passBothPriorities();
 
@@ -371,7 +371,7 @@ class HelvaultTest extends BaseCardTest {
         Permanent elk = harness.addToBattlefieldAndReturn(player1, new DawntreaderElk());
         harness.inMutationScope(() -> {
             gd.addToExile(player1.getId(), new Clone(), helvault.getId());
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, helvault);
+            harness.departures().toGraveyard(gd, helvault);
         });
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

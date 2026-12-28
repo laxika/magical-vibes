@@ -67,8 +67,7 @@ class SokkasChargeTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, ally, Keyword.DOUBLE_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, ally, Keyword.LIFELINK)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, charge));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, charge));
 
         assertThat(gqs.hasKeyword(gd, ally, Keyword.DOUBLE_STRIKE)).isFalse();
         assertThat(gqs.hasKeyword(gd, ally, Keyword.LIFELINK)).isFalse();

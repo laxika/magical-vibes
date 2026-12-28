@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.n.NissaOfShadowedBoughs;
 import com.github.laxika.magicalvibes.cards.s.SkyclaveCleric;
 import com.github.laxika.magicalvibes.cards.s.SkyclaveBasilica;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -65,7 +66,7 @@ class GlasspoolMimicTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new GlasspoolMimic()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.isTapped()).isTrue();
@@ -115,7 +116,7 @@ class GlasspoolMimicTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new GlasspoolMimic()));
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         Permanent shore = findPermanent(player1, "Glasspool Shore");
         harness.addToBattlefield(player1, new NissaOfShadowedBoughs());
         harness.activateAbility(player1, 1, 0, null, shore.getId());

@@ -111,8 +111,7 @@ class NahirisBindingTest extends BaseCardTest {
         Permanent elves = addCreatureReady(player1, new LlanowarElves());
         Permanent binding = attachBinding(player2, elves);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, binding));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, binding));
         harness.tapPermanent(player1, 0);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);

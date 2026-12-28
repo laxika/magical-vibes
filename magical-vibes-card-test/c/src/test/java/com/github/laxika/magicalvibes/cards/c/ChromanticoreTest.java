@@ -71,7 +71,7 @@ class ChromanticoreTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(chromanticore);
@@ -103,7 +103,7 @@ class ChromanticoreTest extends BaseCardTest {
         prepareBestow();
         harness.castWithAlternateCost(player1, 0, bear.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.passBothPriorities();
 
         Permanent chromanticore = gd.playerBattlefields.get(player1.getId()).getFirst();
@@ -141,7 +141,7 @@ class ChromanticoreTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, chromanticore));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, chromanticore));
         harness.runStateBasedActions();
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);

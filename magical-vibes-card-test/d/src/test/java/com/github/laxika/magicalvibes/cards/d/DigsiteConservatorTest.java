@@ -89,7 +89,7 @@ class DigsiteConservatorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(land, expensive, discovered, below));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, conservator));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, conservator));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -136,7 +136,7 @@ class DigsiteConservatorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, conservator));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, conservator));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -174,7 +174,7 @@ class DigsiteConservatorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(skipped, discovered));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, conservator));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, conservator));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -193,7 +193,7 @@ class DigsiteConservatorTest extends BaseCardTest {
         int myLife = gd.getLife(player1.getId());
         int theirLife = gd.getLife(player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, conservator));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, conservator));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -216,7 +216,7 @@ class DigsiteConservatorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(discovered, below));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, conservator));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, conservator));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         PendingInteraction.LibrarySearch search =
@@ -238,7 +238,7 @@ class DigsiteConservatorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(land, expensive));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, conservator));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, conservator));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

@@ -102,7 +102,7 @@ class AetherTradewindsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AetherTradewinds()));
         addCastMana();
         harness.castInstant(player1, 0, List.of(own.getId(), opposing.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, own);
+        harness.departures().toGraveyard(gd, own);
 
         harness.passBothPriorities();
 
@@ -120,7 +120,7 @@ class AetherTradewindsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AetherTradewinds()));
         addCastMana();
         harness.castInstant(player1, 0, List.of(own.getId(), opposing.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, opposing);
+        harness.departures().toGraveyard(gd, opposing);
 
         harness.passBothPriorities();
 
@@ -138,8 +138,8 @@ class AetherTradewindsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AetherTradewinds()));
         addCastMana();
         harness.castInstant(player1, 0, List.of(own.getId(), opposing.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, own);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, opposing);
+        harness.departures().toGraveyard(gd, own);
+        harness.departures().toGraveyard(gd, opposing);
 
         harness.passBothPriorities();
 

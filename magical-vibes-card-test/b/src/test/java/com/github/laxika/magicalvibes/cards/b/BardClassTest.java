@@ -151,7 +151,7 @@ class BardClassTest extends BaseCardTest {
         Card card = new Forest();
         harness.setLibrary(player1, List.of(card));
         harness.castFromHand(player1, new TargNar(), "{0}");
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bard);
+        harness.departures().toGraveyard(gd, bard);
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(card);

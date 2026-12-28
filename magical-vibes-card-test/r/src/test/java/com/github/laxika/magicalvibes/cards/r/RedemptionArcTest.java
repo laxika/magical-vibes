@@ -30,7 +30,7 @@ class RedemptionArcTest extends BaseCardTest {
         attachArc(player1, creature);
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.INDESTRUCTIBLE)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
     }
 
     @Test
@@ -105,7 +105,7 @@ class RedemptionArcTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.INDESTRUCTIBLE)).isFalse();
         assertThat(gqs.isGoaded(gd, creature)).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isZero();
+        assertThat(als.attackRequirements(gd, creature).size()).isZero();
     }
 
     @Test

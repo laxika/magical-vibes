@@ -121,8 +121,8 @@ class RoshanHiddenMagisterTest extends BaseCardTest {
 
         gs.turnPermanentFaceUpWithoutPayingManaCost(gd, faceDown);
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, faceDown);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, roshan);
+            harness.departures().toGraveyard(gd, faceDown);
+            harness.departures().toGraveyard(gd, roshan);
         });
         harness.passBothPriorities();
 

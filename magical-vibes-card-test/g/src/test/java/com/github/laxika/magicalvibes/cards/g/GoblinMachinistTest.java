@@ -165,8 +165,7 @@ class GoblinMachinistTest extends BaseCardTest {
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, machinist));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, machinist));
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.CardOrder(List.of(1, 0)));

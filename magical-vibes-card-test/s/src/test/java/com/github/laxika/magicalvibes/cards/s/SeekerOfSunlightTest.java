@@ -143,7 +143,7 @@ class SeekerOfSunlightTest extends BaseCardTest {
         Permanent seeker = addCreatureReady(player1, new SeekerOfSunlight());
         addExploreMana();
         harness.activateAbility(player1, 0, null, null);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, seeker);
+        harness.departures().toGraveyard(gd, seeker);
 
         harness.passBothPriorities();
 

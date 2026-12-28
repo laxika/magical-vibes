@@ -85,7 +85,7 @@ class ToxicIguanarTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, iguanar, Keyword.DEATHTOUCH)).isTrue();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, green));
+                harness.departures().destroy(gd, green));
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         assertThat(gqs.hasKeyword(gd, iguanar, Keyword.DEATHTOUCH)).isFalse();
@@ -99,7 +99,7 @@ class ToxicIguanarTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, green));
+                harness.departures().destroy(gd, green));
 
         assertThat(gqs.hasKeyword(gd, iguanar, Keyword.DEATHTOUCH)).isTrue();
     }

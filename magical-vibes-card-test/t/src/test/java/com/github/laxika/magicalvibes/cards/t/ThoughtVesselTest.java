@@ -97,7 +97,7 @@ class ThoughtVesselTest extends BaseCardTest {
     @DisplayName("Removing Thought Vessel restores the normal hand size limit")
     void removingVesselRestoresHandSizeLimit() {
         Permanent vessel = harness.addToBattlefieldAndReturn(player1, new ThoughtVessel());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, vessel);
+        harness.departures().toGraveyard(gd, vessel);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_STEP);
         harness.setHand(player1, List.of(

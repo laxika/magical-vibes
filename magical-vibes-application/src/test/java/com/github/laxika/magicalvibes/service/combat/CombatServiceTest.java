@@ -6,14 +6,12 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.CombatAttackTarget;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
@@ -48,9 +46,6 @@ class CombatServiceTest {
 
     @Mock
     private CombatAttackService combatAttackService;
-
-    @Mock
-    private AttackLegalityService attackLegalityService;
 
     @Mock
     private CombatBlockService combatBlockService;
@@ -170,7 +165,7 @@ class CombatServiceTest {
             when(combatAttackService.declareAttackers(gd, player, indices, targets, null))
                     .thenReturn(CombatResult.AUTO_PASS_ONLY);
 
-            CombatResult result = combatService.declareAttackers(gd, player, indices, targets);
+            CombatResult result = combatService.declareAttackers(gd, player, indices, targets, null);
 
             assertThat(result).isEqualTo(CombatResult.AUTO_PASS_ONLY);
             verify(combatAttackService).declareAttackers(gd, player, indices, targets, null);
@@ -203,44 +198,6 @@ class CombatServiceTest {
         }
 
         @Test
-        @DisplayName("getAttackableCreatureIndices delegates to CombatAttackService")
-        void getAttackableIndicesDelegates() {
-            when(combatAttackService.getAttackableCreatureIndices(gd, player1Id))
-                    .thenReturn(List.of(0, 2));
-
-            List<Integer> result = combatService.getAttackableCreatureIndices(gd, player1Id);
-
-            assertThat(result).containsExactly(0, 2);
-            verify(combatAttackService).getAttackableCreatureIndices(gd, player1Id);
-        }
-
-        @Test
-        @DisplayName("getMustAttackIndices delegates to CombatAttackService")
-        void getMustAttackIndicesDelegates() {
-            List<Integer> attackable = List.of(0, 1);
-            when(combatAttackService.getMustAttackIndices(gd, player1Id, attackable))
-                    .thenReturn(List.of(0));
-
-            List<Integer> result = combatService.getMustAttackIndices(gd, player1Id, attackable);
-
-            assertThat(result).containsExactly(0);
-            verify(combatAttackService).getMustAttackIndices(gd, player1Id, attackable);
-        }
-
-        @Test
-        @DisplayName("buildAvailableTargets delegates to AttackLegalityService")
-        void buildAvailableTargetsDelegates() {
-            List<CombatAttackTarget> expected =
-                    List.of(new CombatAttackTarget(player2Id, "Player2", true));
-            when(attackLegalityService.buildAvailableTargets(gd, player1Id)).thenReturn(expected);
-
-            List<CombatAttackTarget> result = combatService.buildAvailableTargets(gd, player1Id);
-
-            assertThat(result).isEqualTo(expected);
-            verify(attackLegalityService).buildAvailableTargets(gd, player1Id);
-        }
-
-        @Test
         @DisplayName("handleDeclareAttackersStep delegates to CombatAttackService")
         void handleDeclareAttackersStepDelegates() {
             combatService.handleDeclareAttackersStep(gd);
@@ -270,33 +227,6 @@ class CombatServiceTest {
 
             assertThat(result).containsExactly(0);
             verify(combatAttackService).getAttackingCreatureIndices(gd, player1Id);
-        }
-
-        @Test
-        @DisplayName("getBlockableCreatureIndices delegates to CombatBlockService")
-        void getBlockableIndicesDelegates() {
-            when(combatBlockService.getBlockableCreatureIndices(gd, player2Id))
-                    .thenReturn(List.of(0, 1));
-
-            List<Integer> result = combatService.getBlockableCreatureIndices(gd, player2Id);
-
-            assertThat(result).containsExactly(0, 1);
-            verify(combatBlockService).getBlockableCreatureIndices(gd, player2Id);
-        }
-
-        @Test
-        @DisplayName("computeLegalBlockPairs delegates to CombatBlockService")
-        void computeLegalBlockPairsDelegates() {
-            List<Integer> blockers = List.of(0);
-            List<Integer> attackers = List.of(0);
-            Map<Integer, List<Integer>> expected = Map.of(0, List.of(0));
-            when(combatBlockService.computeLegalBlockPairs(gd, blockers, attackers, player2Id, player1Id))
-                    .thenReturn(expected);
-
-            Map<Integer, List<Integer>> result = combatService.computeLegalBlockPairs(gd, blockers, attackers, player2Id, player1Id);
-
-            assertThat(result).isEqualTo(expected);
-            verify(combatBlockService).computeLegalBlockPairs(gd, blockers, attackers, player2Id, player1Id);
         }
 
         @Test

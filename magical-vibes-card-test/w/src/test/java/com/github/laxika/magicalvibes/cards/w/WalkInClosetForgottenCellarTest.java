@@ -232,8 +232,7 @@ class WalkInClosetForgottenCellarTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         castRoom(1, 5);
         var room = gd.playerBattlefields.get(player1.getId()).getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, room));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, room));
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.castFromGraveyard(player1, 0);
         harness.passBothPriorities();

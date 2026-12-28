@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 
 import com.github.laxika.magicalvibes.model.CombatRecords;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.CombatAttackTarget;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +16,6 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +30,6 @@ import java.util.UUID;
  * Facade for the complete combat phase lifecycle. Delegates to focused sub-services:
  * <ul>
  *   <li>{@link CombatAttackService} — attacker declaration and validation</li>
- *   <li>{@link AttackLegalityService} — which creatures may attack, and which targets</li>
  *   <li>{@link CombatBlockService} — blocker declaration and validation</li>
  *   <li>{@link CombatDamageService} — damage calculation, assignment, and triggers</li>
  *   <li>{@link CombatTriggerService} — shared trigger helpers (aura triggers, APNAP ordering)</li>
@@ -50,7 +47,6 @@ public class CombatService {
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService triggeredAbilityStackService;
     private final CombatAttackService combatAttackService;
-    private final AttackLegalityService attackLegalityService;
     private final CombatBlockService combatBlockService;
     private final CombatDamageService combatDamageService;
     private final GameLogService gameLogService;
@@ -58,25 +54,8 @@ public class CombatService {
     private final BattlefieldEntryService battlefieldEntryService;
     private final GameQueryService gameQueryService;
 
-
-    public List<Integer> getAttackableCreatureIndices(GameData gameData, UUID playerId) {
-        return combatAttackService.getAttackableCreatureIndices(gameData, playerId);
-    }
-
-    public List<Integer> getMustAttackIndices(GameData gameData, UUID playerId, List<Integer> attackableIndices) {
-        return combatAttackService.getMustAttackIndices(gameData, playerId, attackableIndices);
-    }
-
-    public List<CombatAttackTarget> buildAvailableTargets(GameData gameData, UUID activePlayerId) {
-        return attackLegalityService.buildAvailableTargets(gameData, activePlayerId);
-    }
-
     public void handleDeclareAttackersStep(GameData gameData) {
         combatAttackService.handleDeclareAttackersStep(gameData);
-    }
-
-    public CombatResult declareAttackers(GameData gameData, Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {
-        return declareAttackers(gameData, player, attackerIndices, attackTargets, null);
     }
 
     public CombatResult declareAttackers(GameData gameData, Player player, List<Integer> attackerIndices,
@@ -86,19 +65,6 @@ public class CombatService {
 
     public List<Integer> getAttackingCreatureIndices(GameData gameData, UUID playerId) {
         return combatAttackService.getAttackingCreatureIndices(gameData, playerId);
-    }
-
-
-    public List<Integer> getBlockableCreatureIndices(GameData gameData, UUID playerId) {
-        return combatBlockService.getBlockableCreatureIndices(gameData, playerId);
-    }
-
-    public Map<Integer, List<Integer>> computeLegalBlockPairs(GameData gameData,
-                                                              List<Integer> blockerIndices,
-                                                              List<Integer> attackerIndices,
-                                                              UUID defenderId,
-                                                              UUID attackerId) {
-        return combatBlockService.computeLegalBlockPairs(gameData, blockerIndices, attackerIndices, defenderId, attackerId);
     }
 
     public CombatResult handleDeclareBlockersStep(GameData gameData) {
@@ -114,7 +80,6 @@ public class CombatService {
         return combatBlockService.requirementObeyingDeclaration(gameData, blockerAssignments);
     }
 
-
     public CombatResult resolveCombatDamage(GameData gameData) {
         return combatDamageService.resolveCombatDamage(gameData);
     }
@@ -122,7 +87,6 @@ public class CombatService {
     public void handleCombatDamageAssigned(GameData gameData, Player player, int attackerIndex, Map<UUID, Integer> assignments) {
         combatDamageService.handleCombatDamageAssigned(gameData, player, attackerIndex, assignments);
     }
-
 
     /**
      * Resets all combat-related state on permanents and game data.

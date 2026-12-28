@@ -5,8 +5,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 /**
  * A spell's or division's target legality split for choosing new targets (CR 115.7d, 707.10c): whether one
@@ -63,14 +61,6 @@ public final class MultiSpellTargetLegality {
     /** Whether {@code targetId} is a legal target for {@code position} on its own, apart from the other targets. */
     public boolean allowsAt(int position, UUID targetId) {
         return this.position.test(position, targetId);
-    }
-
-    /**
-     * Whether {@code targetIds} meets every constraint between positions: distinct targets where they must differ
-     * and the spell's multi-target constraint. Each position's own legality is not checked.
-     */
-    public boolean allowsTogether(List<UUID> targetIds) {
-        return allowsChanged(targetIds, IntStream.range(0, targetIds.size()).boxed().collect(Collectors.toSet()));
     }
 
     /**

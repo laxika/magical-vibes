@@ -104,11 +104,11 @@ class ZenithFestivalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 4);
         harness.castAndResolveSorcery(player1, 0, 2);
 
-        gs.playCardFromExile(gd, player1, first.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(first.getId()).build());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(first.getId()));
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, second.getId(), null, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(second.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(second);
     }
@@ -121,12 +121,12 @@ class ZenithFestivalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 3);
         harness.castAndResolveSorcery(player1, 0, 1);
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, creature.getId(), null, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(creature.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(creature);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
-        gs.playCardFromExile(gd, player1, creature.getId(), null, null);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(creature.getId()).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -153,7 +153,7 @@ class ZenithFestivalTest extends BaseCardTest {
         assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(exiled.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(exiled);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, exiled.getId(), null, null))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(exiled.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

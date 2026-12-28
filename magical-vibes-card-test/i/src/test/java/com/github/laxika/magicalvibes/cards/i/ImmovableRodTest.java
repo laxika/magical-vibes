@@ -324,7 +324,7 @@ class ImmovableRodTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         int index = gd.playerBattlefields.get(player2.getId()).indexOf(creature);
-        gs.declareAttackers(gd, player2, List.of(index));
+        gs.declareAttackers(gd, player2, List.of(index), null, null);
     }
 
     private void answerCaveEntranceScry() {

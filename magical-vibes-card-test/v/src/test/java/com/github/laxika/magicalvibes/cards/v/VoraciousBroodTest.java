@@ -83,7 +83,7 @@ class VoraciousBroodTest extends BaseCardTest {
         Permanent brood = harness.addToBattlefieldAndReturn(player1, new VoraciousBrood());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(brood.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -96,9 +96,9 @@ class VoraciousBroodTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Island());
         Permanent opposingBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, opposingBears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opposingBears));
         harness.passBothPriorities();
 
         assertThat(brood.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

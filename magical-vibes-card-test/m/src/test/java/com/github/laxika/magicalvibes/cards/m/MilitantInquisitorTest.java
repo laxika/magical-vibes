@@ -40,7 +40,7 @@ class MilitantInquisitorTest extends BaseCardTest {
         Permanent equipment = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof TrueFaithCenser)
                 .findFirst().orElseThrow();
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, equipment);
+        harness.departures().destroy(gd, equipment);
         assertThat(gqs.getEffectivePower(gd, inquisitor)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, inquisitor)).isEqualTo(3);
     }

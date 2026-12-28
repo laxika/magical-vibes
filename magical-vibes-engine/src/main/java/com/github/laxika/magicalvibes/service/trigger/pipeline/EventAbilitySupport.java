@@ -270,7 +270,7 @@ class EventAbilitySupport {
                 description, log);
     }
 
-    /** As {@link #put(GameData, TriggeredAbility, Card, Permanent, UUID, ConditionContext, TriggerRecord, UUID, String, GameLog)}, its event condition already judged. */
+    /** Puts {@code ability}, its event condition already judged, on the stack. */
     boolean putJudged(GameData gameData, TriggeredAbility ability, Card sourceCard, Permanent source,
                       UUID controllerId, ConditionContext context, TriggerRecord record, UUID limitCreatureId,
                       String description, GameLogEntry log) {

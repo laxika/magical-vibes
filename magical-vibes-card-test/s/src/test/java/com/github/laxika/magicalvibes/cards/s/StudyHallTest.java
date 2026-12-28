@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.k.KamiOfAncientLaw;
 import com.github.laxika.magicalvibes.cards.t.TanaTheBloodsower;
 import com.github.laxika.magicalvibes.cards.t.ThrasiosTritonHero;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -48,7 +49,7 @@ class StudyHallTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
 
         assertThat(gd.commanderCastsFromCommandZoneThisGame.get(player1.getId())).isEqualTo(1);
         assertThat(gd.stack).anyMatch(entry -> entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY
@@ -108,11 +109,11 @@ class StudyHallTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleListChoice(player1, ManaColor.BLACK.name());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, studyHall));
+                harness.departures().toGraveyard(gd, studyHall));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
         harness.passBothPriorities();
 
         PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
@@ -128,7 +129,7 @@ class StudyHallTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
 
         assertThat(gd.stack).noneMatch(entry -> entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY
                 && entry.getCard().getName().equals("Study Hall"));
@@ -154,7 +155,7 @@ class StudyHallTest extends BaseCardTest {
         harness.handleListChoice(player1, ManaColor.BLUE.name());
         harness.addMana(player1, ManaColor.GREEN, 1);
         gs.castCommander(gd, player1, secondCommander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
         harness.passBothPriorities();
 
         PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);

@@ -69,7 +69,7 @@ class ChiefOfTheScaleTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, warrior)).isEqualTo(2);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, chief));
+                harness.departures().toGraveyard(gd, chief));
 
         harness.assertInGraveyard(player1, "Chief of the Scale");
         assertThat(gqs.getEffectivePower(gd, warrior)).isEqualTo(1);

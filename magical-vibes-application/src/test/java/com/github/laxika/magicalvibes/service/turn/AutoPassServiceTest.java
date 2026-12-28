@@ -118,7 +118,7 @@ class AutoPassServiceTest {
         gd.planechase = new com.github.laxika.magicalvibes.model.planar.PlanechaseState();
         when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
         when(planechaseService.canOfferRoll(gd, player1Id)).thenReturn(true);
-        sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Turn advanced past a legal roll"); });
+        sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Turn advanced past a legal roll"); }, null);
         assertThat(gd.priorityPassedBy).isEmpty();
         verify(planechaseService).canOfferRoll(gd, player1Id);
     }
@@ -129,7 +129,7 @@ class AutoPassServiceTest {
         when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
         when(actionAvailabilityService.getAvailableDelayedTriggerPayments(gd, player1Id)).thenReturn(List.of(
                 new GameActionAvailabilityService.DelayedTriggerPayment(null, new Card(), player1Id, "{2}")));
-        sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Turn advanced past a payable obligation"); });
+        sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Turn advanced past a payable obligation"); }, null);
         assertThat(gd.priorityPassedBy).isEmpty();
         verify(actionAvailabilityService).getAvailableDelayedTriggerPayments(gd, player1Id);
     }
@@ -144,7 +144,7 @@ class AutoPassServiceTest {
             gd.status = GameStatus.FINISHED;
             TurnStep stepBefore = gd.currentStep;
 
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, ignored -> {}, null);
 
             assertThat(gd.currentStep).isEqualTo(stepBefore);
             verify(stateBasedActionService, never()).performStateBasedActions(gd);
@@ -160,7 +160,7 @@ class AutoPassServiceTest {
                 return null;
             }).when(stateBasedActionService).performStateBasedActions(gd);
 
-            sut.resolveAutoPass(gd, game -> game.currentStep = TurnStep.UPKEEP);
+            sut.resolveAutoPass(gd, game -> game.currentStep = TurnStep.UPKEEP, null);
 
             assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
             verify(stateBasedActionService, times(2)).performStateBasedActions(gd);
@@ -173,7 +173,7 @@ class AutoPassServiceTest {
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, ignored -> {}, null);
 
             verify(stateBasedActionService).performStateBasedActions(gd);
             verifyStateInvalidated();
@@ -187,7 +187,7 @@ class AutoPassServiceTest {
                 return null;
             }).when(stateBasedActionService).performStateBasedActions(gd);
 
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, ignored -> {}, null);
 
             verify(stateBasedActionService).performStateBasedActions(gd);
             verifyNoInteractions(actionAvailabilityService);
@@ -224,7 +224,7 @@ class AutoPassServiceTest {
                     List.of()
             ));
 
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, ignored -> {}, null);
 
             assertThat(gd.currentStep).isEqualTo(TurnStep.PRECOMBAT_MAIN);
             verifyStateInvalidated();
@@ -237,7 +237,7 @@ class AutoPassServiceTest {
             gd.playerAutoStopSteps.put(player1Id, java.util.Set.of(TurnStep.CLEANUP));
             org.mockito.Mockito.lenient().when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
 
-            sut.resolveAutoPass(gd, game -> game.status = GameStatus.FINISHED);
+            sut.resolveAutoPass(gd, game -> game.status = GameStatus.FINISHED, null);
 
             assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
             verifyNoInteractions(actionAvailabilityService);
@@ -251,7 +251,7 @@ class AutoPassServiceTest {
             gd.playerAutoStopSteps.put(player1Id, java.util.Set.of(TurnStep.CLEANUP));
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
 
-            sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Advanced past the cleanup step"); });
+            sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Advanced past the cleanup step"); }, null);
 
             assertThat(gd.currentStep).isEqualTo(TurnStep.CLEANUP);
             verifyStateInvalidated();
@@ -264,7 +264,7 @@ class AutoPassServiceTest {
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, ignored -> {}, null);
 
             assertThat(gd.currentStep).isEqualTo(TurnStep.PRECOMBAT_MAIN);
             verifyStateInvalidated();
@@ -278,7 +278,7 @@ class AutoPassServiceTest {
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
             when(actionAvailabilityService.hasPotentialCast(gd, player1Id)).thenReturn(true);
 
-            sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Passed over the AI's cast"); });
+            sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Passed over the AI's cast"); }, null);
 
             assertThat(gd.priorityPassedBy).isEmpty();
             verifyStateInvalidated();
@@ -291,7 +291,7 @@ class AutoPassServiceTest {
             gd.aiPlayerIds.add(player1Id);
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id, player2Id, (UUID) null);
 
-            sut.resolveAutoPass(gd, ignored -> gd.status = GameStatus.FINISHED);
+            sut.resolveAutoPass(gd, ignored -> gd.status = GameStatus.FINISHED, null);
 
             verify(actionAvailabilityService, never()).hasPotentialCast(any(), any());
         }
@@ -312,7 +312,7 @@ class AutoPassServiceTest {
             sut.resolveAutoPass(gd, ignored -> {
                 advanceCalled[0] = true;
                 ignored.status = GameStatus.FINISHED;
-            });
+            }, null);
 
             assertThat(advanceCalled[0]).isTrue();
             assertThat(gd.priorityPassedBy).contains(player1Id);
@@ -326,7 +326,7 @@ class AutoPassServiceTest {
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, ignored -> {}, null);
 
             assertThat(gd.currentStep).isEqualTo(TurnStep.PRECOMBAT_MAIN);
             assertThat(gd.priorityPassedBy).doesNotContain(player1Id);
@@ -344,7 +344,7 @@ class AutoPassServiceTest {
                 advanceCalled[0] = true;
                 // Simulate step advancement ending the loop by finishing the game
                 ignored.status = GameStatus.FINISHED;
-            });
+            }, null);
 
             assertThat(advanceCalled[0]).isTrue();
         }
@@ -359,7 +359,7 @@ class AutoPassServiceTest {
             sut.resolveAutoPass(gd, ignored -> {
                 advanceCalled[0] = true;
                 ignored.status = GameStatus.FINISHED;
-            });
+            }, null);
 
             assertThat(advanceCalled[0]).isTrue();
         }
@@ -378,7 +378,7 @@ class AutoPassServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of());
             when(gameQueryService.getOpponentId(gd, player1Id)).thenReturn(player2Id);
 
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, ignored -> {}, null);
 
             verifyStateInvalidated();
         }
@@ -391,7 +391,7 @@ class AutoPassServiceTest {
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of());
 
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, ignored -> {}, null);
 
             verifyStateInvalidated();
         }
@@ -401,7 +401,7 @@ class AutoPassServiceTest {
         void putsWaitingTriggersOnTheStackFirst() {
             when(triggerBatchService.putWaitingTriggers(gd)).thenReturn(true);
 
-            sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Turn advanced past a trigger's choice"); });
+            sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Turn advanced past a trigger's choice"); }, null);
 
             org.mockito.InOrder order = org.mockito.Mockito.inOrder(stateBasedActionService, triggerBatchService);
             order.verify(stateBasedActionService).performStateBasedActions(gd);
@@ -416,7 +416,7 @@ class AutoPassServiceTest {
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(null);
             when(triggerBatchService.putWaitingTriggers(gd)).thenReturn(false, true);
 
-            sut.resolveAutoPass(gd, game -> game.currentStep = TurnStep.BEGINNING_OF_COMBAT);
+            sut.resolveAutoPass(gd, game -> game.currentStep = TurnStep.BEGINNING_OF_COMBAT, null);
 
             assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
             verify(triggerBatchService, times(2)).putWaitingTriggers(gd);
@@ -427,7 +427,7 @@ class AutoPassServiceTest {
         void returnsWhenAwaitingInput() {
             gd.interaction.beginInteraction(new PendingInteraction.PermanentChoice(null, java.util.List.of(), java.util.List.of(), null, "Choose a permanent."));
 
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, ignored -> {}, null);
 
             verify(stateBasedActionService, never()).performStateBasedActions(gd);
             verifyStateInvalidated();
@@ -449,7 +449,7 @@ class AutoPassServiceTest {
             when(combatAttackService.isOpponentForcedToAttack(gd, player1Id)).thenReturn(true);
             when(combatAttackService.getAttackableCreatureIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, ignored -> {}, null);
 
             // Should stop — active player must declare attackers
             verifyStateInvalidated();
@@ -474,7 +474,7 @@ class AutoPassServiceTest {
             sut.resolveAutoPass(gd, ignored -> {
                 advanceCalled[0] = true;
                 ignored.status = GameStatus.FINISHED;
-            });
+            }, null);
 
             assertThat(advanceCalled[0]).isTrue();
         }
@@ -498,7 +498,7 @@ class AutoPassServiceTest {
             sut.resolveAutoPass(gd, ignored -> {
                 advanceCalled[0] = true;
                 ignored.status = GameStatus.FINISHED;
-            });
+            }, null);
 
             // Should auto-pass because attackers are already declared
             assertThat(advanceCalled[0]).isTrue();
@@ -520,7 +520,7 @@ class AutoPassServiceTest {
             sut.resolveAutoPass(gd, ignored -> {
                 advanceCalled[0] = true;
                 ignored.status = GameStatus.FINISHED;
-            });
+            }, null);
 
             // Should auto-pass because no creatures can attack (CR 508.1d)
             assertThat(advanceCalled[0]).isTrue();
@@ -534,7 +534,7 @@ class AutoPassServiceTest {
             gd.priorityPassedBy.add(player1Id);
 
             // After flush, stack is non-empty so auto-pass stops
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, ignored -> {}, null);
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getDescription()).isEqualTo("Viridian Revel trigger");
@@ -551,7 +551,7 @@ class AutoPassServiceTest {
             // Game finishes immediately so loop exits
             gd.status = GameStatus.FINISHED;
 
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, ignored -> {}, null);
 
             assertThat(gd.pendingManaAbilityTriggers).isEmpty();
             assertThat(gd.stack).isEmpty();
@@ -567,7 +567,7 @@ class AutoPassServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of());
             when(actionAvailabilityService.getPlayableCardIndices(gd, player2Id)).thenReturn(List.of(0));
 
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, ignored -> {}, null);
 
             // Player1 auto-passed, player2 was not auto-passed (has playable cards)
             assertThat(gd.priorityPassedBy).containsExactly(player1Id);

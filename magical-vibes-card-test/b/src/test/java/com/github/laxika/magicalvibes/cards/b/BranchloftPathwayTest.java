@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -22,7 +23,7 @@ class BranchloftPathwayTest extends BaseCardTest {
     void eitherFaceEntersUntappedAndPaysTapCostForImmediateMana(int face) {
         harness.setHand(player1, List.of(new BranchloftPathway()));
 
-        gs.playCard(gd, player1, 0, face, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(face).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.isTapped()).isFalse();
@@ -47,7 +48,7 @@ class BranchloftPathwayTest extends BaseCardTest {
     void eitherFaceUsesTheNormalLandPlay(int face) {
         harness.setHand(player1, List.of(new BranchloftPathway(), new BranchloftPathway()));
 
-        gs.playCard(gd, player1, 0, face, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(face).build());
 
         assertThatThrownBy(() -> harness.playLand(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
@@ -73,7 +74,7 @@ class BranchloftPathwayTest extends BaseCardTest {
     void playingBackFaceProducesWhiteMana() {
         harness.setHand(player1, List.of(new BranchloftPathway()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         land.untap();
         harness.activateAbility(player1, 0, 0, null, null);

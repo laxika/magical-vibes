@@ -200,7 +200,7 @@ class NightmaresAndDaydreamsTest extends BaseCardTest {
     void delayedTriggerSurvivesSourceRemoval() {
         Permanent saga = addSagaWithLore(0);
         advanceToNextChapter();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, saga));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, saga));
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.setHand(player1, List.of(new DarkRitual()));
         harness.addMana(player1, ManaColor.BLACK, 1);

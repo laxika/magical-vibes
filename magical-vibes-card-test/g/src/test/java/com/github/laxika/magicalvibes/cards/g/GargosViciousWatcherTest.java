@@ -107,7 +107,7 @@ class GargosViciousWatcherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castInstant(player1, 0, ownCreature.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, gargos));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, gargos));
 
         harness.passBothPriorities();
 

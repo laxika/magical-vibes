@@ -140,7 +140,7 @@ class StromkirkBloodthiefTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
         harness.handlePermanentChosen(player1, target.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bloodthief));
+                harness.departures().toGraveyard(gd, bloodthief));
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -158,7 +158,7 @@ class StromkirkBloodthiefTest extends BaseCardTest {
         advanceToEndStep();
         harness.handlePermanentChosen(player1, target.getId());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+                harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(bloodthief.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

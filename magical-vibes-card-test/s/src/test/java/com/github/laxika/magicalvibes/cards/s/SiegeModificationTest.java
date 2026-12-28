@@ -82,7 +82,7 @@ class SiegeModificationTest extends BaseCardTest {
         castSiegeModification(vehicle);
         Permanent aura = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Siege Modification"));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         harness.assertInGraveyard(player1, "Siege Modification");
         harness.assertOnBattlefield(player1, "Aethersphere Harvester");

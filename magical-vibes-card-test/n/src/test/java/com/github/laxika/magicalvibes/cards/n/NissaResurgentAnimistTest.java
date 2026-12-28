@@ -153,7 +153,7 @@ class NissaResurgentAnimistTest extends BaseCardTest {
         harness.playLand(player1, 0);
 
         var nissa = gd.playerBattlefields.get(player1.getId()).getFirst();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, nissa);
+        harness.departures().toGraveyard(gd, nissa);
         harness.passBothPriorities();
         harness.handleListChoice(player1, ManaColor.RED.name());
 

@@ -102,8 +102,7 @@ class FoggyNelsonOnRetainerTest extends BaseCardTest {
         castFoggyNelson();
         harness.handlePermanentChosen(player1, ally.getId());
         Permanent foggy = findPermanent(player1, "Foggy Nelson, On Retainer");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, foggy));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, foggy));
 
         harness.passBothPriorities();
 

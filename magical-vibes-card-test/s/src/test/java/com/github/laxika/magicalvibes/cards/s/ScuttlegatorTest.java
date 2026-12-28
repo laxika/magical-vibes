@@ -36,8 +36,7 @@ class ScuttlegatorTest extends BaseCardTest {
         Permanent scuttlegator = addScuttlegator();
         prepareAttack();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
-                List.of(gd.playerBattlefields.get(player1.getId()).indexOf(scuttlegator))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(scuttlegator)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -49,8 +48,9 @@ class ScuttlegatorTest extends BaseCardTest {
         scuttlegator.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         prepareAttack();
 
-        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> gs.declareAttackers(gd, player1,
-                List.of(gd.playerBattlefields.get(player1.getId()).indexOf(scuttlegator))));
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> gs.declareAttackers(gd, player1,
+                List.of(gd.playerBattlefields.get(player1.getId()).indexOf(scuttlegator)), null, null));
 
         assertThat(scuttlegator.isAttacking()).isTrue();
     }
@@ -113,8 +113,7 @@ class ScuttlegatorTest extends BaseCardTest {
         scuttlegator.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 0);
         prepareAttack();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
-                List.of(gd.playerBattlefields.get(player1.getId()).indexOf(scuttlegator))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(scuttlegator)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }

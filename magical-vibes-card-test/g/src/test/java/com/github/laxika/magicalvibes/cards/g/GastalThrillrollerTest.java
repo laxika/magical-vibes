@@ -78,8 +78,7 @@ class GastalThrillrollerTest extends BaseCardTest {
         Permanent thrillroller = addCreatureReady(player1, new GastalThrillroller());
         thrillroller.setCounterCount(CounterType.FINALITY, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, thrillroller));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, thrillroller));
 
         harness.assertNotOnBattlefield(player1, "Gastal Thrillroller");
         harness.assertNotInGraveyard(player1, "Gastal Thrillroller");

@@ -64,7 +64,7 @@ class CurseOfTheNightlyHuntTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Declaring no attackers should fail because bears must attack
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }
@@ -86,7 +86,7 @@ class CurseOfTheNightlyHuntTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
     }
@@ -107,7 +107,7 @@ class CurseOfTheNightlyHuntTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Controller's bears should NOT be forced to attack
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
     }
 
     @Test
@@ -127,7 +127,7 @@ class CurseOfTheNightlyHuntTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // A tapped creature cannot satisfy an attack requirement.
-        gs.declareAttackers(gd, player2, List.of());
+        gs.declareAttackers(gd, player2, List.of(), null, null);
     }
 
     @Test
@@ -150,7 +150,7 @@ class CurseOfTheNightlyHuntTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Only bears2 (index 1) must attack; bears (index 0) has summoning sickness
-        gs.declareAttackers(gd, player2, List.of(1));
+        gs.declareAttackers(gd, player2, List.of(1), null, null);
     }
 
     @Test
@@ -172,7 +172,7 @@ class CurseOfTheNightlyHuntTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Now bears can choose not to attack
-        gs.declareAttackers(gd, player2, List.of());
+        gs.declareAttackers(gd, player2, List.of(), null, null);
     }
 
     @Test
@@ -194,7 +194,7 @@ class CurseOfTheNightlyHuntTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Both creatures must attack.
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }
@@ -214,7 +214,7 @@ class CurseOfTheNightlyHuntTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
     }
@@ -231,10 +231,10 @@ class CurseOfTheNightlyHuntTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
-        gs.declareAttackers(gd, player2, List.of(0));
+        gs.declareAttackers(gd, player2, List.of(0), null, null);
         harness.assertLife(player1, 19);
     }
 }

@@ -42,7 +42,7 @@ class FelotharTheSteadfastTest extends BaseCardTest {
         addReadyCreature(player2, new GrizzlyBears());
 
         beginAttackers(player1);
-        gs.declareAttackers(gd, player1, List.of(battlefieldIndex(player1, wall)));
+        gs.declareAttackers(gd, player1, List.of(battlefieldIndex(player1, wall)), null, null);
 
         assertThat(wall.isAttacking()).isTrue();
     }
@@ -56,8 +56,7 @@ class FelotharTheSteadfastTest extends BaseCardTest {
 
         beginAttackers(player2);
 
-        assertThatThrownBy(() -> gs.declareAttackers(
-                gd, player2, List.of(battlefieldIndex(player2, opponentWall))))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(battlefieldIndex(player2, opponentWall)), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -93,7 +92,7 @@ class FelotharTheSteadfastTest extends BaseCardTest {
         Permanent felothar = addReadyCreature(player1, new FelotharTheSteadfast());
         harness.setLife(player2, 20);
         beginAttackers(player1);
-        gs.declareAttackers(gd, player1, List.of(battlefieldIndex(player1, felothar)));
+        gs.declareAttackers(gd, player1, List.of(battlefieldIndex(player1, felothar)), null, null);
 
         harness.resolveCombatDamage();
 

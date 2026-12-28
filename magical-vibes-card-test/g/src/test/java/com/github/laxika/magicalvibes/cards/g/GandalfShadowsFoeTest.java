@@ -91,8 +91,7 @@ class GandalfShadowsFoeTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
         harness.enterBattlefieldAndReturn(player1, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, gandalf));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gandalf));
 
         resolveAllTriggers();
 
@@ -129,8 +128,7 @@ class GandalfShadowsFoeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 7);
         harness.castCreature(player1, 0, List.of(firstForest.getId(), secondForest.getId()));
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firstForest));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstForest));
 
         resolveAllTriggers();
 

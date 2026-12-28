@@ -32,8 +32,7 @@ class SaddledRimestagTest extends BaseCardTest {
     @DisplayName("A qualifying creature may leave before Rimestag enters")
     void earlierCreatureLeavingDoesNotEraseEntry() {
         Permanent earlier = harness.enterBattlefieldAndReturn(player1, new SaddledRimestag());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, earlier));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, earlier));
         harness.assertInGraveyard(player1, "Saddled Rimestag");
         Permanent rimestag = harness.enterBattlefieldAndReturn(player1, new SaddledRimestag());
 

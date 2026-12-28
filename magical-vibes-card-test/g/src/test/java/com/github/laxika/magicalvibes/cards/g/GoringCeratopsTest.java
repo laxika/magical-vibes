@@ -30,7 +30,7 @@ class GoringCeratopsTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0, 1));
+        gs.declareAttackers(gd, player1, List.of(0, 1), null, null);
 
         // Resolve the triggered ability
         harness.passBothPriorities();
@@ -53,7 +53,7 @@ class GoringCeratopsTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         // Only ceratops attacks, companion stays back
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         // Resolve the triggered ability
         harness.passBothPriorities();
@@ -76,7 +76,7 @@ class GoringCeratopsTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         // Resolve the triggered ability
         harness.passBothPriorities();
@@ -95,7 +95,7 @@ class GoringCeratopsTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(gd.stack).isNotEmpty();
         assertThat(gd.stack.stream()
@@ -113,7 +113,7 @@ class GoringCeratopsTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -133,7 +133,7 @@ class GoringCeratopsTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         Permanent earlyArrival = harness.enterBattlefieldAndReturn(player1, new RaptorCompanion());
         assertThat(gqs.hasKeyword(gd, earlyArrival, Keyword.DOUBLE_STRIKE)).isFalse();
@@ -155,7 +155,7 @@ class GoringCeratopsTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToHand(gd, ceratops));

@@ -316,9 +316,9 @@ class AmountComparisonMechanicTest extends BaseCardTest {
         PermanentCount creatures = PermanentCount.creaturesYouControl();
         AmountEvaluationService amounts = GameTestEngineContext.get().getBean(AmountEvaluationService.class);
 
-        assertThat(amounts.evaluateAtDeath(gd, creatures, player1.getId(), source)).isEqualTo(3);
+        assertThat(amounts.evaluateAtDeath(gd, creatures, player1.getId(), source, null)).isEqualTo(3);
         assertThat(amounts.evaluateAtDeath(gd, new PermanentCount(creatures.filter(), CountScope.CONTROLLER, true),
-                player1.getId(), source)).isEqualTo(2);
+                player1.getId(), source, null)).isEqualTo(2);
     }
 
     @Test
@@ -381,6 +381,6 @@ class AmountComparisonMechanicTest extends BaseCardTest {
     }
 
     private void dies(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
     }
 }

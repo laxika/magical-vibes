@@ -74,10 +74,10 @@ class KomainuBattleArmorTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent afterResolution = addCreatureReady(player2, new KomainuBattleArmor());
 
-        assertThat(als.getMustAttackRequirementCount(gd, original)).isOne();
-        assertThat(als.getMustAttackRequirementCount(gd, beforeResolution)).isOne();
-        assertThat(als.getMustAttackRequirementCount(gd, afterResolution)).isZero();
-        assertThat(als.getMustAttackRequirementCount(gd, armor)).isZero();
+        assertThat(als.attackRequirements(gd, original).size()).isOne();
+        assertThat(als.attackRequirements(gd, beforeResolution).size()).isOne();
+        assertThat(als.attackRequirements(gd, afterResolution).size()).isZero();
+        assertThat(als.attackRequirements(gd, armor).size()).isZero();
 
     }
 
@@ -146,8 +146,8 @@ class KomainuBattleArmorTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, first)).isOne();
-        assertThat(als.getMustAttackRequirementCount(gd, second)).isOne();
+        assertThat(als.attackRequirements(gd, first).size()).isOne();
+        assertThat(als.attackRequirements(gd, second).size()).isOne();
     }
 
     @Test
@@ -163,7 +163,7 @@ class KomainuBattleArmorTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, first)).isOne();
-        assertThat(als.getMustAttackRequirementCount(gd, second)).isOne();
+        assertThat(als.attackRequirements(gd, first).size()).isOne();
+        assertThat(als.attackRequirements(gd, second).size()).isOne();
     }
 }

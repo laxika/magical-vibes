@@ -139,7 +139,7 @@ class DungeonCrawlerTest extends BaseCardTest {
                 harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, crawler.getId()));
         Permanent returned = harness.addToBattlefieldAndReturn(player1, crawler);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, returned));
+                harness.departures().sacrifice(gd, returned));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

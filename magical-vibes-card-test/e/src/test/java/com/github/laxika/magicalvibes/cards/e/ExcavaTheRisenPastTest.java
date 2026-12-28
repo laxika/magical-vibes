@@ -154,13 +154,13 @@ class ExcavaTheRisenPastTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, excava));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, excava));
 
         Permanent returned = findPermanent(player1, creature.getName());
         assertThat(gqs.getEffectivePower(gd, returned)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, returned)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, returned, Keyword.FLYING)).isTrue();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, returned));
 
         harness.assertNotOnBattlefield(player1, creature.getName());
         harness.assertNotInGraveyard(player1, creature.getName());
@@ -183,7 +183,7 @@ class ExcavaTheRisenPastTest extends BaseCardTest {
         assertThat(returned.getCounterCount(CounterType.FINALITY)).isZero();
         assertThat(gqs.getEffectivePower(gd, returned)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, returned)).isEqualTo(1);
-        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, returned);
+        harness.departures().destroy(gd, returned);
         harness.assertInGraveyard(player1, creature.getName());
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(creature);
     }

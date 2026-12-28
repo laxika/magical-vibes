@@ -53,7 +53,7 @@ class CrowdOfTrueBelieversTest extends BaseCardTest {
         addCreatureReady(player2, new CrowdOfTrueBelievers());
 
         declareAttackers(List.of(1, 2));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, otherAttacker);
+        harness.departures().toGraveyard(gd, otherAttacker);
         harness.activateAbility(player1, 0, null, attacker.getId());
         harness.passBothPriorities();
 
@@ -115,7 +115,7 @@ class CrowdOfTrueBelieversTest extends BaseCardTest {
 
         declareAttackers(List.of(1));
         harness.activateAbility(player1, 0, null, attacker.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.departures().toGraveyard(gd, source);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(2);

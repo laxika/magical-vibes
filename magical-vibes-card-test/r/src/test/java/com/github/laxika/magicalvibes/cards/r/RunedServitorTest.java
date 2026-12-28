@@ -41,8 +41,7 @@ class RunedServitorTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new RunedServitor()));
         Permanent servitor = harness.addToBattlefieldAndReturn(player2, new RunedServitor());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, servitor));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, servitor));
         harness.runStateBasedActions();
 
         harness.assertInGraveyard(player2, "Runed Servitor");

@@ -138,8 +138,7 @@ class RedcapGutterDwellerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
 
         advanceToUpkeep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, redcap));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, redcap));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultiplePermanentsChosen(player1, List.of(rat.getId()));

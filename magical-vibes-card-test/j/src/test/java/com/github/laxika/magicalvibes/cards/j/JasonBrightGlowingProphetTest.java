@@ -214,7 +214,7 @@ class JasonBrightGlowingProphetTest extends BaseCardTest {
         harness.setLibrary(player1, java.util.List.of(libraryCard));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, zombie);
+        harness.departures().toGraveyard(gd, zombie);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore);

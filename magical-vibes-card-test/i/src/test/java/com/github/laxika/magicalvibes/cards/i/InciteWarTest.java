@@ -50,7 +50,7 @@ class InciteWarTest extends BaseCardTest {
 
         assertThatThrownBy(() -> declareAttackers(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(als.getMustAttackRequirementCount(gd, ownCreature)).isPositive();
+        assertThat(als.attackRequirements(gd, ownCreature).size()).isPositive();
     }
 
     @Test
@@ -64,7 +64,7 @@ class InciteWarTest extends BaseCardTest {
         declareAttackers(player2, List.of());
 
         assertThat(tappedCreature.isAttacking()).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, tappedCreature)).isPositive();
+        assertThat(als.attackRequirements(gd, tappedCreature).size()).isPositive();
     }
 
     @Test

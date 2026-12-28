@@ -84,7 +84,7 @@ class FierceWitchstalkerTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Fierce Witchstalker");
         assertThat(countPermanents(player1, "Food")).isZero();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Fierce Witchstalker"));
         resolveAllTriggers();
 

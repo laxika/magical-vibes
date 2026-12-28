@@ -112,7 +112,7 @@ class VerixBladewingTest extends BaseCardTest {
         Permanent verix = gqs.findPermanentById(gd,
                 harness.getPermanentId(player1, "Verix Bladewing"));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, verix));
+                harness.departures().toGraveyard(gd, verix));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Verix Bladewing");

@@ -28,7 +28,7 @@ class SlithermuseTest extends BaseCardTest {
 
     private void leaveBattlefield(Permanent permanent) {
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+                () -> harness.departures().toGraveyard(gd, permanent));
         resolveLeaveBattlefieldTrigger();
     }
 
@@ -153,7 +153,7 @@ class SlithermuseTest extends BaseCardTest {
         Permanent slithermuse = harness.addToBattlefieldAndReturn(player1, new Slithermuse());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, slithermuse));
+                () -> harness.departures().toGraveyard(gd, slithermuse));
         harness.setHand(player2, ancients(5));
         resolveLeaveBattlefieldTrigger();
 
@@ -170,7 +170,7 @@ class SlithermuseTest extends BaseCardTest {
         Permanent slithermuse = harness.addToBattlefieldAndReturn(player1, new Slithermuse());
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, slithermuse));
+                () -> harness.departures().toGraveyard(gd, slithermuse));
         harness.setHand(player1, ancients(4));
         resolveLeaveBattlefieldTrigger();
 

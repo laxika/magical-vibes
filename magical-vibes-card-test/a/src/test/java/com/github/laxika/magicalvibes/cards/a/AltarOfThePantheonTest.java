@@ -43,7 +43,7 @@ class AltarOfThePantheonTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, anax)).isEqualTo(3);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, altar));
+                harness.departures().toGraveyard(gd, altar));
 
         assertThat(gqs.getEffectivePower(gd, anax)).isEqualTo(2);
     }

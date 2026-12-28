@@ -46,7 +46,7 @@ class BroodstarTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, broodstar)).isEqualTo(2);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact));
+                harness.departures().toGraveyard(gd, artifact));
         assertThat(gqs.getEffectivePower(gd, broodstar)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, broodstar)).isEqualTo(1);
     }
@@ -138,7 +138,7 @@ class BroodstarTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Ornithopter());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact));
+                harness.departures().toGraveyard(gd, artifact));
         harness.runStateBasedActions();
 
         harness.assertNotOnBattlefield(player1, "Broodstar");

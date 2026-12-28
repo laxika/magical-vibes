@@ -135,8 +135,7 @@ class UriangerAugureltTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, urianger));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, urianger));
         harness.publishState();
 
         var mapper = new JacksonConfig().objectMapper();

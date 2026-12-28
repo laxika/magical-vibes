@@ -109,8 +109,7 @@ class ShaunFatherOfSynthsTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
             declareAttackers(player1, List.of(1));
             harness.handlePermanentChosen(player1, krenko.getId());
-            harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                    .removePermanentToGraveyard(gd, krenko));
+            harness.inMutationScope(() -> harness.departures().toGraveyard(gd, krenko));
             harness.clearPriorityPassed();
             harness.passBothPriorities();
         });
@@ -146,8 +145,7 @@ class ShaunFatherOfSynthsTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, shaun));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, shaun));
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 

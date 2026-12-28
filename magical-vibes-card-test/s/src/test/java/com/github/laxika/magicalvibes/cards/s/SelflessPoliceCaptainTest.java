@@ -129,7 +129,7 @@ class SelflessPoliceCaptainTest extends BaseCardTest {
 
     private void removeCaptain(Permanent captain) {
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, captain));
+                () -> harness.departures().toGraveyard(gd, captain));
         prepareLeavesTrigger();
     }
 

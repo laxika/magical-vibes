@@ -118,7 +118,7 @@ class NumotTheDevastatorTest extends BaseCardTest {
 
         resolveCombatToTargetChoice();
         harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId(), plains.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, forest);
+        harness.departures().toGraveyard(gd, forest);
         addPaymentMana();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -135,7 +135,7 @@ class NumotTheDevastatorTest extends BaseCardTest {
 
         resolveCombatToTargetChoice();
         harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, forest);
+        harness.departures().toGraveyard(gd, forest);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -151,7 +151,7 @@ class NumotTheDevastatorTest extends BaseCardTest {
 
         resolveCombatToTargetChoice();
         harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, numot);
+        harness.departures().toGraveyard(gd, numot);
         addPaymentMana();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

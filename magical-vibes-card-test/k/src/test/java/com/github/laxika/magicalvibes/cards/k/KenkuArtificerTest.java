@@ -95,8 +95,7 @@ class KenkuArtificerTest extends BaseCardTest {
         castKenku(millstone.getId());
         Permanent kenku = findPermanent(player1, "Kenku Artificer");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, kenku));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kenku));
         advanceToUpkeep(player2);
 
         assertThat(gqs.isCreature(gd, millstone)).isTrue();

@@ -138,7 +138,7 @@ class PrismariCharmTest extends BaseCardTest {
         addMana();
 
         harness.castModalInstant(player1, 0, 1, List.of(spider.getId(), player2.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, spider));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spider));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);

@@ -40,7 +40,7 @@ class KrosDefenseContractorTest extends BaseCardTest {
         assertThat(target.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
         assertThat(target.isTapped()).isTrue();
         assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test
@@ -58,7 +58,7 @@ class KrosDefenseContractorTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.UPKEEP);
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isZero();
+        assertThat(als.attackRequirements(gd, target).size()).isZero();
     }
 
     @Test
@@ -78,7 +78,7 @@ class KrosDefenseContractorTest extends BaseCardTest {
 
         assertThat(target.isTapped()).isTrue();
         assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
     }
 
     @Test
@@ -93,7 +93,7 @@ class KrosDefenseContractorTest extends BaseCardTest {
         assertThat(kros.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
         assertThat(kros.isTapped()).isFalse();
         assertThat(gqs.hasKeyword(gd, kros, Keyword.TRAMPLE)).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, kros)).isZero();
+        assertThat(als.attackRequirements(gd, kros).size()).isZero();
     }
 
     @Test
@@ -109,7 +109,7 @@ class KrosDefenseContractorTest extends BaseCardTest {
         assertThat(kros.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
         assertThat(kros.isTapped()).isFalse();
         assertThat(gqs.hasKeyword(gd, kros, Keyword.TRAMPLE)).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, kros)).isZero();
+        assertThat(als.attackRequirements(gd, kros).size()).isZero();
     }
 
     @Test
@@ -131,7 +131,7 @@ class KrosDefenseContractorTest extends BaseCardTest {
         assertThat(target.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
         assertThat(target.isTapped()).isFalse();
         assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isFalse();
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isZero();
+        assertThat(als.attackRequirements(gd, target).size()).isZero();
     }
 
     @Test
@@ -150,7 +150,7 @@ class KrosDefenseContractorTest extends BaseCardTest {
             assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
             assertThat(target.isTapped()).isTrue();
             assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isTrue();
-            assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+            assertThat(als.attackRequirements(gd, target).size()).isEqualTo(1);
         }
     }
 

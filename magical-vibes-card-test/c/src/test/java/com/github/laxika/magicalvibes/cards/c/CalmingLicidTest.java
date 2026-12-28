@@ -107,7 +107,7 @@ class CalmingLicidTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, host.getId());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, host);
+            harness.departures().destroy(gd, host);
             harness.getPermanentRemovalService().removeOrphanedAuras(gd);
         });
         harness.passBothPriorities();
@@ -178,7 +178,7 @@ class CalmingLicidTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, host);
+            harness.departures().destroy(gd, host);
             harness.getPermanentRemovalService().removeOrphanedAuras(gd);
         });
 

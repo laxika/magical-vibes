@@ -210,8 +210,7 @@ class CollectiveVoyageTest extends BaseCardTest {
         PendingInteraction.XValueChoice choice = gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.maxValue()).isEqualTo(1);
-        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet),
-                null, null, null, null);
+        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), null, null, null, null, null, null, null, null);
         harness.handleXValueChosen(player1, 1);
         for (PendingInteraction.LibrarySearch search = activeSearch(); search != null; search = activeSearch()) {
             harness.handleCardChosen(search.params().playerId().equals(player1.getId()) ? player1 : player2, 0);

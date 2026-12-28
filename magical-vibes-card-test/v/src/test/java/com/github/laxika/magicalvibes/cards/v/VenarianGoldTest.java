@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.d.DurkwoodBoars;
 import com.github.laxika.magicalvibes.cards.e.EnchantmentAlteration;
 import com.github.laxika.magicalvibes.cards.g.GreenManaBattery;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -137,7 +138,7 @@ class VenarianGoldTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new DurkwoodBoars());
         harness.setHand(player1, List.of(new VenarianGold()));
         harness.addMana(player1, ManaColor.BLUE, 4);
-        gs.playCard(gd, player1, 0, 2, creature.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).targetId(creature.getId()).build());
         harness.passBothPriorities();
         Permanent aura = findPermanent(player1, "Venarian Gold");
         assertThat(creature.isTapped()).isFalse();
@@ -176,7 +177,7 @@ class VenarianGoldTest extends BaseCardTest {
         harness.setHand(player1, List.of(new VenarianGold()));
         harness.addMana(player1, ManaColor.BLUE, xValue + 2);
 
-        gs.playCard(gd, player1, 0, xValue, creature.getId(), null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue).targetId(creature.getId()).build());
         resolveAllTriggers();
     }
 }

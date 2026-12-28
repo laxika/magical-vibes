@@ -55,8 +55,7 @@ class FearOfChangeTest extends BaseCardTest {
         Permanent fear = addCreatureReady(player1, new FearOfChange());
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, fear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, fear));
         harness.passBothPriorities();
         declineConjuredCreatureCopyChoice();
 
@@ -107,8 +106,7 @@ class FearOfChangeTest extends BaseCardTest {
         Permanent fear = addCreatureReady(player1, new FearOfChange());
         Permanent opposing = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, fear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, fear));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Fear of Change");

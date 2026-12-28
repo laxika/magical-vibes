@@ -47,7 +47,7 @@ class SubterraneanShamblerTest extends BaseCardTest {
         Permanent shambler = castShambler();
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, shambler));
+                () -> harness.departures().toGraveyard(gd, shambler));
         resolveAllTriggers();
 
         assertThat(nonflying.getMarkedDamage()).isEqualTo(2);

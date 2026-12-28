@@ -154,7 +154,7 @@ class AurochsTest extends BaseCardTest {
 
         declareAttackers(List.of(0, 1));
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, other));
+                harness.departures().toGraveyard(gd, other));
         resolveAllTriggers();
 
         assertThat(PermanentGrants.powerBoostOf(gd, aurochs)).isZero();
@@ -175,7 +175,7 @@ class AurochsTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, other)).isEqualTo(1);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, other));
+                harness.departures().toGraveyard(gd, other));
         assertThat(PermanentGrants.powerBoostOf(gd, aurochs)).isEqualTo(1);
 
         prepareDeclareBlockers();

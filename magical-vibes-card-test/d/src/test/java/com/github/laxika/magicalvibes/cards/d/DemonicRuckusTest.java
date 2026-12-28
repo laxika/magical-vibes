@@ -55,7 +55,7 @@ class DemonicRuckusTest extends BaseCardTest {
         aura.setAttachedTo(bears.getId());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Grizzly Bears");
@@ -116,7 +116,7 @@ class DemonicRuckusTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new DemonicRuckus()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -141,7 +141,7 @@ class DemonicRuckusTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, bears, Keyword.MENACE)).isTrue();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -157,7 +157,7 @@ class DemonicRuckusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castEnchantment(player1, 0, bears.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Demonic Ruckus");

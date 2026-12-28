@@ -113,7 +113,7 @@ class CombatAttackServiceTest extends BaseCardTest {
     private CombatResult declare(List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {
         CombatResult[] result = new CombatResult[1];
         harness.inMutationScope(() ->
-                result[0] = service().declareAttackers(gd, player1, attackerIndices, attackTargets));
+                result[0] = service().declareAttackers(gd, player1, attackerIndices, attackTargets, null));
         return result[0];
     }
 
@@ -164,7 +164,7 @@ class CombatAttackServiceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RhysticCave());
         enterDeclareAttackers();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -179,7 +179,7 @@ class CombatAttackServiceTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new Forest(), new Shock(), new LeoninScimitar()));
         enterDeclareAttackers();
 
-        gs.declareAttackers(gd, player1, List.of(index(fear)));
+        gs.declareAttackers(gd, player1, List.of(index(fear)), null, null);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -194,7 +194,7 @@ class CombatAttackServiceTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         enterDeclareAttackers();
 
-        gs.declareAttackers(gd, player1, List.of(index(flyer), index(bears)));
+        gs.declareAttackers(gd, player1, List.of(index(flyer), index(bears)), null, null);
 
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getTriggeringPermanentId()).isEqualTo(flyer.getId()));
@@ -373,7 +373,7 @@ class CombatAttackServiceTest extends BaseCardTest {
 
             enterDeclareAttackers();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Orcish Conscripts must attack this combat");
         }
@@ -393,7 +393,7 @@ class CombatAttackServiceTest extends BaseCardTest {
 
             enterDeclareAttackers();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("must attack this combat");
             assertThatCode(() -> declare(List.of(index(berserkers), index(bears)))).doesNotThrowAnyException();
@@ -414,7 +414,7 @@ class CombatAttackServiceTest extends BaseCardTest {
 
             enterDeclareAttackers();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(berserkers.getFirst()))))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(berserkers.getFirst())), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("must attack this combat");
             assertThatCode(() -> declare(List.of(index(berserkers.get(7)), index(berserkers.get(31)))))
@@ -436,7 +436,7 @@ class CombatAttackServiceTest extends BaseCardTest {
 
             enterDeclareAttackers();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(loner))))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(loner)), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("must attack this combat");
             assertThatCode(() -> declare(List.of(index(first), index(second)))).doesNotThrowAnyException();
@@ -457,10 +457,10 @@ class CombatAttackServiceTest extends BaseCardTest {
 
             enterDeclareAttackers();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("must attack this combat");
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(okk), index(giant))))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(okk), index(giant)), null, null))
                     .isInstanceOf(IllegalStateException.class);
             assertThatCode(() -> declare(List.of(index(okk), index(wurm)))).doesNotThrowAnyException();
         }
@@ -484,8 +484,7 @@ class CombatAttackServiceTest extends BaseCardTest {
 
             enterDeclareAttackers();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
-                    List.of(index(berserkers.get(0)), index(berserkers.get(1)))))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(berserkers.get(0)), index(berserkers.get(1))), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("must attack this combat");
         }
@@ -795,7 +794,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             harness.forceStep(TurnStep.DECLARE_ATTACKERS);
             harness.clearPriorityPassed();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not awaiting attacker declaration");
         }
@@ -808,7 +807,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             enterDeclareAttackers();
 
             assertThatThrownBy(() -> harness.inMutationScope(() ->
-                    service().declareAttackers(gd, player2, List.of(0), null)))
+                    service().declareAttackers(gd, player2, List.of(0), null, null)))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Only the active player can declare attackers");
         }
@@ -821,7 +820,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             enterDeclareAttackers();
 
             int bearsIdx = index(bears);
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(bearsIdx, bearsIdx)))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(bearsIdx, bearsIdx), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Duplicate attacker indices");
         }
@@ -834,7 +833,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             addCreatureReady(player1, new HillGiant());
             enterDeclareAttackers();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(tapped))))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(tapped)), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Invalid attacker index");
         }
@@ -846,7 +845,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             Permanent bears = addCreatureReady(player1, new GrizzlyBears());
             enterDeclareAttackers();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(familiar))))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(familiar)), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("can't attack alone");
 
@@ -864,7 +863,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             errantry.setAttachedTo(bears.getId());
             enterDeclareAttackers();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bears), index(giant))))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bears), index(giant)), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("can only attack alone");
 
@@ -893,7 +892,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             Permanent dragon = addCreatureReady(player1, new ShivanDragon());
             enterDeclareAttackers();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(okk), index(giant))))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(okk), index(giant)), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("a creature with greater power also attacks");
 
@@ -910,8 +909,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             Permanent giant = addCreatureReady(player1, new HillGiant());
             enterDeclareAttackers();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
-                    List.of(index(conscripts), index(bears))))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(conscripts), index(bears)), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("at least 2 other creatures attack");
 
@@ -938,7 +936,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             enterDeclareAttackers();
 
             // Attacking with the unconstrained creature alone leaves the forced one at home.
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bears))))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bears)), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Berserkers of Blood Ridge must attack this combat");
 
@@ -952,7 +950,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             harness.addToBattlefield(player2, new TroveOfTemptation());
             enterDeclareAttackers();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Must attack with at least one creature");
 
@@ -981,7 +979,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             Permanent second = addCreatureReady(player1, new OrcishConscripts());
             enterDeclareAttackers();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bey))))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bey)), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Orcish Conscripts must also attack if able beside the declared attackers");
             assertThatCode(() -> declare(List.of(index(bey), index(first), index(second)))).doesNotThrowAnyException();
@@ -1106,7 +1104,7 @@ class CombatAttackServiceTest extends BaseCardTest {
 
             assertThat(service().getAttackableCreatureIndices(gd, player1.getId()))
                     .containsExactly(index(drake));
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bears), index(drake))))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bears), index(drake)), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Invalid attacker index");
 
@@ -1132,7 +1130,7 @@ class CombatAttackServiceTest extends BaseCardTest {
 
             // Enough for one attacker but not for two — and the failed attempt spends nothing.
             harness.addMana(player1, ManaColor.RED, 3);
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, both))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, both, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough mana to pay attack tax (4 required)");
             assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
@@ -1160,7 +1158,7 @@ class CombatAttackServiceTest extends BaseCardTest {
 
             // {2} per attacker for the Muse, plus {3} for the one enchanted creature.
             harness.addMana(player1, ManaColor.RED, 6);
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bears), index(giant))))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bears), index(giant)), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("(7 required)");
 
@@ -1180,7 +1178,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             harness.setLife(player1, 1);
             enterDeclareAttackers();
 
-            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bears))))
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bears)), null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough life to pay Phyrexian attack tax (2 required)");
             assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);

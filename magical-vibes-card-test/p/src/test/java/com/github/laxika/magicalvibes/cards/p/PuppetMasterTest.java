@@ -26,7 +26,7 @@ class PuppetMasterTest extends BaseCardTest {
         attachPuppetMaster(boars);
         harness.addMana(player1, ManaColor.BLUE, 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, boars));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, boars));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)
@@ -45,7 +45,7 @@ class PuppetMasterTest extends BaseCardTest {
         Permanent boars = harness.addToBattlefieldAndReturn(player1, new DurkwoodBoars());
         attachPuppetMaster(boars);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, boars));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, boars));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -61,7 +61,7 @@ class PuppetMasterTest extends BaseCardTest {
         Permanent boars = harness.addToBattlefieldAndReturn(player1, new DurkwoodBoars());
         attachPuppetMaster(boars);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, boars));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, boars));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -76,7 +76,7 @@ class PuppetMasterTest extends BaseCardTest {
         attachPuppetMaster(boars);
         harness.addMana(player1, ManaColor.BLUE, 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, boars));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, boars));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)
@@ -94,7 +94,7 @@ class PuppetMasterTest extends BaseCardTest {
         Permanent boars = harness.addToBattlefieldAndReturn(player1, card);
         attachPuppetMaster(boars);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, boars));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, boars));
         harness.inMutationScope(() -> {
             harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, card.getId());
             harness.getPermanentRemovalService().addCardToHandFromGraveyard(
@@ -102,7 +102,7 @@ class PuppetMasterTest extends BaseCardTest {
         });
         gd.playerHands.get(player1.getId()).remove(card);
         Permanent returnedBoars = harness.addToBattlefieldAndReturn(player1, card);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, returnedBoars));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returnedBoars));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Durkwood Boars");
@@ -116,7 +116,7 @@ class PuppetMasterTest extends BaseCardTest {
         Permanent boars = harness.addToBattlefieldAndReturn(player1, card);
         attachPuppetMaster(boars);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, boars));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, boars));
         harness.inMutationScope(() -> {
             harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, card.getId());
             harness.getPermanentRemovalService().addCardToHandFromGraveyard(
@@ -137,7 +137,7 @@ class PuppetMasterTest extends BaseCardTest {
         aura.setAttachedTo(boars.getId());
         harness.addMana(player1, ManaColor.BLUE, 3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, boars));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, boars));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removeOrphanedAuras(gd));
         harness.inMutationScope(() -> {
             harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, card.getId());
@@ -148,7 +148,7 @@ class PuppetMasterTest extends BaseCardTest {
         Permanent otherBoars = harness.addToBattlefieldAndReturn(player1, new DurkwoodBoars());
         Permanent returnedAura = harness.addToBattlefieldAndReturn(player1, card);
         returnedAura.setAttachedTo(otherBoars.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, returnedAura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returnedAura));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

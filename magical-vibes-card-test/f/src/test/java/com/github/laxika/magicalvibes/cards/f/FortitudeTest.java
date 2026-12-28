@@ -93,7 +93,7 @@ class FortitudeTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new Fortitude());
         aura.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Fortitude");
@@ -110,7 +110,7 @@ class FortitudeTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, card);
         aura.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         harness.assertInGraveyard(player1, "Fortitude");
         assertThat(gd.stack).hasSize(1);
@@ -131,7 +131,7 @@ class FortitudeTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(aura), null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
         harness.passBothPriorities();
 

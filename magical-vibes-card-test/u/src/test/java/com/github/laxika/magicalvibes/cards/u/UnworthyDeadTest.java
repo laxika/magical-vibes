@@ -75,17 +75,17 @@ class UnworthyDeadTest extends BaseCardTest {
         assertThat(dead.isTapped()).isTrue();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().tryDestroyPermanent(gd, dead));
+                harness.departures().destroy(gd, dead));
         harness.assertOnBattlefield(player1, "Unworthy Dead");
         assertThat(gd.regenerationShieldCount(dead.getId())).isEqualTo(1);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().tryDestroyPermanent(gd, dead));
+                harness.departures().destroy(gd, dead));
         harness.assertOnBattlefield(player1, "Unworthy Dead");
         assertThat(gd.regenerationShieldCount(dead.getId())).isZero();
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().tryDestroyPermanent(gd, dead));
+                harness.departures().destroy(gd, dead));
         harness.assertNotOnBattlefield(player1, "Unworthy Dead");
         harness.assertInGraveyard(player1, "Unworthy Dead");
     }

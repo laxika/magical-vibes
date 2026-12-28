@@ -136,7 +136,7 @@ class ElixirOfImmortalityTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
 
         // Remove Elixir from battlefield before resolution (e.g. destroyed in response)
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, elixir));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, elixir));
 
         harness.passBothPriorities();
 

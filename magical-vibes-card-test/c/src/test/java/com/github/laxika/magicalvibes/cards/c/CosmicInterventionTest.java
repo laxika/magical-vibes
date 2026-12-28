@@ -29,8 +29,8 @@ class CosmicInterventionTest extends BaseCardTest {
 
         castCosmicIntervention();
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact);
+            harness.departures().toGraveyard(gd, creature);
+            harness.departures().toGraveyard(gd, artifact);
         });
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -60,7 +60,7 @@ class CosmicInterventionTest extends BaseCardTest {
         Card creatureCard = new GrizzlyBears();
         Permanent creature = addCreatureReady(player1, creatureCard);
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+                harness.departures().toGraveyard(gd, creature));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creatureCard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(creatureCard);

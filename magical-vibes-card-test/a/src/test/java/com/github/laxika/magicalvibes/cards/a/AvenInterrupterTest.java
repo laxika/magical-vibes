@@ -65,11 +65,11 @@ class AvenInterrupterTest extends BaseCardTest {
 
         harness.passUntil(player2, TurnStep.DECLARE_ATTACKERS);
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player2, List.of());
+        gs.declareAttackers(gd, player2, List.of(), null, null);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player2, ManaColor.GREEN, 2); // Aven Interrupter taxes this exile cast.
         harness.castFromExile(player2, bears.getId());
@@ -120,7 +120,7 @@ class AvenInterrupterTest extends BaseCardTest {
     private void advanceToInterrupterControllersNextMainPhase() {
         harness.passUntil(player2, TurnStep.DECLARE_ATTACKERS);
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player2, List.of());
+        gs.declareAttackers(gd, player2, List.of(), null, null);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
     }
 
@@ -144,7 +144,7 @@ class AvenInterrupterTest extends BaseCardTest {
         advanceToInterrupterControllersNextMainPhase();
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player2, List.of(new ThinkTwice()));
         harness.addMana(player2, ManaColor.BLUE, 4);
@@ -162,7 +162,7 @@ class AvenInterrupterTest extends BaseCardTest {
         advanceToInterrupterControllersNextMainPhase();
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player2, ManaColor.WHITE, 1);
 

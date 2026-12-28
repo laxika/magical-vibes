@@ -114,7 +114,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest(), exiled));
 
         resolveEndStep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, arvinox));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, arvinox));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -159,7 +159,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         Permanent arvinox = harness.addToBattlefieldAndReturn(player1, new ArvinoxTheMindFlail());
         harness.setLibrary(player2, List.of(new Forest()));
         resolveEndStep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, arvinox));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, arvinox));
         harness.clearMessages();
 
         harness.publishState();
@@ -207,7 +207,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, arvinox));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, arvinox));
         harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -229,7 +229,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         assertThat(gqs.isCreature(gd, arvinox)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sower));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sower));
 
         assertThat(gqs.isCreature(gd, arvinox)).isFalse();
         assertThat(gqs.isEnchantment(gd, arvinox)).isTrue();
@@ -414,7 +414,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         Card exiled = new BonecrusherGiant();
         harness.setLibrary(player2, List.of(new Forest(), exiled));
         resolveEndStep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, arvinox));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, arvinox));
         startMainPhase();
         harness.addMana(player1, ManaColor.RED, 2);
 

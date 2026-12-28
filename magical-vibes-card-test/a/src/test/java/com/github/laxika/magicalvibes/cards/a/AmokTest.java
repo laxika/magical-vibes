@@ -127,7 +127,7 @@ class AmokTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, battlefieldIndex(player1, "Amok"), null, monk.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, amok);
+        harness.departures().toGraveyard(gd, amok);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Amok");

@@ -169,8 +169,7 @@ class BatterskullTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent germ = findPermanent(player1, "Phyrexian Germ");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, germ));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, germ));
         harness.runStateBasedActions();
 
         harness.assertOnBattlefield(player1, "Batterskull");

@@ -57,8 +57,7 @@ class InterceptorMechanTest extends BaseCardTest {
     void putsCounterAtEndStepAfterNonlandPermanentLeaves() {
         Permanent mechan = addReadyMechan();
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new StationMonitor());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         advanceToEndStep();
 
@@ -69,8 +68,7 @@ class InterceptorMechanTest extends BaseCardTest {
     void doesNotPutCounterAfterOnlyLandLeaves() {
         Permanent mechan = addReadyMechan();
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new Forest());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         advanceToEndStep();
 
@@ -130,8 +128,7 @@ class InterceptorMechanTest extends BaseCardTest {
     void doesNotTriggerAtOpponentsEndStep() {
         Permanent mechan = addReadyMechan();
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new StationMonitor());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
@@ -150,8 +147,7 @@ class InterceptorMechanTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_STEP);
         assertThat(gd.stack).isEmpty();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
         assertThat(gd.stack).isEmpty();
         assertThat(mechan.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -163,8 +159,8 @@ class InterceptorMechanTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new StationMonitor());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new AuxiliaryBoosters());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
+            harness.departures().toGraveyard(gd, first);
+            harness.departures().toGraveyard(gd, second);
         });
 
         advanceToEndStep();
@@ -197,8 +193,7 @@ class InterceptorMechanTest extends BaseCardTest {
     @Test
     void departureBeforeMechanEntersStillEnablesVoid() {
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new StationMonitor());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, departed));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         Permanent mechan = addReadyMechan();
 
         advanceToEndStep();

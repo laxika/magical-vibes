@@ -98,7 +98,7 @@ class InterjectionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castInstant(player1, 0, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.passBothPriorities();
 

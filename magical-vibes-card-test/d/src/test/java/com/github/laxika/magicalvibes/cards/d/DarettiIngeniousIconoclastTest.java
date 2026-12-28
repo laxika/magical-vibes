@@ -194,8 +194,7 @@ class DarettiIngeniousIconoclastTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Spellbook());
 
         harness.activateAbility(player1, 0, 2, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, target));
         harness.passBothPriorities();
 
         assertThat(countTokenCopies(player1, "Spellbook")).isZero();
@@ -210,8 +209,7 @@ class DarettiIngeniousIconoclastTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, target));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Spellbook");

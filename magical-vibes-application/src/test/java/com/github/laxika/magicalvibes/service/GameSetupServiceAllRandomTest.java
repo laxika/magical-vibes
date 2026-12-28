@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.cards.RandomDeckGenerator;
@@ -39,7 +40,7 @@ class GameSetupServiceAllRandomTest {
 
     @Test
     void allRandomGameDealsGeneratedDecksAndIgnoresDeckChoices() {
-        GameData gd = gameSetupService.createGame("All Random", creator, "10e-white-theme-deck", true);
+        GameData gd = gameSetupService.createGame("All Random", creator, "10e-white-theme-deck", true, null, false, DeckFormat.CASUAL);
         gameSetupService.joinGame(gd, joiner, "10e-red-theme-deck");
 
         assertThat(gd.allRandom).isTrue();
@@ -75,7 +76,7 @@ class GameSetupServiceAllRandomTest {
 
     @Test
     void allRandomGameCanRestrictGeneratedDecksToASingleSet() {
-        GameData gd = gameSetupService.createGame("Set Random", creator, "10e-white-theme-deck", true, "10E");
+        GameData gd = gameSetupService.createGame("Set Random", creator, "10e-white-theme-deck", true, "10E", false, DeckFormat.CASUAL);
         gameSetupService.joinGame(gd, joiner, "10e-red-theme-deck");
 
         assertThat(gd.allRandom).isTrue();
@@ -102,7 +103,7 @@ class GameSetupServiceAllRandomTest {
 
     @Test
     void standardGameStillResolvesPrebuiltDecks() {
-        GameData gd = gameSetupService.createGame("Normal", creator, "10e-white-theme-deck", false);
+        GameData gd = gameSetupService.createGame("Normal", creator, "10e-white-theme-deck", false, null, false, DeckFormat.CASUAL);
         gameSetupService.joinGame(gd, joiner, "10e-red-theme-deck");
 
         assertThat(gd.allRandom).isFalse();

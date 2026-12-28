@@ -166,8 +166,7 @@ class ScaldingViperTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         harness.castFromHand(player2, new ScaldingViper(), "{1}{R}");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, viper));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, viper));
         resolveAllTriggers();
 
         harness.assertLife(player2, 19);
@@ -183,8 +182,7 @@ class ScaldingViperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.castAdventure(player1, 0, target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Scalding Viper");

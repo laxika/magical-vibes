@@ -107,8 +107,7 @@ class UrborgJusticeTest extends BaseCardTest {
         BenalishKnight stolen = new BenalishKnight();
         stolen.setOwnerId(player1.getId());
         Permanent dying = harness.addToBattlefieldAndReturn(player2, stolen);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, dying));
         harness.addToBattlefield(player2, new RedwoodTreefolk());
 
         castUrborgJustice();
@@ -122,8 +121,7 @@ class UrborgJusticeTest extends BaseCardTest {
         BenalishKnight stolen = new BenalishKnight();
         stolen.setOwnerId(player2.getId());
         Permanent dying = harness.addToBattlefieldAndReturn(player1, stolen);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, dying));
         harness.addToBattlefield(player2, new RedwoodTreefolk());
 
         castUrborgJustice();
@@ -139,8 +137,7 @@ class UrborgJusticeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new UrborgJustice()));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.castInstant(player1, 0, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, dying));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, dying));
 
         harness.passBothPriorities();
 

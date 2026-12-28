@@ -210,7 +210,7 @@ class EvendoWakingHavenTest extends BaseCardTest {
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
         harness.activateAbility(player1, 0, 1, null, null);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
+        harness.departures().toGraveyard(gd, creature);
         harness.passBothPriorities();
 
         assertThat(haven.getCounterCount(CounterType.CHARGE)).isEqualTo(3);

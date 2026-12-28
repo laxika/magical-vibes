@@ -101,8 +101,7 @@ class DeadlyGrubTest extends BaseCardTest {
         Permanent grub = addCreatureReady(player1, new DeadlyGrub());
         grub.setCounterCount(CounterType.TIME, 0);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, grub));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, grub));
         harness.passBothPriorities();
 
         List<Permanent> insects = findPermanents(player1, "Insect");
@@ -118,8 +117,7 @@ class DeadlyGrubTest extends BaseCardTest {
         Permanent grub = addCreatureReady(player1, new DeadlyGrub());
         grub.setCounterCount(CounterType.TIME, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, grub));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, grub));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Insect")).isEmpty();

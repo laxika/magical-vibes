@@ -32,8 +32,8 @@ class GhostLitWarderTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.inMutationScope(() -> {
-            harness.getGameService().tapPermanent(gd, player2, 0);
-            harness.getGameService().tapPermanent(gd, player2, 1);
+            harness.getGameService().tapPermanent(gd, player2, 0, null);
+            harness.getGameService().tapPermanent(gd, player2, 1, null);
         });
         harness.handleMayAbilityChosen(player2, true);
         harness.passBothPriorities();
@@ -63,7 +63,7 @@ class GhostLitWarderTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.inMutationScope(() -> {
             for (int i = 0; i < 4; i++) {
-                harness.getGameService().tapPermanent(gd, player2, i);
+                harness.getGameService().tapPermanent(gd, player2, i, null);
             }
         });
         harness.handleMayAbilityChosen(player2, true);

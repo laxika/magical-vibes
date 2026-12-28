@@ -86,7 +86,7 @@ class SireOfInsanityTest extends BaseCardTest {
         advanceToEndStep(player1);
 
         assertThat(gd.stack).hasSize(1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sire);
+        harness.departures().toGraveyard(gd, sire);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(sire);

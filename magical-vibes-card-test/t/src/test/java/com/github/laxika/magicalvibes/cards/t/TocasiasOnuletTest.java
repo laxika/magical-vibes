@@ -42,7 +42,7 @@ class TocasiasOnuletTest extends BaseCardTest {
         Permanent onulet = harness.addToBattlefieldAndReturn(player1, new TocasiasOnulet());
         int lifeBefore = gd.getLife(player1.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, onulet));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, onulet));
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore);
         harness.passBothPriorities();
 

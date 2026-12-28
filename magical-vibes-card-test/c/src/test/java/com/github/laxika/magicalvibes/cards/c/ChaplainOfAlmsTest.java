@@ -80,7 +80,7 @@ class ChaplainOfAlmsTest extends BaseCardTest {
     void transformedFaceIsExiledInsteadOfGraveyard() {
         Permanent geist = putTransformedGeistOnBattlefield();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, geist));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, geist));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards.stream().map(e -> e.card().getId()))

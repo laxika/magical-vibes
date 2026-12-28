@@ -34,8 +34,7 @@ class FatalFissureTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, victim.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, victim));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, victim));
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -74,8 +73,7 @@ class FatalFissureTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent returned = gqs.findPermanentById(gd,
                 harness.getPermanentId(player1, "North Pole Patrol"));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, returned));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -92,8 +90,7 @@ class FatalFissureTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0, victim.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, victim));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, victim));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, land.getId());
         harness.passBothPriorities();
@@ -103,7 +100,7 @@ class FatalFissureTest extends BaseCardTest {
             if (exile) {
                 harness.getPermanentRemovalService().removePermanentToExile(gd, land);
             } else {
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land);
+                harness.departures().toGraveyard(gd, land);
             }
         });
         harness.passBothPriorities();
@@ -124,8 +121,7 @@ class FatalFissureTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castInstant(player1, 0, victim.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, victim));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, victim));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -143,8 +139,7 @@ class FatalFissureTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0, victim.getId());
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, victim));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, victim));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

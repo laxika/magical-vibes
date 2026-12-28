@@ -176,7 +176,7 @@ class SatsukiTheLivingLoreTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard() instanceof SatsukiTheLivingLore)
                 .findFirst()
                 .orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, satsuki));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, satsuki));
         harness.passBothPriorities();
     }
 

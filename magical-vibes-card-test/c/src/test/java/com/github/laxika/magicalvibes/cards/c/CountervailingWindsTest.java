@@ -179,7 +179,7 @@ class CountervailingWindsTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, elves.getId());
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 

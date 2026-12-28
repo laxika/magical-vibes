@@ -71,8 +71,7 @@ class LumberingBattlementTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         Permanent battlement = findPermanent(player1, "Lumbering Battlement");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, battlement));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, battlement));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).anyMatch(
                 permanent -> permanent.getCard().getName().equals("Grizzly Bears"));
@@ -101,8 +100,7 @@ class LumberingBattlementTest extends BaseCardTest {
         castBattlement();
         Permanent battlement = findPermanent(player1, "Lumbering Battlement");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, battlement));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, battlement));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
@@ -121,8 +119,7 @@ class LumberingBattlementTest extends BaseCardTest {
         Permanent battlement = findPermanent(player1, "Lumbering Battlement");
         int lifeBeforeReturn = gd.playerLifeTotals.get(player1.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, battlement));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, battlement));
 
         assertThat(countPermanents(player1, "Impassioned Orator")).isEqualTo(2);
         harness.passBothPriorities();
@@ -214,8 +211,7 @@ class LumberingBattlementTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(2);
 
         Permanent battlement = findPermanent(player1, "Lumbering Battlement");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, battlement));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, battlement));
 
         harness.assertOnBattlefield(player1, "Graf Rats");
         harness.assertOnBattlefield(player1, "Midnight Scavengers");

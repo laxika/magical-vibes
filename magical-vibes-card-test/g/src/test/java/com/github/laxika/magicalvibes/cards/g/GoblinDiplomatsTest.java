@@ -32,9 +32,9 @@ class GoblinDiplomatsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(diplomats.isTapped()).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, diplomats)).isPositive();
-        assertThat(als.getMustAttackRequirementCount(gd, ownBoar)).isPositive();
-        assertThat(als.getMustAttackRequirementCount(gd, enemyBoar)).isPositive();
+        assertThat(als.attackRequirements(gd, diplomats).size()).isPositive();
+        assertThat(als.attackRequirements(gd, ownBoar).size()).isPositive();
+        assertThat(als.attackRequirements(gd, enemyBoar).size()).isPositive();
     }
 
     @Test
@@ -49,7 +49,7 @@ class GoblinDiplomatsTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, enemyBoar)).isZero();
+        assertThat(als.attackRequirements(gd, enemyBoar).size()).isZero();
     }
 
     @Test
@@ -60,12 +60,12 @@ class GoblinDiplomatsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
 
         assertThat(diplomats.isTapped()).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, boar)).isZero();
+        assertThat(als.attackRequirements(gd, boar).size()).isZero();
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();
 
-        assertThat(als.getMustAttackRequirementCount(gd, boar)).isPositive();
+        assertThat(als.attackRequirements(gd, boar).size()).isPositive();
     }
 
     @Test
@@ -144,9 +144,9 @@ class GoblinDiplomatsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent later = addCreatureReady(player2, new BrindleBoar());
-        assertThat(als.getMustAttackRequirementCount(gd, later)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, later).size()).isEqualTo(1);
 
         gd.playerBattlefields.get(player1.getId()).remove(diplomats);
-        assertThat(als.getMustAttackRequirementCount(gd, later)).isEqualTo(1);
+        assertThat(als.attackRequirements(gd, later).size()).isEqualTo(1);
     }
 }

@@ -159,7 +159,7 @@ class JacobHaukenInspectorTest extends BaseCardTest {
         CardPair cards = setUpLibraryAndHand();
         prepareMainPhase();
         harness.activateAbility(player1, 0, 0, null, null);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, inspector);
+        harness.departures().toGraveyard(gd, inspector);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -211,7 +211,7 @@ class JacobHaukenInspectorTest extends BaseCardTest {
         Permanent insight = addTransformedInsight();
         Card spell = new StormchaserDrake();
         gd.addToExile(player1.getId(), spell, insight.getId(), true);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, insight);
+        harness.departures().toGraveyard(gd, insight);
         prepareMainPhase();
 
         assertThatThrownBy(() -> harness.castFromExile(player1, spell.getId()))

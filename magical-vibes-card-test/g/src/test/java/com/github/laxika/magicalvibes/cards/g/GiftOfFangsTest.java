@@ -95,8 +95,7 @@ class GiftOfFangsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.castEnchantment(player1, 0, specimen.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, specimen));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, specimen));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -116,8 +115,7 @@ class GiftOfFangsTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, vampire)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, vampire)).isEqualTo(3);
         Permanent aura = findPermanent(player1, "Gift of Fangs");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gqs.getEffectivePower(gd, vampire)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, vampire)).isEqualTo(1);

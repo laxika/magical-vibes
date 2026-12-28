@@ -32,7 +32,7 @@ class LivingLiesOfLokiTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, loki)).isEqualTo(2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, illusion));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, illusion));
 
         assertThat(gqs.getEffectivePower(gd, loki)).isEqualTo(1);
     }
@@ -44,7 +44,7 @@ class LivingLiesOfLokiTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(drawnCard));
         Permanent loki = harness.addToBattlefieldAndReturn(player1, new LivingLiesOfLoki());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, loki));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, loki));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
@@ -72,7 +72,7 @@ class LivingLiesOfLokiTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(drawnCard));
         Permanent loki = harness.addToBattlefieldAndReturn(player2, new LivingLiesOfLoki());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, loki));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, loki));
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         harness.passBothPriorities();

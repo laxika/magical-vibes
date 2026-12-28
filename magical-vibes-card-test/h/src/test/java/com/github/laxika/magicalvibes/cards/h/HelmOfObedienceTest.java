@@ -165,8 +165,7 @@ class HelmOfObedienceTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(creature, new Pillage()));
 
         harness.activateAbility(player1, 0, 1, player2.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, helm));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, helm));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Deadly Insect");

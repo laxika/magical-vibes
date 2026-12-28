@@ -86,8 +86,7 @@ class GarlandKnightOfCorneliaTest extends BaseCardTest {
         Card existingLibraryCard = new Forest();
         harness.setLibrary(player1, List.of(existingLibraryCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, chaos));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, chaos));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -188,8 +187,7 @@ class GarlandKnightOfCorneliaTest extends BaseCardTest {
         Card libraryCard = new Forest();
         harness.setLibrary(player1, List.of(libraryCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, garland));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, garland));
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(card);
@@ -208,8 +206,7 @@ class GarlandKnightOfCorneliaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(libraryCard));
         harness.setLibrary(player2, List.of());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, chaos));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, chaos));
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard, card);

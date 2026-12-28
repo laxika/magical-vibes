@@ -89,8 +89,7 @@ class EnergybendingTest extends BaseCardTest {
         Permanent omen = harness.addToBattlefieldAndReturn(player1, new PrismaticOmen());
 
         castEnergybending();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, omen));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, omen));
 
         harness.assertInGraveyard(player1, "Prismatic Omen");
         assertThat(gqs.effectiveBasicLandTypes(gd, forest))

@@ -26,7 +26,7 @@ class SaplingOfColfenorTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, attacker, List.of(0));
+        gs.declareAttackers(gd, attacker, List.of(0), null, null);
         harness.passBothPriorities(); // resolve the attack trigger
     }
 
@@ -140,7 +140,7 @@ class SaplingOfColfenorTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         harness.castAndResolveInstant(player2, 0, sapling.getId());
         harness.assertNotOnBattlefield(player1, "Sapling of Colfenor");

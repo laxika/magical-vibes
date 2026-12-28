@@ -140,7 +140,7 @@ class HarnessByForceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castSorcery(player1, 0, List.of(removed.getId(), remaining.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, removed);
+        harness.departures().toGraveyard(gd, removed);
 
         harness.passBothPriorities();
 

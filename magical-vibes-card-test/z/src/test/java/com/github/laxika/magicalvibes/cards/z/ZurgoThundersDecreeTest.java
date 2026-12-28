@@ -72,7 +72,7 @@ class ZurgoThundersDecreeTest extends BaseCardTest {
         assertThat(tokens).hasSize(2);
 
         advanceToEndStep(player1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, zurgo);
+        harness.departures().toGraveyard(gd, zurgo);
         advanceToEndStep(player2);
 
         assertThat(warriorTokens(player1)).containsExactlyInAnyOrderElementsOf(tokens);
@@ -85,7 +85,7 @@ class ZurgoThundersDecreeTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(warriorTokens(player1)).hasSize(2);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, zurgo);
+        harness.departures().toGraveyard(gd, zurgo);
         advanceToEndStep(player1);
 
         assertThat(warriorTokens(player1)).isEmpty();

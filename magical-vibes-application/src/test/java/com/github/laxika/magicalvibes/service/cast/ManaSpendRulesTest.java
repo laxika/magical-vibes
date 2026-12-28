@@ -120,7 +120,7 @@ class ManaSpendRulesTest {
                     any(), any(), eq(0)))
                     .thenReturn(false);
 
-            assertThat(rules.acceptedForSpell(gd, playerId, spell)).containsExactly(legendary);
+            assertThat(rules.acceptedFor(gd, playerId, gd.playerManaPools.get(playerId), ManaPaidFor.Spell.kicked(spell, false))).containsExactly(legendary);
         }
 
         @Test
@@ -128,7 +128,7 @@ class ManaSpendRulesTest {
         void acceptsNothingWithoutRestrictedMana() {
             pool.add(ManaColor.WHITE, 2);
 
-            assertThat(rules.acceptedForSpell(gd, playerId, spell)).isEmpty();
+            assertThat(rules.acceptedFor(gd, playerId, gd.playerManaPools.get(playerId), ManaPaidFor.Spell.kicked(spell, false))).isEmpty();
         }
     }
 
@@ -704,11 +704,11 @@ class ManaSpendRulesTest {
             ManaRestriction graveyard = new ManaRestriction.GraveyardSpells();
             graveyard.applyTo(pool, ManaColor.COLORLESS, 1);
 
-            assertThat(rules.acceptedForSpell(gd, playerId, spell)).isEmpty();
+            assertThat(rules.acceptedFor(gd, playerId, gd.playerManaPools.get(playerId), ManaPaidFor.Spell.kicked(spell, false))).isEmpty();
 
             gd.castSourcePlayerId = playerId;
             gd.castSource = new CastSource.Graveyard(playerId, spell.getId(), "permission", null, null);
-            assertThat(rules.acceptedForSpell(gd, playerId, spell)).containsExactly(graveyard);
+            assertThat(rules.acceptedFor(gd, playerId, gd.playerManaPools.get(playerId), ManaPaidFor.Spell.kicked(spell, false))).containsExactly(graveyard);
         }
     }
 
@@ -722,10 +722,10 @@ class ManaSpendRulesTest {
             pool.add(ManaUnit.plain(ManaColor.RED).withRider(new ManaRider.Haste(null, true)), 1);
 
             spellHasTypes(CardType.CREATURE);
-            assertThat(rules.firingForSpell(gd, playerId, spell)).containsExactly(new ManaRider.Haste(null, true));
+            assertThat(rules.firingForSpell(gd, playerId, gd.playerManaPools.get(playerId), spell)).containsExactly(new ManaRider.Haste(null, true));
 
             spellHasTypes(CardType.SORCERY);
-            assertThat(rules.firingForSpell(gd, playerId, spell)).isEmpty();
+            assertThat(rules.firingForSpell(gd, playerId, gd.playerManaPools.get(playerId), spell)).isEmpty();
         }
 
         @Test

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.Stargaze;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -95,7 +96,7 @@ class GlarbCalamitysAugurTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.ensurePriority(player1);
 
-        gs.playCardFromLibraryTop(gd, player1, 2, null);
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().xValue(2).build());
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(stargaze);
@@ -111,7 +112,7 @@ class GlarbCalamitysAugurTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, 1, null))
+        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().xValue(1).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(stargaze);
         assertThat(gd.stack).isEmpty();
@@ -127,7 +128,7 @@ class GlarbCalamitysAugurTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, null, null))
+        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(stargaze);
         assertThat(gd.stack).isEmpty();

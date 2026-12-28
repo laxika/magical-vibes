@@ -135,12 +135,7 @@ class CarrionBeetlesTest extends BaseCardTest {
         Card target = new Forest();
         harness.setGraveyard(player2, List.of(target));
 
-        var response = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd,
-                beetles.getCard(),
-                beetles.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(),
-                player1.getId(),
-                index(beetles));
+        var response = harness.getValidTargetService().computeValidTargetsForAbility(gd, beetles.getCard(), beetles.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), index(beetles), List.of(), null);
 
         assertThat(response.validGraveyardCardIds()).containsExactly(target.getId());
         assertThat(response.minTargets()).isZero();

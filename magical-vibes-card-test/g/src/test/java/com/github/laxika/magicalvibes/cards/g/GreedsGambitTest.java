@@ -77,8 +77,7 @@ class GreedsGambitTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         harness.setLife(player1, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, gambit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gambit));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -167,8 +166,7 @@ class GreedsGambitTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLife(player1, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, gambit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gambit));
         resolveAllTriggers();
 
         harness.assertLife(player1, 14);
@@ -185,8 +183,7 @@ class GreedsGambitTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GreedsGambit(), new GreedsGambit()));
         harness.setLife(player1, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, gambit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gambit));
         resolveAllTriggers();
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);
@@ -209,8 +206,7 @@ class GreedsGambitTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, gambit));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, gambit));
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Zulaport Cutthroat")).isZero();

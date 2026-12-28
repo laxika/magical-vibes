@@ -109,7 +109,7 @@ class CurseOfBloodlettingTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(1)); // curse at index 0, bear at index 1
+        gs.declareAttackers(gd, player1, List.of(1), null, null); // curse at index 0, bear at index 1
 
         // 2 combat damage doubled to 4
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);

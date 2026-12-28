@@ -148,8 +148,7 @@ class WaterbenderAscensionTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.resolveCombatDamage();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ascension));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ascension));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
@@ -181,8 +180,7 @@ class WaterbenderAscensionTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.resolveCombatDamage();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, ascension));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, ascension));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

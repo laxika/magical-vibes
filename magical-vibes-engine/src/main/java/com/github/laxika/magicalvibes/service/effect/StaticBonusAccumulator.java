@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService.StaticBonus;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
 
@@ -373,24 +372,6 @@ public class StaticBonusAccumulator {
 
     public void setTurnFaceUpPrevented(boolean turnFaceUpPrevented) {
         this.turnFaceUpPrevented = turnFaceUpPrevented;
-    }
-
-    /**
-     * Builds a {@link StaticBonus} from this accumulator's state.
-     *
-     * @param finalPower     the computed power (accumulator power + any external adjustments)
-     * @param finalToughness the computed toughness (accumulator toughness + any external adjustments)
-     * @param animated       whether the target should be treated as an animated creature
-     */
-    public StaticBonus toStaticBonus(int finalPower, int finalToughness, boolean animated) {
-        return new StaticBonus(
-                finalPower, finalToughness, keywords, protectionColors, Set.of(), false,
-                animated, creatureCount, grantedActivatedAbilities, grantedEffects,
-                grantedColors, grantedSubtypes, grantedCardTypes, grantedSupertypes, colorOverriding,
-                subtypeOverriding, landSubtypeOverriding, cardTypeOverriding, removedKeywords,
-                basePTOverridden, basePowerOverride != null ? basePowerOverride : 0,
-                baseToughnessOverride != null ? baseToughnessOverride : 0, losesAllAbilities,
-                losesAllNonManaAbilities, false, name, turnFaceUpPrevented, tokenized);
     }
 }
 

@@ -163,7 +163,7 @@ class BoomerangTest extends BaseCardTest {
         harness.castInstant(player1, 0, targetId);
 
         // Remove target before resolution
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
 
         harness.passBothPriorities();
 

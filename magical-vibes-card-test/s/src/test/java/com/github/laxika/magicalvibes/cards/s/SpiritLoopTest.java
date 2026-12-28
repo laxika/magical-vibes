@@ -82,7 +82,7 @@ class SpiritLoopTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BenalishCavalry());
         Permanent aura = attachSpiritLoop(player1, creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Spirit Loop");
@@ -112,7 +112,7 @@ class SpiritLoopTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, card);
         aura.setAttachedTo(creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Spirit Loop");
@@ -126,7 +126,7 @@ class SpiritLoopTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new BenalishCavalry());
         attachSpiritLoop(player1, creature);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
         resolveAllTriggers();
 

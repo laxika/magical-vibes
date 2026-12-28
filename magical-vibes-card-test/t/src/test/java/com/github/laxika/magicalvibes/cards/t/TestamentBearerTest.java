@@ -29,8 +29,7 @@ class TestamentBearerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(chosen, restOne, restTwo));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bearer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bearer));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryRevealChoice.class);
@@ -53,8 +52,7 @@ class TestamentBearerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(onlyCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bearer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bearer));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(onlyCard);
@@ -70,8 +68,7 @@ class TestamentBearerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(first, second));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bearer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bearer));
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
@@ -92,8 +89,7 @@ class TestamentBearerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(chosen, rest));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bearer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bearer));
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
@@ -110,8 +106,7 @@ class TestamentBearerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bearer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bearer));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

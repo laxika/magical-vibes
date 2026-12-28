@@ -175,7 +175,7 @@ class PendrellMistsTest extends BaseCardTest {
         addInfantry(player1);
 
         advanceToUpkeep(player1);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mists);
+        harness.departures().toGraveyard(gd, mists);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);

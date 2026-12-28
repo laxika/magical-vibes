@@ -207,7 +207,7 @@ class BerserkersFrenzyTest extends BaseCardTest {
         gs.advanceStep(gd);
         gs.advanceStep(gd);
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(secondAttacker);
-        gs.declareAttackers(gd, player1, List.of(attackerIndex));
+        gs.declareAttackers(gd, player1, List.of(attackerIndex), null, null);
 
         PendingInteraction.BlockerDeclaration pending =
                 gd.interaction.activeInteraction(PendingInteraction.BlockerDeclaration.class);

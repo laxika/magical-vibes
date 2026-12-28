@@ -106,7 +106,7 @@ class SwampbendersTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, second)).isEqualTo(2);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
+        harness.departures().toGraveyard(gd, first);
 
         assertThat(gqs.hasEffectiveSubtype(gd, ownForest, CardSubtype.SWAMP)).isFalse();
         assertThat(gqs.hasEffectiveSubtype(gd, ownForest, CardSubtype.FOREST)).isTrue();

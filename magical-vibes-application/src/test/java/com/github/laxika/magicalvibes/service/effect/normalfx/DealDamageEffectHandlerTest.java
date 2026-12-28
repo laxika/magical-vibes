@@ -179,7 +179,7 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
                 handler.resolve(gd, entry, effect);
 
                 assertThat(angel.getMarkedDamage()).isEqualTo(2);
-                verify(permanentRemovalService, never()).removePermanentToGraveyard(any(), any());
+                verify(permanentRemovalService, never()).depart(any(), any(), any(), any());
                 assertDamageToPermanent(angel, 2, player1Id, shockCard, null);
             }
 
@@ -886,7 +886,7 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
             handler.resolve(gd, entry, DealDamageEffect.toEachCreature(2));
 
             assertThat(angel.getMarkedDamage()).isEqualTo(2);
-            verify(permanentRemovalService, never()).removePermanentToGraveyard(any(), any());
+            verify(permanentRemovalService, never()).depart(any(), any(), any(), any());
             assertDamageToPermanent(angel, 2, player1Id, pyroCard, null);
         }
 

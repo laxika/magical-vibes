@@ -49,8 +49,7 @@ class ExhumerThrullTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         Permanent exhumer = harness.addToBattlefieldAndReturn(player1, new ExhumerThrull());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, exhumer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, exhumer));
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice hauntChoice =
@@ -106,8 +105,7 @@ class ExhumerThrullTest extends BaseCardTest {
     void hauntDoesNotExileThrullWhenItsTargetDiesBeforeResolution() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DaggerclawImp());
         Permanent exhumer = harness.addToBattlefieldAndReturn(player1, new ExhumerThrull());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, exhumer));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, exhumer));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.testutil;
 
+import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
@@ -20,6 +21,8 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
@@ -107,7 +110,7 @@ final class DeclaredEtbTargets {
                 // Declaring no targets is only legal when each player's constraint has nothing to target.
                 GameActionException.throwIfPresent(
                         targetLegalityService.checkMultiSpellTargets(gameData, card, List.of(), player.getId(), xValue,
-                        kicked));
+                                kicked, false, card.getCastingCostsAndSpellEffects()));
             }
             return new CastTargets(null, List.of(), List.of());
         }
@@ -126,7 +129,8 @@ final class DeclaredEtbTargets {
             }
         } else if (!listed.isEmpty() && card.getMaxTargets() > 0) {
             GameActionException.throwIfPresent(
-                    targetLegalityService.checkMultiSpellTargets(gameData, card, etbTargets, player.getId(), xValue, kicked));
+                    targetLegalityService.checkMultiSpellTargets(gameData, card, etbTargets, player.getId(), xValue,
+                            kicked, false, card.getCastingCostsAndSpellEffects()));
             validateEtbPermanentsTargetable(card, etbTargets, player.getId());
         } else if (modalEtbOption(card, xValue) != null) {
             // The mode is chosen as the spell is cast (xValue), so the target is checked against it.
@@ -135,9 +139,7 @@ final class DeclaredEtbTargets {
                 GameActionException.throwIfPresent(
                         targetLegalityService.checkEffectTargetInZone(gameData, card, option.effects(),
                         etbTarget, Zone.BATTLEFIELD, xValue, player.getId()));
-                GameActionException.throwIfPresent(
-                        targetLegalityService.checkPermanentTargetFilter(gameData, option.targetFilter(), card,
-                        etbTarget, player.getId()));
+                checkModeTargetFilter(option, card, etbTarget, player.getId());
             }
         } else {
             for (UUID etbTarget : etbTargets) {
@@ -148,6 +150,18 @@ final class DeclaredEtbTargets {
             }
         }
         return new CastTargets(null, List.of(), List.copyOf(etbTargets));
+    }
+
+    /** Refuses a permanent the mode's own target filter doesn't allow. */
+    private void checkModeTargetFilter(ChooseOneEffect.ChooseOneOption option, Card card, UUID targetId,
+                                       UUID controllerId) {
+        Permanent target = GameTestEngineContext.get().getBean(GameQueryService.class)
+                .findPermanentById(gameData, targetId);
+        if (option.targetFilter() != null && target != null) {
+            GameActionException.throwIfPresent(GameTestEngineContext.get().getBean(PredicateEvaluationService.class)
+                    .checkTargetFilter(option.targetFilter(), target, FilterContext.of(gameData)
+                            .withSourceCardId(card.getId()).withSourceControllerId(controllerId)));
+        }
     }
 
     /**

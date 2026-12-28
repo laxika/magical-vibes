@@ -187,7 +187,7 @@ class VoldarenBloodcasterTest extends BaseCardTest {
         assertThat(gd.stack).isNotEmpty();
 
         Permanent blood = findPermanent(player1, "Blood");
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, blood);
+        harness.departures().toGraveyard(gd, blood);
         resolveAllTriggers();
 
         assertThat(bloodTokenCount(player1)).isEqualTo(4);

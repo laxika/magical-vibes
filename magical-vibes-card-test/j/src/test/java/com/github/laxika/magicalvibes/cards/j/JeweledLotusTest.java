@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
@@ -62,7 +63,7 @@ class JeweledLotusTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCard(gd, player1, 0, null, null, null));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).build()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(commander.getId()));
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CommanderSpells.class::isInstance, ManaColor.GREEN)).isZero();

@@ -108,9 +108,7 @@ class MotherOfRunesTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.WHITE.name());
 
-        var response = harness.getValidTargetService().computeValidTargetsForAbility(
-                gd, secondMother.getCard(), secondMother.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(),
-                player1.getId(), 2);
+        var response = harness.getValidTargetService().computeValidTargetsForAbility(gd, secondMother.getCard(), secondMother.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), 2, List.of(), null);
 
         assertThat(response.validPermanentIds())
                 .contains(firstMother.getId(), secondMother.getId())

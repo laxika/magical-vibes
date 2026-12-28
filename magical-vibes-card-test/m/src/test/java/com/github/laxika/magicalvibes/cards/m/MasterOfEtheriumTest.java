@@ -120,7 +120,7 @@ class MasterOfEtheriumTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, master)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, master)).isEqualTo(2);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, book);
+        harness.departures().toGraveyard(gd, book);
 
         assertThat(gqs.getEffectivePower(gd, master)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, master)).isEqualTo(1);
@@ -135,7 +135,7 @@ class MasterOfEtheriumTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, thopter)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, thopter)).isEqualTo(3);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, master);
+        harness.departures().toGraveyard(gd, master);
 
         assertThat(gqs.getEffectivePower(gd, thopter)).isEqualTo(0);
         assertThat(gqs.getEffectiveToughness(gd, thopter)).isEqualTo(2);

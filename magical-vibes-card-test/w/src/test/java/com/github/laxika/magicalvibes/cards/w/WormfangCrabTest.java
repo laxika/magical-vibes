@@ -54,8 +54,7 @@ class WormfangCrabTest extends BaseCardTest {
         Permanent crab = castCrab();
         harness.handlePermanentChosen(player2, exiled.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, crab));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, crab));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -94,8 +93,7 @@ class WormfangCrabTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(token);
         assertThat(gd.exiledCards).noneMatch(entry -> entry.card().isToken());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, crab));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, crab));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(token);
@@ -115,8 +113,7 @@ class WormfangCrabTest extends BaseCardTest {
                 .extracting(ExiledCardEntry::ownerId)
                 .containsExactly(player2.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, crab));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, crab));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(stolen);
@@ -133,8 +130,7 @@ class WormfangCrabTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent crab = findPermanent(player1, "Wormfang Crab");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, crab));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, crab));
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -189,8 +185,7 @@ class WormfangCrabTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         harness.handlePermanentChosen(player2, second.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, firstCrab));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstCrab));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -202,8 +197,7 @@ class WormfangCrabTest extends BaseCardTest {
                 .extracting(ExiledCardEntry::card)
                 .containsExactly(second.getCard());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, secondCrab));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, secondCrab));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -246,8 +240,7 @@ class WormfangCrabTest extends BaseCardTest {
         Permanent crab = castCrab();
         harness.handlePermanentChosen(player2, exiled.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, crab));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, crab));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

@@ -136,7 +136,7 @@ class WarteyeWitchTest extends BaseCardTest {
     }
 
     private void destroy(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, permanent));
         harness.passBothPriorities();
     }
 

@@ -50,8 +50,7 @@ class ConceitedWitchTest extends BaseCardTest {
         Permanent role = findPermanent(player1, "Wicked");
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, role));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, role));
         resolveAllTriggers();
 
         harness.assertLife(player1, 20);
@@ -69,8 +68,7 @@ class ConceitedWitchTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castAdventure(player1, 0, creature.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Wicked");

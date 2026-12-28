@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.networking.model.GameLogEntryView;
 import com.github.laxika.magicalvibes.networking.model.GameLogSegmentView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import com.github.laxika.magicalvibes.networking.service.GameLogViewFactory;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -164,7 +166,7 @@ class FaceDownLogLinesTest extends BaseCardTest {
      */
     private void assertNamedToControllerOnly(GameLogEntry line, String named, String hidden) {
         assertThat(line.renderFor(player1.getId())).isEqualTo(named);
-        assertThat(views.create(line, player1.getId()).segments())
+        assertThat(read(line, player1.getId()).segments())
                 .anyMatch(segment -> segment.card() != null && NAME.equals(segment.card().name()));
         assertThat(line.renderFor(player2.getId())).isEqualTo(hidden);
         assertThat(line.plainText()).isEqualTo(hidden);
@@ -173,7 +175,7 @@ class FaceDownLogLinesTest extends BaseCardTest {
 
     private void assertHiddenFromOpponent(GameLogEntry line) {
         assertThat(line.plainText()).doesNotContain(NAME);
-        assertThat(views.create(line, player2.getId()).segments())
+        assertThat(read(line, player2.getId()).segments())
                 .noneMatch(segment -> segment.card() != null && NAME.equals(segment.card().name()))
                 .extracting(GameLogSegmentView::text)
                 .noneMatch(text -> text != null && text.contains(NAME));
@@ -190,5 +192,9 @@ class FaceDownLogLinesTest extends BaseCardTest {
         Permanent permanent = addCreatureReady(player1, new ExaltedAngel());
         permanent.setFaceDown(2, 2, Set.of(CardType.CREATURE));
         return permanent;
+    }
+
+    private GameLogEntryView read(GameLogEntry line, UUID viewerId) {
+        return views.createAll(List.of(line), viewerId, (card, view) -> view).getFirst();
     }
 }

@@ -69,8 +69,7 @@ class WhipstitchedZombieTest extends BaseCardTest {
         Permanent original = harness.addToBattlefieldAndReturn(player1, new WhipstitchedZombie());
 
         advanceToUpkeep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, original));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, original));
         harness.addToBattlefield(player1, new WhipstitchedZombie());
         harness.clearPriorityPassed();
         harness.passBothPriorities();

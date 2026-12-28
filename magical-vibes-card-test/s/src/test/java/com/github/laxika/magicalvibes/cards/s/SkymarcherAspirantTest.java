@@ -77,7 +77,7 @@ class SkymarcherAspirantTest extends BaseCardTest {
         Permanent aspirant = findPermanent(player1, "Skymarcher Aspirant");
         assertThat(gd.playersWithCityBlessing).contains(player1.getId());
         for (Permanent forest : findPermanents(player1, "Forest")) {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, forest);
+            harness.departures().toGraveyard(gd, forest);
         }
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(aspirant);

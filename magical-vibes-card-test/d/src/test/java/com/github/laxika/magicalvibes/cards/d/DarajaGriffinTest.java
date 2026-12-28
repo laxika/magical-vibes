@@ -143,8 +143,7 @@ class DarajaGriffinTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new ScatheZombies());
         harness.activateAbility(player1, 0, null, target.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Daraja Griffin");

@@ -28,13 +28,13 @@ class PrimalWhispererTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, whisperer)).isEqualTo(6);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ownFaceDownCreature));
+                harness.departures().toGraveyard(gd, ownFaceDownCreature));
 
         assertThat(gqs.getEffectivePower(gd, whisperer)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, whisperer)).isEqualTo(4);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, opposingFaceDownCreature));
+                harness.departures().toGraveyard(gd, opposingFaceDownCreature));
 
         assertThat(gqs.getEffectivePower(gd, whisperer)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, whisperer)).isEqualTo(2);

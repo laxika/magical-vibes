@@ -48,8 +48,7 @@ class HalfdaneTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, drake.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, drake));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, drake));
         advanceToUpkeep(player1);
 
         assertThat(gqs.getEffectivePower(gd, halfdane)).isEqualTo(2);
@@ -120,8 +119,7 @@ class HalfdaneTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, drake.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, drake));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, drake));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, halfdane)).isEqualTo(3);

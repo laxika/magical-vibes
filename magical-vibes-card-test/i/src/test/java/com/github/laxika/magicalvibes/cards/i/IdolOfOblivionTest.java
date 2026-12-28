@@ -119,8 +119,7 @@ class IdolOfOblivionTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 1, null, null);
         harness.passBothPriorities();
         Permanent token = findPermanent(player1, "Eldrazi");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, token));
         harness.runStateBasedActions();
 
         harness.activateAbility(player1, 0, 0, null, null);

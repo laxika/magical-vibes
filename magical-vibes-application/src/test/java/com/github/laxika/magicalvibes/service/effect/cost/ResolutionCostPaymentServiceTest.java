@@ -287,7 +287,7 @@ class ResolutionCostPaymentServiceTest {
         void shortPoolWithoutAnySourceCantPay() {
             gd.playerManaPools.get(payerId).add(ManaColor.GREEN, 1);
 
-            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{2}"), null)).isFalse();
+            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{2}"), null, null)).isFalse();
         }
 
         @Test
@@ -295,7 +295,7 @@ class ResolutionCostPaymentServiceTest {
         void poolThatCoversTheManaCanPay() {
             gd.playerManaPools.get(payerId).add(ManaColor.GREEN, 2);
 
-            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{2}"), null)).isTrue();
+            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{2}"), null, null)).isTrue();
         }
 
         @Test
@@ -305,7 +305,7 @@ class ResolutionCostPaymentServiceTest {
             gd.playerBattlefields.get(payerId).add(forest);
             when(gameQueryService.intrinsicBasicLandManaColors(gd, forest)).thenReturn(Set.of(ManaColor.GREEN));
 
-            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{5}"), null)).isTrue();
+            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{5}"), null, null)).isTrue();
         }
 
         @Test
@@ -319,7 +319,7 @@ class ResolutionCostPaymentServiceTest {
             when(abilityActivationService.getEffectiveActivatedAbilities(gd, elf)).thenReturn(List.of(
                     new ActivatedAbility(true, null, List.of(new AwardManaEffect(ManaColor.GREEN)), "{T}: Add {G}.")));
 
-            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{1}"), null)).isTrue();
+            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{1}"), null, null)).isTrue();
         }
 
         @Test
@@ -330,7 +330,7 @@ class ResolutionCostPaymentServiceTest {
             when(activationSources.handAbilities(gd, guide, payerId))
                     .thenReturn(guide.getActivatedAbilities(Zone.HAND));
 
-            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{1}"), null)).isTrue();
+            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{1}"), null, null)).isTrue();
         }
 
         @Test
@@ -339,7 +339,7 @@ class ResolutionCostPaymentServiceTest {
             gd.playerManaPools.get(payerId).add(ManaColor.GREEN, 2);
             when(gameQueryService.canPlayerLoseLife(gd, payerId)).thenReturn(false);
 
-            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{2}", null, false, 2), null)).isFalse();
+            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{2}", null, false, 2), null, null)).isFalse();
         }
 
         @Test
@@ -348,8 +348,8 @@ class ResolutionCostPaymentServiceTest {
             gd.playerManaPools.get(payerId).add(ManaColor.GREEN, 2);
             when(gameQueryService.canPlayerLoseLife(gd, payerId)).thenReturn(true);
 
-            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{2}", null, false, 6), null)).isFalse();
-            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{2}", null, false, 5), null)).isTrue();
+            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{2}", null, false, 6), null, null)).isFalse();
+            assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{2}", null, false, 5), null, null)).isTrue();
         }
 
         @Test
@@ -357,8 +357,8 @@ class ResolutionCostPaymentServiceTest {
         void lifeAloneIsJudgedOnLife() {
             when(gameQueryService.canPlayerLoseLife(gd, payerId)).thenReturn(true);
 
-            assertThat(service.couldPossiblyPay(gd, payerId, new PayLifeCost(5), null)).isTrue();
-            assertThat(service.couldPossiblyPay(gd, payerId, new PayLifeCost(6), null)).isFalse();
+            assertThat(service.couldPossiblyPay(gd, payerId, new PayLifeCost(5), null, null)).isTrue();
+            assertThat(service.couldPossiblyPay(gd, payerId, new PayLifeCost(6), null, null)).isFalse();
         }
 
         @Test
@@ -366,10 +366,8 @@ class ResolutionCostPaymentServiceTest {
         void anyOfIsPossibleWhileAnAlternativeIs() {
             when(gameQueryService.canPlayerLoseLife(gd, payerId)).thenReturn(true);
 
-            assertThat(service.couldPossiblyPay(gd, payerId,
-                    AnyOfCost.of(new PayManaCost("{R}{R}"), new PayLifeCost(2)), null)).isTrue();
-            assertThat(service.couldPossiblyPay(gd, payerId,
-                    AnyOfCost.of(new PayManaCost("{R}{R}"), new PayLifeCost(9)), null)).isFalse();
+            assertThat(service.couldPossiblyPay(gd, payerId, AnyOfCost.of(new PayManaCost("{R}{R}"), new PayLifeCost(2)), null, null)).isTrue();
+            assertThat(service.couldPossiblyPay(gd, payerId, AnyOfCost.of(new PayManaCost("{R}{R}"), new PayLifeCost(9)), null, null)).isFalse();
         }
     }
 
@@ -1064,11 +1062,11 @@ class ResolutionCostPaymentServiceTest {
         void askedWhileXOfOneMightBePaid() {
             gd.playerManaPools.get(payerId).add(ManaColor.RED, 1);
 
-            assertThat(service.couldPossiblyPay(gd, payerId, new PayXManaCost("{X}{R}"), null)).isFalse();
+            assertThat(service.couldPossiblyPay(gd, payerId, new PayXManaCost("{X}{R}"), null, null)).isFalse();
 
             gd.playerManaPools.get(payerId).add(ManaColor.COLORLESS, 1);
-            assertThat(service.couldPossiblyPay(gd, payerId, new PayXManaCost("{X}{R}"), null)).isTrue();
-            assertThat(service.couldPossiblyPay(gd, payerId, new PayXManaCost("{X}{R}", new Fixed(0)), null))
+            assertThat(service.couldPossiblyPay(gd, payerId, new PayXManaCost("{X}{R}"), null, null)).isTrue();
+            assertThat(service.couldPossiblyPay(gd, payerId, new PayXManaCost("{X}{R}", new Fixed(0)), null, null))
                     .isFalse();
         }
 

@@ -99,7 +99,7 @@ class WispweaverAngelTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, mastodon.getId());
         Permanent angel = findPermanent(player1, "Wispweaver Angel");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, angel));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, angel));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

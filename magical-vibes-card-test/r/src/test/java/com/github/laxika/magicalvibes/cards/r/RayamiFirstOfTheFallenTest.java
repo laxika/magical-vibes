@@ -33,8 +33,7 @@ class RayamiFirstOfTheFallenTest extends BaseCardTest {
         Permanent rayami = harness.addToBattlefieldAndReturn(player1, new RayamiFirstOfTheFallen());
         Permanent angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, angel));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, angel));
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(angel.getCard());
         assertThat(ExiledCards.withCounter(gd, CounterType.BLOOD).keySet()).contains(angel.getCard().getId());
@@ -58,8 +57,7 @@ class RayamiFirstOfTheFallenTest extends BaseCardTest {
         tokenCard.setToken(true);
         Permanent token = harness.addToBattlefieldAndReturn(player2, tokenCard);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, token));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, token));
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(tokenCard);
         assertThat(ExiledCards.withCounter(gd, CounterType.BLOOD).keySet()).doesNotContain(tokenCard.getId());
@@ -71,8 +69,7 @@ class RayamiFirstOfTheFallenTest extends BaseCardTest {
     void gainsKeywordsFromCardsExiledByAnOpponentsRayami() {
         Permanent firstRayami = harness.addToBattlefieldAndReturn(player1, new RayamiFirstOfTheFallen());
         Permanent angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, angel));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, angel));
         Permanent secondRayami = harness.addToBattlefieldAndReturn(player2, new RayamiFirstOfTheFallen());
 
         assertThat(gd.getCardsExiledByPermanent(firstRayami.getId())).contains(angel.getCard());
@@ -85,8 +82,8 @@ class RayamiFirstOfTheFallenTest extends BaseCardTest {
         Permanent firstRayami = harness.addToBattlefieldAndReturn(player1, new RayamiFirstOfTheFallen());
         Permanent angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, angel);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, firstRayami);
+            harness.departures().toGraveyard(gd, angel);
+            harness.departures().toGraveyard(gd, firstRayami);
         });
         Permanent laterRayami = harness.addToBattlefieldAndReturn(player1, new RayamiFirstOfTheFallen());
 
@@ -101,8 +98,7 @@ class RayamiFirstOfTheFallenTest extends BaseCardTest {
         Permanent angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
         PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, rayami);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, angel));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, angel));
 
         harness.assertInGraveyard(player2, "Serra Angel");
         assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(angel.getCard());
@@ -142,8 +138,7 @@ class RayamiFirstOfTheFallenTest extends BaseCardTest {
         Permanent rayami = harness.addToBattlefieldAndReturn(player1, new RayamiFirstOfTheFallen());
         Permanent zetalpa = harness.addToBattlefieldAndReturn(player1, new ZetalpaPrimalDawn());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, zetalpa));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, zetalpa));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(zetalpa.getCard());
         for (Keyword keyword : Set.of(Keyword.FLYING, Keyword.DOUBLE_STRIKE, Keyword.VIGILANCE,
@@ -157,8 +152,7 @@ class RayamiFirstOfTheFallenTest extends BaseCardTest {
     void inheritsHexproofFromWhiteFromAnExiledKnightOfMalice() {
         Permanent rayami = harness.addToBattlefieldAndReturn(player2, new RayamiFirstOfTheFallen());
         Permanent knight = harness.addToBattlefieldAndReturn(player2, new KnightOfMalice());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, knight));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, knight));
         harness.addToBattlefield(player2, new SerraAngel());
         harness.setHand(player1, List.of(new BlessedLight()));
         harness.addMana(player1, ManaColor.WHITE, 5);

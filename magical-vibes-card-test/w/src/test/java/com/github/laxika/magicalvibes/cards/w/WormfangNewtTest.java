@@ -79,7 +79,7 @@ class WormfangNewtTest extends BaseCardTest {
 
         Permanent newt = findPermanent(player1, "Wormfang Newt");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, newt));
+                harness.departures().toGraveyard(gd, newt));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -112,7 +112,7 @@ class WormfangNewtTest extends BaseCardTest {
                         && entry.ownerId().equals(player2.getId()));
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, newt));
+                harness.departures().toGraveyard(gd, newt));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -133,7 +133,7 @@ class WormfangNewtTest extends BaseCardTest {
 
         Permanent newt = findPermanent(player1, "Wormfang Newt");
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, newt));
+                harness.departures().toGraveyard(gd, newt));
         resolveAllTriggers();
 
         PendingInteraction.PermanentChoice choice =
@@ -162,8 +162,7 @@ class WormfangNewtTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(land);
         assertThat(gd.getCardsExiledByPermanent(newt.getId())).containsExactly(landCard);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, newt));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, newt));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -182,8 +181,7 @@ class WormfangNewtTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent newt = findPermanent(player1, "Wormfang Newt");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, newt));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, newt));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

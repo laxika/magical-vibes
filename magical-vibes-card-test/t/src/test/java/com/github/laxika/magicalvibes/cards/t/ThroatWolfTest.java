@@ -79,7 +79,7 @@ class ThroatWolfTest extends BaseCardTest {
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         harness.beginAttackerDeclarationInput();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of(0)));
+                () -> gs.declareAttackers(gd, player1, List.of(0), null, null));
         assertThat(wolf.isAttacking()).isTrue();
     }
 

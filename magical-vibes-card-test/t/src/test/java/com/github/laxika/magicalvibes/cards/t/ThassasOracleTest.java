@@ -78,8 +78,7 @@ class ThassasOracleTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         Permanent oraclePermanent = findPermanent(player1, "Thassa's Oracle");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, oraclePermanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, oraclePermanent));
         harness.passBothPriorities();
 
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
@@ -117,8 +116,7 @@ class ThassasOracleTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         Permanent oraclePermanent = findPermanent(player1, "Thassa's Oracle");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, oraclePermanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, oraclePermanent));
 
         harness.passBothPriorities();
 

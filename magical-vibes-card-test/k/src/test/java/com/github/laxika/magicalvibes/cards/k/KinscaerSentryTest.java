@@ -89,7 +89,7 @@ class KinscaerSentryTest extends BaseCardTest {
         harness.setHand(player1, List.of(card));
 
         declareAttackers(List.of(0, 1));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, elf));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, elf));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -107,7 +107,7 @@ class KinscaerSentryTest extends BaseCardTest {
         harness.setHand(player1, List.of(card));
 
         declareAttackers(List.of(0, 1, 2));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sentry));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, sentry));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {

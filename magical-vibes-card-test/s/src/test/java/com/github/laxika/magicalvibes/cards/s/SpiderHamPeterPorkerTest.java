@@ -123,7 +123,7 @@ class SpiderHamPeterPorkerTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(3);
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, spiderHam));
+                harness.departures().sacrifice(gd, spiderHam));
 
         harness.assertInGraveyard(player1, "Spider-Ham, Peter Porker");
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);

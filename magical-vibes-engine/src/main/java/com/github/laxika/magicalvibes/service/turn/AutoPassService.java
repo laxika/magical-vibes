@@ -81,23 +81,7 @@ public class AutoPassService {
     }
 
     /**
-     * Main auto-pass loop.  Puts the waiting triggers on the stack, then iterates: if the stack is non-empty
-     * the loop stops (players must explicitly pass); if the priority holder
-     * has nothing to play and no auto-stop is configured for the current step,
-     * the player is auto-passed.  When both players pass, the step advances.
-     *
-     * <p>Contains a safety limit of 100 iterations to prevent infinite loops.
-     *
-     * @param gameData    the current game state to modify
-     * @param advanceStep callback to advance to the next turn step
-     */
-    public void resolveAutoPass(GameData gameData, Consumer<GameData> advanceStep) {
-        resolveAutoPass(gameData, advanceStep, null);
-    }
-
-    /**
-     * As {@link #resolveAutoPass(GameData, Consumer)}, but stops when {@code keepsPriorityId} has priority instead of
-     * passing for them: they just added mana, which they may be about to spend, and receive priority after the mana
+     * Passes priority for each player who wants it passed, but stops when {@code keepsPriorityId} has priority: they just added mana, which they may be about to spend, and receive priority after the mana
      * ability (CR 117.3c).
      *
      * @param keepsPriorityId the player who is not passed for, or {@code null} for nobody

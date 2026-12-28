@@ -41,8 +41,7 @@ class AgyremTest extends BaseCardTest {
     void returnsWhiteCreaturesToTheirOwnersBattlefieldAtNextEndStep() {
         Permanent knight = addCreatureReady(player2, new YouthfulKnight());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, knight));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, knight));
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -59,8 +58,7 @@ class AgyremTest extends BaseCardTest {
     void returnsNonwhiteCreaturesToTheirOwnersHandAtNextEndStep() {
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -94,8 +92,7 @@ class AgyremTest extends BaseCardTest {
     @DisplayName("A white creature stays in the graveyard until the delayed trigger resolves")
     void whiteReturnWaitsForTheDelayedTriggerToResolve() {
         Permanent knight = addCreatureReady(player2, new YouthfulKnight());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, knight));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, knight));
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -111,8 +108,7 @@ class AgyremTest extends BaseCardTest {
     @DisplayName("A nonwhite creature stays in the graveyard until the delayed trigger resolves")
     void nonwhiteReturnWaitsForTheDelayedTriggerToResolve() {
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -130,8 +126,7 @@ class AgyremTest extends BaseCardTest {
     void creatureThatWasGrantedWhiteReturnsToTheBattlefieldRatherThanHand() {
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         PermanentGrants.color(gd, bears, CardColor.WHITE);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -153,8 +148,7 @@ class AgyremTest extends BaseCardTest {
         harness.passBothPriorities(); // melds; the enters ability stays on the stack, so no attack is declared yet
         Permanent host = findPermanent(player1, "Chittering Host");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         resolveAllTriggers();
         harness.assertInGraveyard(player1, "Graf Rats");
         harness.assertInGraveyard(player1, "Midnight Scavengers");
@@ -173,8 +167,8 @@ class AgyremTest extends BaseCardTest {
         Permanent knight = addCreatureReady(player2, new YouthfulKnight());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, knight);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears);
+            harness.departures().toGraveyard(gd, knight);
+            harness.departures().toGraveyard(gd, bears);
         });
         resolveAllTriggers();
 
@@ -187,8 +181,8 @@ class AgyremTest extends BaseCardTest {
         Permanent newKnight = addCreatureReady(player2, knight.getCard());
         Permanent newBears = addCreatureReady(player2, bears.getCard());
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, newKnight);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, newBears);
+            harness.departures().toGraveyard(gd, newKnight);
+            harness.departures().toGraveyard(gd, newBears);
         });
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -222,8 +216,8 @@ class AgyremTest extends BaseCardTest {
         setOwnerAndController(knight, player2, player1);
         setOwnerAndController(bears, player2, player1);
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, knight);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears);
+            harness.departures().toGraveyard(gd, knight);
+            harness.departures().toGraveyard(gd, bears);
         });
         resolveAllTriggers();
         harness.inMutationScope(() -> planar.planeswalk(gd));

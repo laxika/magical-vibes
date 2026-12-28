@@ -148,7 +148,7 @@ class ShardOfTheVoidDragonTest extends BaseCardTest {
     }
 
     private void removeToGraveyard(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
     }
 

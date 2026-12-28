@@ -80,7 +80,7 @@ class WhiptailMolochTest extends BaseCardTest {
         castWhiptailMoloch(target.getId());
 
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -121,7 +121,7 @@ class WhiptailMolochTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent source = findPermanent(player1, "Whiptail Moloch");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(3);

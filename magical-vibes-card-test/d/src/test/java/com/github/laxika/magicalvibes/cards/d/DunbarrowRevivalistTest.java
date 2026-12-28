@@ -85,8 +85,7 @@ class DunbarrowRevivalistTest extends BaseCardTest {
     void boonSurvivesItsSourceAndWickedRoleDrainsOnlyTheOpponent() {
         Permanent revivalist = harness.enterBattlefieldAndReturn(player1, new DunbarrowRevivalist());
         harness.passBothPriorities();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, revivalist));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, revivalist));
 
         Permanent creature = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.passBothPriorities();
@@ -96,8 +95,7 @@ class DunbarrowRevivalistTest extends BaseCardTest {
 
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, role));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, role));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);

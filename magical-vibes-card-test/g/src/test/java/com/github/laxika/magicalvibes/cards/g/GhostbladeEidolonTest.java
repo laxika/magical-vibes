@@ -56,7 +56,7 @@ class GhostbladeEidolonTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent eidolon = findPermanent(player1, "Ghostblade Eidolon");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(eidolon);
@@ -102,7 +102,7 @@ class GhostbladeEidolonTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, bear, Keyword.DOUBLE_STRIKE)).isTrue();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(eidolon);
@@ -117,7 +117,7 @@ class GhostbladeEidolonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 6);
         harness.castWithAlternateCost(player1, 0, bear.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 

@@ -32,8 +32,7 @@ class SecondChanceTest extends BaseCardTest {
         harness.setLife(player1, 5);
 
         advanceToUpkeep(player1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .destroyPermanentToGraveyard(gd, secondChance));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, secondChance));
         harness.passBothPriorities();
 
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());

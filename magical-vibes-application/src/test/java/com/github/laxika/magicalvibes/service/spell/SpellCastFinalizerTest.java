@@ -105,7 +105,7 @@ class SpellCastFinalizerTest {
             creatureOf(player1Id, CardSubtype.DRAGON);
             StackEntry entry = spellOnStack(player1Id);
 
-            finalizer.becomesCast(gd, entry, Zone.LIBRARY);
+            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.LIBRARY));
 
             assertThat(entry.isControlledDragonAsCast()).isTrue();
             assertThat(entry.isControlledFaerieAsCast()).isFalse();
@@ -118,7 +118,7 @@ class SpellCastFinalizerTest {
             creatureOf(player2Id, CardSubtype.DRAGON);
             StackEntry entry = spellOnStack(player1Id);
 
-            finalizer.becomesCast(gd, entry, Zone.LIBRARY);
+            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.LIBRARY));
 
             assertThat(entry.isControlledDragonAsCast()).isFalse();
         }
@@ -130,7 +130,7 @@ class SpellCastFinalizerTest {
             creatureOf(player1Id, CardSubtype.MOUNT);
             StackEntry entry = spellOnStack(player1Id);
 
-            finalizer.becomesCast(gd, entry, Zone.EXILE);
+            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.EXILE));
 
             assertThat(entry.isControlledFaerieAsCast()).isTrue();
             assertThat(entry.isControlledMountAsCast()).isTrue();
@@ -141,7 +141,7 @@ class SpellCastFinalizerTest {
         void stampsCastDuringMainPhase() {
             StackEntry entry = spellOnStack(player1Id);
 
-            finalizer.becomesCast(gd, entry, Zone.GRAVEYARD);
+            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.GRAVEYARD));
 
             assertThat(entry.isCastDuringMainPhase()).isTrue();
         }
@@ -152,7 +152,7 @@ class SpellCastFinalizerTest {
             gd.currentStep = TurnStep.DECLARE_ATTACKERS;
             StackEntry entry = spellOnStack(player1Id);
 
-            finalizer.becomesCast(gd, entry, Zone.GRAVEYARD);
+            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.GRAVEYARD));
 
             assertThat(entry.isCastDuringMainPhase()).isFalse();
         }
@@ -162,7 +162,7 @@ class SpellCastFinalizerTest {
         void notCastDuringMainPhaseOnOpponentsTurn() {
             StackEntry entry = spellOnStack(player2Id);
 
-            finalizer.becomesCast(gd, entry, Zone.HAND);
+            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.HAND));
 
             assertThat(entry.isCastDuringMainPhase()).isFalse();
         }
@@ -179,7 +179,7 @@ class SpellCastFinalizerTest {
             gd.priorityPassedBy.add(player2Id);
             StackEntry entry = spellOnStack(player1Id);
 
-            finalizer.becomesCast(gd, entry, Zone.LIBRARY);
+            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.LIBRARY));
 
             assertThat(gd.getSpellsCastThisGameByNameCount(player1Id, "Test Sorcery")).isEqualTo(1);
             assertThat(gd.priorityPassedBy).isEmpty();
@@ -190,7 +190,7 @@ class SpellCastFinalizerTest {
         void emitsCastFromZone() {
             StackEntry entry = spellOnStack(player1Id);
 
-            finalizer.becomesCast(gd, entry, Zone.LIBRARY);
+            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.LIBRARY));
 
             verify(spellEvents).cast(eq(gd), eq(entry.getCard()), eq(player1Id), eq(Zone.LIBRARY), isNull(),
                     eq(false));
@@ -203,7 +203,8 @@ class SpellCastFinalizerTest {
             ExiledCardEntry exiled = new ExiledCardEntry(entry.getCard(), player1Id, UUID.randomUUID(), false,
                     player1Id, 1, 0, null, null);
 
-            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.EXILE).exiledFrom(exiled));
+            finalizer.becomesCast(gd, new SpellCastFinalizer.BecomesCast(player1Id, entry.getCard(), entry,
+                    Zone.EXILE, null, exiled));
 
             verify(spellEvents).cast(gd, entry.getCard(), player1Id, Zone.EXILE, exiled, false);
         }
@@ -214,7 +215,8 @@ class SpellCastFinalizerTest {
             StackEntry entry = spellOnStack(player1Id);
             GameLogEntry castLog = GameLog.text("Player1 casts it without paying its mana cost.");
 
-            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.LIBRARY).logged(castLog));
+            finalizer.becomesCast(gd, new SpellCastFinalizer.BecomesCast(player1Id, entry.getCard(), entry,
+                    Zone.LIBRARY, castLog, null));
 
             verify(gameLogService).append(gd, castLog);
         }
@@ -224,7 +226,7 @@ class SpellCastFinalizerTest {
         void commandZoneCastPaysCommanderTax() {
             StackEntry entry = spellOnStack(player1Id);
 
-            finalizer.becomesCast(gd, entry, Zone.COMMAND);
+            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.COMMAND));
 
             assertThat(gd.commanderTaxByCardId).containsEntry(entry.getCard().getId(), 2);
             assertThat(entry.getSourceZone()).isEqualTo(Zone.COMMAND);
@@ -237,7 +239,7 @@ class SpellCastFinalizerTest {
             StackEntry entry = spellOnStack(player1Id);
             entry.setCastFaceDown(true);
 
-            finalizer.becomesCast(gd, entry, Zone.COMMAND);
+            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.COMMAND));
 
             verify(spellEvents).cast(eq(gd), any(), eq(player1Id), eq(Zone.COMMAND), isNull(), eq(true));
         }
@@ -247,7 +249,7 @@ class SpellCastFinalizerTest {
         void handCastPaysNoCommanderTax() {
             StackEntry entry = spellOnStack(player1Id);
 
-            finalizer.becomesCast(gd, entry, Zone.HAND);
+            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.HAND));
 
             assertThat(gd.commanderTaxByCardId).isEmpty();
         }
@@ -263,7 +265,7 @@ class SpellCastFinalizerTest {
             StackEntry entry = spellOnStack(player1Id);
             spellOnStack(player1Id);
 
-            finalizer.becomesCast(gd, entry, Zone.LIBRARY);
+            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.LIBRARY));
 
             verify(targetTriggers).checkCastSpellTargetTriggers(gd, entry);
         }
@@ -279,7 +281,7 @@ class SpellCastFinalizerTest {
             gd.pendingSpellCastCostTriggers.add(costTrigger);
             gd.pendingManaAbilityTriggers.add(manaTrigger);
 
-            finalizer.becomesCast(gd, entry, Zone.HAND);
+            finalizer.becomesCast(gd, SpellCastFinalizer.BecomesCast.of(entry, Zone.HAND));
 
             assertThat(gd.stack.getFirst()).isSameAs(entry);
             assertThat(gd.stack).contains(costTrigger);

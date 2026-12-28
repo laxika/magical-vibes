@@ -110,7 +110,7 @@ class CollectorRouteRecordTest extends BaseCardTest {
         harness.addToBattlefield(player1, optional);
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> removal().tryDestroyPermanent(gd, bears));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bears));
 
         StackEntry plainEntry = entriesOf("Plain Mourner").getFirst();
         StackEntry optionalEntry = entriesOf("Willing Mourner").getFirst();
@@ -259,8 +259,8 @@ class CollectorRouteRecordTest extends BaseCardTest {
         Permanent modalPermanent = addCreatureReady(player1, modal);
         Permanent plainPermanent = addCreatureReady(player1, plain);
 
-        harness.inMutationScope(() -> removal().tryDestroyPermanent(gd, plainPermanent));
-        harness.inMutationScope(() -> removal().tryDestroyPermanent(gd, modalPermanent));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, plainPermanent));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, modalPermanent));
         harness.beginTriggerChoices();
         harness.handleListChoice(player1, "You gain 1 life");
 
@@ -340,8 +340,8 @@ class CollectorRouteRecordTest extends BaseCardTest {
         Permanent plainPermanent = addCreatureReady(player1, plain);
         Permanent victim = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> removal().tryDestroyPermanent(gd, plainPermanent));
-        harness.inMutationScope(() -> removal().tryDestroyPermanent(gd, modalPermanent));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, plainPermanent));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, modalPermanent));
         harness.beginTriggerChoices();
         harness.handleListChoice(player1, "Destroy target creature");
         harness.handlePermanentChosen(player1, victim.getId());

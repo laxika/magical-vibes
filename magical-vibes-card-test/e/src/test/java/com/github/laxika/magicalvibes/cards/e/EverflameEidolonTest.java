@@ -68,7 +68,7 @@ class EverflameEidolonTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bear));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bear));
         harness.runStateBasedActions();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(eidolon);
@@ -126,7 +126,7 @@ class EverflameEidolonTest extends BaseCardTest {
         Permanent aura = gd.playerBattlefields.get(player1.getId()).getFirst();
 
         harness.activateAbility(player1, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(2);
@@ -144,7 +144,7 @@ class EverflameEidolonTest extends BaseCardTest {
         Permanent eidolon = gd.playerBattlefields.get(player1.getId()).getFirst();
 
         harness.activateAbility(player1, 0, null, null);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
@@ -160,7 +160,7 @@ class EverflameEidolonTest extends BaseCardTest {
         harness.setHand(player1, List.of(new EverflameEidolon()));
         harness.addMana(player1, ManaColor.RED, 3);
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.passBothPriorities();
 
         Permanent eidolon = gd.playerBattlefields.get(player1.getId()).getFirst();

@@ -76,7 +76,7 @@ class EidolonOfCountlessBattlesTest extends BaseCardTest {
         Permanent eidolon = gqs.findPermanentById(gd,
                 harness.getPermanentId(player1, "Eidolon of Countless Battles"));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.runStateBasedActions();
 
         assertThat(gqs.isCreature(gd, eidolon)).isTrue();
@@ -119,7 +119,7 @@ class EidolonOfCountlessBattlesTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, host)).isEqualTo(4);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         harness.runStateBasedActions();
 
         assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(3);
@@ -134,7 +134,7 @@ class EidolonOfCountlessBattlesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 4);
 
         harness.castWithAlternateCost(player1, 0, host.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, host));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, host));
         harness.passBothPriorities();
 
         Permanent eidolon = gqs.findPermanentById(gd,

@@ -213,7 +213,7 @@ class DeceiverOfFormTest extends BaseCardTest {
 
         advanceToCombat(player1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
-        gs.declareAttackers(gd, player1, List.of());
+        gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);

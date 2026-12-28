@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.j;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LotusCobra;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -71,7 +72,7 @@ class JwariDisruptionTest extends BaseCardTest {
     void landFaceEntersTappedAndProducesBlueMana() {
         harness.setHand(player1, List.of(new JwariDisruption()));
 
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(land.getCard()).isInstanceOf(JwariRuins.class);
@@ -125,7 +126,7 @@ class JwariDisruptionTest extends BaseCardTest {
     @Test
     void landFaceUsesTheLandPlayForTheTurn() {
         harness.setHand(player1, List.of(new JwariDisruption(), new Forest()));
-        gs.playCard(gd, player1, 0, 1, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
         assertThat(gd.stack).isEmpty();
         assertThatThrownBy(() -> harness.playLand(player1, 0)).isInstanceOf(IllegalStateException.class);
@@ -138,7 +139,7 @@ class JwariDisruptionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new JwariDisruption()));
         harness.passPriority(player2);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertNotOnBattlefield(player1, "Jwari Ruins");
         harness.assertInHand(player1, "Jwari Disruption");

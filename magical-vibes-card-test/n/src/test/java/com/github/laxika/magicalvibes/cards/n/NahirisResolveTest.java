@@ -123,7 +123,7 @@ class NahirisResolveTest extends BaseCardTest {
         Permanent resolve = harness.addToBattlefieldAndReturn(player1, new NahirisResolve());
         advanceToEndStep();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, resolve);
+        harness.departures().toGraveyard(gd, resolve);
 
         advanceToUpkeep(player2);
         assertThat(gd.stack).isEmpty();

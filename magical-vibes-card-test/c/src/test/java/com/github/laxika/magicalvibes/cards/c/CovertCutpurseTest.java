@@ -75,7 +75,7 @@ class CovertCutpurseTest extends BaseCardTest {
         UUID cardId = geist.getOriginalCard().getId();
 
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, geist));
+                () -> harness.departures().toGraveyard(gd, geist));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards.stream().map(exiled -> exiled.card().getId())).contains(cardId);
@@ -138,7 +138,7 @@ class CovertCutpurseTest extends BaseCardTest {
     void frontFaceDoesNotHaveGeistsExileReplacement() {
         Permanent cutpurse = harness.addToBattlefieldAndReturn(player1, new CovertCutpurse());
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, cutpurse));
+                () -> harness.departures().toGraveyard(gd, cutpurse));
 
         harness.assertInGraveyard(player1, "Covert Cutpurse");
         assertThat(gd.exiledCards).isEmpty();

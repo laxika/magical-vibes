@@ -149,7 +149,7 @@ class SingingBellStrikeTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 6);
         harness.activateAbility(player2, 0, null, null);
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura);
+        harness.departures().toGraveyard(gd, aura);
         resolveAllTriggers();
         assertThat(creature.isTapped()).isFalse();
 

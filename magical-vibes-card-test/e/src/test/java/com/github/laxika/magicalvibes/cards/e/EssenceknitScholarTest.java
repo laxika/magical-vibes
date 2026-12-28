@@ -52,8 +52,7 @@ class EssenceknitScholarTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(pest))));
         assertThat(gd.stack).hasSize(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, pest));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, pest));
         resolveAllTriggers();
 
         harness.assertLife(player1, 21);
@@ -73,8 +72,7 @@ class EssenceknitScholarTest extends BaseCardTest {
         resolveAllTriggers();
         harness.setLibrary(player1, List.of(new Forest()));
         Permanent pest = findPermanent(player1, "Pest");
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, pest));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, pest));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         advanceToEndStep(player1);

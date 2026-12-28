@@ -141,7 +141,7 @@ class EnchantersBaneTest extends BaseCardTest {
 
         moveToEndStep(player1);
         harness.handlePermanentChosen(player1, target.getId());
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+        harness.departures().toGraveyard(gd, target);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();

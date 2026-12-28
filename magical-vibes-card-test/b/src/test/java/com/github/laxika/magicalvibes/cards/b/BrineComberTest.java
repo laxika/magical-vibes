@@ -94,8 +94,7 @@ class BrineComberTest extends BaseCardTest {
     void backFaceIsExiledInsteadOfGoingToGraveyard() {
         Permanent aura = castWithDisturb();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards.stream().map(exiled -> exiled.card().getId()))

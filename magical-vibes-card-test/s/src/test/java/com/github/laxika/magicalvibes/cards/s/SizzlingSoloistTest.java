@@ -117,8 +117,7 @@ class SizzlingSoloistTest extends BaseCardTest {
         prepareAllianceTrigger();
 
         chooseAllianceTarget(removedTarget.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, removedTarget));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, removedTarget));
         harness.passBothPriorities();
         triggerAlliance(firstTarget.getId());
         triggerAlliance(secondTarget.getId());
@@ -141,8 +140,7 @@ class SizzlingSoloistTest extends BaseCardTest {
 
         triggerAlliance(target.getId());
         chooseAllianceTarget(target.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, soloist));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, soloist));
         harness.passBothPriorities();
 
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantBlockEffect.class)).isTrue();
@@ -177,7 +175,7 @@ class SizzlingSoloistTest extends BaseCardTest {
     }
 
     private boolean mustAttack(Permanent creature) {
-        return harness.getAttackLegalityService().getMustAttackRequirementCount(gd, creature) > 0;
+        return harness.getAttackLegalityService().attackRequirements(gd, creature).size() > 0;
     }
 
     private void prepareAllianceTrigger() {

@@ -41,7 +41,7 @@ class FuneralMarchTest extends BaseCardTest {
         Permanent secondVictim = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         attachFuneralMarch(player1, enchanted);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchanted));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchanted));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, secondVictim.getId());
         resolveAllTriggers();
@@ -86,7 +86,7 @@ class FuneralMarchTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
         attachFuneralMarch(player1, enchanted);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchanted));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchanted));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(artifact).doesNotContain(enchanted);
@@ -119,7 +119,7 @@ class FuneralMarchTest extends BaseCardTest {
         Permanent enchanted = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         attachFuneralMarch(player1, enchanted);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchanted));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchanted));
         Permanent victim = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         resolveAllTriggers();
 
@@ -134,8 +134,8 @@ class FuneralMarchTest extends BaseCardTest {
         Permanent aura = attachFuneralMarch(player1, enchanted);
 
         harness.inMutationScope(() -> {
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchanted);
-            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura);
+            harness.departures().toGraveyard(gd, enchanted);
+            harness.departures().toGraveyard(gd, aura);
         });
         resolveAllTriggers();
 
@@ -151,7 +151,7 @@ class FuneralMarchTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new HillGiant());
         attachFuneralMarch(player1, enchanted);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchanted));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchanted));
         resolveAllTriggers();
 
         // Only the victim remained after the enchanted creature died, so it is auto-sacrificed.
@@ -168,7 +168,7 @@ class FuneralMarchTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new HillGiant());
         attachFuneralMarch(player1, enchanted);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchanted));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchanted));
         resolveAllTriggers();
 
         // Player2 (the enchanted creature's controller) sacrifices; player1's board is untouched.
@@ -185,7 +185,7 @@ class FuneralMarchTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         attachFuneralMarch(player1, enchanted);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchanted));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, enchanted));
         resolveAllTriggers();
 
         assertThat(gd.stack).isEmpty();
@@ -199,7 +199,7 @@ class FuneralMarchTest extends BaseCardTest {
         Permanent victim = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent aura = attachFuneralMarch(player1, enchanted);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, aura));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(enchanted, victim);

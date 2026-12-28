@@ -167,7 +167,7 @@ class RegenerationTest extends BaseCardTest {
         harness.passBothPriorities();
 
         bears.setMarkedDamage(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, bears));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bears));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
         assertThat(gd.regenerationShieldCount(bears.getId())).isZero();
@@ -187,10 +187,10 @@ class RegenerationTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, bears));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bears));
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, bears));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bears));
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bears);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears.getCard());
     }
@@ -279,9 +279,9 @@ class RegenerationTest extends BaseCardTest {
         assertThat(regenAura.isTapped()).isFalse();
         assertThat(bears.isTapped()).isFalse();
         assertThat(gd.regenerationShieldCount(bears.getId())).isEqualTo(2);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, bears));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bears));
         assertThat(gd.regenerationShieldCount(bears.getId())).isEqualTo(1);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, bears));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, bears));
         assertThat(gd.regenerationShieldCount(bears.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
     }

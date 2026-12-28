@@ -211,12 +211,12 @@ class HaviTheAllFatherTest extends BaseCardTest {
     }
 
     private void destroyWithDestruction(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, permanent));
         harness.passBothPriorities();
     }
 
     private void destroy(Permanent permanent) {
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
     }
 }

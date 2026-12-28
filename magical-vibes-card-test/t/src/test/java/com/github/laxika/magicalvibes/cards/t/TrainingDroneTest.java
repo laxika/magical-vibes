@@ -36,7 +36,7 @@ class TrainingDroneTest extends BaseCardTest {
 
         int droneIndex = gd.playerBattlefields.get(player1.getId()).indexOf(drone);
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(droneIndex)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(droneIndex), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -77,7 +77,7 @@ class TrainingDroneTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         int droneIndex = gd.playerBattlefields.get(player1.getId()).indexOf(drone);
-        gs.declareAttackers(gd, player1, List.of(droneIndex));
+        gs.declareAttackers(gd, player1, List.of(droneIndex), null, null);
 
         assertThat(drone.isAttacking()).isTrue();
     }
@@ -124,7 +124,7 @@ class TrainingDroneTest extends BaseCardTest {
 
         int droneIndex = gd.playerBattlefields.get(player1.getId()).indexOf(drone);
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(droneIndex)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(droneIndex), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -142,7 +142,7 @@ class TrainingDroneTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -162,7 +162,7 @@ class TrainingDroneTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(drone.isAttacking()).isTrue();
     }

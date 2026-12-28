@@ -94,7 +94,7 @@ class NoxiousFieldTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         harness.activateAbility(player1, 0, 1, null, null);
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Noxious Field"));
         harness.passBothPriorities();
 
@@ -108,7 +108,7 @@ class NoxiousFieldTest extends BaseCardTest {
     @DisplayName("The land loses the granted ability when Noxious Field leaves")
     void removingAuraRemovesGrantedAbility() {
         setUpEnchantedLand();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(
+        harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Noxious Field"));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))

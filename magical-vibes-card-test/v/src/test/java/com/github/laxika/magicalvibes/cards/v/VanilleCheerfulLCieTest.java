@@ -83,7 +83,7 @@ class VanilleCheerfulLCieTest extends BaseCardTest {
         Permanent destroyed = harness.addToBattlefieldAndReturn(player2, new FangFearlessLCie());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ragnarok));
+                harness.departures().toGraveyard(gd, ragnarok));
         harness.runStateBasedActions();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, destroyed.getId());
@@ -149,7 +149,7 @@ class VanilleCheerfulLCieTest extends BaseCardTest {
         Permanent destroyed = harness.addToBattlefieldAndReturn(player2, new HillGigas());
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ragnarok));
+                harness.departures().toGraveyard(gd, ragnarok));
         harness.runStateBasedActions();
         assertThat(gd.pendingInteractions).isNotEmpty();
         harness.passBothPriorities();
@@ -348,7 +348,7 @@ class VanilleCheerfulLCieTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(returned));
         Permanent destroyed = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ragnarok));
+                harness.departures().toGraveyard(gd, ragnarok));
         harness.runStateBasedActions();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, destroyed.getId());

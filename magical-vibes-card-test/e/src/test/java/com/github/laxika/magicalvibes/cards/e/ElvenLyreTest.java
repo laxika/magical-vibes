@@ -128,7 +128,7 @@ class ElvenLyreTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
-        harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, target);
+        harness.departures().sacrifice(gd, target);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

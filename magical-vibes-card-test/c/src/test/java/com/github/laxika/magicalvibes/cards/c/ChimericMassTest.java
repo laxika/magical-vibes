@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.cards.s.SteadyProgress;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -25,7 +26,7 @@ class ChimericMassTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ChimericMass()));
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        gs.playCard(gd, player1, 0, 3, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).build());
         harness.passBothPriorities();
 
         Permanent mass = findMass(player1);
@@ -38,7 +39,7 @@ class ChimericMassTest extends BaseCardTest {
     void entersWith0ChargeCounters() {
         harness.setHand(player1, List.of(new ChimericMass()));
 
-        gs.playCard(gd, player1, 0, 0, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).build());
         harness.passBothPriorities();
 
         Permanent mass = findMass(player1);
@@ -52,7 +53,7 @@ class ChimericMassTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ChimericMass()));
         harness.addMana(player1, ManaColor.WHITE, 5);
 
-        gs.playCard(gd, player1, 0, 5, null, null);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(5).build());
         harness.passBothPriorities();
 
         Permanent mass = findMass(player1);

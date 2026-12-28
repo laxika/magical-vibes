@@ -106,9 +106,9 @@ class AllianceOfArmsTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Plains());
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        gs.tapPermanent(gd, player1, 0);
+        gs.tapPermanent(gd, player1, 0, null);
         harness.handleXValueChosen(player1, 1);
-        gs.tapPermanent(gd, player2, 0);
+        gs.tapPermanent(gd, player2, 0, null);
         harness.handleXValueChosen(player2, 1);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

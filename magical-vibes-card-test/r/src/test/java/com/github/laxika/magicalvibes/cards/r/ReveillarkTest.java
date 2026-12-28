@@ -23,7 +23,7 @@ class ReveillarkTest extends BaseCardTest {
     private void killReveillark(Permanent reveillark) {
         harness.inMutationScope(
                 () -> {
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, reveillark);
+                    harness.departures().toGraveyard(gd, reveillark);
                     harness.beginTriggerChoices();
                 });
         harness.forceActivePlayer(player1);

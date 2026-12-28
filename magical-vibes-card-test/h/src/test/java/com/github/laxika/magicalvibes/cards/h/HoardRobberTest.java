@@ -94,7 +94,7 @@ class HoardRobberTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, robber));
+                harness.departures().toGraveyard(gd, robber));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Hoard Robber");

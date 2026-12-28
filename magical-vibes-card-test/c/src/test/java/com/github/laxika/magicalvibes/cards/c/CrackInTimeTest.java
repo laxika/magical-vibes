@@ -29,8 +29,7 @@ class CrackInTimeTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(card -> card.getName().equals("Grizzly Bears"));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, crack));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, crack));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -135,8 +134,7 @@ class CrackInTimeTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, secondTarget.getId());
         resolveAllTriggers();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, crack));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, crack));
 
         assertThat(countPermanents(player2, "Grizzly Bears")).isEqualTo(2);
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
@@ -150,8 +148,7 @@ class CrackInTimeTest extends BaseCardTest {
         advanceToPrecombatMain(player1);
         harness.handlePermanentChosen(player1, secondTarget.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, crack));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, crack));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(secondTarget);
@@ -179,8 +176,7 @@ class CrackInTimeTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent crack = findPermanent(player1, "Crack in Time");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, crack));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, crack));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);

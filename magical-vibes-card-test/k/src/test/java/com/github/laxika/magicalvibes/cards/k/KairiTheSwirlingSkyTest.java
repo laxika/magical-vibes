@@ -230,7 +230,7 @@ class KairiTheSwirlingSkyTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard() instanceof KairiTheSwirlingSky)
                 .findFirst()
                 .orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, kairi));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kairi));
         harness.passBothPriorities();
     }
 

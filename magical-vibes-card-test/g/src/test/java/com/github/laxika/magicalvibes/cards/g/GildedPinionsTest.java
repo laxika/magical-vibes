@@ -110,8 +110,7 @@ class GildedPinionsTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
 
         Permanent pinions = findPermanents(player1, "Gilded Pinions").getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, pinions));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, pinions));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Gilded Pinions")).isEmpty();

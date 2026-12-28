@@ -124,8 +124,7 @@ class RunForYourLifeTest extends BaseCardTest {
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetIds(List.of(target.getId()))
                 .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2, 3))).build());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, target));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, target));
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell);
@@ -157,8 +156,7 @@ class RunForYourLifeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, List.of(first.getId(), second.getId()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .sacrificePermanentToGraveyard(gd, first));
+        harness.inMutationScope(() -> harness.departures().sacrifice(gd, first));
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
         assertThat(gqs.hasKeyword(gd, second, Keyword.HASTE)).isTrue();

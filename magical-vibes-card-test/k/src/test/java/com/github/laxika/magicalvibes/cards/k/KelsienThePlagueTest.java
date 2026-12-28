@@ -49,8 +49,7 @@ class KelsienThePlagueTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.playerExperienceCounters).doesNotContainKey(player1.getId());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
         harness.passBothPriorities();
 
         assertThat(gd.playerExperienceCounters.get(player1.getId())).isEqualTo(1);
@@ -97,8 +96,7 @@ class KelsienThePlagueTest extends BaseCardTest {
         Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
 
         harness.activateAbility(player1, 0, null, elves.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, elves));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, elves));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Llanowar Elves");
@@ -113,8 +111,7 @@ class KelsienThePlagueTest extends BaseCardTest {
         Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
 
         harness.activateAbility(player1, 0, null, elves.getId());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, kelsien));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, kelsien));
         harness.passBothPriorities();
         harness.assertInGraveyard(player2, "Llanowar Elves");
         harness.passBothPriorities();
@@ -132,8 +129,7 @@ class KelsienThePlagueTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, bears.getId());
         harness.passBothPriorities();
         harness.passUntil(player2, TurnStep.UPKEEP);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(gd.playerExperienceCounters).doesNotContainKey(player1.getId());

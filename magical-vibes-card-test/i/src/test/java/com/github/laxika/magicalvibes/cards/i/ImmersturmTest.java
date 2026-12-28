@@ -108,7 +108,7 @@ class ImmersturmTest extends BaseCardTest {
         harness.beginTriggerChoices();
         harness.handlePermanentChosen(player2, player1.getId());
         entering.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, entering));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, entering));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player2, true);
         resolveAllTriggers();
@@ -186,7 +186,7 @@ class ImmersturmTest extends BaseCardTest {
         harness.beginTriggerChoices();
         harness.handlePermanentChosen(player2, player1.getId());
         entering.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, entering));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, entering));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player2, true);
         resolveAllTriggers();

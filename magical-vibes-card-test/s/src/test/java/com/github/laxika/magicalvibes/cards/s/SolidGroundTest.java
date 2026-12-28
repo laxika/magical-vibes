@@ -89,7 +89,7 @@ class SolidGroundTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, land.getId());
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, land));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
         harness.assertInGraveyard(player1, "Forest");
         harness.passBothPriorities();
 

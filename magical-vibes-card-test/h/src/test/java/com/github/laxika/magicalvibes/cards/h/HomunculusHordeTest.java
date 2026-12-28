@@ -157,7 +157,7 @@ class HomunculusHordeTest extends BaseCardTest {
         draw();
         draw();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, horde));
+        harness.inMutationScope(() -> harness.departures().destroy(gd, horde));
         resolveTopOfStack();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1)

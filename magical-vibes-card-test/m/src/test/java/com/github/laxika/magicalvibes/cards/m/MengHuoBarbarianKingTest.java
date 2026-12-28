@@ -87,8 +87,7 @@ class MengHuoBarbarianKingTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, forestBear)).isEqualTo(3);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToGraveyard(gd, mengHuo));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, mengHuo));
 
         assertThat(gqs.getEffectivePower(gd, forestBear)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, forestBear)).isEqualTo(2);

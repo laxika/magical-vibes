@@ -178,8 +178,8 @@ class FeatherRadiantArbiterTest extends BaseCardTest {
         assertThat(choice.maxCount()).isEqualTo(1);
 
         List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
-        gs.tapPermanent(gd, player1, battlefield.indexOf(firstMountain));
-        gs.tapPermanent(gd, player1, battlefield.indexOf(secondMountain));
+        gs.tapPermanent(gd, player1, battlefield.indexOf(firstMountain), null);
+        gs.tapPermanent(gd, player1, battlefield.indexOf(secondMountain), null);
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
