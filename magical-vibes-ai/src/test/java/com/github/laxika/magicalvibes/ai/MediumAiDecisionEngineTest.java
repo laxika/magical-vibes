@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.r.RecklessSpite;
+import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
 import com.github.laxika.magicalvibes.cards.l.LivingLands;
 import com.github.laxika.magicalvibes.cards.c.CrashingWave;
 import com.github.laxika.magicalvibes.cards.s.SpoilsOfWar;
@@ -4601,6 +4603,31 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard()).isSameAs(terminate);
             assertThat(entry.getTargetId()).isEqualTo(flagbearer.getId());
+        });
+    }
+
+    @Test
+    @CardUsed({RecklessSpite.class, StandardBearer.class, HillGiant.class, AvatarOfMight.class, Swamp.class})
+    @DisplayName("Medium AI makes an opponent's Flagbearer one of a multi-target spell's targets")
+    void targetsFlagbearerWithMultiTargetSpell() {
+        giveAiPriority();
+        harness.forceActivePlayer(human);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        gd.priorityPassedBy.add(human.getId());
+        harness.addToBattlefield(human, new HillGiant());
+        Permanent flagbearer = harness.addToBattlefieldAndReturn(human, new StandardBearer());
+        Permanent threat = harness.addToBattlefieldAndReturn(human, new AvatarOfMight());
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        RecklessSpite recklessSpite = new RecklessSpite();
+        harness.setHand(aiPlayer, List.of(recklessSpite));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(recklessSpite);
+            assertThat(entry.getTargetIds()).containsExactly(flagbearer.getId(), threat.getId());
         });
     }
 

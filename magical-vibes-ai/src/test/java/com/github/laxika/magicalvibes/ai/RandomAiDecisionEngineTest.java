@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
+import com.github.laxika.magicalvibes.cards.p.PreyUpon;
 import com.github.laxika.magicalvibes.cards.s.SkyDiamond;
 import com.github.laxika.magicalvibes.cards.b.BenevolentRiverSpirit;
 import com.github.laxika.magicalvibes.cards.l.LivingLands;
@@ -4626,6 +4628,40 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard().getId()).isEqualTo(epiphany.getId());
             assertThat(entry.getTargetId()).isEqualTo(flagbearer.getId());
+        });
+    }
+
+    @Test
+    @CardUsed({PreyUpon.class, StandardBearer.class, HillGiant.class, AvatarOfMight.class, Forest.class})
+    @DisplayName("Random AI fights an opponent's Flagbearer when its spell has a target on each side")
+    void targetsFlagbearerWithMultiTargetSpell() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addToBattlefield(opponent, new HillGiant());
+        Permanent flagbearer = harness.addToBattlefieldAndReturn(opponent, new StandardBearer());
+        Permanent fighter = harness.addToBattlefieldAndReturn(aiPlayer, new AvatarOfMight());
+        harness.addToBattlefield(aiPlayer, new Forest());
+        PreyUpon preyUpon = new PreyUpon();
+        harness.setHand(aiPlayer, List.of(preyUpon));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(preyUpon);
+            assertThat(entry.getTargetIds()).containsExactly(fighter.getId(), flagbearer.getId());
         });
     }
 

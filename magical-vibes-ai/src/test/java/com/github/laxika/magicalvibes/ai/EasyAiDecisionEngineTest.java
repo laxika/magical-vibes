@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
+import com.github.laxika.magicalvibes.cards.p.PreyUpon;
 import com.github.laxika.magicalvibes.cards.l.LivingLands;
 import com.github.laxika.magicalvibes.cards.c.CrashingWave;
 import com.github.laxika.magicalvibes.cards.s.SpoilsOfWar;
@@ -5118,6 +5120,42 @@ class EasyAiDecisionEngineTest {
         assertThat(testGameData.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard()).isSameAs(terminate);
             assertThat(entry.getTargetId()).isEqualTo(flagbearer.getId());
+        });
+    }
+
+    @Test
+    @CardUsed({PreyUpon.class, StandardBearer.class, HillGiant.class, AvatarOfMight.class, Forest.class})
+    @DisplayName("Easy AI fights an opponent's Flagbearer when its spell has a target on each side")
+    void targetsFlagbearerWithMultiTargetSpell() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+        testHarness.getSessionManager().registerPlayer(new FakeConnection("ai-easy-multi-target-flagbearer-test"),
+                testAiPlayer.getId(), "Bob");
+        EasyAiDecisionEngine ai = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testHarness.addToBattlefield(testHarness.getPlayer1(), new HillGiant());
+        Permanent flagbearer = testHarness.addToBattlefieldAndReturn(testHarness.getPlayer1(), new StandardBearer());
+        Permanent fighter = testHarness.addToBattlefieldAndReturn(testAiPlayer, new AvatarOfMight());
+        testHarness.addToBattlefield(testAiPlayer, new Forest());
+        PreyUpon preyUpon = new PreyUpon();
+        testHarness.setHand(testAiPlayer, List.of(preyUpon));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(testGameData.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(preyUpon);
+            assertThat(entry.getTargetIds()).containsExactly(fighter.getId(), flagbearer.getId());
         });
     }
 

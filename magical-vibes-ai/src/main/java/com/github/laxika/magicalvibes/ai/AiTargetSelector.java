@@ -198,6 +198,13 @@ class AiTargetSelector {
                 card.getCastingCostsAndSpellEffects(), targetId, List.of(), aiPlayerId, 0, false).isEmpty();
     }
 
+    private boolean mayTargetBesideFlagbearers(GameData gameData, Card card, List<UUID> targetIds, UUID aiPlayerId,
+                                               Integer xValue) {
+        return targetLegalityService.checkFlagbearerTargetChoiceForSpellCast(gameData, card,
+                card.getCastingCostsAndSpellEffects(), null, targetIds, aiPlayerId,
+                xValue != null ? xValue : 0, false).isEmpty();
+    }
+
     private boolean isOnSideOf(GameData gameData, UUID targetId, UUID playerId) {
         return playerId.equals(targetId)
                 || playerId.equals(gameQueryService.findPermanentController(gameData, targetId));
@@ -433,7 +440,8 @@ class AiTargetSelector {
      */
     List<UUID> chooseTriggeredAbilityTargets(GameData gameData, StackEntry trigger, Collection<UUID> validIds,
                                              int minTargets, int maxTargets, UUID aiPlayerId) {
-        List<UUID> plan = chooseMultiTargets(gameData, trigger.getCard(), aiPlayerId, trigger.getXValue());
+        List<UUID> plan = choosePreferredMultiTargets(
+                gameData, trigger.getCard(), aiPlayerId, trigger.getXValue(), null);
         List<UUID> chosen = new ArrayList<>();
         if (plan != null) {
             TriggerChoices.of(trigger).allTargets().forEach(plan::remove);
@@ -648,7 +656,7 @@ class AiTargetSelector {
             return true;
         }
         if (selectsTargetsGroupByGroup(card)) {
-            return chooseMultiTargets(gameData, card, aiPlayerId) != null;
+            return choosePreferredMultiTargets(gameData, card, aiPlayerId, null, null) != null;
         }
         if (EffectResolution.needsTarget(card.getCastingCostsAndSpellEffects(),
                 card.getOwnEntryEffectsSureToTrigger(), false, false)) {
@@ -865,6 +873,9 @@ class AiTargetSelector {
      * targets: the AI doesn't pay such a cost, so the engine rejects any target in it. The AI never
      * promises a gift either, so a group that exists only for the gift gets no targets and the
      * total stays within what the spell allows without the gift.
+     *
+     * <p>When an opponent's permanent makes the spell target a Flagbearer if able, the first group that can take one
+     * without aiming at the wrong side does, and the result is null when no group can.
      */
     List<UUID> chooseMultiTargets(GameData gameData, Card card, UUID aiPlayerId) {
         return chooseMultiTargets(gameData, card, aiPlayerId, null);
@@ -872,7 +883,27 @@ class AiTargetSelector {
 
     /** Selects multi-target groups using the announced X for X-dependent target filters. */
     List<UUID> chooseMultiTargets(GameData gameData, Card card, UUID aiPlayerId, Integer xValue) {
-        return chooseMultiTargets(gameData, card, aiPlayerId, Set.of(), 0, Set.of(), xValue);
+        List<UUID> preferred = choosePreferredMultiTargets(gameData, card, aiPlayerId, xValue, null);
+        if (preferred == null || mayTargetBesideFlagbearers(gameData, card, preferred, aiPlayerId, xValue)) {
+            return preferred;
+        }
+        for (TargetGroup group : castTimeTargetGroups(card)) {
+            List<UUID> targets = choosePreferredMultiTargets(gameData, card, aiPlayerId, xValue, group);
+            if (targets != null && !targets.isEmpty()
+                    && mayTargetBesideFlagbearers(gameData, card, targets, aiPlayerId, xValue)) {
+                return targets;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The targets the AI likes best for {@code card}'s groups, whether or not they meet a requirement to target a
+     * Flagbearer. {@code flagbearerGroup} takes Flagbearers ahead of better targets; {@code null} for no group.
+     */
+    private List<UUID> choosePreferredMultiTargets(GameData gameData, Card card, UUID aiPlayerId, Integer xValue,
+                                                   TargetGroup flagbearerGroup) {
+        return chooseMultiTargets(gameData, card, aiPlayerId, Set.of(), 0, Set.of(), xValue, flagbearerGroup);
     }
 
     /**
@@ -893,7 +924,7 @@ class AiTargetSelector {
         }
         Set<UUID> reservedTargets = card.isAllowSharedTargets() ? Set.of() : assignedTargets;
         return chooseMultiTargets(gameData, card, aiPlayerId, reservedTargets,
-                assignedTargets.size(), assignedTargetGroups, null);
+                assignedTargets.size(), assignedTargetGroups, null, null);
     }
 
     /**
@@ -919,7 +950,8 @@ class AiTargetSelector {
                                            Set<UUID> reservedTargets,
                                            int separatelySelectedTargetCount,
                                            Set<Integer> skippedTargetGroups,
-                                           Integer xValue) {
+                                           Integer xValue,
+                                           TargetGroup flagbearerGroup) {
         UUID opponentId = AiUtils.getOpponentId(gameData, aiPlayerId);
         List<TargetGroup> spellTargets = castTimeTargetGroups(card);
         List<UUID> result = new ArrayList<>();
@@ -995,7 +1027,7 @@ class AiTargetSelector {
                 alreadyChosen.addAll(chosen);
             } else if (wantsPermanent) {
                 List<UUID> chosen = pickPermanentTargetsForGroup(gameData, card, aiPlayerId, opponentId,
-                        st, effectiveMaxTargets, alreadyChosen, groupEffects);
+                        st, effectiveMaxTargets, alreadyChosen, groupEffects, st == flagbearerGroup);
                 if (chosen.size() < effectiveMinTargets && wantsPlayer) {
                     UUID player = pickPlayerTargetForGroup(
                             gameData, card, aiPlayerId, opponentId, st.getFilter(), groupEffects,
@@ -1003,6 +1035,15 @@ class AiTargetSelector {
                     if (player != null
                             && !chosen.contains(player) && chosen.size() < effectiveMaxTargets) {
                         chosen.add(player);
+                    }
+                }
+                if (st == flagbearerGroup && wantsPlayer && !chosen.isEmpty()
+                        && chosen.stream().noneMatch(id -> isFlagbearer(gameData, id))) {
+                    UUID player = pickPlayerTargetForGroup(
+                            gameData, card, aiPlayerId, opponentId, st.getFilter(), groupEffects,
+                            alreadyChosen, card.isAllowSharedTargets(), true);
+                    if (player != null && isFlagbearer(gameData, player)) {
+                        chosen.set(chosen.size() - 1, player);
                     }
                 }
                 if (chosen.size() < effectiveMinTargets) {
@@ -1190,11 +1231,13 @@ class AiTargetSelector {
      * A "for each player" restriction is the other exception: the engine rejects an announcement
      * that leaves out a player who controls a legal target (Guff Rewrites History's "for each
      * player, choose ... target ... that player controls"), so such a group also takes one
-     * target from the other board whenever it has one.
+     * target from the other board whenever it has one. With {@code flagbearersFirst} the Flagbearers of a board
+     * come before its better targets.
      */
     private List<UUID> pickPermanentTargetsForGroup(GameData gameData, Card card, UUID aiPlayerId,
                                                     UUID opponentId, TargetGroup st, int maxTargets,
-                                                    Set<UUID> alreadyChosen, List<CardEffect> groupEffects) {
+                                                    Set<UUID> alreadyChosen, List<CardEffect> groupEffects,
+                                                    boolean flagbearersFirst) {
         TargetFilter groupFilter = st.getFilter();
         boolean beneficial = polarityClassifier.classifyGroup(gameData, groupEffects, aiPlayerId)
                 == TargetPolarity.BENEFICIAL;
@@ -1207,13 +1250,13 @@ class AiTargetSelector {
                 : permanent -> true;
         List<UUID> chosen = new ArrayList<>();
         takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, preferredBoard,
-                maxTargets, alreadyChosen, chosen, allowed);
+                maxTargets, alreadyChosen, chosen, allowed, flagbearersFirst);
         if (requiresTargetFromEachBoard(card.getMultiTargetConstraint())) {
             takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, fallbackBoard,
-                    maxTargets, alreadyChosen, chosen, allowed);
+                    maxTargets, alreadyChosen, chosen, allowed, flagbearersFirst);
         } else if (chosen.size() < st.getMinTargets()) {
             takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, fallbackBoard,
-                    Math.min(st.getMinTargets(), maxTargets), alreadyChosen, chosen, allowed);
+                    Math.min(st.getMinTargets(), maxTargets), alreadyChosen, chosen, allowed, flagbearersFirst);
         }
         return chosen;
     }
@@ -1231,7 +1274,7 @@ class AiTargetSelector {
         List<UUID> candidates = new ArrayList<>();
         for (UUID board : Arrays.asList(preferredBoard, fallbackBoard)) {
             takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, board, Integer.MAX_VALUE,
-                    alreadyChosen, candidates, permanent -> true);
+                    alreadyChosen, candidates, permanent -> true, false);
         }
         Set<CardSubtype> types = new LinkedHashSet<>();
         for (UUID candidate : candidates) {
@@ -1249,7 +1292,7 @@ class AiTargetSelector {
                     gameQueryService.effectiveCreatureSubtypes(gameData, permanent).contains(type);
             List<UUID> preferred = new ArrayList<>();
             takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, preferredBoard, maxTargets,
-                    alreadyChosen, preferred, ofType);
+                    alreadyChosen, preferred, ofType, false);
             if (preferred.size() > mostTargets) {
                 mostTargets = preferred.size();
                 best = ofType;
@@ -1273,23 +1316,29 @@ class AiTargetSelector {
 
     /**
      * Appends the given board's valid group targets that pass {@code allowed} to {@code chosen}, best
-     * priority first, until it holds {@code limit} targets or the board runs out of legal candidates.
+     * priority first, until it holds {@code limit} targets or the board runs out of legal candidates. With
+     * {@code flagbearersFirst} the Flagbearers among them come before all others.
      */
     private void takeGroupTargets(GameData gameData, Card card, UUID aiPlayerId, UUID opponentId,
                                   TargetFilter groupFilter, UUID boardOwner, int limit,
-                                  Set<UUID> alreadyChosen, List<UUID> chosen, Predicate<Permanent> allowed) {
+                                  Set<UUID> alreadyChosen, List<UUID> chosen, Predicate<Permanent> allowed,
+                                  boolean flagbearersFirst) {
         if (boardOwner == null || chosen.size() >= limit) {
             return;
         }
         UUID boardOpponent = boardOwner.equals(aiPlayerId) ? opponentId : aiPlayerId;
         TargetSource spell = targetabilityService.spell(gameData, card, aiPlayerId);
+        Comparator<Permanent> bestFirst = Comparator.comparingDouble(
+                (Permanent p) -> generalTargetPriority(gameData, p, boardOwner, boardOpponent)).reversed();
         List<Permanent> candidates = gameData.playerBattlefields.getOrDefault(boardOwner, List.of()).stream()
                 .filter(p -> (card.isAllowSharedTargets() || !alreadyChosen.contains(p.getId()))
                         && !chosen.contains(p.getId()))
                 .filter(allowed)
                 .filter(p -> validTargetService.isValidMultiTargetPermanent(gameData, spell, p, groupFilter, null))
-                .sorted(Comparator.comparingDouble(
-                        (Permanent p) -> generalTargetPriority(gameData, p, boardOwner, boardOpponent)).reversed())
+                .sorted(flagbearersFirst
+                        ? Comparator.comparing((Permanent p) -> !gameQueryService.isFlagbearer(gameData, p))
+                                .thenComparing(bestFirst)
+                        : bestFirst)
                 .toList();
         for (Permanent candidate : candidates) {
             if (chosen.size() >= limit) {

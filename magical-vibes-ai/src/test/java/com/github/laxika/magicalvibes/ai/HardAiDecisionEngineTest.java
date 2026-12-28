@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.r.RecklessSpite;
+import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
 import com.github.laxika.magicalvibes.cards.l.LivingLands;
 import com.github.laxika.magicalvibes.cards.c.CrashingWave;
 import com.github.laxika.magicalvibes.cards.s.SpoilsOfWar;
@@ -4963,6 +4965,33 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard()).isSameAs(terminate);
             assertThat(entry.getTargetId()).isEqualTo(flagbearer.getId());
+        });
+    }
+
+    @Test
+    @CardUsed({RecklessSpite.class, StandardBearer.class, HillGiant.class, AvatarOfMight.class, Swamp.class})
+    @DisplayName("Hard AI makes an opponent's Flagbearer one of a multi-target spell's targets")
+    void targetsFlagbearerWithMultiTargetSpell() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        gd.priorityPassedBy.add(player2.getId());
+        harness.addToBattlefield(player2, new HillGiant());
+        Permanent flagbearer = harness.addToBattlefieldAndReturn(player2, new StandardBearer());
+        Permanent threat = harness.addToBattlefieldAndReturn(player2, new AvatarOfMight());
+        harness.addToBattlefield(player1, new Swamp());
+        harness.addToBattlefield(player1, new Swamp());
+        harness.addToBattlefield(player1, new Swamp());
+        RecklessSpite recklessSpite = new RecklessSpite();
+        harness.setHand(player1, List.of(recklessSpite));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(recklessSpite);
+            assertThat(entry.getTargetIds()).containsExactly(flagbearer.getId(), threat.getId());
         });
     }
 

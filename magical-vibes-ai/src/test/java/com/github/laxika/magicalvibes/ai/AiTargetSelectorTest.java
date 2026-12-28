@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.cards.s.StandardBearer;
+import com.github.laxika.magicalvibes.cards.f.FightForTheThrone;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
 import com.github.laxika.magicalvibes.cards.t.TimeWarp;
@@ -1292,6 +1294,27 @@ class AiTargetSelectorTest {
     @Nested
     @DisplayName("chooseMultiTargets")
     class ChooseMultiTargetsTests {
+
+        @Test
+        @DisplayName("Fight for the Throne puts an opponent's Flagbearer in its second group ahead of a greater threat")
+        void fightForTheThroneTargetsFlagbearerInSecondGroup() {
+            Permanent own = harness.addToBattlefieldAndReturn(aiPlayer, new SerraAngel());
+            harness.addToBattlefield(human, new SerraAngel());
+            Permanent flagbearer = harness.addToBattlefieldAndReturn(human, new StandardBearer());
+
+            assertThat(targetSelector.chooseMultiTargets(gd, new FightForTheThrone(), aiPlayer.getId()))
+                    .containsExactly(own.getId(), flagbearer.getId());
+        }
+
+        @Test
+        @DisplayName("A beneficial multi-target spell isn't cast when an opponent has the only Flagbearer")
+        void beneficialSpellIsNotAimedAtOpposingFlagbearer() {
+            harness.addToBattlefield(aiPlayer, new SerraAngel());
+            harness.addToBattlefield(aiPlayer, new SerraAngel());
+            harness.addToBattlefield(human, new StandardBearer());
+
+            assertThat(targetSelector.chooseMultiTargets(gd, new SynchronizedStrike(), aiPlayer.getId())).isNull();
+        }
 
         @Test
         @DisplayName("Sheer Drop leaves awaken's land target unchosen, since the AI casts it for its mana cost")
