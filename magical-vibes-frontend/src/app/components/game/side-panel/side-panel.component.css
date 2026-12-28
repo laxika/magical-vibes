@@ -796,6 +796,7 @@
   font-weight: 700;
   font-family: var(--font-display);
   color: var(--color-parchment);
+  background: rgba(255, 255, 255, 0.12);
   cursor: pointer;
   transition: background 0.15s, transform 0.1s;
 }
