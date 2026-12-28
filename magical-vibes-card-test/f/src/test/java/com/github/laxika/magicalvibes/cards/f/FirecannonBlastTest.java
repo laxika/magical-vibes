@@ -33,7 +33,7 @@ class FirecannonBlastTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Deals only 3 damage without raid Ă˘â‚¬â€ť 4/4 creature survives")
+    @DisplayName("Deals only 3 damage without raid — 4/4 creature survives")
     void fourToughnessCreatureSurvivesWithoutRaid() {
         harness.setHand(player1, List.of(new FirecannonBlast()));
         harness.addMana(player1, ManaColor.RED, 3);
@@ -47,7 +47,7 @@ class FirecannonBlastTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Deals 6 damage with raid Ă˘â‚¬â€ť kills a 4/4 creature")
+    @DisplayName("Deals 6 damage with raid — kills a 4/4 creature")
     void deals6DamageWithRaid() {
         harness.setHand(player1, List.of(new FirecannonBlast()));
         harness.addMana(player1, ManaColor.RED, 3);
@@ -77,7 +77,7 @@ class FirecannonBlastTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player2, "Air Elemental");
         harness.castAndResolveSorcery(player1, 0, targetId);
 
-        // Only 3 damage Ă˘â‚¬â€ť 4/4 survives
+        // Only 3 damage — 4/4 survives
         harness.assertOnBattlefield(player2, "Air Elemental");
     }
 

@@ -1652,7 +1652,7 @@ class CastingPermissionServiceTest {
     }
 
     @Nested
-    @DisplayName("isGraveyardCastAvailable â€” cast-time condition")
+    @DisplayName("isGraveyardCastAvailable — cast-time condition")
     class GraveyardCastCondition {
 
         @Test

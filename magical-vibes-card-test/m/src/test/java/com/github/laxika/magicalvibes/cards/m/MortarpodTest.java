@@ -202,7 +202,7 @@ class MortarpodTest extends BaseCardTest {
 
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
-        // Equip to bears â€” Germ becomes 0/0 and dies
+        // Equip to bears — Germ becomes 0/0 and dies
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.activateAbility(player1, 0, null, bears.getId());
         harness.passBothPriorities();

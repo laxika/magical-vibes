@@ -191,14 +191,14 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
     void skipsEntrancingMelodyWhenCostModifierMakesTargetUnaffordable() {
         HardAiDecisionEngine ai = createHardAi(player1);
         giveAiPriority(player1);
-        givePlayerIslands(player1, 4); // 4U total; Entrancing Melody {X}{U}{U} A?†’ without modifier maxX=2
+        givePlayerIslands(player1, 4); // 4U total; Entrancing Melody {X}{U}{U} → without modifier maxX=2
 
-        // Thalia on opponent's battlefield: +1 cost A?†’ maxX=1
+        // Thalia on opponent's battlefield: +1 cost → maxX=1
         Permanent thalia = new Permanent(new com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben());
         thalia.setSummoningSick(false);
         gd.playerBattlefields.get(player2.getId()).add(thalia);
 
-        // MV=2 creature A?€�t needs X=2 but maxX=1 with Thalia A?†’ unaffordable
+        // MV=2 creature — needs X=2 but maxX=1 with Thalia → unaffordable
         Permanent bears = new Permanent(new GrizzlyBears()); // MV=2
         bears.setSummoningSick(false);
         gd.playerBattlefields.get(player2.getId()).add(bears);
@@ -227,7 +227,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         trove.setSummoningSick(false);
         gd.playerBattlefields.get(player2.getId()).add(trove);
 
-        // AI has a 2/2 and opponent has a 4/4 blocker A?€�t simulator would normally skip attacking
+        // AI has a 2/2 and opponent has a 4/4 blocker — simulator would normally skip attacking
         Permanent bears = new Permanent(new GrizzlyBears());
         bears.setSummoningSick(false);
         gd.playerBattlefields.get(player1.getId()).add(bears);
@@ -291,7 +291,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         giveAiPriority(player1);
 
-        // No mana on battlefield A?€�t neither land alone enables a 2-cost spell
+        // No mana on battlefield — neither land alone enables a 2-cost spell
         // Hand: Forest, Plains, Serra Angel ({3}{W}{W})
         // Plains should be chosen because Serra Angel needs {W}{W}
         Card forest = new com.github.laxika.magicalvibes.cards.f.Forest();
@@ -303,7 +303,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
 
         // Neither land alone enables Serra Angel, so AI should choose based on coverage.
         // Plains matches Serra Angel's {W}{W} requirement, Forest matches nothing.
-        // The Plains should have been played A?€�t verify it's on the battlefield.
+        // The Plains should have been played — verify it's on the battlefield.
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getCard().getName().equals("Plains"));
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -333,7 +333,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         giveAiPriority(player1);
         // Exercise the affordability gate without simulating unrelated future turns.
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        givePlayerPlains(player1, 2); // Only 2 mana A?€�t Pacifism costs {1}{W} but Kopala adds {2}
+        givePlayerPlains(player1, 2); // Only 2 mana — Pacifism costs {1}{W} but Kopala adds {2}
 
         Permanent kopala = new Permanent(new com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves());
         kopala.setSummoningSick(false);
@@ -343,7 +343,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should NOT cast A?€�t can't afford {1}{W} + {2} tax = 4 mana with only 2 Plains
+        // Should NOT cast — can't afford {1}{W} + {2} tax = 4 mana with only 2 Plains
         assertThat(gd.stack).isEmpty();
     }
 
@@ -355,7 +355,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         // Postcombat main with a single castable spell takes the deterministic evaluator path;
         // this test pins the targeting-tax affordability gate, not the MCTS policy choice
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        givePlayerPlains(player1, 4); // 4 mana A?€�t enough for {1}{W} + {2} tax
+        givePlayerPlains(player1, 4); // 4 mana — enough for {1}{W} + {2} tax
 
         Permanent kopala = new Permanent(new com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves());
         kopala.setSummoningSick(false);
@@ -374,7 +374,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
     void doesNotCastInstantWhenTargetingTaxMakesUnaffordable() {
         HardAiDecisionEngine ai = createHardAi(player1);
 
-        // Set up as opponent's turn, beginning of combat A?€�t good timing for REMOVAL instants
+        // Set up as opponent's turn, beginning of combat — good timing for REMOVAL instants
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.clearPriorityPassed();
@@ -383,7 +383,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         gd.stack.clear();
         gd.priorityPassedBy.add(player2.getId());
 
-        givePlayerMountains(player1, 1); // Only 1 mana A?€�t Lightning Bolt costs {R} but Kopala adds {2}
+        givePlayerMountains(player1, 1); // Only 1 mana — Lightning Bolt costs {R} but Kopala adds {2}
 
         Permanent kopala = new Permanent(new com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves());
         kopala.setSummoningSick(false);
@@ -393,7 +393,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should NOT cast A?€�t can't afford {R} + {2} tax = 3 mana with only 1 Mountain
+        // Should NOT cast — can't afford {R} + {2} tax = 3 mana with only 1 Mountain
         assertThat(gd.stack).isEmpty();
     }
 
@@ -456,7 +456,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Stack should only have the original spell A?€�t Cancel should not have been cast
+        // Stack should only have the original spell — Cancel should not have been cast
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Grizzly Bears");
     }
@@ -526,7 +526,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
 
         ai1.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should counter the board wipe A?€�t it threatens its entire board
+        // AI should counter the board wipe — it threatens its entire board
         assertThat(gd.stack).hasSizeGreaterThanOrEqualTo(2);
         StackEntry cancelOnStack = gd.stack.getLast();
         assertThat(cancelOnStack.getCard().getName()).isEqualTo("Cancel");
@@ -596,7 +596,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should NOT counter a 2/2 when it already has 3 Serra Angels A?€�t
+        // AI should NOT counter a 2/2 when it already has 3 Serra Angels —
         // save the counterspell for something more threatening
         List<Card> hand = gd.playerHands.get(player1.getId());
         assertThat(hand).isNotNull();
@@ -622,7 +622,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         gd.status = GameStatus.RUNNING;
         gd.interaction.clearAwaitingInput();
 
-        // Opponent casts Wrath of God A?€�t the most threatening spell possible against a big board
+        // Opponent casts Wrath of God — the most threatening spell possible against a big board
         WrathOfGod wrath = new WrathOfGod();
         StackEntry wrathOnStack = new StackEntry(StackEntryType.SORCERY_SPELL, wrath, player2.getId(),
                 wrath.getName(), wrath.getCastingCostsAndSpellEffects(), 0);
@@ -633,7 +633,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI MUST counter the board wipe A?€�t it would destroy all 3 Serra Angels
+        // AI MUST counter the board wipe — it would destroy all 3 Serra Angels
         assertThat(gd.stack).hasSizeGreaterThanOrEqualTo(2);
         StackEntry cancelEntry = gd.stack.getLast();
         assertThat(cancelEntry.getCard().getName()).isEqualTo("Cancel");
@@ -672,7 +672,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // At low life, the reservation threshold is bypassed A?€�t counter everything
+        // At low life, the reservation threshold is bypassed — counter everything
         assertThat(gd.stack).hasSizeGreaterThanOrEqualTo(2);
         StackEntry cancelEntry = gd.stack.getLast();
         assertThat(cancelEntry.getCard().getName()).isEqualTo("Cancel");
@@ -700,7 +700,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         giveAiPriority(player1);
 
-        // Give AI 4 green mana A?€�t enough for two 2-drop creatures
+        // Give AI 4 green mana — enough for two 2-drop creatures
         givePlayerForests(player1, 4);
 
         // Hand: two Grizzly Bears ({1}{G} each, value ~7 each, total ~14)
@@ -724,14 +724,14 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         // This test guards the deterministic reservation heuristic
         // (tryCastSpellWithInstantAwareness), not the search. The cast-vs-pass gap here is
         // marginal for MCTS, whose seeded search still varies run-to-run with map ordering
-        // of the game's random UUIDs A?€�t so force the evaluator fallback instead.
+        // of the game's random UUIDs — so force the evaluator fallback instead.
         MCTSEngine failingMcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(failingMcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
                 .thenThrow(new RuntimeException("MCTS disabled for test"));
         ai.setMctsEngine(failingMcts);
         giveAiPriority(player1);
 
-        // Give AI 4 mana (3 green + 1 red) A?€�t enough for one 2-drop + keep 2 for instant
+        // Give AI 4 mana (3 green + 1 red) — enough for one 2-drop + keep 2 for instant
         givePlayerForests(player1, 3);
         givePlayerMountains(player1, 1);
 
@@ -766,7 +766,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         givePlayerMountains(player1, 2);
 
         // Hand: EliteVanguard ({W}, low value creature that can't even be cast because no white mana)
-        // + Lightning Bolt ({R} instant, 3 damage A?€�t high held value ~4.5*1.3 A?‰�? 5.9)
+        // + Lightning Bolt ({R} instant, 3 damage — high held value ~4.5*1.3 ≈ 5.9)
         // Since the only sorcery-speed option is not castable, AI should pass
         // (falls through to instant timing, but it's own main phase so non-counterspell
         // instants are not cast at this timing)
@@ -808,7 +808,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should hold mana for both counterspells A?€�t stack stays empty
+        // AI should hold mana for both counterspells — stack stays empty
         assertThat(gd.stack).isEmpty();
     }
 
@@ -818,7 +818,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         giveAiPriority(player1);
 
-        // 7 mana: 4 forests + 3 islands A?€�t enough for Bears (2) + Cancel (3) + Negate (2) = 7
+        // 7 mana: 4 forests + 3 islands — enough for Bears (2) + Cancel (3) + Negate (2) = 7
         givePlayerForests(player1, 4);
         givePlayerIslands(player1, 3);
 
@@ -837,7 +837,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
     void holdsForMultipleInstantsInPostcombatMain() {
         HardAiDecisionEngine ai = createHardAi(player1);
 
-        // Postcombat main phase setup A?€�t tryCastSpellWithInstantAwareness is called directly
+        // Postcombat main phase setup — tryCastSpellWithInstantAwareness is called directly
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -852,7 +852,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         // Hand: GoblinPiker ({1}{R}, ~7.5 value) + Cancel ({1}{U}{U}, held ~14.4) + Negate ({1}{U}, held ~9.6)
         // Total instant cost = 3 + 2 = 5 = total mana.
         // Hold both: (14.4 + 9.6) * 0.8 = 19.2
-        // Cast GoblinPiker + hold Cancel: ~7.5 + 14.4 * 0.8 A?‰�? 19.0
+        // Cast GoblinPiker + hold Cancel: ~7.5 + 14.4 * 0.8 ≈ 19.0
         // Holding both (19.2) just beats cast+hold-one (~19.0), so AI holds all mana.
         harness.setHand(player1, List.of(new GoblinPiker(), new Cancel(), new Negate()));
 
@@ -863,7 +863,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should hold mana for both counterspells in postcombat A?€�t stack stays empty
+        // AI should hold mana for both counterspells in postcombat — stack stays empty
         assertThat(gd.stack).isEmpty();
     }
 
@@ -895,10 +895,10 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         givePlayerIslands(player1, 4);
 
         // Hand: Eviscerate ({3}{B}, destroy creature, costs 4) + Cancel ({1}{U}{U}) + Negate ({1}{U})
-        // If Eviscerate is cast (4 mana), only 1 mana left A?€�t can't hold Cancel (3) or Negate (2).
+        // If Eviscerate is cast (4 mana), only 1 mana left — can't hold Cancel (3) or Negate (2).
         // If holding instead: Cancel (3) + Negate (2) = 5 mana, both fit.
         // Held value: (14.4 + 9.6) * 0.8 = 19.2
-        // Cast value: Eviscerate precombat value A?‰�? 10 (removal + damage gain)
+        // Cast value: Eviscerate precombat value ≈ 10 (removal + damage gain)
         // Holding clearly wins.
         harness.setHand(player1, List.of(new Eviscerate(), new Cancel(), new Negate()));
 
@@ -963,7 +963,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         @Test
         @DisplayName("Mulligans hand with mountains and only blue spells")
         void mulligansWhenLandsDoNotMatchSpellColors() {
-            // 3 Mountains + 4 blue spells A?€�t no way to cast anything
+            // 3 Mountains + 4 blue spells — no way to cast anything
             harness.setHand(player1, List.of(
                     new Mountain(), new Mountain(), new Mountain(),
                     new AirElemental(), new AirElemental(), new AirElemental(), new AirElemental()
@@ -1003,7 +1003,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
 
             TestableMulliganEngine engine = new TestableMulliganEngine(player1);
             // Slagstorms score normally (3.0 each, no color penalty), AirElementals score 0.25 (uncastable)
-            // Score: 3*1.5 + 2*3.0 + 2*0.25 = 11.0, no removal/curve bonus A?†’ 11.0 < 12.0
+            // Score: 3*1.5 + 2*3.0 + 2*0.25 = 11.0, no removal/curve bonus → 11.0 < 12.0
             assertThat(engine.testShouldKeepHand(gd)).isFalse();
         }
 
@@ -1025,7 +1025,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         @DisplayName("Mulligans when double-pip requirements can't be met by single source")
         void mulligansWhenDoublePipRequirementsCannotBeMet() {
             // 1 Island + 2 Forests + 4 Cancel ({1}{U}{U})
-            // Cancel needs {U}{U} but we only have 1 blue source A?€�t can never cast it
+            // Cancel needs {U}{U} but we only have 1 blue source — can never cast it
             // Old scoring would keep (16.5) because blue "exists"; new scoring mulligans
             // because per-pip penalty halves each Cancel's score: 4.5 + 4*1.5 = 10.5 < 12.0
             harness.setHand(player1, List.of(
@@ -1042,11 +1042,11 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         @DisplayName("Removal bonus helps borderline hand keep")
         void removalBonusHelpsKeepBorderlineHand() {
             // 2 Swamps + Eviscerate (removal, mv=4) + 2 BogWraith (mv=4) + SeveredLegion (mv=3) + AirElemental
-            // With landCount=2: mv=4 A?†’ 4 A?‰¤ 5 A?†’ base 1.5; mv=3 A?†’ 3 A?‰¤ 3 A?†’ base 3.0
+            // With landCount=2: mv=4 → 4 ≤ 5 → base 1.5; mv=3 → 3 ≤ 3 → base 3.0
             // Black demand=4, supply=2, strain penalty ~0.15 on each
             // Base: 3.0 + 2.55 + 3*1.275 + 0.25 = 9.625
             // + curve (MVs={3,4}): +1.0; + removal (Eviscerate): +1.5
-            // Total: 12.125 >= 12.0 A?†’ keep
+            // Total: 12.125 >= 12.0 → keep
             harness.setHand(player1, List.of(
                     new Swamp(), new Swamp(),
                     new Eviscerate(), new BogWraith(), new BogWraith(),
@@ -1063,7 +1063,7 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         void mulligansBorderlineHandWithoutRemoval() {
             // 2 Swamps + 3 BogWraith (mv=4, not removal) + SeveredLegion (mv=3) + AirElemental
             // Same base score as above (9.625), same curve bonus (+1.0)
-            // But no removal bonus A?†’ Total: 10.625 < 12.0 A?†’ mulligan
+            // But no removal bonus → Total: 10.625 < 12.0 → mulligan
             harness.setHand(player1, List.of(
                     new Swamp(), new Swamp(),
                     new BogWraith(), new BogWraith(), new BogWraith(),

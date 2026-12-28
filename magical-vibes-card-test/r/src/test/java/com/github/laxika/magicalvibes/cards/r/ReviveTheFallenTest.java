@@ -113,7 +113,7 @@ class ReviveTheFallenTest extends BaseCardTest {
     @Test
     @DisplayName("Winning the clash returns Revive the Fallen to its owner's hand")
     void wonClashReturnsSpellToHand() {
-        // Fendeep Summoner MV 5 > Prickly Boggart MV 1 â†’ player1 wins the clash.
+        // Fendeep Summoner MV 5 > Prickly Boggart MV 1 → player1 wins the clash.
         harness.setLibrary(player1, List.of(new FendeepSummoner()));
         harness.setLibrary(player2, List.of(new PricklyBoggart()));
 

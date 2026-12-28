@@ -98,7 +98,7 @@ class ReturnTargetCardsFromGraveyardToHandEffectHandlerTest {
         }
 
         // =========================================================================
-        // describeFilter A?€�t static utility method
+        // describeFilter — static utility method
         // =========================================================================
 
     @Test

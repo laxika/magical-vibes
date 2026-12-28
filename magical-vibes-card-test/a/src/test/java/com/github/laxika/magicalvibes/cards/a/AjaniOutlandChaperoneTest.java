@@ -212,7 +212,7 @@ class AjaniOutlandChaperoneTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.assertNotOnBattlefield(player1, "Ajani, Outland Chaperone");
 
-        // Now resolve the ability â€” it should still deal 4 damage and kill Grizzly Bears
+        // Now resolve the ability — it should still deal 4 damage and kill Grizzly Bears
         harness.passBothPriorities();
 
         gd = harness.getGameData();

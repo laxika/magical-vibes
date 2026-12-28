@@ -44,7 +44,7 @@ class RecklessSpiteTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, List.of(remainingCreature.getId(), leavingCreature.getId()));
 
-        // One target leaves before resolution â€” the life loss still happens.
+        // One target leaves before resolution — the life loss still happens.
         gd.playerBattlefields.get(player2.getId())
                 .removeIf(p -> p.getId().equals(leavingCreature.getId()));
 

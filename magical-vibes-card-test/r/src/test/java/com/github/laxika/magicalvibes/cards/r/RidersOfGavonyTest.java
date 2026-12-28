@@ -87,7 +87,7 @@ class RidersOfGavonyTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Riders of Gavony protects itself â€” it is a Human creature you control")
+    @DisplayName("Riders of Gavony protects itself — it is a Human creature you control")
     void ridersProtectsItself() {
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, creature("Goblin Brute", 3, 3, CardColor.RED, CardSubtype.GOBLIN));
         attacker.setSummoningSick(false);

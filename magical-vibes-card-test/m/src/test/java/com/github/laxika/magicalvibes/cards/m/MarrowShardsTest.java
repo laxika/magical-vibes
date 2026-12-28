@@ -59,7 +59,7 @@ class MarrowShardsTest extends BaseCardTest {
     @Test
     @DisplayName("Does not damage non-attacking creatures")
     void doesNotDamageNonAttackers() {
-        // Use 1/1 creatures â€” if they were damaged they'd die
+        // Use 1/1 creatures — if they were damaged they'd die
         Card oneOne1 = new GlistenerElf();
         Card oneOne2 = new GlistenerElf();
         harness.addToBattlefield(player1, oneOne1);

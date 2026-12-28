@@ -96,7 +96,7 @@ class SunseedNurturerTest extends BaseCardTest {
 
         gd.playerBattlefields.get(player1.getId()).remove(big);
 
-        harness.passBothPriorities(); // resolve trigger â€” intervening-if fails
+        harness.passBothPriorities(); // resolve trigger — intervening-if fails
 
         harness.assertLife(player1, 20);
     }

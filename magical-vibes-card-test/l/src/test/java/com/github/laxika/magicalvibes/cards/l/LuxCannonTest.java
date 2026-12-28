@@ -192,7 +192,7 @@ class LuxCannonTest extends BaseCardTest {
         harness.activateAbility(player1, cannonIndex, null, null);
         harness.passBothPriorities();
 
-        // Now cannon is tapped Ă˘â‚¬â€ť cannot activate second ability
+        // Now cannon is tapped — cannot activate second ability
         assertThat(cannon.isTapped()).isTrue();
         UUID targetId = harness.getPermanentId(player1, "Lux Cannon");
         assertThatThrownBy(() -> harness.activateAbility(player1, cannonIndex, 1, null, targetId))

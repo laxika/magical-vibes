@@ -169,7 +169,7 @@ class SeedguideAshTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WrathOfGod()));
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        harness.castAndResolveSorcery(player1, 0, 0); // resolve Wrath â€” Seedguide Ash dies
-        harness.passBothPriorities(); // resolve death MayEffect â†’ may prompt
+        harness.castAndResolveSorcery(player1, 0, 0); // resolve Wrath — Seedguide Ash dies
+        harness.passBothPriorities(); // resolve death MayEffect → may prompt
     }
 }

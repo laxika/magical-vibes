@@ -49,9 +49,9 @@ class NathOfTheGiltLeafTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, player2.getId()); // target opponent
-        harness.passBothPriorities(); // resolve upkeep trigger â†’ may prompt for discard
-        harness.handleMayAbilityChosen(player1, true); // opponent discards at random â†’ token trigger on stack
-        harness.passBothPriorities(); // resolve token trigger â†’ may prompt for token
+        harness.passBothPriorities(); // resolve upkeep trigger → may prompt for discard
+        harness.handleMayAbilityChosen(player1, true); // opponent discards at random → token trigger on stack
+        harness.passBothPriorities(); // resolve token trigger → may prompt for token
         harness.handleMayAbilityChosen(player1, true); // create the Elf Warrior token
         resolveAllTriggers();
 
@@ -76,8 +76,8 @@ class NathOfTheGiltLeafTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true); // discard â†’ token trigger on stack
-        harness.passBothPriorities(); // resolve token trigger â†’ may prompt
+        harness.handleMayAbilityChosen(player1, true); // discard → token trigger on stack
+        harness.passBothPriorities(); // resolve token trigger → may prompt
         harness.handleMayAbilityChosen(player1, false); // decline token
         resolveAllTriggers();
 

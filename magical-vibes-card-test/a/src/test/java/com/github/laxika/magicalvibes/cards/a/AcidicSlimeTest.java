@@ -141,13 +141,13 @@ class AcidicSlimeTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player2, "Rod of Ruin");
         harness.castCreature(player1, 0, targetId);
 
-        // Resolve creature spell Ă˘â€ â€™ ETB on stack
+        // Resolve creature spell → ETB on stack
         harness.passBothPriorities();
 
         // Remove target before ETB resolves
         harness.getGameData().playerBattlefields.get(player2.getId()).clear();
 
-        // Resolve ETB Ă˘â€ â€™ fizzles
+        // Resolve ETB → fizzles
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();

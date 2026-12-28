@@ -56,7 +56,7 @@ class GatherSpecimensTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Only creatures are redirected â€” an opponent's noncreature artifact is unaffected")
+    @DisplayName("Only creatures are redirected — an opponent's noncreature artifact is unaffected")
     void opponentNoncreatureUnaffected() {
         castGatherSpecimens();
 
@@ -160,7 +160,7 @@ class GatherSpecimensTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Effect expires at turn cleanup â€” next-turn opponent creatures stay theirs")
+    @DisplayName("Effect expires at turn cleanup — next-turn opponent creatures stay theirs")
     void effectExpiresNextTurn() {
         castGatherSpecimens();
         advanceToNextTurn(player1);

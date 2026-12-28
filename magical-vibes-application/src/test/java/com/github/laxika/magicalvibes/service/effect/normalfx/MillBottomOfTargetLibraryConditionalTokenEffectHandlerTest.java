@@ -117,7 +117,7 @@ player1Id = UUID.randomUUID();
             }
 
             @Test
-            @DisplayName("Bottom card is creature A?€�t mills and creates token")
+            @DisplayName("Bottom card is creature — mills and creates token")
             void creatureCardCreatesToken() {
                 Card creature = createCard("Grizzly Bears");
                 creature.setType(CardType.CREATURE);
@@ -138,7 +138,7 @@ player1Id = UUID.randomUUID();
             }
 
             @Test
-            @DisplayName("Bottom card is non-creature A?€�t mills but no token")
+            @DisplayName("Bottom card is non-creature — mills but no token")
             void nonCreatureCardNoToken() {
                 Card land = createCard("Forest");
                 land.setType(CardType.LAND);

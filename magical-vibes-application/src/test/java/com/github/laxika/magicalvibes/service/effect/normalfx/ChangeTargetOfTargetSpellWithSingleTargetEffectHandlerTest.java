@@ -580,7 +580,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 Card currentTarget = createCard("Elvish Mystic");
                 currentTarget.setType(CardType.CREATURE);
 
-                // Controller is player2 A?€�t only player2's graveyard should be valid
+                // Controller is player2 — only player2's graveyard should be valid
                 gd.playerGraveyards.get(player2Id).add(cardInControllerGraveyard);
                 gd.playerGraveyards.get(player2Id).add(currentTarget);
                 gd.playerGraveyards.get(player1Id).add(cardInOpponentGraveyard);

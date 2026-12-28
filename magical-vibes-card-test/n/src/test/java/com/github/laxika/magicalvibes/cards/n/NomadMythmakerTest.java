@@ -199,7 +199,7 @@ class NomadMythmakerTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, creature.getId());
 
         GameData gd = harness.getGameData();
-        // Holy Strength gives +1/+2, Grizzly Bears is 2/2 Ă˘â€ â€™ should be 3/4
+        // Holy Strength gives +1/+2, Grizzly Bears is 2/2 → should be 3/4
         // Static bonuses are computed on-the-fly by GameService, not stored on Permanent
         assertThat(harness.getGameQueryService().getEffectivePower(gd, creature)).isEqualTo(3);
         assertThat(harness.getGameQueryService().getEffectiveToughness(gd, creature)).isEqualTo(4);
@@ -278,7 +278,7 @@ class NomadMythmakerTest extends BaseCardTest {
         addMythmakerReady(player1);
         Card holyStrength = new HolyStrength();
         addToGraveyard(player1, holyStrength);
-        // Only creature is the Mythmaker itself Ă˘â‚¬â€ť remove it before resolution
+        // Only creature is the Mythmaker itself — remove it before resolution
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 0, null, holyStrength.getId(), Zone.GRAVEYARD);

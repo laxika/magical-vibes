@@ -147,7 +147,7 @@ class HallOfGemstoneTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The lock is symmetric Ă„â€šĂ‹ÂÄ‚ËĂ˘â‚¬ĹˇĂ‚Â¬Ä‚ËĂ˘â€šÂ¬ÄąÄ„ an opponent's lands produce the chosen color too")
+    @DisplayName("The lock is symmetric — an opponent's lands produce the chosen color too")
     void chosenColorAppliesToOpponentLands() {
         harness.addToBattlefield(player1, new HallOfGemstone());
         harness.addToBattlefield(player2, new Forest());

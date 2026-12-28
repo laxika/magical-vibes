@@ -186,7 +186,7 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
                 // Original card added to pool and exile
                 assertThat(gd.getCardsExiledByPermanent(kp.getId())).contains(originalCard);
                 verify(exileService).exileCard(gd, player1Id, originalCard, kp.getId());
-                // No eligible cards A?†’ log message
+                // No eligible cards → log message
                 verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Knowledge Pool — no other nonland cards exiled. Player1 cannot cast a spell.")));
             }
 

@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RhoxChargerTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Exalted Ă˘â‚¬â€ť the Charger attacking alone boosts itself")
+    @DisplayName("Exalted — the Charger attacking alone boosts itself")
     void selfAttackingAloneBoosted() {
         Permanent charger = addCreatureReady(player1, new RhoxCharger());
 
@@ -30,7 +30,7 @@ class RhoxChargerTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Exalted Ă˘â‚¬â€ť another creature attacking alone gets +1/+1")
+    @DisplayName("Exalted — another creature attacking alone gets +1/+1")
     void allyAttackingAloneBoosted() {
         addCreatureReady(player1, new RhoxCharger());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -65,7 +65,7 @@ class RhoxChargerTest extends BaseCardTest {
         addCreatureReady(player1, new RhoxCharger());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
-        declareAttackers(player1, List.of(0, 1)); // both attack Ă˘â‚¬â€ť not alone
+        declareAttackers(player1, List.of(0, 1)); // both attack — not alone
 
         assertThat(gd.stack).noneMatch(e -> e.getCard().getName().equals("Rhox Charger"));
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);

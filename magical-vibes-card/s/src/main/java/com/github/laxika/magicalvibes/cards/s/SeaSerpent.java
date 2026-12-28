@@ -31,7 +31,7 @@ public class SeaSerpent extends Card {
                 "an Island"
         ));
 
-        // "When you control no Islands, sacrifice this creature." â€”
+        // "When you control no Islands, sacrifice this creature." —
         // State-triggered ability (MTG rule 603.8).
         addTrigger(Triggers.battlefieldHasAtMost(0, new PermanentAllOfPredicate(List.of(
                         new PermanentControlledBySourceControllerPredicate(),

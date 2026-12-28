@@ -49,7 +49,7 @@ class GildedCerodonTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Without any Desert the intervening-if fails â€” the target creature is left able to block")
+    @DisplayName("Without any Desert the intervening-if fails — the target creature is left able to block")
     void attackWithoutDesertDoesNotRestrictBlocking() {
         addCreatureReady(player1, new GildedCerodon());
         Permanent blocker = addCreatureReady(player2, new FrilledSandwalla());

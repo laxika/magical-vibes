@@ -91,11 +91,11 @@ class BriarhornTest extends BaseCardTest {
 
         UUID targetId = harness.getPermanentId(player2, "Woodland Changeling");
         harness.castCreature(player1, 0, 0, targetId);
-        harness.passBothPriorities(); // resolve creature â€” ETB on stack
+        harness.passBothPriorities(); // resolve creature — ETB on stack
 
         gd.playerBattlefields.get(player2.getId()).clear();
 
-        harness.passBothPriorities(); // resolve ETB â€” fizzles
+        harness.passBothPriorities(); // resolve ETB — fizzles
 
         assertThat(gd.stack).isEmpty();
         assertThat(gameLogContains("fizzles")).isTrue();

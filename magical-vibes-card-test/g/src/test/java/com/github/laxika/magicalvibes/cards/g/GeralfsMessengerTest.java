@@ -110,7 +110,7 @@ class GeralfsMessengerTest extends BaseCardTest {
     @DisplayName("Undying does not return Geralf's Messenger when it died with a +1/+1 counter")
     void undyingDoesNotReturnWithCounter() {
         Permanent messenger = harness.addToBattlefieldAndReturn(player1, new GeralfsMessenger());
-        messenger.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1); // now 4/3 â€” Lightning Bolt's 3 damage is lethal
+        messenger.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1); // now 4/3 — Lightning Bolt's 3 damage is lethal
         harness.setHand(player1, List.of(new LightningBolt()));
         harness.addMana(player1, ManaColor.RED, 1);
 

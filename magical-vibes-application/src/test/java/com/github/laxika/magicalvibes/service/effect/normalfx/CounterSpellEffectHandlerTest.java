@@ -398,7 +398,7 @@ class CounterSpellEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("Counters an activated ability A?€�t removes from stack without graveyard")
+            @DisplayName("Counters an activated ability — removes from stack without graveyard")
             void countersActivatedAbilityWithoutGraveyard() {
                 Card fumeSpitter = createCreatureCard("Fume Spitter");
                 StackEntry abilityEntry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, fumeSpitter, player1Id,
@@ -418,7 +418,7 @@ class CounterSpellEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("Counters a triggered ability A?€�t removes from stack without graveyard")
+            @DisplayName("Counters a triggered ability — removes from stack without graveyard")
             void countersTriggeredAbilityWithoutGraveyard() {
                 Card source = createCreatureCard("Some Creature");
                 StackEntry abilityEntry = TestStackDoor.triggered(source, player1Id,

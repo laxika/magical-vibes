@@ -63,7 +63,7 @@ class GiftOfTheGargantuanTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot take two creatures â€” the second pick is land-only")
+    @DisplayName("Cannot take two creatures — the second pick is land-only")
     void cannotTakeTwoCreatures() {
         setupTopFour(new CylianElf(), new BranchingBolt(), new Forest(), new DruidOfTheAnima());
 

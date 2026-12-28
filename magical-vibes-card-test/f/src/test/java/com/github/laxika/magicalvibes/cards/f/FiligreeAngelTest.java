@@ -101,7 +101,7 @@ class FiligreeAngelTest extends BaseCardTest {
 
     private void castAndResolveEtb() {
         castAngel();
-        harness.passBothPriorities(); // resolve creature spell â†’ ETB trigger on stack
-        harness.passBothPriorities(); // resolve ETB trigger â†’ gain life
+        harness.passBothPriorities(); // resolve creature spell → ETB trigger on stack
+        harness.passBothPriorities(); // resolve ETB trigger → gain life
     }
 }

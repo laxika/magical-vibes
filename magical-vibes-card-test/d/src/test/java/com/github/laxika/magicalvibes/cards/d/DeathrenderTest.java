@@ -102,7 +102,7 @@ class DeathrenderTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castInstant(player1, 0, bears.getId());
         harness.passBothPriorities(); // Doom Blade resolves, bears dies, trigger goes on stack
-        harness.passBothPriorities(); // trigger resolves with no creature in hand â€” no choice
+        harness.passBothPriorities(); // trigger resolves with no creature in hand — no choice
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         Permanent deathrenderPerm = findPermanent(player1, "Deathrender");

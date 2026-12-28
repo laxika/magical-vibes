@@ -81,7 +81,7 @@ class SteadfastSentinelTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        // Opponent's turn Ă˘â‚¬â€ť not sorcery speed for player1.
+        // Opponent's turn — not sorcery speed for player1.
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 

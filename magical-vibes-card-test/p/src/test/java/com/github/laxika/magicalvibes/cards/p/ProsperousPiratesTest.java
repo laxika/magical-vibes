@@ -22,7 +22,7 @@ class ProsperousPiratesTest extends BaseCardTest {
     @DisplayName("Casting Prosperous Pirates puts it on the battlefield and triggers ETB")
     void castingPutsOnBattlefield() {
         harness.castFromHand(player1, new ProsperousPirates(), "{4}{U}");
-        harness.passBothPriorities(); // Resolve creature â€” ETB trigger goes on stack
+        harness.passBothPriorities(); // Resolve creature — ETB trigger goes on stack
         harness.passBothPriorities(); // Resolve ETB trigger
 
         assertThat(gd.stack).isEmpty();

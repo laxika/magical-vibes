@@ -895,7 +895,7 @@ public sealed interface ManaRestriction {
     }
 
     /**
-     * Mana spendable only to cast legendary spells â€” any spell with the legendary supertype
+     * Mana spendable only to cast legendary spells — any spell with the legendary supertype
      * (Untaidake, the Cloud Keeper; Plaza of Heroes). Spell-only: it cannot pay activation costs.
      */
     record LegendarySpells() implements SpellRestriction {

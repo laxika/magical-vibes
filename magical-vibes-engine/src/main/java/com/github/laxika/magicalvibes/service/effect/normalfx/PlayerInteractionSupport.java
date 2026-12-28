@@ -737,7 +737,7 @@ public class PlayerInteractionSupport {
         gameData.discardCausedByOpponent = !controllerId.equals(targetPlayerId);
 
         if (hand.size() <= revealCount) {
-            // Whole hand is revealed â€” no choice for the target player.
+            // Whole hand is revealed — no choice for the target player.
             List<UUID> revealedCardIds = hand.stream().map(Card::getId).toList();
             beginRevealCardsDiscardStage(gameData, targetPlayerId, controllerId, revealedCardIds, discardCount);
             return;
@@ -749,7 +749,7 @@ public class PlayerInteractionSupport {
         }
 
         // The reveal-stage interaction stashes the controller's discard count in remainingCount's
-        // sibling â€” carried forward once the reveal picks complete (see the discard-stage begin).
+        // sibling — carried forward once the reveal picks complete (see the discard-stage begin).
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.RevealCardsDiscardChoice(
                 targetPlayerId, targetPlayerId, controllerId, true, validIndices, revealCount,
                 new ArrayList<>(), discardCount));

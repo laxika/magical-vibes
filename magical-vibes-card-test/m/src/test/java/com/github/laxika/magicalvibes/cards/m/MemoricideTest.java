@@ -264,7 +264,7 @@ class MemoricideTest extends BaseCardTest {
 
         harness.handleListChoice(player1, "Moriok Reaver");
 
-        // Only select the one from hand â€” leave graveyard and library copies
+        // Only select the one from hand — leave graveyard and library copies
         harness.handleMultipleCardsChosen(player1, List.of(bears1.getId()));
 
         // Only 1 card exiled

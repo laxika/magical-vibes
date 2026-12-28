@@ -100,7 +100,7 @@ class ManaBreachTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Triggers for every player â€” the opponent bounces their own land")
+    @DisplayName("Triggers for every player — the opponent bounces their own land")
     void opponentCastingBouncesOpponentsLand() {
         harness.addToBattlefield(player1, new ManaBreach());
         UUID landId = harness.addToBattlefieldAndReturn(player2, new CityOfTraitors()).getId();

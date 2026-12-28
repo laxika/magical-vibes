@@ -90,7 +90,7 @@ class ForkedLightningTest extends BaseCardTest {
 
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        // Only assigning 3 damage â€” should fail
+        // Only assigning 3 damage — should fail
         assertThatThrownBy(() ->
                 harness.castSorcery(player1, 0, Map.of(target.getId(), 3))
         ).isInstanceOf(IllegalStateException.class);

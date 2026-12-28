@@ -92,7 +92,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         pinLibrariesAndHands();
         HardAiDecisionEngine ai = createHardAi(player1, 100);
 
-        // Set up as opponent's turn, end step A?€�t good timing for "any time" abilities
+        // Set up as opponent's turn, end step — good timing for "any time" abilities
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
@@ -176,7 +176,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should not activate A?€�t creature is summoning sick
+        // Should not activate — creature is summoning sick
         assertThat(pyromancer.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
     }
@@ -200,7 +200,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         pyromancer.setSummoningSick(false);
         gd.playerBattlefields.get(player1.getId()).add(pyromancer);
 
-        // No opponent creatures A?€�t should target opponent face
+        // No opponent creatures — should target opponent face
         harness.setHand(player1, List.of());
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -273,7 +273,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         pinLibrariesAndHands();
         HardAiDecisionEngine ai = createHardAi(player1, 100);
 
-        // Declare blockers step A?€�t good timing for pump
+        // Declare blockers step — good timing for pump
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
@@ -386,7 +386,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
     void doesNotActivatePumpDuringMain() {
         HardAiDecisionEngine ai = createHardAi(player1);
 
-        // Precombat main A?€�t not a good time for pump
+        // Precombat main — not a good time for pump
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -406,7 +406,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should NOT pump during main phase A?€�t waste of mana
+        // Should NOT pump during main phase — waste of mana
         assertThat(gd.stack).isEmpty();
     }
 
@@ -415,7 +415,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
     void activatesThrunRegenerateDuringCombat() {
         HardAiDecisionEngine ai = createHardAi(player1, 32);
 
-        // Declare blockers A?€�t good timing for regenerate
+        // Declare blockers — good timing for regenerate
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
@@ -473,7 +473,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should NOT activate regenerate during main A?€�t save mana for casting
+        // Should NOT activate regenerate during main — save mana for casting
         assertThat(gd.stack).isEmpty();
     }
 
@@ -498,7 +498,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should not activate A?€�t can't afford {1}{G}
+        // Should not activate — can't afford {1}{G}
         assertThat(gd.stack).isEmpty();
     }
 
@@ -520,7 +520,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         mogg.setSummoningSick(false);
         gd.playerBattlefields.get(player1.getId()).add(mogg);
 
-        // Opponent has a 5/5 creature A?€�t 1 damage won't kill it, sacrifice not worth it
+        // Opponent has a 5/5 creature — 1 damage won't kill it, sacrifice not worth it
         Permanent bigCreature = new Permanent(new AirElemental());
         bigCreature.setSummoningSick(false);
         gd.playerBattlefields.get(player2.getId()).add(bigCreature);
@@ -551,7 +551,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         gd.interaction.clearAwaitingInput();
         gd.stack.clear();
 
-        // AI at 2 life A?€�t paying 2 would kill it
+        // AI at 2 life — paying 2 would kill it
         gd.playerLifeTotals.put(player1.getId(), 2);
 
         // Glorifier of Dusk (Pay 2 life: gain flying/vigilance)
@@ -563,7 +563,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should not activate A?€�t life cost check: life <= amount means can't pay
+        // Should not activate — life cost check: life <= amount means can't pay
         assertThat(gd.stack).isEmpty();
     }
 
@@ -594,7 +594,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should not activate A?€�t permanent is already tapped
+        // Should not activate — permanent is already tapped
         assertThat(gd.stack).isEmpty();
     }
 
@@ -653,7 +653,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // The mana ability should be skipped A?€�t nothing on the stack
+        // The mana ability should be skipped — nothing on the stack
         assertThat(gd.stack).isEmpty();
         // Elves should NOT be tapped (mana ability was not attempted)
         assertThat(elves.isTapped()).isFalse();
@@ -674,7 +674,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
     void castsFlashCreatureAtOpponentsEndStep() {
         HardAiDecisionEngine ai = createHardAi(player1);
 
-        // Set up as opponent's turn, end step A?€�t optimal timing for flash creatures
+        // Set up as opponent's turn, end step — optimal timing for flash creatures
         giveOpponentPriority(player2);
 
         // Give AI 3 white mana for Benalish Knight ({2}{W}, 2/2 first strike flash)
@@ -698,12 +698,12 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         // Give AI 3 white mana for Benalish Knight ({2}{W}, 2/2 first strike flash)
         givePlayerPlains(player1, 3);
 
-        // Only a flash creature in hand A?€�t should be held for opponent's end step
+        // Only a flash creature in hand — should be held for opponent's end step
         harness.setHand(player1, List.of(new BenalishKnight()));
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t waiting for optimal timing on opponent's turn
+        // AI should not cast — waiting for optimal timing on opponent's turn
         assertThat(gd.stack).isEmpty();
     }
 
@@ -713,17 +713,17 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         giveAiPriority(player1);
 
-        // Give AI 3 mana (2 plains + 1 green) A?€�t enough for either Bears or Knight but not both
+        // Give AI 3 mana (2 plains + 1 green) — enough for either Bears or Knight but not both
         givePlayerPlains(player1, 2);
         givePlayerForests(player1, 1);
 
-        // Hand: Grizzly Bears ({1}{G}, ~7 value) + Benalish Knight ({2}{W}, flash, held ~8*1.2 A?‰�? 9.6)
-        // Benalish Knight's held value should exceed Bears value Ă— 0.8 factor A?†’ hold mana
+        // Hand: Grizzly Bears ({1}{G}, ~7 value) + Benalish Knight ({2}{W}, flash, held ~8*1.2 ≈ 9.6)
+        // Benalish Knight's held value should exceed Bears value × 0.8 factor → hold mana
         harness.setHand(player1, List.of(new GrizzlyBears(), new BenalishKnight()));
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should hold mana for the flash creature A?€�t stack stays empty
+        // AI should hold mana for the flash creature — stack stays empty
         assertThat(gd.stack).isEmpty();
     }
 
@@ -732,10 +732,10 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
     void castsSorceryAndReservesManaForFlashCreature() {
         HardAiDecisionEngine ai = createHardAi(player1);
         giveAiPriority(player1);
-        // Use postcombat main A?€�t simpler decision path (no MCTS combat evaluation)
+        // Use postcombat main — simpler decision path (no MCTS combat evaluation)
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
-        // Give AI 5 mana (2 green + 3 white) A?€�t enough for Bears (2 mana) + Knight (3 mana)
+        // Give AI 5 mana (2 green + 3 white) — enough for Bears (2 mana) + Knight (3 mana)
         givePlayerForests(player1, 2);
         givePlayerPlains(player1, 3);
 
@@ -851,7 +851,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
     void combatTrickReturnsNegativeWhenNoCombat() {
         HardAiDecisionEngine ai = createHardAi(player1);
 
-        // No attackers or blockers A?€�t no combat happening
+        // No attackers or blockers — no combat happening
         Card giantGrowth = new com.github.laxika.magicalvibes.cards.g.GiantGrowth();
         double value = ai.evaluateCombatTrickInCombat(gd, giantGrowth, false);
 
@@ -863,7 +863,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
     void doesNotCastFlashCreatureAtOpponentsPrecombatMain() {
         HardAiDecisionEngine ai = createHardAi(player1);
 
-        // Set up as opponent's turn, precombat main A?€�t not a good time for flash creatures
+        // Set up as opponent's turn, precombat main — not a good time for flash creatures
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -877,7 +877,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should not cast A?€�t precombat main is bad timing for FLASH_CREATURE
+        // Should not cast — precombat main is bad timing for FLASH_CREATURE
         assertThat(gd.stack).isEmpty();
     }
 
@@ -902,7 +902,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should activate +1 ability A?€�t puts ability on stack and pays loyalty
+        // Should activate +1 ability — puts ability on stack and pays loyalty
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
         assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(5); // 4 + 1
@@ -935,15 +935,15 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1, 100);
         giveAiPriority(player1);
 
-        // Garruk Wildspeaker with 5 loyalty: A?�?’1 create a 3/3 Beast token (no target)
-        // The +1 is multi-target (untap two lands) so it's skipped, leaving A?�?’1 as best option
+        // Garruk Wildspeaker with 5 loyalty: −1 create a 3/3 Beast token (no target)
+        // The +1 is multi-target (untap two lands) so it's skipped, leaving −1 as best option
         Permanent garruk = addPlaneswalkerToBattlefield(player1,
                 new com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker(), 5);
         harness.setHand(player1, List.of());
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should activate A?�?’1 (create 3/3 token) A?€�t good value
+        // Should activate −1 (create 3/3 token) — good value
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
         assertThat(garruk.getCounterCount(CounterType.LOYALTY)).isEqualTo(4); // 5 - 1
@@ -967,7 +967,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Loyalty abilities require sorcery speed A?€�t can't activate on opponent's turn
+        // Loyalty abilities require sorcery speed — can't activate on opponent's turn
         assertThat(gd.stack).isEmpty();
     }
 
@@ -988,7 +988,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Loyalty abilities require main phase A?€�t can't activate during combat
+        // Loyalty abilities require main phase — can't activate during combat
         assertThat(gd.stack).isEmpty();
     }
 
@@ -1011,7 +1011,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Loyalty abilities require empty stack A?€�t should not add another entry
+        // Loyalty abilities require empty stack — should not add another entry
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Grizzly Bears");
     }
@@ -1253,7 +1253,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Once-per-turn limit reached A?€�t should not activate
+        // Once-per-turn limit reached — should not activate
         assertThat(gd.stack).isEmpty();
     }
 
@@ -1292,7 +1292,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should activate +1 (not -X) A?€�t target opponent's face or a planeswalker
+        // Should activate +1 (not -X) — target opponent's face or a planeswalker
         assertThat(gd.stack).hasSize(1);
         assertThat(chandra.getCounterCount(CounterType.LOYALTY)).isEqualTo(3); // 2 + 1
     }
@@ -1353,7 +1353,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // No spell to counter A?€�t should not sacrifice the Hatchling
+        // No spell to counter — should not sacrifice the Hatchling
         assertThat(gd.stack).isEmpty();
     }
 
@@ -1369,7 +1369,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         gd.status = GameStatus.RUNNING;
         gd.interaction.clearAwaitingInput();
 
-        // AI has a strong board A?€�t Serra Angels
+        // AI has a strong board — Serra Angels
         for (int i = 0; i < 3; i++) {
             Permanent angel = new Permanent(new SerraAngel());
             angel.setSummoningSick(false);
@@ -1390,7 +1390,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Threat reservation: strong board + mediocre threat A?†’ AI passes priority instead
+        // Threat reservation: strong board + mediocre threat → AI passes priority instead
         // of sacrificing the Hatchling. Hatchling should still be on the battlefield.
         List<Permanent> aiBattlefield = gd.playerBattlefields.get(player1.getId());
         assertThat(aiBattlefield.stream().anyMatch(p ->
@@ -1402,7 +1402,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
     void doesNotActivateSpiketailHatchlingOnOwnSpells() {
         HardAiDecisionEngine ai = createHardAi(player1);
 
-        // It's the opponent's turn A?€�t AI's spell is on the stack from a previous interaction
+        // It's the opponent's turn — AI's spell is on the stack from a previous interaction
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -1423,7 +1423,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should not sacrifice to counter own spell A?€�t Hatchling stays on battlefield
+        // Should not sacrifice to counter own spell — Hatchling stays on battlefield
         List<Permanent> aiBattlefield = gd.playerBattlefields.get(player1.getId());
         assertThat(aiBattlefield.stream().anyMatch(p ->
                 p.getCard().getName().equals("Spiketail Hatchling"))).isTrue();
@@ -1461,7 +1461,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
             ai.handleEvent(AiDecisionKind.INTERACTION);
         }
 
-        // Sac cost paid immediately A?€�t Ornithopter (cheapest non-outlet) should be gone
+        // Sac cost paid immediately — Ornithopter (cheapest non-outlet) should be gone
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .noneMatch(p -> p.getId().equals(ornithopter.getId()))).isTrue();
         // Viscera Seer kept as the outlet
@@ -1610,7 +1610,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         void keepsLandsOnTopWhenLowOnMana() {
             HardAiDecisionEngine ai = createHardAi(player1);
 
-            // Only 2 lands on battlefield A?€�t AI needs more mana
+            // Only 2 lands on battlefield — AI needs more mana
             gd.playerBattlefields.get(player1.getId()).clear();
             Permanent island1 = new Permanent(new Island());
             island1.setSummoningSick(false);
@@ -1641,7 +1641,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         void putsLandsOnBottomWhenFlooded() {
             HardAiDecisionEngine ai = createHardAi(player1);
 
-            // 7+ lands on battlefield A?€�t AI is flooded
+            // 7+ lands on battlefield — AI is flooded
             gd.playerBattlefields.get(player1.getId()).clear();
             for (int i = 0; i < 8; i++) {
                 Permanent island = new Permanent(new Island());
@@ -1806,7 +1806,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
             Permanent mountain = new Permanent(new Mountain());
             mountain.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(mountain);
-            // A castable Shock and exactly one mana source A?€�t paying {1} would deny the Shock
+            // A castable Shock and exactly one mana source — paying {1} would deny the Shock
             harness.setHand(player1, List.of(new Shock()));
 
             int lifeBefore = gd.playerLifeTotals.get(player1.getId());

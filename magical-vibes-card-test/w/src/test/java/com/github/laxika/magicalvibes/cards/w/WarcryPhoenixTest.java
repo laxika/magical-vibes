@@ -92,7 +92,7 @@ class WarcryPhoenixTest extends BaseCardTest {
         // Accept the may ability
         harness.handleMayAbilityChosen(player1, true);
 
-        // Phoenix should be on the battlefield â€” it entered tapped and attacking
+        // Phoenix should be on the battlefield — it entered tapped and attacking
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getCard().getId().equals(phoenix.getId()));
         Permanent phoenixPerm = gd.playerBattlefields.get(player1.getId()).stream()

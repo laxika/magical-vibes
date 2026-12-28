@@ -74,7 +74,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             HardAiDecisionEngine ai = createHardAi(player1);
             giveAiPriority(player1);
 
-            // Opponent at 5 life A?€�t Lightning Bolt (3) + Shock (2) = 5 = lethal
+            // Opponent at 5 life — Lightning Bolt (3) + Shock (2) = 5 = lethal
             gd.playerLifeTotals.put(player2.getId(), 5);
 
             // Give AI mountains for mana
@@ -97,7 +97,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             HardAiDecisionEngine ai = createHardAi(player1);
             giveAiPriority(player1);
 
-            // Opponent at 20 life A?€�t Shock (2) is not lethal
+            // Opponent at 20 life — Shock (2) is not lethal
             gd.playerLifeTotals.put(player2.getId(), 20);
 
             givePlayerMountains(player1, 1);
@@ -122,12 +122,12 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             HardAiDecisionEngine ai = createHardAi(player1);
             giveAiPriority(player1);
 
-            // Opponent at 3 life A?€�t Lightning Bolt (3) alone is lethal
+            // Opponent at 3 life — Lightning Bolt (3) alone is lethal
             gd.playerLifeTotals.put(player2.getId(), 3);
 
             givePlayerMountains(player1, 2);
 
-            // Hand has Shock first, then Lightning Bolt A?€�t AI should pick Bolt (higher damage)
+            // Hand has Shock first, then Lightning Bolt — AI should pick Bolt (higher damage)
             harness.setHand(player1, List.of(new Shock(), new LightningBolt()));
 
             ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -156,12 +156,12 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             // Opponent at 5 life
             gd.playerLifeTotals.put(player2.getId(), 5);
 
-            // AI has a 2/2 A?€�t only pushes 2 through (opponent has a 5/5 blocker)
+            // AI has a 2/2 — only pushes 2 through (opponent has a 5/5 blocker)
             Permanent aiBears = new Permanent(new GrizzlyBears());
             aiBears.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(aiBears);
 
-            // AI has a 3/3 A?€�t opponent blocks the biggest threat
+            // AI has a 3/3 — opponent blocks the biggest threat
             Permanent aiKnight = new Permanent(new BenalishKnight());
             aiKnight.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(aiKnight);
@@ -176,7 +176,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             harness.setHand(player1, List.of(new LightningBolt()));
 
             // Without alpha strike: AI might hold back a creature defensively.
-            // With alpha strike + burn: 2 + 3 = 5 >= 5 life A?†’ lethal!
+            // With alpha strike + burn: 2 + 3 = 5 >= 5 life → lethal!
             ai.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
 
             // Both creatures should attack (alpha strike)
@@ -195,7 +195,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             gd.status = GameStatus.RUNNING;
             harness.beginAttackerDeclarationInput();
 
-            // Opponent at 20 life A?€�t alpha strike + burn won't be enough
+            // Opponent at 20 life — alpha strike + burn won't be enough
             gd.playerLifeTotals.put(player2.getId(), 20);
 
             Permanent aiBears = new Permanent(new GrizzlyBears());
@@ -213,7 +213,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             ai.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
 
             // Alpha strike + burn: ~0 combat through + 2 burn = 2, far from 20.
-            // CombatSimulator/MCTS decides the normal attacks A?€�t we just verify
+            // CombatSimulator/MCTS decides the normal attacks — we just verify
             // it didn't recklessly alpha strike into a losing trade
             // (the specific attack decision depends on MCTS, but at least we
             // should not see both creatures attacking into certain death)
@@ -228,12 +228,12 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             // Opponent at 5 life
             gd.playerLifeTotals.put(player2.getId(), 5);
 
-            // AI has a 2/2 A?€�t will push through 2 damage (no blockers)
+            // AI has a 2/2 — will push through 2 damage (no blockers)
             Permanent aiBears = new Permanent(new GrizzlyBears());
             aiBears.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(aiBears);
 
-            // AI has exactly 1 mountain A?†’ can cast either Shock or a 1-mana spell, not both
+            // AI has exactly 1 mountain → can cast either Shock or a 1-mana spell, not both
             givePlayerMountains(player1, 1);
 
             // Hand: Shock (2 face damage, 1 mana) + a non-combat sorcery
@@ -257,7 +257,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
                 // If something was cast, it should be Lightning Bolt going face for burn-lethal
                 // (since burn alone is lethal here: 3 >= 5? No, 3 < 5).
                 // Actually burn alone is NOT lethal (3 < 5), so burn-lethal path won't trigger.
-                // Alpha strike precombat detected A?†’ only combat-relevant spells allowed.
+                // Alpha strike precombat detected → only combat-relevant spells allowed.
                 // Lightning Bolt is an instant, not a sorcery, so it won't be cast here.
                 // The AI should pass priority to proceed to combat.
             }
@@ -297,7 +297,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             gd.playerBattlefields.get(player2.getId()).add(oppAngel);
 
             // Burn: Shock (2) + Lightning Bolt (3) = 5, combat: phantom pushes 2 through
-            // Total: 2 + 5 = 7 >= 6 A?†’ lethal
+            // Total: 2 + 5 = 7 >= 6 → lethal
             givePlayerMountains(player1, 3);
             harness.setHand(player1, List.of(new Shock(), new LightningBolt()));
 
@@ -321,7 +321,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             // Opponent at 5 life
             gd.playerLifeTotals.put(player2.getId(), 5);
 
-            // AI has only LlanowarElves (1/1 creature + mana producer) A?€�t no lands!
+            // AI has only LlanowarElves (1/1 creature + mana producer) — no lands!
             Permanent elves = new Permanent(new LlanowarElves());
             elves.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(elves);
@@ -331,7 +331,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             bears.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(bears);
 
-            // No lands A?€�t the only mana source is LlanowarElves, which will be tapped from attacking
+            // No lands — the only mana source is LlanowarElves, which will be tapped from attacking
             harness.setHand(player1, List.of(new LightningBolt()));
 
             // Even though 1 (elves) + 2 (bears) = 3 attack + 3 (bolt) = 6 >= 5,
@@ -364,7 +364,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             gd.status = GameStatus.RUNNING;
             harness.beginAttackerDeclarationInput();
 
-            // AI has 4/4 Air Elemental A?€�t 5-turn clock vs opponent's 20 life
+            // AI has 4/4 Air Elemental — 5-turn clock vs opponent's 20 life
             Permanent aiCreature = new Permanent(new AirElemental());
             aiCreature.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(aiCreature);
@@ -374,7 +374,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             aiBears.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(aiBears);
 
-            // Opponent has a small 1/1 (10-turn clock with 2/2 + 4/4 = 6 dmg A?†’ ~4 turns for AI vs 20-turn clock for opp)
+            // Opponent has a small 1/1 (10-turn clock with 2/2 + 4/4 = 6 dmg → ~4 turns for AI vs 20-turn clock for opp)
             Permanent oppCreature = new Permanent(new ElvishVisionary());
             oppCreature.setSummoningSick(false);
             gd.playerBattlefields.get(player2.getId()).add(oppCreature);
@@ -397,7 +397,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             gd.status = GameStatus.RUNNING;
             harness.beginAttackerDeclarationInput();
 
-            // AI has 4/4 Air Elemental A?€�t 5-turn clock vs opponent's 20 life
+            // AI has 4/4 Air Elemental — 5-turn clock vs opponent's 20 life
             Permanent aiCreature = new Permanent(new AirElemental());
             aiCreature.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(aiCreature);
@@ -409,7 +409,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             weakBears.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(weakBears);
 
-            // Opponent has a small 1/1 A?€�t AI is comfortably winning the race
+            // Opponent has a small 1/1 — AI is comfortably winning the race
             Permanent oppCreature = new Permanent(new ElvishVisionary());
             oppCreature.setSummoningSick(false);
             gd.playerBattlefields.get(player2.getId()).add(oppCreature);
@@ -432,17 +432,17 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             gd.status = GameStatus.RUNNING;
             harness.beginAttackerDeclarationInput();
 
-            // AI has a 4/4 flyer A?€�t evasive, comfortably winning the race.
+            // AI has a 4/4 flyer — evasive, comfortably winning the race.
             Permanent flyer = new Permanent(new AirElemental());
             flyer.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(flyer);
 
-            // Plus a 2/2 ground creature A?€�t the Kessig Wolf in the reported game.
+            // Plus a 2/2 ground creature — the Kessig Wolf in the reported game.
             Permanent bears = new Permanent(new GrizzlyBears());
             bears.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(bears);
 
-            // Opponent has a 2/3 wall: it survives the 2/2 and kills it A?€�t a free block.
+            // Opponent has a 2/3 wall: it survives the 2/2 and kills it — a free block.
             // Summoning sick so it contributes nothing to the opponent's clock (AI still winning),
             // but it can still block. This is the Horned Turtle from the reported game.
             Permanent wall = new Permanent(new GrizzlyBears());
@@ -470,13 +470,13 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             gd.status = GameStatus.RUNNING;
             harness.beginAttackerDeclarationInput();
 
-            // AI has a 2/2 A?€�t winning the race (opponent has only a summoning-sick blocker).
+            // AI has a 2/2 — winning the race (opponent has only a summoning-sick blocker).
             Permanent bears = new Permanent(new GrizzlyBears());
             bears.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(bears);
 
             // Opponent has a 2/2: blocking is an even trade, not a free kill. Aggression is
-            // preserved A?€�t trades are fine when we win the race first.
+            // preserved — trades are fine when we win the race first.
             Permanent oppBears = new Permanent(new GrizzlyBears());
             gd.playerBattlefields.get(player2.getId()).add(oppBears);
 
@@ -492,7 +492,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
         void attacksWithNegativePowerCreatureWhenPumpIsLethal() {
             HardAiDecisionEngine ai = createHardAi(player1);
             // Mark player1 as AI-controlled so auto-pass halts on its priority windows
-            // (production does this when an AI joins) A?€�t otherwise the engine fast-forwards
+            // (production does this when an AI joins) — otherwise the engine fast-forwards
             // through combat and the AI never gets to cast the pump spell.
             gd.aiPlayerIds.add(player1.getId());
 
@@ -505,7 +505,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             // Opponent at 2 life with no blockers
             gd.playerLifeTotals.put(player2.getId(), 2);
 
-            // AI's only creature is a -1/2 A?€�t it assigns no combat damage on its own
+            // AI's only creature is a -1/2 — it assigns no combat damage on its own
             Permanent weakBears = new Permanent(new GrizzlyBears());
             TestCards.mutableCard(weakBears).setPower(-1);
             weakBears.setSummoningSick(false);
@@ -518,7 +518,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
 
             ai.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
 
-            // The pump line is lethal A?€�t the AI should send the -1/2 in.
+            // The pump line is lethal — the AI should send the -1/2 in.
             assertThat(weakBears.isAttacking())
                     .withFailMessage("AI did not attack with the -1/2 creature even though "
                             + "Giant Growth in hand makes the attack lethal (2 power vs 2 life)")
@@ -561,20 +561,20 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             gd.status = GameStatus.RUNNING;
             harness.beginBlockerDeclarationInput();
 
-            // Player1 (attacker) has a small 2/2 A?€�t 2 damage, non-lethal
+            // Player1 (attacker) has a small 2/2 — 2 damage, non-lethal
             Permanent humanBears = new Permanent(new GrizzlyBears());
             humanBears.setSummoningSick(false);
             humanBears.setAttacking(true);
             gd.playerBattlefields.get(player1.getId()).add(humanBears);
 
-            // AI (player2) has a 4/4 Air Elemental A?€�t winning the race (5-turn clock vs 10-turn for opp)
+            // AI (player2) has a 4/4 Air Elemental — winning the race (5-turn clock vs 10-turn for opp)
             Permanent aiCreature = new Permanent(new AirElemental());
             aiCreature.setSummoningSick(false);
             gd.playerBattlefields.get(player2.getId()).add(aiCreature);
 
             ai.handleEvent(AiDecisionKind.BLOCKER_DECLARATION);
 
-            // AI should NOT block A?€�t winning race, damage is non-lethal, preserve creature for attacking
+            // AI should NOT block — winning race, damage is non-lethal, preserve creature for attacking
             assertThat(aiCreature.isBlocking()).isFalse();
         }
 
@@ -620,13 +620,13 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             // AI at low life
             gd.playerLifeTotals.put(player2.getId(), 2);
 
-            // Player1 attacks with 2/2 A?€�t lethal to AI at 2 life
+            // Player1 attacks with 2/2 — lethal to AI at 2 life
             Permanent humanBears = new Permanent(new GrizzlyBears());
             humanBears.setSummoningSick(false);
             humanBears.setAttacking(true);
             gd.playerBattlefields.get(player1.getId()).add(humanBears);
 
-            // AI has a 4/4 to block with A?€�t and needs to because damage is lethal
+            // AI has a 4/4 to block with — and needs to because damage is lethal
             Permanent aiCreature = new Permanent(new AirElemental());
             aiCreature.setSummoningSick(false);
             gd.playerBattlefields.get(player2.getId()).add(aiCreature);
@@ -648,7 +648,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             gd.status = GameStatus.RUNNING;
             harness.beginBlockerDeclarationInput();
 
-            // Player1 (attacker) has a 2/2 A?€�t AI is losing the race because it has no creatures to race with
+            // Player1 (attacker) has a 2/2 — AI is losing the race because it has no creatures to race with
             Permanent humanBears = new Permanent(new GrizzlyBears());
             humanBears.setSummoningSick(false);
             humanBears.setAttacking(true);
@@ -659,7 +659,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             humanAngel.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(humanAngel);
 
-            // AI (player2) has a 2/2 A?€�t can trade evenly with the attacker (favorable block)
+            // AI (player2) has a 2/2 — can trade evenly with the attacker (favorable block)
             Permanent aiCreature = new Permanent(new GrizzlyBears());
             aiCreature.setSummoningSick(false);
             gd.playerBattlefields.get(player2.getId()).add(aiCreature);
@@ -694,7 +694,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             // rather than the winning-race early-return that only honors mandatory blocks.
             gd.playerLifeTotals.put(player2.getId(), 4);
 
-            // Opponent attacks with a 2/3 A?€�t profitable to block with a 5/5 absent tricks.
+            // Opponent attacks with a 2/3 — profitable to block with a 5/5 absent tricks.
             Permanent opp2_3 = new Permanent(new GrizzlyBears());
             TestCards.mutableCard(opp2_3).setPower(2);
             TestCards.mutableCard(opp2_3).setToughness(3);
@@ -702,8 +702,8 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             opp2_3.setAttacking(true);
             gd.playerBattlefields.get(player1.getId()).add(opp2_3);
 
-            // AI has a single 5/5 blocker A?€�t a +3/+3 pump on the attacker would flip
-            // the combat (5/5 vs 5/6 A?†’ blocker dies, attacker survives).
+            // AI has a single 5/5 blocker — a +3/+3 pump on the attacker would flip
+            // the combat (5/5 vs 5/6 → blocker dies, attacker survives).
             Permanent ai5_5 = new Permanent(new GrizzlyBears());
             TestCards.mutableCard(ai5_5).setPower(5);
             TestCards.mutableCard(ai5_5).setToughness(5);
@@ -719,12 +719,12 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             HardAiDecisionEngine ai = createHardAi(player2);
             Permanent aiBlocker = setUpRiskyBlockScenario();
 
-            // Opponent controls an untapped Forest A?€�t green mana = Giant Growth threat.
+            // Opponent controls an untapped Forest — green mana = Giant Growth threat.
             Permanent forest = new Permanent(new Forest());
             forest.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(forest);
 
-            // Opponent has a full hand A?€�t pushes trick probability to the 50% cap so
+            // Opponent has a full hand — pushes trick probability to the 50% cap so
             // the pessimism penalty clearly outweighs the 2 damage being saved.
             harness.setHand(player1, List.of(
                     new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
@@ -744,7 +744,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             HardAiDecisionEngine ai = createHardAi(player2);
             Permanent aiBlocker = setUpRiskyBlockScenario();
 
-            // Opponent has untapped Forest (open mana) but an empty hand A?€�t threat
+            // Opponent has untapped Forest (open mana) but an empty hand — threat
             // estimate returns NONE because there's no card that could be a trick.
             Permanent forest = new Permanent(new Forest());
             forest.setSummoningSick(false);
@@ -765,12 +765,12 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             HardAiDecisionEngine ai = createHardAi(player2);
             Permanent aiBlocker = setUpRiskyBlockScenario();
 
-            // Opponent has cards in hand but no untapped lands A?€�t no mana for tricks.
+            // Opponent has cards in hand but no untapped lands — no mana for tricks.
             harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
             ai.handleEvent(AiDecisionKind.BLOCKER_DECLARATION);
 
-            // No threat possible A?†’ block as usual.
+            // No threat possible → block as usual.
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
             assertThat(aiBlocker.isBlocking()).isTrue();
         }
@@ -961,12 +961,12 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             // No opponent blockers, opponent at 20 life
             gd.playerLifeTotals.put(player2.getId(), 20);
 
-            // AI has only Divination (sorcery: draw 2) A?€�t not combat-relevant
+            // AI has only Divination (sorcery: draw 2) — not combat-relevant
             harness.setHand(player1, List.of(new Divination()));
 
             ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-            // AI should NOT cast Divination precombat A?€�t it should pass to combat
+            // AI should NOT cast Divination precombat — it should pass to combat
             assertThat(gd.stack).isEmpty();
         }
 
@@ -1070,12 +1070,12 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
 
             gd.playerLifeTotals.put(player2.getId(), 20);
 
-            // Non-haste creature A?€�t can't attack this turn, no combat benefit
+            // Non-haste creature — can't attack this turn, no combat benefit
             harness.setHand(player1, List.of(new GrizzlyBears()));
 
             ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-            // AI should NOT cast Grizzly Bears precombat A?€�t defer to postcombat
+            // AI should NOT cast Grizzly Bears precombat — defer to postcombat
             assertThat(gd.stack).isEmpty();
         }
 
@@ -1092,7 +1092,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             bear2.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(bear2);
 
-            // Give AI mana for Eviscerate (3B A?€�t black spell)
+            // Give AI mana for Eviscerate (3B — black spell)
             for (int i = 0; i < 4; i++) {
                 Permanent swamp = new Permanent(new Swamp());
                 swamp.setSummoningSick(false);
@@ -1110,7 +1110,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
 
             ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-            // AI should NOT cast Eviscerate A?€�t target has protection from black
+            // AI should NOT cast Eviscerate — target has protection from black
             assertThat(gd.stack).isEmpty();
         }
     }
@@ -1158,7 +1158,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             }
 
             // Opponent has a 2/2 blocker but is at 2 life
-            // Phantom Warrior can't be blocked A?†’ 2 damage is already lethal
+            // Phantom Warrior can't be blocked → 2 damage is already lethal
             // AI should NOT waste removal on the blocker
             Permanent oppBlocker = new Permanent(new GrizzlyBears());
             oppBlocker.setSummoningSick(false);
@@ -1169,7 +1169,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
 
             ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-            // AI should NOT cast removal A?€�t unblockable attacker already provides lethal
+            // AI should NOT cast removal — unblockable attacker already provides lethal
             assertThat(gd.stack).isEmpty();
         }
 
@@ -1191,7 +1191,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             }
 
             // Opponent has a ground 2/2 blocker (can't block flying) and is at 4 life
-            // Air Elemental can't be blocked by ground creatures A?†’ 4 damage is already lethal
+            // Air Elemental can't be blocked by ground creatures → 4 damage is already lethal
             Permanent oppBlocker = new Permanent(new GrizzlyBears());
             oppBlocker.setSummoningSick(false);
             gd.playerBattlefields.get(player2.getId()).add(oppBlocker);
@@ -1201,7 +1201,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
 
             ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-            // AI should NOT cast removal A?€�t flying attacker vs ground blocker is already lethal
+            // AI should NOT cast removal — flying attacker vs ground blocker is already lethal
             assertThat(gd.stack).isEmpty();
         }
 
@@ -1223,8 +1223,8 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
             }
 
             // Opponent has a 4/4 flying blocker (CAN block flying) and is at 4 life
-            // Air Elemental CAN be blocked A?†’ current unblockable = 0
-            // Removing the blocker A?†’ unblockable = 4 = lethal
+            // Air Elemental CAN be blocked → current unblockable = 0
+            // Removing the blocker → unblockable = 4 = lethal
             Permanent oppFlyer = new Permanent(new AirElemental());
             oppFlyer.setSummoningSick(false);
             gd.playerBattlefields.get(player2.getId()).add(oppFlyer);
@@ -1244,7 +1244,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
         void fearAttackerRecognizedAsUnblockable() {
             harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-            // AI has a 2/2 fear creature (Severed Legion A?€�t black, fear)
+            // AI has a 2/2 fear creature (Severed Legion — black, fear)
             Permanent legion = new Permanent(new SeveredLegion());
             legion.setSummoningSick(false);
             gd.playerBattlefields.get(player1.getId()).add(legion);
@@ -1266,7 +1266,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
 
             ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-            // AI should NOT waste removal A?€�t fear creature is unblockable vs green creature
+            // AI should NOT waste removal — fear creature is unblockable vs green creature
             assertThat(gd.stack).isEmpty();
         }
 
@@ -1300,7 +1300,7 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
 
             ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-            // AI should NOT waste removal A?€�t swampwalk makes it unblockable
+            // AI should NOT waste removal — swampwalk makes it unblockable
             assertThat(gd.stack).isEmpty();
         }
     }

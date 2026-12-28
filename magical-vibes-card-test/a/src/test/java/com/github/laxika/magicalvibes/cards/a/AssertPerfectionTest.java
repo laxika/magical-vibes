@@ -27,7 +27,7 @@ class AssertPerfectionTest extends BaseCardTest {
 
 
     @Test
-    @DisplayName("Boost only â€” single target creature you control gets +1/+0")
+    @DisplayName("Boost only — single target creature you control gets +1/+0")
     void singleTargetBoostOnly() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new AssertPerfection()));
@@ -42,7 +42,7 @@ class AssertPerfectionTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Boost and bite â€” creature gets +1/+0 and deals power damage to opponent creature")
+    @DisplayName("Boost and bite — creature gets +1/+0 and deals power damage to opponent creature")
     void boostAndBiteKillsSmallCreature() {
         // Grizzly Bears is 2/2. After +1/+0 it becomes 3/2, dealing 3 damage to Llanowar Elves (1/1)
         harness.addToBattlefield(player1, new GrizzlyBears());
@@ -182,7 +182,7 @@ class AssertPerfectionTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        // Spell partially resolves â€” Llanowar Elves should still be alive (no biter)
+        // Spell partially resolves — Llanowar Elves should still be alive (no biter)
         harness.assertOnBattlefield(player2, "Llanowar Elves");
     }
     @Test

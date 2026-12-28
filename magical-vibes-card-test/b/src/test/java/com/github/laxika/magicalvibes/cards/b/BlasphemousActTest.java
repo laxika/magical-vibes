@@ -73,7 +73,7 @@ class BlasphemousActTest extends BaseCardTest {
         @Test
         @DisplayName("Cost cannot be reduced below {R}")
         void costCannotGoBelowColoredMana() {
-            // Add 9 creatures â€” would reduce generic cost to -1, but it floors at 0
+            // Add 9 creatures — would reduce generic cost to -1, but it floors at 0
             for (int i = 0; i < 5; i++) {
                 harness.addToBattlefield(player1, new DarkthicketWolf());
             }

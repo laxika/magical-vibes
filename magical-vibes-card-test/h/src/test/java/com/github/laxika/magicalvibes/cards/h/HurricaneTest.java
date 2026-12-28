@@ -78,7 +78,7 @@ class HurricaneTest extends BaseCardTest {
         // Hand is now empty
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
 
-        // Mana was spent ({X}{G} with X=3 â†’ 4G total)
+        // Mana was spent ({X}{G} with X=3 → 4G total)
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(0);
     }
 
@@ -92,7 +92,7 @@ class HurricaneTest extends BaseCardTest {
         // Stack is empty after resolution
         assertThat(gd.stack).isEmpty();
 
-        // Both players lost 3 life (20 â†’ 17)
+        // Both players lost 3 life (20 → 17)
         harness.assertLife(player1, 17);
         harness.assertLife(player2, 17);
     }
@@ -206,7 +206,7 @@ class HurricaneTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.castAndResolveSorcery(player1, 0, 3);
 
-        // Caster took 3 damage (3 â†’ 0), game should be over
+        // Caster took 3 damage (3 → 0), game should be over
         harness.assertLife(player1, 0);
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
     }

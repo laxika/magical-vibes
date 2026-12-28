@@ -179,11 +179,11 @@ class TheDawningArchaicTest extends BaseCardTest {
             declareAttack();
 
             harness.handleMultipleCardsChosen(player1, List.of(counsel.getId()));
-            harness.passBothPriorities(); // resolve attack trigger Ă˘â€ â€™ queues the may-cast
+            harness.passBothPriorities(); // resolve attack trigger → queues the may-cast
             harness.handleMayAbilityChosen(player1, true);
             harness.passBothPriorities(); // resolve Counsel of the Soratami
 
-            // Cast without paying its mana cost Ă˘â‚¬â€ť no mana was ever added.
+            // Cast without paying its mana cost — no mana was ever added.
             assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 2);
             assertThat(gd.playerGraveyards.get(player1.getId()))
                     .noneMatch(c -> c.getId().equals(counsel.getId()));

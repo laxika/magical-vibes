@@ -29,8 +29,8 @@ class EliteArcanistTest extends BaseCardTest {
         harness.setHand(player1, List.of(new EliteArcanist(), new Fog()));
         harness.addMana(player1, ManaColor.BLUE, 4);
         harness.castCreature(player1, 0);
-        harness.passBothPriorities(); // Resolve Arcanist â†’ MayEffect on stack
-        harness.passBothPriorities(); // Resolve MayEffect â†’ may prompt
+        harness.passBothPriorities(); // Resolve Arcanist → MayEffect on stack
+        harness.passBothPriorities(); // Resolve MayEffect → may prompt
 
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ImprintFromHandChoice.class);
@@ -67,7 +67,7 @@ class EliteArcanistTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, 1, null);
-        harness.passBothPriorities(); // Resolve the ability â†’ may-cast prompt
+        harness.passBothPriorities(); // Resolve the ability → may-cast prompt
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);

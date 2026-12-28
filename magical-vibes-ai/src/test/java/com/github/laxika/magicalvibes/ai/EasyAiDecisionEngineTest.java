@@ -2252,13 +2252,13 @@ class EasyAiDecisionEngineTest {
         myrSuperion.setRequiresCreatureMana(true);
         gd.playerHands.get(aiPlayer.getId()).add(myrSuperion);
 
-        // Only land mana available A?€�t no creature mana
+        // Only land mana available — no creature mana
         ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());
         pool.add(ManaColor.COLORLESS, 2);
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should NOT attempt to cast A?€�t creature mana requirement not met
+        // Should NOT attempt to cast — creature mana requirement not met
         verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
@@ -2281,7 +2281,7 @@ class EasyAiDecisionEngineTest {
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should attempt to cast A?€�t creature mana requirement met
+        // Should attempt to cast — creature mana requirement met
         verify(messageHandler).beginCast(any(), any());
     }
 
@@ -2302,7 +2302,7 @@ class EasyAiDecisionEngineTest {
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should NOT attempt to cast A?€�t no artifact to sacrifice
+        // Should NOT attempt to cast — no artifact to sacrifice
         verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
@@ -2322,7 +2322,7 @@ class EasyAiDecisionEngineTest {
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should NOT attempt to cast A?€�t no creature to sacrifice
+        // Should NOT attempt to cast — no creature to sacrifice
         verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
@@ -2402,7 +2402,7 @@ class EasyAiDecisionEngineTest {
             Card revealedLand = new Card();
             revealedLand.setName("Forest");
             revealedLand.setType(CardType.LAND);
-            // Lands have null manaCost A?€�t this is what triggered the downstream NPE
+            // Lands have null manaCost — this is what triggered the downstream NPE
             hand.add(revealedLand);
             return null;
         }).when(messageHandler).beginCast(any(), any());
@@ -2410,14 +2410,14 @@ class EasyAiDecisionEngineTest {
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
         verify(messageHandler).beginCast(any(), any());
-        // Cast succeeded (creature is no longer in hand) A?€�t AI must NOT pass priority
+        // Cast succeeded (creature is no longer in hand) — AI must NOT pass priority
         verify(messageHandler, never()).handlePassPriority(any());
     }
 
     @Test
     @DisplayName("Easy AI still detects genuine silent failure when hand has other cards")
     void detectsGenuineFailureWhenHandHasOtherCards() throws Exception {
-        // Hand has two cards A?€�t the castable creature plus a sibling.
+        // Hand has two cards — the castable creature plus a sibling.
         // Simulate a silent failure (beginCast does nothing). Size-based detection
         // would also work here, but identity detection must still see the creature in hand.
         Card creature = new Card();
@@ -2429,7 +2429,7 @@ class EasyAiDecisionEngineTest {
         Card sibling = new Card();
         sibling.setName("Other Card");
         sibling.setType(CardType.SORCERY);
-        sibling.setManaCost("{10}{U}{U}"); // Unaffordable A?€�t AI won't pick it
+        sibling.setManaCost("{10}{U}{U}"); // Unaffordable — AI won't pick it
         gd.playerHands.get(aiPlayer.getId()).add(creature);
         gd.playerHands.get(aiPlayer.getId()).add(sibling);
 
@@ -2543,12 +2543,12 @@ class EasyAiDecisionEngineTest {
         pool.add(ManaColor.GREEN, 1);
         pool.add(ManaColor.COLORLESS, 1);
 
-        // Cost modifier adds 1 (e.g. opponent has Thalia) A?€�t now needs 3 total
+        // Cost modifier adds 1 (e.g. opponent has Thalia) — now needs 3 total
         when(castingCostService.getCastCostModifier(any(), any(), any())).thenReturn(1);
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should NOT attempt to cast A?€�t can't afford with cost increase
+        // Should NOT attempt to cast — can't afford with cost increase
         verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
@@ -2564,17 +2564,17 @@ class EasyAiDecisionEngineTest {
         creature.setToughness(4);
         gd.playerHands.get(aiPlayer.getId()).add(creature);
 
-        // Only 3 mana available A?€�t normally can't afford {3}{G} (4 total)
+        // Only 3 mana available — normally can't afford {3}{G} (4 total)
         ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());
         pool.add(ManaColor.GREEN, 1);
         pool.add(ManaColor.COLORLESS, 2);
 
-        // Cost reduction of 1 A?€�t now only needs 3 total
+        // Cost reduction of 1 — now only needs 3 total
         when(castingCostService.getCastCostModifier(any(), any(), any())).thenReturn(-1);
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should attempt to cast A?€�t affordable with cost reduction
+        // Should attempt to cast — affordable with cost reduction
         verify(messageHandler).beginCast(any(), any());
     }
 
@@ -2612,7 +2612,7 @@ class EasyAiDecisionEngineTest {
                         new com.github.laxika.magicalvibes.service.target.TargetabilityService(gameQueryService)));
         engine.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should NOT attempt to cast A?€�t spell casting restricted
+        // Should NOT attempt to cast — spell casting restricted
         verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
@@ -2654,16 +2654,16 @@ class EasyAiDecisionEngineTest {
         xSpell.setManaCost("{X}{B}{B}");
         gd.playerHands.get(aiPlayer.getId()).add(xSpell);
 
-        // 4 black mana A?†’ without modifier maxX=2, with modifier +2 maxX=0
+        // 4 black mana → without modifier maxX=2, with modifier +2 maxX=0
         ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());
         pool.add(ManaColor.BLACK, 4);
 
-        // Cost modifier +2 A?€�t no X value is affordable
+        // Cost modifier +2 — no X value is affordable
         when(castingCostService.getCastCostModifier(any(), any(), any())).thenReturn(2);
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should NOT attempt to cast A?€�t maxX is 0
+        // Should NOT attempt to cast — maxX is 0
         verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
@@ -3488,7 +3488,7 @@ class EasyAiDecisionEngineTest {
             gd.playerBattlefields.get(aiPlayer.getId()).add(creature);
         }
 
-        // AI has 2 mana in pool A?€�t tax is {1} per creature, so can afford at most 2
+        // AI has 2 mana in pool — tax is {1} per creature, so can afford at most 2
         gd.playerManaPools.get(aiPlayer.getId()).add(ManaColor.COLORLESS, 2);
 
         when(combatAttackService.getAttackableCreatureIndices(gd, aiPlayer.getId()))
@@ -3678,7 +3678,7 @@ class EasyAiDecisionEngineTest {
         verify(messageHandler).beginCast(any(), any());
     }
 
-    // ===== Entrancing Melody (PermanentManaValueEqualsXPredicate) A?€�t harness-based =====
+    // ===== Entrancing Melody (PermanentManaValueEqualsXPredicate) — harness-based =====
 
     @Nested
     @DisplayName("X choice under mana-value casting restrictions")
@@ -4097,7 +4097,7 @@ class EasyAiDecisionEngineTest {
         creature.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(creature);
 
-        // Opponent has a 5/5 blocker A?€�t AI would normally choose not to attack
+        // Opponent has a 5/5 blocker — AI would normally choose not to attack
         UUID opponentId = gd.orderedPlayerIds.get(1);
         Permanent blocker = new Permanent(new Card());
         TestCards.mutableCard(blocker).setName("Big Blocker");
@@ -4137,7 +4137,7 @@ class EasyAiDecisionEngineTest {
         gd.currentStep = TurnStep.DECLARE_ATTACKERS;
         gd.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(gd.activePlayerId));
 
-        // AI has a 2/2 but strong opponent blocker A?€�t Easy AI should choose not to attack
+        // AI has a 2/2 but strong opponent blocker — Easy AI should choose not to attack
         Permanent creature = new Permanent(new Card());
         TestCards.mutableCard(creature).setName("Bear");
         TestCards.mutableCard(creature).setType(CardType.CREATURE);
@@ -4177,7 +4177,7 @@ class EasyAiDecisionEngineTest {
 
     // ===== tapManaForSpell awaiting input (mana ability triggers color choice) =====
 
-    // ===== Targeting tax handling A?€�t harness-based =====
+    // ===== Targeting tax handling — harness-based =====
 
     @Nested
     @DisplayName("Targeting tax (Kopala, Warden of Waves)")
@@ -4235,7 +4235,7 @@ class EasyAiDecisionEngineTest {
         @DisplayName("Easy AI does not cast Pacifism when targeting tax makes it unaffordable")
         void doesNotCastPacifismWhenTargetingTaxMakesUnaffordable() {
             giveAiPriorityLocal();
-            giveAiPlainsLocal(2); // Only 2 mana A?€�t Pacifism costs {1}{W} but Kopala adds {2}
+            giveAiPlainsLocal(2); // Only 2 mana — Pacifism costs {1}{W} but Kopala adds {2}
 
             Permanent kopala = new Permanent(new com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves());
             kopala.setSummoningSick(false);
@@ -4245,7 +4245,7 @@ class EasyAiDecisionEngineTest {
 
             easyAi.handleEvent(AiDecisionKind.GAME_STATE);
 
-            // Should NOT cast A?€�t can't afford {1}{W} + {2} tax = 4 mana with only 2 Plains
+            // Should NOT cast — can't afford {1}{W} + {2} tax = 4 mana with only 2 Plains
             assertThat(testGd.stack).isEmpty();
             assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
                     .filteredOn(permanent -> permanent.getCard().hasType(CardType.LAND))
@@ -4256,7 +4256,7 @@ class EasyAiDecisionEngineTest {
         @DisplayName("Easy AI casts Pacifism when it can afford targeting tax")
         void castsPacifismWhenCanAffordTargetingTax() {
             giveAiPriorityLocal();
-            giveAiPlainsLocal(4); // 4 mana A?€�t enough for {1}{W} + {2} tax
+            giveAiPlainsLocal(4); // 4 mana — enough for {1}{W} + {2} tax
 
             Permanent kopala = new Permanent(new com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves());
             kopala.setSummoningSick(false);
@@ -4307,7 +4307,7 @@ class EasyAiDecisionEngineTest {
             testGd.interaction.clearAwaitingInput();
             testGd.stack.clear();
 
-            giveAiMountainsLocal(1); // Only 1 mana A?€�t Bolt costs {R} but Kopala adds {2}
+            giveAiMountainsLocal(1); // Only 1 mana — Bolt costs {R} but Kopala adds {2}
 
             Permanent kopala = new Permanent(new com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves());
             kopala.setSummoningSick(false);
@@ -4317,7 +4317,7 @@ class EasyAiDecisionEngineTest {
 
             easyAi.handleEvent(AiDecisionKind.GAME_STATE);
 
-            // Should NOT cast A?€�t can't afford {R} + {2} tax = 3 mana with only 1 Mountain
+            // Should NOT cast — can't afford {R} + {2} tax = 3 mana with only 1 Mountain
             assertThat(testGd.stack).isEmpty();
         }
     }

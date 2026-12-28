@@ -85,7 +85,7 @@ class ValeronOutlanderTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        // Grixis Slavedriver's 4 damage to Valeron is prevented by protection from black â€” it survives.
+        // Grixis Slavedriver's 4 damage to Valeron is prevented by protection from black — it survives.
         harness.assertOnBattlefield(player2, "Valeron Outlander");
     }
 
@@ -107,7 +107,7 @@ class ValeronOutlanderTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        // No protection from green â€” 5 damage kills the 2/2.
+        // No protection from green — 5 damage kills the 2/2.
         harness.assertNotOnBattlefield(player2, "Valeron Outlander");
         harness.assertInGraveyard(player2, "Valeron Outlander");
     }

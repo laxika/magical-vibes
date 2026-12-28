@@ -132,7 +132,7 @@ public record TargetingRestrictionEffect(
                 TargetingSourceKind.SPELLS_AND_ABILITIES, true, colors, TargetColorMode.BLOCKED_COLORS, true);
     }
 
-    /** Hexproof from monocolored sources â€” opponents' monocolored spells and abilities can't target. */
+    /** Hexproof from monocolored sources — opponents' monocolored spells and abilities can't target. */
     public static TargetingRestrictionEffect hexproofFromMonocolored() {
         return new TargetingRestrictionEffect(
                 TargetingSourceKind.SPELLS_AND_ABILITIES, true, Set.of(), TargetColorMode.MONOCOLORED, true);

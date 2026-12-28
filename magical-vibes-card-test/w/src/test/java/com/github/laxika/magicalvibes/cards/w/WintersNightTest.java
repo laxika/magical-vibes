@@ -77,7 +77,7 @@ class WintersNightTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Effect is symmetric â€” an opponent's snow land also triggers")
+    @DisplayName("Effect is symmetric — an opponent's snow land also triggers")
     void opponentSnowLandTriggers() {
         harness.addToBattlefield(player1, new WintersNight());
         Permanent land = addSnowCoveredForest(player2);

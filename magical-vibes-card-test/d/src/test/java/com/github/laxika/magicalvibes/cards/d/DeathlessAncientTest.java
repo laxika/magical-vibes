@@ -183,7 +183,7 @@ class DeathlessAncientTest extends BaseCardTest {
 
             harness.activateGraveyardAbility(player1, 0);
 
-            // With exactly 3, it should auto-pay Ă˘â‚¬â€ť ability goes straight to stack
+            // With exactly 3, it should auto-pay — ability goes straight to stack
             // (auto-pay path handles the tapping automatically)
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getCard()).isSameAs(ancient);

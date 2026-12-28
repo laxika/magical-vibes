@@ -1158,7 +1158,7 @@ class MediumAiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
 
-        // AI should not have attacked A?€�t bears would die without killing AE
+        // AI should not have attacked — bears would die without killing AE
         // The attack step resolves, check that bears is still alive and untapped
         assertThat(aiBears.isAttacking()).isFalse();
     }
@@ -2140,7 +2140,7 @@ class MediumAiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Myr Superion should NOT be on the stack A?€�t only land mana is available
+        // Myr Superion should NOT be on the stack — only land mana is available
         assertThat(gd.stack).isEmpty();
     }
 
@@ -2162,7 +2162,7 @@ class MediumAiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Myr Superion should be on the stack A?€�t creature mana is available from elves
+        // Myr Superion should be on the stack — creature mana is available from elves
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Myr Superion");
     }
@@ -2182,7 +2182,7 @@ class MediumAiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t no artifact to sacrifice
+        // AI should not cast — no artifact to sacrifice
         assertThat(gd.stack).isEmpty();
     }
 
@@ -2199,11 +2199,11 @@ class MediumAiDecisionEngineTest {
             gd.playerBattlefields.get(aiPlayer.getId()).add(island);
         }
 
-        Permanent elves = new Permanent(new LlanowarElves()); // 1/1 A?€�t should be sacrificed
+        Permanent elves = new Permanent(new LlanowarElves()); // 1/1 — should be sacrificed
         elves.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(elves);
 
-        Permanent angel = new Permanent(new SerraAngel()); // 4/4 A?€�t should survive
+        Permanent angel = new Permanent(new SerraAngel()); // 4/4 — should survive
         angel.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(angel);
 
@@ -2371,7 +2371,7 @@ class MediumAiDecisionEngineTest {
         berserkers.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(berserkers);
 
-        // Opponent has Air Elemental (4/4 flying) A?€�t can block
+        // Opponent has Air Elemental (4/4 flying) — can block
         Permanent airElemental = new Permanent(new AirElemental());
         airElemental.setSummoningSick(false);
         gd.playerBattlefields.get(human.getId()).add(airElemental);
@@ -2401,7 +2401,7 @@ class MediumAiDecisionEngineTest {
         bears.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(bears);
 
-        // No blockers A?€�t both should attack, dealing at least 4 damage (must-attack Berserkers)
+        // No blockers — both should attack, dealing at least 4 damage (must-attack Berserkers)
         ai.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
 
         // Berserkers (4 power) must have attacked; combat fully resolves with no blockers
@@ -2424,7 +2424,7 @@ class MediumAiDecisionEngineTest {
         forest2.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(forest2);
 
-        // Mana pool is empty A?€�t AI must tap Forests
+        // Mana pool is empty — AI must tap Forests
         assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
 
         harness.setHand(aiPlayer, List.of(new GrizzlyBears()));
@@ -3604,7 +3604,7 @@ class MediumAiDecisionEngineTest {
     @Test
     @DisplayName("Medium AI casts Steel Sabotage to bounce artifact creature on opponent's battlefield")
     void castsSteelSabotageToBounceArtifact() {
-        // Set up as opponent's turn, beginning of combat A?€�t good timing for REMOVAL instants
+        // Set up as opponent's turn, beginning of combat — good timing for REMOVAL instants
         harness.forceActivePlayer(human);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.clearPriorityPassed();
@@ -3727,7 +3727,7 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Skaab Ruinator");
         assertThat(gd.getPlayerExiledCards(aiPlayer.getId())).hasSize(3);
-        // Only creatures exiled A?€�t 2 non-creatures remain
+        // Only creatures exiled — 2 non-creatures remain
         assertThat(gd.playerGraveyards.get(aiPlayer.getId())).hasSize(2);
         assertThat(gd.playerGraveyards.get(aiPlayer.getId()))
                 .allMatch(c -> c.getName().equals("Holy Day"));
@@ -4071,14 +4071,14 @@ class MediumAiDecisionEngineTest {
     @DisplayName("Medium AI skips Entrancing Melody when cost modifier makes only target unaffordable")
     void skipsEntrancingMelodyWhenCostModifierMakesTargetUnaffordable() {
         giveAiPriority();
-        giveAiIslands(4); // 4U total; Entrancing Melody {X}{U}{U} A?†’ without modifier maxX=2
+        giveAiIslands(4); // 4U total; Entrancing Melody {X}{U}{U} → without modifier maxX=2
 
-        // Thalia on opponent's battlefield: +1 cost A?†’ maxX=1
+        // Thalia on opponent's battlefield: +1 cost → maxX=1
         Permanent thalia = new Permanent(new com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben());
         thalia.setSummoningSick(false);
         gd.playerBattlefields.get(human.getId()).add(thalia);
 
-        // MV=2 creature A?€�t needs X=2 but maxX=1 with Thalia A?†’ unaffordable
+        // MV=2 creature — needs X=2 but maxX=1 with Thalia → unaffordable
         Permanent bears = new Permanent(new GrizzlyBears()); // MV=2
         bears.setSummoningSick(false);
         gd.playerBattlefields.get(human.getId()).add(bears);
@@ -4112,7 +4112,7 @@ class MediumAiDecisionEngineTest {
         conscripts.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(conscripts);
 
-        // AI has a 2/2 creature and opponent has a 4/4 A?€�t simulator would normally skip attacking
+        // AI has a 2/2 creature and opponent has a 4/4 — simulator would normally skip attacking
         Permanent bears = new Permanent(new GrizzlyBears());
         bears.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(bears);
@@ -4162,7 +4162,7 @@ class MediumAiDecisionEngineTest {
     @DisplayName("Medium AI does not cast Pacifism when targeting tax makes it unaffordable")
     void doesNotCastPacifismWhenTargetingTaxMakesUnaffordable() {
         giveAiPriority();
-        giveAiPlains(2); // Only 2 mana A?€�t Pacifism costs {1}{W} but Kopala adds {2}
+        giveAiPlains(2); // Only 2 mana — Pacifism costs {1}{W} but Kopala adds {2}
 
         Permanent kopala = new Permanent(new com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves());
         kopala.setSummoningSick(false);
@@ -4172,7 +4172,7 @@ class MediumAiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should NOT cast A?€�t can't afford {1}{W} + {2} tax = 4 mana with only 2 Plains
+        // Should NOT cast — can't afford {1}{W} + {2} tax = 4 mana with only 2 Plains
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
                 .filteredOn(permanent -> permanent.getCard().hasType(CardType.LAND))
@@ -4183,7 +4183,7 @@ class MediumAiDecisionEngineTest {
     @DisplayName("Medium AI casts Pacifism when it can afford targeting tax")
     void castsPacifismWhenCanAffordTargetingTax() {
         giveAiPriority();
-        giveAiPlains(4); // 4 mana A?€�t enough for {1}{W} + {2} tax
+        giveAiPlains(4); // 4 mana — enough for {1}{W} + {2} tax
 
         Permanent kopala = new Permanent(new com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves());
         kopala.setSummoningSick(false);
@@ -4226,7 +4226,7 @@ class MediumAiDecisionEngineTest {
     @Test
     @DisplayName("Medium AI does not cast instant when targeting tax makes it unaffordable")
     void doesNotCastInstantWhenTargetingTaxMakesUnaffordable() {
-        // Set up as opponent's turn, beginning of combat A?€�t good timing for REMOVAL instants
+        // Set up as opponent's turn, beginning of combat — good timing for REMOVAL instants
         harness.forceActivePlayer(human);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.clearPriorityPassed();
@@ -4235,7 +4235,7 @@ class MediumAiDecisionEngineTest {
         gd.stack.clear();
         gd.priorityPassedBy.add(human.getId());
 
-        giveAiMountains(1); // Only 1 mana A?€�t Lightning Bolt costs {R} but Kopala adds {2}
+        giveAiMountains(1); // Only 1 mana — Lightning Bolt costs {R} but Kopala adds {2}
 
         Permanent kopala = new Permanent(new com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves());
         kopala.setSummoningSick(false);
@@ -4245,7 +4245,7 @@ class MediumAiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should NOT cast A?€�t can't afford {R} + {2} tax = 3 mana with only 1 Mountain
+        // Should NOT cast — can't afford {R} + {2} tax = 3 mana with only 1 Mountain
         assertThat(gd.stack).isEmpty();
     }
 

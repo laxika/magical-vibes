@@ -1573,7 +1573,7 @@ public class GameQueryService {
 
     /**
      * The effective basic land types (Plains/Island/Swamp/Mountain/Forest) of a permanent,
-     * respecting CR 305.7 land-type overrides (Blood Moon, Tideshaper Mystic) â€” when a land-type
+     * respecting CR 305.7 land-type overrides (Blood Moon, Tideshaper Mystic) — when a land-type
      * setter is active the printed and one-shot-granted types are replaced by the setter's types.
      * Used for Domain counting.
      */
@@ -2929,7 +2929,7 @@ public class GameQueryService {
 
     /**
      * Basic-land-type to color remappings contributed by every {@link TwistBasicLandManaColorsEffect}
-     * on the battlefield (Reality Twist, Naked Singularity). Global â€” not controller-scoped. When
+     * on the battlefield (Reality Twist, Naked Singularity). Global — not controller-scoped. When
      * several such effects are active a type may map to more than one color, and the controller
      * chooses among them.
      */
@@ -3458,7 +3458,7 @@ public class GameQueryService {
      * Returns {@code true} if the given player may activate abilities of creatures they control as
      * though those creatures had haste (i.e. they control a permanent with
      * {@link ActivateCreatureAbilitiesAsThoughHasteEffect}, e.g. Thousand-Year Elixir). This only
-     * lifts the summoning sickness restriction on ability activation â€” it does not grant haste.
+     * lifts the summoning sickness restriction on ability activation — it does not grant haste.
      */
     public boolean canActivateCreatureAbilitiesAsThoughHaste(GameData gameData, UUID playerId) {
         return playerBattlefieldHasStaticEffect(gameData, playerId, ActivateCreatureAbilitiesAsThoughHasteEffect.class);
@@ -4475,7 +4475,7 @@ public class GameQueryService {
      * Returns {@code true} if the permanent has the given keyword after the CR 613 layered
      * computation: {@code bonus.keywords()} is the complete final keyword set (printed keywords
      * included, layer-6 grants added and removals/ability loss applied in timestamp order).
-     * {@link StaticBonus#NONE} means no continuous effect touched the permanent â€” the intrinsic
+     * {@link StaticBonus#NONE} means no continuous effect touched the permanent — the intrinsic
      * answer stands.
      */
     public boolean hasKeyword(GameData gameData, Permanent permanent, Keyword keyword) {
@@ -4667,7 +4667,7 @@ public class GameQueryService {
     /**
      * Returns the permanent's colors after the CR 613 layer-5 computation: the natural color
      * plus additive grants, or the replacement set when a color-setting effect ("becomes red")
-     * applied. Prefer this over {@link Permanent#getEffectiveColor()} in engine code â€” the
+     * applied. Prefer this over {@link Permanent#getEffectiveColor()} in engine code — the
      * legacy accessor does not see layered color changes.
      */
     public Set<CardColor> getEffectiveColors(GameData gameData, Permanent permanent) {
@@ -5620,7 +5620,7 @@ public class GameQueryService {
      * Applies replacement effects that modify +1/+1 counters put on a creature its controller
      * controls. Replacements are applied in battlefield order, so multiple copies of the same
      * effect stack and mixed replacement effects have a deterministic order. A {@code count} of
-     * zero or fewer is returned unchanged â€” no counters "would be put", so no replacement applies.
+     * zero or fewer is returned unchanged — no counters "would be put", so no replacement applies.
      * Callers that already know the recipient is a creature (e.g. as-enters) use the UUID overload;
      * the permanent overload also rejects non-creatures.
      */
@@ -6640,7 +6640,7 @@ public class GameQueryService {
      * Third-party evasion: another permanent the creature's controller controls says "creatures you
      * control matching ~ can't be blocked" (Tetsuko Umezawa, Fugitive).
      *
-     * <p>CR 613.11 â€” this modifies the rules of blocking rather than any object's characteristics,
+     * <p>CR 613.11 — this modifies the rules of blocking rather than any object's characteristics,
      * so it is applied <em>after</em> every other continuous effect and the matching set is decided
      * from FULLY LAYERED characteristics: the predicate goes through the {@code GameData}-taking
      * {@code matchesPermanentPredicate}, which reads power and toughness through layer 7. A
@@ -6801,11 +6801,11 @@ public class GameQueryService {
     /**
      * Returns the permanent's effective power using a pre-computed static bonus.
      * {@code bonus.basePTOverridden()} carries the CR 613 layer 7a/7b result (the object's CDA
-     * overridden by the timestamp-resolved base-P/T setter winner from the layered pass) â€” it
+     * overridden by the timestamp-resolved base-P/T setter winner from the layered pass) — it
      * takes precedence over every legacy {@code Permanent} base field; modifiers (7c) and the
      * bonus sum apply on top. {@code bonus.ptSwitched()} carries the layer-7d switch parity:
      * a switch swaps the values calculated through 7c (CR 613.4d), so a switched permanent's
-     * power is the fully-resolved pre-switch toughness â€” 7b setters and 7c boosts resolving
+     * power is the fully-resolved pre-switch toughness — 7b setters and 7c boosts resolving
      * after the switch still apply before the swap, because layers order them, not timestamps.
      */
     public int getEffectivePower(Permanent permanent, StaticBonus bonus) {
@@ -6824,7 +6824,7 @@ public class GameQueryService {
 
     /**
      * Returns the permanent's effective toughness using a pre-computed static bonus.
-     * See {@link #getEffectivePower(Permanent, StaticBonus)} â€” the layered 7a/7b base wins
+     * See {@link #getEffectivePower(Permanent, StaticBonus)} — the layered 7a/7b base wins
      * and the layer-7d switch parity swaps the finished values.
      */
     public int getEffectiveToughness(Permanent permanent, StaticBonus bonus) {
@@ -6914,14 +6914,14 @@ public class GameQueryService {
      * <ul>
      * <li><b>Fully layered</b> (anthems and every other layer-7c boost included) once the pass's
      *     board is finished and this permanent is not itself being assembled.</li>
-     * <li><b>Preliminary</b> when the permanent IS the one being assembled â€” the dominant shape,
+     * <li><b>Preliminary</b> when the permanent IS the one being assembled — the dominant shape,
      *     since a static effect filtered on P/T ("creatures you control with power 1 or less",
      *     Tetsuko Umezawa, Fugitive) asks about the very permanent whose bonus is being built.
      *     See {@link #preliminaryBonus}: a second assembly answers it, with the P/T leaves inside
      *     that one pinned to the board-derived reading so the cycle closes after one level.
      *     Anthems count here too.</li>
      * <li><b>Board-derived</b> at the bottom of that recursion, and whenever the leaf is reached
-     *     mid-pass. Mid-pass is the CR 613 order, not an approximation â€” a filter applied in
+     *     mid-pass. Mid-pass is the CR 613 order, not an approximation — a filter applied in
      *     layer 4-6 must not read numbers layer 7 has not produced yet.</li>
      * </ul>
      */
@@ -6968,8 +6968,8 @@ public class GameQueryService {
      * The layer-7 numbers of a permanent whose own static-bonus assembly is already running.
      * Re-runs the assembly for it with the permanent added to {@link #PT_LEAF_FROM_BOARD}, so
      * any P/T leaf reached inside answers from the board instead of recursing a third time. Only
-     * the power and toughness of the result are trustworthy â€” every other field was decided with
-     * those leaves degraded â€” which is why it is memoized apart from the real bonus.
+     * the power and toughness of the result are trustworthy — every other field was decided with
+     * those leaves degraded — which is why it is memoized apart from the real bonus.
      *
      * <p>What still cannot be answered is a layer-7c boost whose own filter reads the power it
      * contributes to ("creatures with power 2 or less get +1/+1"): that is circular in the rules,
@@ -6993,7 +6993,7 @@ public class GameQueryService {
     }
 
     /**
-     * P/T from the layered board alone â€” everything the pass resolved without running a
+     * P/T from the layered board alone — everything the pass resolved without running a
      * per-target assembly: the sublayer-7b winner (CR 613.4b) over the permanent's own base,
      * its counters and the floating 7c effects on it (its share of 7c), and the sublayer-7d
      * switch (CR 613.4d).
@@ -7058,7 +7058,7 @@ public class GameQueryService {
      * </ul>
      */
     public int getEffectiveCombatDamage(GameData gameData, Permanent creature) {
-        // Multiple layered reads for one answer â€” share a single pass across them.
+        // Multiple layered reads for one answer — share a single pass across them.
         return withQueryScope(gameData, () -> {
             int power = getEffectivePower(gameData, creature);
             int toughness = getEffectiveToughness(gameData, creature);
@@ -7164,7 +7164,7 @@ public class GameQueryService {
      * <p>
      * A creature with 0 or negative power deals 0 damage.
      * <p>
-     * Do NOT use this for combat damage assignment â€” use {@link #getEffectiveCombatDamage} instead,
+     * Do NOT use this for combat damage assignment — use {@link #getEffectiveCombatDamage} instead,
      * which also handles Belligerent-Brontodon / Bark-of-Doran "assign damage equal to toughness"
      * effects that apply only in combat.
      */
@@ -7201,7 +7201,7 @@ public class GameQueryService {
     /**
      * Returns {@code true} if any player controls a permanent on the battlefield with an
      * {@link AssignCombatDamageWithToughnessEffect} whose subject is every player's creatures
-     * (e.g. Doran, the Siege Tower â€” "each creature assigns combat damage equal to its toughness").
+     * (e.g. Doran, the Siege Tower — "each creature assigns combat damage equal to its toughness").
      */
     private boolean hasGlobalToughnessAssignEffect(GameData gameData) {
         return hasGlobalCombatDamageAssignmentEffect(gameData, CombatDamageAssignmentMode.TOUGHNESS);
@@ -7300,7 +7300,7 @@ public class GameQueryService {
      * pass-level bonus memo instead of re-assembling per query. Reuses an already-active pass
      * when nested.
      *
-     * <p>The queries must not mutate game state â€” the memoized bonuses would go stale. Same
+     * <p>The queries must not mutate game state — the memoized bonuses would go stale. Same
      * contract the nested-pass memo already relies on. Writes that neither the layered board nor
      * the static-bonus assembly reads are allowed: becomes-the-target trigger detection appends
      * triggered abilities to the stack, log lines and queued choices inside its scope.
@@ -7381,7 +7381,7 @@ public class GameQueryService {
     /**
      * A {@link StaticBonus} plus its per-source display attribution: one {@link ModifierLine}
      * per contributing source (7c boosts and unmanaged keyword grants diffed during assembly,
-     * layer-6/7b/7d contributions read from the board's provenance). Display-only â€” computed
+     * layer-6/7b/7d contributions read from the board's provenance). Display-only — computed
      * by the view-building path, never consulted by rules code.
      */
     public record ExplainedBonus(StaticBonus bonus, List<ModifierLine> lines,
@@ -7470,7 +7470,7 @@ public class GameQueryService {
     /**
      * The explain diff baseline: the accumulator's display-relevant state before one source's
      * handlers ran. {@link #diff} turns the delta into that source's attribution line (base
-     * overrides are deliberately NOT diffed here â€” every 7b setter is already recorded with
+     * overrides are deliberately NOT diffed here — every 7b setter is already recorded with
      * attribution by the layered pass; only the self-CDA section diffs the base).
      */
     private record AccumulatorSnapshot(int power, int toughness, Set<Keyword> keywords,
@@ -7651,7 +7651,7 @@ public class GameQueryService {
      * cycle detector for {@link #powerForStaticFilter}: a layer-7c boost whose own filter reads
      * the boosted permanent's power ("creatures with power 2 or less get +1/+1") would ask for
      * a number this very assembly is in the middle of producing. Recording is unconditional and
-     * never blocks re-entry â€” only the P/T leaves consult it, and only to pick their fallback.
+     * never blocks re-entry — only the P/T leaves consult it, and only to pick their fallback.
      */
     private static final ThreadLocal<Set<UUID>> ASSEMBLY_IN_PROGRESS =
             ThreadLocal.withInitial(HashSet::new);
@@ -7671,7 +7671,7 @@ public class GameQueryService {
      *
      * <p>This is the ambient replacement for the {@code staticEvaluation} flag that
      * {@code ConditionContext} and {@code AmountContext} used to carry. The flag said the same
-     * thing, but said it at the call site â€” every caller had to know which side of the boundary
+     * thing, but said it at the call site — every caller had to know which side of the boundary
      * it was on, and a caller that reached an evaluation service through a chain it did not
      * write (or a layered query that happened to be invoked from inside an assembly) got the
      * layered branch and recursed. Both facts are recorded by the machinery that creates the
@@ -7729,9 +7729,9 @@ public class GameQueryService {
         List<TextReplacement> globalWordChange = TextChangeTransformer.globalColorWordReplacements(gameData);
         for (StaticSource sourceSlot : sources) {
             Permanent source = sourceSlot.permanent();
-            // CR 613.8a(1)/CR 305.7: a source whose abilities are gone â€” "loses all abilities"
+            // CR 613.8a(1)/CR 305.7: a source whose abilities are gone — "loses all abilities"
             // applied in layer 6, or a land whose type was set (removing its printed abilities
-            // in layer 4) â€” contributes nothing in layer 7 either: a lose-all'd lord grants
+            // in layer 4) — contributes nothing in layer 7 either: a lose-all'd lord grants
             // neither its keyword (suppressed by the pass) nor its 7c boost. Managed layer-4
             // replays below still run: the pass already decided existence with correct
             // ordering, and a skipped instance simply recorded no contributions.
@@ -7802,8 +7802,8 @@ public class GameQueryService {
                     // Layer 5/6 outputs of pass-managed instances were applied in timestamp
                     // order by the layered pass and merged in below; the handler still runs for
                     // its other-layer outputs (a lord's 7c boost) with those adds discarded.
-                    // The handler sees the layer-3 view of the ability â€” the source's text
-                    // changes applied â€” matching what the layered pass applied.
+                    // The handler sees the layer-3 view of the ability — the source's text
+                    // changes applied — matching what the layered pass applied.
                     boolean layeredManaged = board.isManagedL56(effect);
                     if (layeredManaged) {
                         accumulator.setLayeredOutputsSuppressed(true);
@@ -8029,11 +8029,11 @@ public class GameQueryService {
             StaticEffectHandler selfHandler = staticEffectRegistry.getSelfHandler(effect);
             if (selfHandler != null) {
                 // CR 613.4a: an object whose own static abilities were removed in layer 6
-                // ("loses all abilities") contributes no characteristic-defining P/T in 7a â€”
+                // ("loses all abilities") contributes no characteristic-defining P/T in 7a —
                 // Maro under Merfolk Trickster is 0/0. The removal is NOT retroactive on
                 // layers 2-5: type/color contributions the removed abilities already made in
                 // earlier layers stay applied (CR 613 layers apply in order; see
-                // agent-docs/LAYER_SYSTEM.md Â§3).
+                // agent-docs/LAYER_SYSTEM.md §3).
                 if (effect instanceof SetPowerToughnessToAmountEffect
                         && state != null && state.isLosesAllAbilities()) {
                     continue;
@@ -8072,7 +8072,7 @@ public class GameQueryService {
         }
         accumulator.setGrantTimestamp(null);
         if (beforeSelf != null) {
-            // The 7a CDA base line â€” emitted before the board's 7b lines fold over it.
+            // The 7a CDA base line — emitted before the board's 7b lines fold over it.
             GameText targetText = GameText.of(FaceDownVisibility.ref(gameData, target));
             ModifierLine line = beforeSelf.diff(targetText, accumulator, true);
             if (!line.isEmpty()) {
@@ -8325,7 +8325,7 @@ public class GameQueryService {
         } else {
             // The target is not on a battlefield (AI hypothetical evaluation of an uncast
             // permanent), so the layered pass carries no state for it. bonus.keywords() must
-            // still be the complete set â€” reconstruct it with the legacy Permanent.hasKeyword
+            // still be the complete set — reconstruct it with the legacy Permanent.hasKeyword
             // semantics plus the accumulator's grants.
             Set<Keyword> mergedKeywords = new HashSet<>(accumulator.getKeywords());
             if (!gameData.losesAllAbilitiesByEffect(target)) {
@@ -9055,7 +9055,7 @@ public class GameQueryService {
 
     /**
      * Splits one effect's subtype protection into the unconditional set and the
-     * "â€¦creatures only" set, so a "protection from [type] creatures" grant (Riders of Gavony)
+     * "…creatures only" set, so a "protection from [type] creatures" grant (Riders of Gavony)
      * does not also stop a noncreature source that merely carries the type.
      */
     private void collectProtectedSubtypes(CardEffect effect, Set<CardSubtype> unconditional,
@@ -10159,8 +10159,8 @@ public class GameQueryService {
     }
 
     /**
-     * Benevolent Unicorn: total amount by which damage dealt by {@code entry} â€” a spell dealing
-     * damage as itself â€” is reduced by {@link ReduceSpellDamageEffect} permanents on any
+     * Benevolent Unicorn: total amount by which damage dealt by {@code entry} — a spell dealing
+     * damage as itself — is reduced by {@link ReduceSpellDamageEffect} permanents on any
      * battlefield. Returns 0 for abilities and for combat damage. This is a replacement effect,
      * so it is not gated on {@link #isDamagePreventable}.
      */
@@ -10431,7 +10431,7 @@ public class GameQueryService {
     /**
      * An unconditional {@link CantBeCounteredEffect} always applies. A conditional one
      * (Banefire's "If X is 5 or more") applies only while its condition holds, evaluated against
-     * the spell's stack entry â€” the only place a spell is ever the target of a counter.
+     * the spell's stack entry — the only place a spell is ever the target of a counter.
      */
     private boolean isCantBeCounteredActive(GameData gameData, Card card, CantBeCounteredEffect effect) {
         if (effect.condition() == null) {
@@ -11124,7 +11124,7 @@ public class GameQueryService {
 
     /**
      * Predicate-matching form of {@link #hasAuraWithEffect(GameData, Permanent, Class)}, for effects
-     * where the class alone is not the question â€” a parameterized restriction such as
+     * where the class alone is not the question — a parameterized restriction such as
      * {@link EnchantedCreatureCantAttackOrBlockEffect} must also be asked which half of it applies.
      * The matcher sees only effects that are actually active, so it never has to repeat the
      * attachment, ignored-Aura or {@link EnchantedPermanentConditionalEffect} handling.
@@ -11236,7 +11236,7 @@ public class GameQueryService {
                     && matchesLureBlockerFilter(gameData, attacker, source, blocker, conditional.wrapped());
         }
         // Gift of the Deity wraps lure in EnchantedPermanentConditionalEffect ("as long as enchanted
-        // is green") â€” same unwrap as hasAuraWithEffect / isActiveEffect.
+        // is green") — same unwrap as hasAuraWithEffect / isActiveEffect.
         if (effect instanceof EnchantedPermanentConditionalEffect cond) {
             CardEffect active = matchesEnchantedPermanentPredicate(gameData, source, attacker, cond.filter())
                     ? cond.ifMatch()
@@ -11253,8 +11253,8 @@ public class GameQueryService {
     /**
      * Returns the total additional generic mana the controller must pay to declare this creature as an
      * attacker: every {@link CombatTaxKind#ATTACK} aura attached to it (e.g.
-     * Brainwash â€” {3}) plus every {@link AttackCostEffect} on the creature itself (e.g. Phyrexian
-     * Marauder â€” {1} per +1/+1 counter).
+     * Brainwash — {3}) plus every {@link AttackCostEffect} on the creature itself (e.g. Phyrexian
+     * Marauder — {1} per +1/+1 counter).
      */
     public int getCreatureAttackTax(GameData gameData, Permanent creature) {
         int total = getEnchantedCreatureAttackTax(gameData, creature);
@@ -11281,7 +11281,7 @@ public class GameQueryService {
     /**
      * Returns the total additional generic mana the controller must pay to declare this creature as an
      * attacker, summed over every {@link CombatTaxKind#ATTACK} Aura attached to it
-     * (e.g. Brainwash â€” {3}).
+     * (e.g. Brainwash — {3}).
      */
     public int getEnchantedCreatureAttackTax(GameData gameData, Permanent creature) {
         return getEnchantedCreatureCombatTax(gameData, creature, CombatTaxKind.ATTACK);
@@ -11290,7 +11290,7 @@ public class GameQueryService {
     /**
      * Returns the additional generic mana the defending player must pay for each creature they declare as a
      * blocker of this attacking creature, summed over every {@link CombatTaxKind#BE_BLOCKED_BY} Aura
-     * attached to it (e.g. Awesome Presence â€” {3}).
+     * attached to it (e.g. Awesome Presence — {3}).
      */
     public int getEnchantedCreatureBlockTax(GameData gameData, Permanent creature) {
         return getEnchantedCreatureCombatTax(gameData, creature, CombatTaxKind.BE_BLOCKED_BY);
@@ -11299,7 +11299,7 @@ public class GameQueryService {
     /**
      * Returns the additional generic mana the enchanted creature's controller must pay for each
      * block declared by that creature, summed over every {@link CombatTaxKind#BLOCK_WITH} Aura
-     * attached to it (e.g. Oppressive Rays â€” {3}).
+     * attached to it (e.g. Oppressive Rays — {3}).
      */
     public int getEnchantedCreatureBlockerTax(GameData gameData, Permanent creature) {
         return getEnchantedCreatureCombatTax(gameData, creature, CombatTaxKind.BLOCK_WITH);
@@ -11308,7 +11308,7 @@ public class GameQueryService {
     /**
      * Total additional generic mana the defending player must pay to declare {@code blocker} as a
      * blocker of {@code attacker}: the Aura taxes on both creatures plus every
-     * {@link BlockCostEffect} the blocker carries (Hipparion â€” {1} to block power 3 or greater).
+     * {@link BlockCostEffect} the blocker carries (Hipparion — {1} to block power 3 or greater).
      * The single source of truth for the mana part of a block's additional cost, shared by
      * {@code CombatBlockService.declareBlockers} and the AI so the two can never disagree about
      * whether a block is affordable.
@@ -13201,9 +13201,9 @@ public class GameQueryService {
 
     /**
      * CR 302.6: whether summoning sickness stops {@code permanent} paying a {@code {T}} or
-     * {@code {Q}} cost. Only creatures are affected, and haste â€” printed, granted, or supplied by an
+     * {@code {Q}} cost. Only creatures are affected, and haste — printed, granted, or supplied by an
      * "as though it had haste" effect the controller has (Concordant Crossroads on the stack, Hall
-     * of the Bandit Lord) â€” lifts it.
+     * of the Bandit Lord) — lifts it.
      *
      * <p>Shared by the activation validator and by every mana-planning path. A planner that
      * re-derives this without the "as though" clause silently refuses to tap mana creatures the
@@ -13351,7 +13351,7 @@ public class GameQueryService {
      * Returns {@code true} if the permanent has lost its printed abilities, whether continuously
      * (Imprisoned in the Moon, Song of the Dryads) or until end of turn (Merfolk Trickster). Its
      * printed mana abilities are gone even when a later-timestamp grant leaves it with a mana
-     * ability of its own â€” {@code tapPermanent} refuses outright in that state, so a planner must
+     * ability of its own — {@code tapPermanent} refuses outright in that state, so a planner must
      * read the granted ability instead of the printed one.
      */
     public boolean hasLostAllAbilities(GameData gameData, Permanent permanent) {
@@ -13478,7 +13478,7 @@ public class GameQueryService {
      * i.e. no static lock (Stony Silence, Pithing Needle with blocksManaAbilities, Phyrexian Revoker)
      * or aura-based lock (Arrest, Ice Cage, Serra Bestiary) prevents it.
      *
-     * <p>This is the gate every mana-planning path shares â€” the virtual pool, the AI's payment
+     * <p>This is the gate every mana-planning path shares — the virtual pool, the AI's payment
      * search, and the client's "castable if you tap your lands" projection all consult it before
      * counting a source. A lock the engine enforces but this method misses becomes mana a planner
      * counts on and can never produce: it taps everything, comes up short, and fires an action the
@@ -13519,7 +13519,7 @@ public class GameQueryService {
             return false;
         }
 
-        // Floating per-permanent lock (Detain, Xathrid Gorgon's petrification) â€” mana abilities
+        // Floating per-permanent lock (Detain, Xathrid Gorgon's petrification) — mana abilities
         // are activated abilities too, so a blanket lock stops them as well.
         if (isLockedFromActivatingAbilities(gameData, permanent.getId())) {
             return false;
@@ -13616,7 +13616,7 @@ public class GameQueryService {
 
     /**
      * Returns the mana colors corresponding to every basic land type a type-changing effect set
-     * on this permanent (Evil Presence â†’ one color; Lush Growth â†’ red, green, and white), or an
+     * on this permanent (Evil Presence → one color; Lush Growth → red, green, and white), or an
      * empty list if no land-type-setting effect applies. Order follows the effect's subtype list.
      *
      * <p>Also empty when the land lost all its abilities (Imprisoned in the Moon): abilities are removed in layer 6

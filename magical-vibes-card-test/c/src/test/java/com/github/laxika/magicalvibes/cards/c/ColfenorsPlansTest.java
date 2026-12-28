@@ -35,7 +35,7 @@ class ColfenorsPlansTest extends BaseCardTest {
         int p2DeckBefore = gd.playerDecks.get(player2.getId()).size();
 
         harness.castFromHand(player1, new ColfenorsPlans(), "{2}{B}{B}");
-        harness.passBothPriorities(); // resolve enchantment â†’ ETB trigger on stack
+        harness.passBothPriorities(); // resolve enchantment → ETB trigger on stack
         harness.passBothPriorities(); // resolve ETB trigger
 
         harness.assertOnBattlefield(player1, "Colfenor's Plans");
@@ -62,7 +62,7 @@ class ColfenorsPlansTest extends BaseCardTest {
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
         harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advance UPKEEP â†’ DRAW, runs handleDrawStep
+        harness.passBothPriorities(); // advance UPKEEP → DRAW, runs handleDrawStep
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckBefore);
@@ -121,13 +121,13 @@ class ColfenorsPlansTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        // Play the land from exile â€” no longer in exile, now on battlefield.
+        // Play the land from exile — no longer in exile, now on battlefield.
         harness.castFromExile(player1, exiledLand.getId());
         harness.assertOnBattlefield(player1, "Forest");
         assertThat(gd.getCardsExiledByPermanent(permId))
                 .noneMatch(c -> c.getId().equals(exiledLand.getId()));
 
-        // Cast the creature from exile â€” put it on the stack and resolve it.
+        // Cast the creature from exile — put it on the stack and resolve it.
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castFromExile(player1, exiledCreature.getId());
         harness.passBothPriorities();

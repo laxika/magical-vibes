@@ -23,14 +23,14 @@ class GarruksPackleaderTest extends BaseCardTest {
     void triggersWhenPower3OrGreaterCreatureEnters() {
         harness.addToBattlefield(player1, new GarruksPackleader());
 
-        // Cast Spined Wurm (5/4) â€” power 5 should trigger
+        // Cast Spined Wurm (5/4) — power 5 should trigger
         harness.castFromHand(player1, new SpinedWurm(), "{4}{G}");
         harness.passBothPriorities(); // Resolve Spined Wurm
 
-        // MayEffect goes on stack â€” resolve it to get prompt
+        // MayEffect goes on stack — resolve it to get prompt
         harness.passBothPriorities();
 
-        // May ability should be queued â€” accept it, inner effect resolves inline
+        // May ability should be queued — accept it, inner effect resolves inline
         harness.handleMayAbilityChosen(player1, true);
 
         GameData gd = harness.getGameData();
@@ -47,7 +47,7 @@ class GarruksPackleaderTest extends BaseCardTest {
         harness.castFromHand(player1, new SpinedWurm(), "{4}{G}");
         harness.passBothPriorities(); // Resolve Spined Wurm
 
-        // MayEffect goes on stack â€” resolve it to get prompt
+        // MayEffect goes on stack — resolve it to get prompt
         harness.passBothPriorities();
 
         // Decline the may ability
@@ -63,7 +63,7 @@ class GarruksPackleaderTest extends BaseCardTest {
     void doesNotTriggerForLowPowerCreature() {
         harness.addToBattlefield(player1, new GarruksPackleader());
 
-        // Cast Runeclaw Bear (2/2) â€” power 2 should NOT trigger
+        // Cast Runeclaw Bear (2/2) — power 2 should NOT trigger
         harness.castFromHand(player1, new RuneclawBear(), "{1}{G}");
         harness.passBothPriorities(); // Resolve Runeclaw Bear
 
@@ -78,7 +78,7 @@ class GarruksPackleaderTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GarruksPackleader());
         harness.setHand(player1, List.of());
 
-        // Opponent's Spined Wurm (5/4) enters â€” should NOT trigger Packleader
+        // Opponent's Spined Wurm (5/4) enters — should NOT trigger Packleader
         harness.getGameData().activePlayerId = player2.getId();
         harness.castFromHand(player2, new SpinedWurm(), "{4}{G}");
         harness.passBothPriorities();
@@ -91,7 +91,7 @@ class GarruksPackleaderTest extends BaseCardTest {
     @Test
     @DisplayName("Does not trigger for itself entering the battlefield")
     void doesNotTriggerForItself() {
-        // Cast Garruk's Packleader (4/4) â€” should not trigger itself
+        // Cast Garruk's Packleader (4/4) — should not trigger itself
         harness.castFromHand(player1, new GarruksPackleader(), "{4}{G}");
         harness.passBothPriorities(); // Resolve Packleader
 
@@ -105,14 +105,14 @@ class GarruksPackleaderTest extends BaseCardTest {
     void triggersForExactlyPower3() {
         harness.addToBattlefield(player1, new GarruksPackleader());
 
-        // Cast Garruk's Companion (3/2) â€” power exactly 3 should trigger
+        // Cast Garruk's Companion (3/2) — power exactly 3 should trigger
         harness.castFromHand(player1, new GarruksCompanion(), "{G}{G}");
         harness.passBothPriorities(); // Resolve Garruk's Companion
 
-        // MayEffect goes on stack â€” resolve it to get prompt
+        // MayEffect goes on stack — resolve it to get prompt
         harness.passBothPriorities();
 
-        // May ability should be queued â€” accept it, inner effect resolves inline
+        // May ability should be queued — accept it, inner effect resolves inline
         harness.handleMayAbilityChosen(player1, true);
 
         GameData gd = harness.getGameData();

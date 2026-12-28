@@ -23,7 +23,7 @@ import java.util.List;
 public class InstillEnergy extends Card {
 
     public InstillEnergy() {
-        // Enchant creature â€” the enchanted creature can attack as though it had haste.
+        // Enchant creature — the enchanted creature can attack as though it had haste.
         target(TargetFilters.creature()).addStaticEffect(new AttachedPermanentRestrictionEffect(new CanAttackAsThoughHasteUnlessEnteredThisTurnEffect(false)));
 
         // {0}: Untap enchanted creature. Activate only during your turn and only once each turn.

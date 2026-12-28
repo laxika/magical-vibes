@@ -164,7 +164,7 @@ class BloodthroneVampireTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Ability has no mana cost Ă˘â‚¬â€ť can activate without mana")
+    @DisplayName("Ability has no mana cost — can activate without mana")
     void canActivateWithoutMana() {
         addBloodthroneVampireReady(player1);
         harness.addToBattlefield(player1, new RuneclawBear());

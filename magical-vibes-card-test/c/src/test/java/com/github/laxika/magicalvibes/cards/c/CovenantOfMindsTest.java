@@ -49,7 +49,7 @@ class CovenantOfMindsTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).containsAll(revealedIds);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckBefore - 3);
-        // The revealed cards were put into hand, not drawn â€” nothing extra was drawn.
+        // The revealed cards were put into hand, not drawn — nothing extra was drawn.
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
     }
 

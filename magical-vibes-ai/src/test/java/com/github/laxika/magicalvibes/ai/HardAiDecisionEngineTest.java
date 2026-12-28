@@ -2001,7 +2001,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t no artifact to sacrifice
+        // AI should not cast — no artifact to sacrifice
         assertThat(gd.stack).isEmpty();
     }
 
@@ -2016,7 +2016,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
                 harness.getGameActionAvailabilityService(), harness.getCastingCostService(), harness.getCastingPermissionService(), harness.getTargetValidationService(), harness.getTargetLegalityService());
 
         harness.forceActivePlayer(player1);
-        // Use postcombat A?€�t Vivisection is non-combat so Hard AI defers it past combat
+        // Use postcombat — Vivisection is non-combat so Hard AI defers it past combat
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         gd.status = GameStatus.RUNNING;
@@ -2029,11 +2029,11 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
             gd.playerBattlefields.get(player1.getId()).add(island);
         }
 
-        Permanent elves = new Permanent(new LlanowarElves()); // 1/1 A?€�t should be sacrificed
+        Permanent elves = new Permanent(new LlanowarElves()); // 1/1 — should be sacrificed
         elves.setSummoningSick(false);
         gd.playerBattlefields.get(player1.getId()).add(elves);
 
-        Permanent angel = new Permanent(new SerraAngel()); // 4/4 A?€�t should survive
+        Permanent angel = new Permanent(new SerraAngel()); // 4/4 — should survive
         angel.setSummoningSick(false);
         gd.playerBattlefields.get(player1.getId()).add(angel);
 
@@ -2075,7 +2075,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Myr Superion should NOT be on the stack A?€�t only land mana is available
+        // Myr Superion should NOT be on the stack — only land mana is available
         assertThat(gd.stack).isEmpty();
     }
 
@@ -2090,7 +2090,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
                 harness.getGameActionAvailabilityService(), harness.getCastingCostService(), harness.getCastingPermissionService(), harness.getTargetValidationService(), harness.getTargetLegalityService());
 
         harness.forceActivePlayer(player1);
-        // Use postcombat A?€�t non-haste creature deferred past combat by Hard AI
+        // Use postcombat — non-haste creature deferred past combat by Hard AI
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         gd.status = GameStatus.RUNNING;
@@ -2110,7 +2110,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Myr Superion should be on the stack A?€�t creature mana is available from elves
+        // Myr Superion should be on the stack — creature mana is available from elves
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Myr Superion");
     }
@@ -2224,7 +2224,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         }
 
         // AI's only creature is a Serra Angel; the opponent's board is empty, so the
-        // mandatory ETB kill could only hit the angel A?€�t far worse than the 2/1 body gained.
+        // mandatory ETB kill could only hit the angel — far worse than the 2/1 body gained.
         Permanent angel = new Permanent(new SerraAngel());
         angel.setSummoningSick(false);
         gd.playerBattlefields.get(player1.getId()).add(angel);
@@ -2264,7 +2264,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         angel.setSummoningSick(false);
         gd.playerBattlefields.get(player1.getId()).add(angel);
 
-        // Opponent has a legal (white, nonartifact) creature A?€�t Nekrataal is a clean two-for-one
+        // Opponent has a legal (white, nonartifact) creature — Nekrataal is a clean two-for-one
         Permanent oppAngel = new Permanent(new SerraAngel());
         oppAngel.setSummoningSick(false);
         gd.playerBattlefields.get(player2.getId()).add(oppAngel);
@@ -4378,7 +4378,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
                 harness.getGameService(), harness.getGameQueryService(), harness.getBlockLegalityService(), harness.getCombatAttackService(),
                 harness.getGameActionAvailabilityService(), harness.getCastingCostService(), harness.getCastingPermissionService(), harness.getTargetValidationService(), harness.getTargetLegalityService());
 
-        // Set up as opponent's turn, end step A?€�t good timing for REMOVAL instants
+        // Set up as opponent's turn, end step — good timing for REMOVAL instants
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
@@ -4421,7 +4421,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
                 harness.getGameActionAvailabilityService(), harness.getCastingCostService(), harness.getCastingPermissionService(), harness.getTargetValidationService(), harness.getTargetLegalityService());
         // This test guards the deterministic board-wipe evaluation (SpellEvaluator), not the
         // search: wiping a single bear is a thin cast-vs-pass margin for MCTS, whose search
-        // varies run-to-run with map ordering of the game's random UUIDs A?€�t so force the
+        // varies run-to-run with map ordering of the game's random UUIDs — so force the
         // evaluator fallback instead.
         MCTSEngine failingMcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(failingMcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
@@ -4458,7 +4458,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
     @DisplayName("Hard AI casts Fit of Rage on an undersized opponent creature to enable Smite the Monstrous")
     void pumpsUndersizedCreatureToEnableSizeGatedRemoval() {
         HardAiDecisionEngine ai = createHardAi(player1);
-        // Deterministic evaluator path A?€�t the cast-vs-pass margin for this two-spell
+        // Deterministic evaluator path — the cast-vs-pass margin for this two-spell
         // setup is thin for MCTS under UUID map-ordering noise.
         MCTSEngine failingMcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(failingMcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))

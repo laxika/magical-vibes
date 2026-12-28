@@ -30,7 +30,7 @@ class SkinrenderTest extends BaseCardTest {
         harness.castCreature(player1, 0, targetId);
         resolveAllTriggers();
 
-        // Moriok Replica (2/2) with 3 -1/-1 counters â†’ -1/-1, dies to SBA
+        // Moriok Replica (2/2) with 3 -1/-1 counters → -1/-1, dies to SBA
         harness.assertNotOnBattlefield(player2, "Moriok Replica");
         harness.assertInGraveyard(player2, "Moriok Replica");
     }
@@ -38,7 +38,7 @@ class SkinrenderTest extends BaseCardTest {
     @Test
     @DisplayName("ETB leaves creature alive if it has enough toughness")
     void etbLeavesLargeCreatureAlive() {
-        // Alpha Tyrranax is 6/5 â€” survives 3 -1/-1 counters as 3/2
+        // Alpha Tyrranax is 6/5 — survives 3 -1/-1 counters as 3/2
         harness.addToBattlefield(player2, new AlphaTyrranax());
         UUID targetId = harness.getPermanentId(player2, "Alpha Tyrranax");
 
@@ -125,12 +125,12 @@ class SkinrenderTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 4);
 
         harness.castCreature(player1, 0, targetId);
-        harness.passBothPriorities(); // resolve creature spell â†’ ETB on stack
+        harness.passBothPriorities(); // resolve creature spell → ETB on stack
 
         // Remove target before ETB resolves
         gd.playerBattlefields.get(player2.getId()).clear();
 
-        harness.passBothPriorities(); // resolve ETB â†’ fizzles
+        harness.passBothPriorities(); // resolve ETB → fizzles
 
         assertThat(gd.stack).isEmpty();
         assertThat(gameLogContains("fizzles")).isTrue();

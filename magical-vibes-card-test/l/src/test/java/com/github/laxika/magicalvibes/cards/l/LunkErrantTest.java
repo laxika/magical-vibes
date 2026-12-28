@@ -106,7 +106,7 @@ class LunkErrantTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Attacking alone â€” boost and trample expire at end of turn")
+    @DisplayName("Attacking alone — boost and trample expire at end of turn")
     void attackingAloneEffectsExpireAtEndOfTurn() {
         Permanent lunk = addCreatureReady(player1, new LunkErrant());
 

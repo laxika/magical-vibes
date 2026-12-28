@@ -87,7 +87,7 @@ class TemmetVizierOfNaktamunTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        // No creature token to target Ă˘â‚¬â€ť the trigger is skipped, nothing awaits input.
+        // No creature token to target — the trigger is skipped, nothing awaits input.
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(PermanentGrants.powerBoostOf(gd, nontoken)).isEqualTo(0);

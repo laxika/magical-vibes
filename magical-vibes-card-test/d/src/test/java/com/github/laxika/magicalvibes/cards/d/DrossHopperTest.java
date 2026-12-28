@@ -85,7 +85,7 @@ class DrossHopperTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MoriokReaver());
         UUID reaverId = harness.getPermanentId(player1, "Moriok Reaver");
 
-        // No mana added, hopper is tapped â€” should still work
+        // No mana added, hopper is tapped — should still work
         harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player1, reaverId);
 

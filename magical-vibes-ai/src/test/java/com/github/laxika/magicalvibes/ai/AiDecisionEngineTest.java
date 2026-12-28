@@ -243,7 +243,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t no artifact to sacrifice
+        // AI should not cast — no artifact to sacrifice
         assertThat(gd.stack).isEmpty();
     }
 
@@ -257,7 +257,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t no creature to sacrifice
+        // AI should not cast — no creature to sacrifice
         assertThat(gd.stack).isEmpty();
     }
 
@@ -298,11 +298,11 @@ class AiDecisionEngineTest {
             gd.playerBattlefields.get(aiPlayer.getId()).add(island);
         }
 
-        Permanent elves = new Permanent(new LlanowarElves()); // 1/1 A?€�t should be sacrificed
+        Permanent elves = new Permanent(new LlanowarElves()); // 1/1 — should be sacrificed
         elves.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(elves);
 
-        Permanent angel = new Permanent(new SerraAngel()); // 4/4 A?€�t should survive
+        Permanent angel = new Permanent(new SerraAngel()); // 4/4 — should survive
         angel.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(angel);
 
@@ -392,7 +392,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t no valid targets, so it passes priority instead
+        // AI should not cast — no valid targets, so it passes priority instead
         assertThat(gd.stack).isEmpty();
     }
 
@@ -477,7 +477,7 @@ class AiDecisionEngineTest {
     void castsAwakenerDruidTargetingForest() {
         giveAiPriority();
 
-        // Awakener Druid costs {2}{G} A?€�t give AI 3 Forests (one will be the target)
+        // Awakener Druid costs {2}{G} — give AI 3 Forests (one will be the target)
         for (int i = 0; i < 3; i++) {
             Permanent forest = new Permanent(new Forest());
             forest.setSummoningSick(false);
@@ -523,7 +523,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // No valid Forest target A?€�t AI should pass priority instead
+        // No valid Forest target — AI should pass priority instead
         assertThat(gd.stack).isEmpty();
     }
 
@@ -539,7 +539,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Myr Superion should NOT be on the stack A?€�t only land mana is available
+        // Myr Superion should NOT be on the stack — only land mana is available
         assertThat(gd.stack).isEmpty();
     }
 
@@ -561,7 +561,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Myr Superion should be on the stack A?€�t creature mana from elves
+        // Myr Superion should be on the stack — creature mana from elves
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Myr Superion");
     }
@@ -615,7 +615,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should successfully cast despite the tax A?€�t it taps 3 Plains
+        // AI should successfully cast despite the tax — it taps 3 Plains
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Holy Strength");
     }
@@ -625,7 +625,7 @@ class AiDecisionEngineTest {
     void doesNotCastTaxedSpellWithInsufficientLands() {
         giveAiPriority();
 
-        // Only 1 Plains A?€�t enough for base cost {W} but not for taxed cost {2}{W}
+        // Only 1 Plains — enough for base cost {W} but not for taxed cost {2}{W}
         giveAiPlains(1);
 
         Permanent auraOfSilence = new Permanent(new AuraOfSilence());
@@ -640,7 +640,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t can't afford {2}{W} with only 1 Plains
+        // AI should not cast — can't afford {2}{W} with only 1 Plains
         assertThat(gd.stack).isEmpty();
     }
 
@@ -673,7 +673,7 @@ class AiDecisionEngineTest {
         aiBears.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(aiBears);
 
-        // Should not throw A?€�t AI skips the unblockable attacker
+        // Should not throw — AI skips the unblockable attacker
         ai.handleEvent(AiDecisionKind.BLOCKER_DECLARATION);
 
         // Bears should not be tapped (not assigned as blocker)
@@ -696,7 +696,7 @@ class AiDecisionEngineTest {
         humanBears.setAttacking(true);
         gd.playerBattlefields.get(human.getId()).add(humanBears);
 
-        // AI has Air Elemental A?€�t big enough to favorably block Grizzly Bears (4/4 vs 2/2)
+        // AI has Air Elemental — big enough to favorably block Grizzly Bears (4/4 vs 2/2)
         Permanent aiElemental = new Permanent(new AirElemental());
         aiElemental.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(aiElemental);
@@ -707,7 +707,7 @@ class AiDecisionEngineTest {
         ai.handleEvent(AiDecisionKind.BLOCKER_DECLARATION);
         harness.passBothPriorities();
 
-        // Combat fully resolves A?€�t assert on outcomes:
+        // Combat fully resolves — assert on outcomes:
         // Phantom Warrior was unblocked, so only its 2 damage got through (3 - 2 = 1)
         assertThat(gd.playerLifeTotals.get(aiPlayer.getId())).isEqualTo(1);
         // Grizzly Bears was blocked by Air Elemental and died
@@ -832,7 +832,7 @@ class AiDecisionEngineTest {
         berserkers.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(berserkers);
 
-        // Opponent has Air Elemental (4/4 flying) A?€�t can block
+        // Opponent has Air Elemental (4/4 flying) — can block
         Permanent airElemental = new Permanent(new AirElemental());
         airElemental.setSummoningSick(false);
         gd.playerBattlefields.get(human.getId()).add(airElemental);
@@ -971,7 +971,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t no valid creature targets
+        // AI should not cast — no valid creature targets
         assertThat(gd.stack).isEmpty();
     }
 
@@ -1021,7 +1021,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t no valid enchantment targets
+        // AI should not cast — no valid enchantment targets
         assertThat(gd.stack).isEmpty();
     }
 
@@ -1118,7 +1118,7 @@ class AiDecisionEngineTest {
         giveAiSwamps(3);
         giveAiPlains(2);
 
-        // Put two creatures in AI's graveyard A?€�t Grizzly Bears (MV 2) and Air Elemental (MV 5)
+        // Put two creatures in AI's graveyard — Grizzly Bears (MV 2) and Air Elemental (MV 5)
         Card bears = new GrizzlyBears();
         Card airElemental = new AirElemental();
         gd.playerGraveyards.get(aiPlayer.getId()).add(bears);
@@ -1149,7 +1149,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t no valid creature target
+        // AI should not cast — no valid creature target
         assertThat(gd.stack).isEmpty();
     }
 
@@ -1164,7 +1164,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t no target in graveyard
+        // AI should not cast — no target in graveyard
         assertThat(gd.stack).isEmpty();
     }
 
@@ -1211,7 +1211,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t no creature cards in graveyard for X
+        // AI should not cast — no creature cards in graveyard for X
         assertThat(gd.stack).isEmpty();
     }
 
@@ -1228,7 +1228,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t no creature cards in graveyard
+        // AI should not cast — no creature cards in graveyard
         assertThat(gd.stack).isEmpty();
     }
 
@@ -1347,7 +1347,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t not enough creature cards in graveyard
+        // AI should not cast — not enough creature cards in graveyard
         assertThat(gd.stack).isEmpty();
     }
 
@@ -1366,7 +1366,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t no creature cards in graveyard
+        // AI should not cast — no creature cards in graveyard
         assertThat(gd.stack).isEmpty();
     }
 
@@ -1380,7 +1380,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t empty graveyard
+        // AI should not cast — empty graveyard
         assertThat(gd.stack).isEmpty();
     }
 
@@ -1397,7 +1397,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t no creature card in graveyard to exile
+        // AI should not cast — no creature card in graveyard to exile
         assertThat(gd.stack).isEmpty();
     }
 
@@ -1411,7 +1411,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t empty graveyard
+        // AI should not cast — empty graveyard
         assertThat(gd.stack).isEmpty();
     }
 
@@ -1429,7 +1429,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should cast A?€�t 3 creature cards exiled from graveyard
+        // AI should cast — 3 creature cards exiled from graveyard
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Skaab Ruinator");
         assertThat(gd.playerGraveyards.get(aiPlayer.getId())).isEmpty();
@@ -1451,7 +1451,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should cast A?€�t exiles exactly 3 of the 4 creatures
+        // AI should cast — exiles exactly 3 of the 4 creatures
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Skaab Ruinator");
         assertThat(gd.getPlayerExiledCards(aiPlayer.getId())).hasSize(3);
@@ -1464,7 +1464,7 @@ class AiDecisionEngineTest {
         giveAiPriority();
         giveAiIslands(3);
 
-        // Mix of creatures and non-creatures A?€�t 3 creatures + 2 non-creatures
+        // Mix of creatures and non-creatures — 3 creatures + 2 non-creatures
         gd.playerGraveyards.get(aiPlayer.getId()).add(new HolyDay());
         gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());
         gd.playerGraveyards.get(aiPlayer.getId()).add(new HolyDay());
@@ -1475,11 +1475,11 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should cast A?€�t it found 3 creature cards despite non-creatures mixed in
+        // AI should cast — it found 3 creature cards despite non-creatures mixed in
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Skaab Ruinator");
         assertThat(gd.getPlayerExiledCards(aiPlayer.getId())).hasSize(3);
-        // Only creatures were exiled A?€�t the 2 non-creatures remain
+        // Only creatures were exiled — the 2 non-creatures remain
         assertThat(gd.playerGraveyards.get(aiPlayer.getId())).hasSize(2);
         assertThat(gd.playerGraveyards.get(aiPlayer.getId()))
                 .allMatch(c -> c.getName().equals("Holy Day"));
@@ -1579,7 +1579,7 @@ class AiDecisionEngineTest {
 
         var plan = ai.prepareModalSpellCast(gd, new SteelSabotage());
         assertThat(plan).isNotNull();
-        // Mode 0 is "counter artifact spell" (canTargetSpell A?†’ skipped), mode 1 is "bounce artifact"
+        // Mode 0 is "counter artifact spell" (canTargetSpell → skipped), mode 1 is "bounce artifact"
         assertThat(plan.modeIndex()).isEqualTo(1);
         assertThat(plan.targetId()).isEqualTo(artifactPerm.getId());
     }
@@ -1806,7 +1806,7 @@ class AiDecisionEngineTest {
         forest.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(forest);
 
-        // No artifacts on battlefield A?†’ Steel Sabotage has no valid mode
+        // No artifacts on battlefield → Steel Sabotage has no valid mode
         harness.setHand(aiPlayer, List.of(new SteelSabotage(), new GrizzlyBears()));
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -1835,7 +1835,7 @@ class AiDecisionEngineTest {
         giveAiPriority();
         giveAiForests(2); // GrizzlyBears costs {1}{G}
 
-        // Mana pool is empty A?€�t AI must tap Forests to cast
+        // Mana pool is empty — AI must tap Forests to cast
         assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
 
         harness.setHand(aiPlayer, List.of(new GrizzlyBears()));
@@ -1963,7 +1963,7 @@ class AiDecisionEngineTest {
 
         assertThat(gd.stack).hasSize(1);
 
-        // Forests should remain untapped A?€�t mana pool already had enough
+        // Forests should remain untapped — mana pool already had enough
         long tappedCount = gd.playerBattlefields.get(aiPlayer.getId()).stream()
                 .filter(Permanent::isTapped)
                 .count();
@@ -1976,10 +1976,10 @@ class AiDecisionEngineTest {
         giveAiPriority();
         giveAiPlains(1);
 
-        // Mana pool is empty A?€�t AI must tap Plains
+        // Mana pool is empty — AI must tap Plains
         assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
 
-        // Only an instant in hand A?€�t Easy AI falls through to its instant path
+        // Only an instant in hand — Easy AI falls through to its instant path
         harness.setHand(aiPlayer, List.of(new HolyDay()));
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -2380,7 +2380,7 @@ class AiDecisionEngineTest {
 
         // AI has Jackal at index 0 + Llanowar Elves at index 1 (only mana source, {G}).
         // Max affordable = 1, so capped = [0] (Jackal). Elves gets tapped for tax and
-        // isn't kept, leaving Jackal alone A?€�t which must be dropped.
+        // isn't kept, leaving Jackal alone — which must be dropped.
         Permanent jackal = new Permanent(new com.github.laxika.magicalvibes.cards.j.JackalFamiliar());
         jackal.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(jackal);
@@ -2401,7 +2401,7 @@ class AiDecisionEngineTest {
     @Test
     @DisplayName("Keeps lone Jackal untouched when another attacker is present")
     void attackTaxKeepsJackalWhenCompanionSurvives() {
-        // No tax A?€�t multi-attacker list stays as-is.
+        // No tax — multi-attacker list stays as-is.
         Permanent jackal = new Permanent(new com.github.laxika.magicalvibes.cards.j.JackalFamiliar());
         jackal.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(jackal);
@@ -2606,7 +2606,7 @@ class AiDecisionEngineTest {
         // Entrancing Melody costs {X}{U}{U}. With 4 Islands, maxX = 2.
         giveAiIslands(4);
 
-        // Opponent has Grizzly Bears (MV=2) A?€�t affordable at X=2
+        // Opponent has Grizzly Bears (MV=2) — affordable at X=2
         Permanent bears = new Permanent(new GrizzlyBears());
         bears.setSummoningSick(false);
         gd.playerBattlefields.get(human.getId()).add(bears);
@@ -2629,7 +2629,7 @@ class AiDecisionEngineTest {
         // With 3 Islands, maxX = 1 (3 - 2 for {U}{U} = 1)
         giveAiIslands(3);
 
-        // Opponent has only Grizzly Bears (MV=2) A?€�t too expensive at maxX=1
+        // Opponent has only Grizzly Bears (MV=2) — too expensive at maxX=1
         Permanent bears = new Permanent(new GrizzlyBears());
         bears.setSummoningSick(false);
         gd.playerBattlefields.get(human.getId()).add(bears);
@@ -2638,7 +2638,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI should not cast A?€�t can't afford X=2 for the bears
+        // AI should not cast — can't afford X=2 for the bears
         assertThat(gd.stack).isEmpty();
     }
 
@@ -2707,7 +2707,7 @@ class AiDecisionEngineTest {
         assertThat(gd.stack).isEmpty();
     }
 
-    // ===== Dual land mana A?€�t virtual pool estimation =====
+    // ===== Dual land mana — virtual pool estimation =====
 
     @Test
     @DisplayName("Virtual pool includes mana from Rootbound Crag")
@@ -2770,7 +2770,7 @@ class AiDecisionEngineTest {
         assertThat(pool.getTotal()).isEqualTo(1);
     }
 
-    // ===== Dual land mana A?€�t casting spells =====
+    // ===== Dual land mana — casting spells =====
 
     @Test
     @DisplayName("AI casts Goblin Piker ({1}{R}) with two Rootbound Crags")
@@ -2849,7 +2849,7 @@ class AiDecisionEngineTest {
     }
 
     @Test
-    @DisplayName("AI casts with single Rootbound Crag for {R} spell A?€�t not enough for {1}{R}")
+    @DisplayName("AI casts with single Rootbound Crag for {R} spell — not enough for {1}{R}")
     void castsOneRedManaSpellWithSingleCrag() {
         giveAiPriority();
         addUntappedLand(aiPlayer, RootboundCrag.class);
@@ -2862,7 +2862,7 @@ class AiDecisionEngineTest {
         assertThat(gd.stack).isEmpty();
     }
 
-    // ===== Dual land mana A?€�t intelligent color selection =====
+    // ===== Dual land mana — intelligent color selection =====
 
     @Test
     @DisplayName("AI taps dual land for needed color and basic land for generic")
@@ -2954,7 +2954,7 @@ class AiDecisionEngineTest {
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Goblin Piker");
     }
 
-    // ===== Dual land mana A?€�t edge cases =====
+    // ===== Dual land mana — edge cases =====
 
     @Test
     @DisplayName("Tapped dual land does not contribute to virtual pool")
@@ -2978,7 +2978,7 @@ class AiDecisionEngineTest {
         addUntappedLand(aiPlayer, Mountain.class);
         addUntappedLand(aiPlayer, RootboundCrag.class);
 
-        // Berserkers of Blood Ridge costs {3}{R}{R} A?€�t needs 5 mana
+        // Berserkers of Blood Ridge costs {3}{R}{R} — needs 5 mana
         // With 3 lands we can't afford it
         harness.setHand(aiPlayer, List.of(new BerserkersOfBloodRidge()));
 

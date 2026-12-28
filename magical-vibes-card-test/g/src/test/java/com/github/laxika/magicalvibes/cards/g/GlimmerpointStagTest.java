@@ -140,13 +140,13 @@ class GlimmerpointStagTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player2, "Moriok Reaver");
         harness.castCreature(player1, 0, targetId);
 
-        // Resolve creature spell â†’ ETB on stack
+        // Resolve creature spell → ETB on stack
         harness.passBothPriorities();
 
         // Remove target before ETB resolves
         gd.playerBattlefields.get(player2.getId()).clear();
 
-        // Resolve ETB â†’ fizzles
+        // Resolve ETB → fizzles
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

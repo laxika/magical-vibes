@@ -111,8 +111,8 @@ player1Id = UUID.randomUUID();
 
                 exileTopCardsRepeatOnDuplicateEffectHandler.resolve(gd, entry, effect);
 
-                // First round exiles "Same", "Same" (duplicate A?†’ repeat)
-                // Second round exiles "Unique1", "Unique2" (no duplicate A?†’ stop)
+                // First round exiles "Same", "Same" (duplicate → repeat)
+                // Second round exiles "Unique1", "Unique2" (no duplicate → stop)
                 assertThat(gd.getPlayerExiledCards(player2Id)).hasSize(4);
                 assertThat(gd.playerDecks.get(player2Id)).isEmpty();
                 verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->

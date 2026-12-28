@@ -31,7 +31,7 @@ class ViashinoRacketeerTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities(); // resolve creature
-        harness.passBothPriorities(); // resolve ETB â†’ may prompt
+        harness.passBothPriorities(); // resolve ETB → may prompt
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());

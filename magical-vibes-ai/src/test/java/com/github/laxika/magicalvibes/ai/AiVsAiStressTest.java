@@ -34,7 +34,7 @@ import static org.assertj.core.api.Assertions.fail;
 /**
  * Infinite soak test that pits two Hard AI players against each other with randomly
  * built 2-color decks. Detects game-engine deadlocks and stuck states by monitoring
- * the game state fingerprint A?€�t if the same fingerprint is observed {@value #MAX_SAME_STATE_COUNT}
+ * the game state fingerprint — if the same fingerprint is observed {@value #MAX_SAME_STATE_COUNT}
  * consecutive times the test fails, pointing at the stuck state for debugging.
  *
  * <p>Disabled by default; enable manually to run.</p>
@@ -119,7 +119,7 @@ class AiVsAiStressTest {
         aiEvents.register(gd.id, player2.getId(), aiConn2);
         AutoCloseable eventSubscription = harness.subscribeToGameEvents(aiEvents);
 
-        // 5. Both AIs keep their opening hand A?€�t transitions the game to RUNNING
+        // 5. Both AIs keep their opening hand — transitions the game to RUNNING
         harness.getGameService().keepHand(gd, player1);
         harness.getGameService().keepHand(gd, player2);
 
@@ -142,7 +142,7 @@ class AiVsAiStressTest {
                 sameCount++;
                 if (sameCount >= MAX_SAME_STATE_COUNT) {
                     dumpGameState(gameNumber, gd, player1, player2);
-                    fail("Game #" + gameNumber + " stuck A?€�t same state observed "
+                    fail("Game #" + gameNumber + " stuck — same state observed "
                             + MAX_SAME_STATE_COUNT + " consecutive times:\n" + fingerprint);
                 }
             } else {
@@ -242,7 +242,7 @@ class AiVsAiStressTest {
     private void dumpGameState(int gameNumber, GameData root, Player p1, Player p2) {
         GameData gd = FuzzInvariants.activeGame(root);
         synchronized (gd) {
-            System.err.println("=== STUCK GAME STATE A?€�t Game #" + gameNumber + " ===");
+            System.err.println("=== STUCK GAME STATE — Game #" + gameNumber + " ===");
             System.err.println("Subgame depth:   " + root.session.depth());
             System.err.println("Turn:            " + gd.turnNumber);
             System.err.println("Step:            " + gd.currentStep);

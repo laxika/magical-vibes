@@ -62,7 +62,7 @@ class SlinnVodaTheRisingDeepTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cast without kicker â€” no ETB trigger, all creatures remain")
+    @DisplayName("Cast without kicker — no ETB trigger, all creatures remain")
     void castWithoutKickerNoBounce() {
         harness.addToBattlefield(player1, new BalothGorger());
         harness.addToBattlefield(player2, new SerraAngel());
@@ -83,7 +83,7 @@ class SlinnVodaTheRisingDeepTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cast with kicker â€” bounces non-exempt creatures from both players")
+    @DisplayName("Cast with kicker — bounces non-exempt creatures from both players")
     void castWithKickerBouncesNonExemptCreatures() {
         harness.addToBattlefield(player1, new BalothGorger());
         harness.addToBattlefield(player2, new SerraAngel());
@@ -93,7 +93,7 @@ class SlinnVodaTheRisingDeepTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 7);
 
         harness.castKickedCreature(player1, 0);
-        // Resolve creature spell â†’ enters battlefield, kicked ETB triggers
+        // Resolve creature spell → enters battlefield, kicked ETB triggers
         harness.passBothPriorities();
 
         // ETB triggered ability should be on stack
@@ -113,7 +113,7 @@ class SlinnVodaTheRisingDeepTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cast with kicker â€” Slinn Voda itself stays (Leviathan is exempt)")
+    @DisplayName("Cast with kicker — Slinn Voda itself stays (Leviathan is exempt)")
     void castWithKickerSlinnVodaStays() {
         harness.setHand(player1, List.of(new SlinnVodaTheRisingDeep()));
         harness.addMana(player1, ManaColor.BLUE, 3);
@@ -130,7 +130,7 @@ class SlinnVodaTheRisingDeepTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cast with kicker â€” Merfolk creatures are exempt and stay")
+    @DisplayName("Cast with kicker — Merfolk creatures are exempt and stay")
     void castWithKickerMerfolkStays() {
         harness.addToBattlefield(player2, new VodalianArcanist());
 
@@ -155,7 +155,7 @@ class SlinnVodaTheRisingDeepTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cast with kicker â€” empty battlefields do not cause errors")
+    @DisplayName("Cast with kicker — empty battlefields do not cause errors")
     void castWithKickerEmptyBattlefield() {
         harness.setHand(player1, List.of(new SlinnVodaTheRisingDeep()));
         harness.addMana(player1, ManaColor.BLUE, 3);

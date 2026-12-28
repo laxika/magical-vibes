@@ -140,7 +140,7 @@ public class GraveyardService {
     /**
      * Mills {@code count} cards from the target player's library, returning the cards that actually
      * reached the graveyard (a replacement effect can divert one). Callers that need to act on the
-     * milled cards â€” e.g. Jace's Mindseeker's "cast an instant or sorcery from among them" â€” use the
+     * milled cards — e.g. Jace's Mindseeker's "cast an instant or sorcery from among them" — use the
      * returned list; everyone else ignores it.
      */
     public List<Card> resolveMillPlayer(GameData gameData, UUID targetPlayerId, int count) {
@@ -1240,7 +1240,7 @@ public class GraveyardService {
 
     /**
      * Clears a player's graveyard and fires a single leave-graveyard trigger if it was non-empty.
-     * The cards must already have been moved to their destination zone (exile, etc.) by the caller â€”
+     * The cards must already have been moved to their destination zone (exile, etc.) by the caller —
      * this only empties the graveyard list and fires the trigger.
      */
     public void clearGraveyard(GameData gameData, UUID ownerId) {

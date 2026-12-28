@@ -110,16 +110,16 @@ class CavesOfKoilosTest extends BaseCardTest {
         harness.setLife(player1, 20);
         Permanent caves = addReadyCaves(player1);
 
-        // Tap for white â€” 1 damage
+        // Tap for white — 1 damage
         harness.activateAbility(player1, 0, 1, null, null);
         harness.assertLife(player1, 19);
 
-        // Untap and tap for black â€” 1 more damage
+        // Untap and tap for black — 1 more damage
         caves.untap();
         harness.activateAbility(player1, 0, 2, null, null);
         harness.assertLife(player1, 18);
 
-        // Untap and tap for colorless â€” no damage
+        // Untap and tap for colorless — no damage
         caves.untap();
         harness.activateAbility(player1, 0, 0, null, null);
         harness.assertLife(player1, 18);

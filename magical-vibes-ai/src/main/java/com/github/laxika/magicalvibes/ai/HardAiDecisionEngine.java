@@ -459,9 +459,9 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
      * even when it does not enable lethal. This covers three categories:
      * <ul>
      *   <li><b>Removal</b> — clears a blocker if the damage gain is significant
-     *       (�A 2 extra damage through)</li>
+     *       (≥ 2 extra damage through)</li>
      *   <li><b>Pump</b> — lord/anthem creature that boosts existing attackers by
-     *       �A 2 total power</li>
+     *       ≥ 2 total power</li>
      *   <li><b>Haste creature</b> — any haste creature that can join the attack</li>
      * </ul>
      * Non-combat spells (card draw, non-haste creatures, enchantments) are skipped
@@ -730,7 +730,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
             int power = card.getPower();
             // Haste creature's power adds to the attack (opponent may block it,
-            // but it frees up another attacker — net effect �? +power to face)
+            // but it frees up another attacker — net effect ≈ +power to face)
             int projectedDamage = currentUnblockable + power;
             if (projectedDamage >= opponentLife
                     || projectedDamage + burnInHand >= opponentLife) {

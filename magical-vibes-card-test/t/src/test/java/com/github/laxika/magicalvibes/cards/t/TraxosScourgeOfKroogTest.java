@@ -78,7 +78,7 @@ class TraxosScourgeOfKroogTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.castArtifact(player1, 0);
-        // Resolve the triggered ability (LIFO â€” trigger on top)
+        // Resolve the triggered ability (LIFO — trigger on top)
         harness.passBothPriorities();
 
         assertThat(traxosPerm.isTapped()).isFalse();

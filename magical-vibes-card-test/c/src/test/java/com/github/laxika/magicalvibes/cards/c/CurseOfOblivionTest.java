@@ -83,7 +83,7 @@ class CurseOfOblivionTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(bears1, bears2));
 
         advanceToUpkeep(player2);
-        harness.passBothPriorities(); // resolve trigger â€” auto-exiles both
+        harness.passBothPriorities(); // resolve trigger — auto-exiles both
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(2);

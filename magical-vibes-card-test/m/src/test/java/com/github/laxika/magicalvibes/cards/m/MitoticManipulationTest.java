@@ -139,7 +139,7 @@ class MitoticManipulationTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         GameData gd = harness.getGameData();
-        // No matching cards â€” go directly to reorder
+        // No matching cards — go directly to reorder
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class).cards()).hasSize(7);
     }

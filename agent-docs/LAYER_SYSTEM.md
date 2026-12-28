@@ -288,7 +288,7 @@ group, CR 611.2c) that the assembly adds with the static boosts on top of whiche
 guard is gone. `Permanent.getRawPower/getRawToughness` split into public
 `getBasePower()/getBaseToughness()` + modifiers; the ladder **no longer decides layered
 precedence** — it is the fallback for direct `Permanent` readers (views' raw term — the view
-path is layered because `GameViewProjectionFactory` passes `gqs.getEffectivePower(p,bonus) �?�
+path is layered because `GameViewProjectionFactory` passes `gqs.getEffectivePower(p,bonus) −
 p.getEffectivePower()` as the view bonus — plus last-known-information reads and the power/
 toughness predicate leaves). No base-P/T or P/T-modifying effect is kept on the `Permanent`: a
 departed snapshot reads the floating 7b and 7c effects still on its id as its last-known
@@ -1161,8 +1161,8 @@ layered queries per permanent (96 external queries/sweep), time-boxed. 2026-07-1
 
 | Scenario | before (cache off) | after (cache on) | speedup |
 |---|---|---|---|
-| steady state (no mutation between sweeps) | 6.2 sweeps/s �? 595 queries/s | 280.9 sweeps/s �? 26 970 queries/s | ~45A� |
-| one tap-toggle per sweep (recompute every sweep) | 6.2 sweeps/s �? 593 queries/s | 163.3 sweeps/s �? 15 678 queries/s | ~26A� |
+| steady state (no mutation between sweeps) | 6.2 sweeps/s ≈ 595 queries/s | 280.9 sweeps/s ≈ 26 970 queries/s | ~45× |
+| one tap-toggle per sweep (recompute every sweep) | 6.2 sweeps/s ≈ 593 queries/s | 163.3 sweeps/s ≈ 15 678 queries/s | ~26× |
 
 The mutating case still wins big because a sweep is 96 queries: before, every query recomputed
 the board; after, only the first query after the mutation does.
