@@ -25,7 +25,7 @@ Muldrotha, Lurrus of the Dream-Den, Snapcaster Mage's grant). The engine already
 `GameActionAvailabilityService.getPlayableFlashbackIndices` gives the castable graveyard cards, and
 `CastingPermissionService.graveyardCastPermissions` gives the ways each one can be cast, with the mana cost each pays.
 - Consider the playable graveyard cards alongside the hand when choosing a spell to cast.
-- When a card has more than one way to be cast, name one in `PlayCardRequest.castPermissionId` (CR 601.2b, 118.9a).
+- When a card has more than one way to be cast, name one in `CastStart.castPermissionId` (CR 601.2b, 118.9a).
   Pick the payable way with the lowest mana cost. If two cost the same, prefer the one whose costs leave the most
   resources (no discard, exile or tapped creatures).
 - Pay the extra choices some ways need: the land card to discard for retrace, the card to discard for jump-start, the
@@ -42,8 +42,8 @@ determinization assume the cast card is in the hand. The extra cost choices each
 Do ai-additions.md entry 1: let the AIs cast spells from their graveyard. Read AGENTS.md and agent-docs/ARCHITECTURE.md
 first, then how AiDecisionEngine and EasyAiDecisionEngine pick a hand spell (isSpellCastable, the handlePlayCard sends),
 SimulationAction.BeginCast and MCTSEngine, GameActionAvailabilityService.getPlayableFlashbackIndices,
-CastingPermissionService.graveyardCastPermissions and PlayCardRequestDispatchService's flashback branch. Name the chosen
-way in PlayCardRequest.castPermissionId (cheapest payable mana cost first). Add AI decision engine tests, starting with a
+CastingPermissionService.graveyardCastPermissions and the graveyard branch of CastSessionService.begin. Name the chosen
+way in CastStart.castPermissionId (cheapest payable mana cost first). Add AI decision engine tests, starting with a
 flashback spell and Jaya Ballard's emblem against a payable flashback. Run only touched test classes by FQCN. Don't commit.
 ```
 

@@ -122,8 +122,8 @@ touched test classes by FQCN. Don't commit.
 controller *may* pay, announced as the spell is cast (CR 601.2b). Entry 116 lets a cast name its mana cost
 (`HandAlternativeCost.MANA_COST_ID`) from hand, the command zone, exile and the top of a library, which declines
 the free cast (`GameData.castAnnouncesManaCost`). A graveyard cast still takes a battlefield {0} grant by itself
-(`SpellCastingService`, `consumeFreeCastFromBattlefield(..., Zone.GRAVEYARD)`), `PlayCardRequestDispatchService`
-refuses `alternativeCostId` on a graveyard cast, and the graveyard views carry no `freeCastOffered`. Only "mana spent
+(`SpellCastingService`, `consumeFreeCastFromBattlefield(..., Zone.GRAVEYARD)`), and the graveyard views carry no `freeCastOffered`. `CastStart`
+lets a graveyard cast name an `alternativeCostId`; whether naming the mana cost there declines the grant is unchecked. Only "mana spent
 to cast" readers and once-each-turn grants notice the difference.
 
 **Why it's large.** Not large: the graveyard route resolves its own cast permission (`castPermissionId`) and
@@ -135,7 +135,7 @@ client's graveyard cast flow (`announceOptionalCosts` with a graveyard index) ne
 ```
 Do missing-features-to-do.md entry 117: let a graveyard cast decline a permanent's {0} grant (Rooftop Storm) by
 naming HandAlternativeCost.MANA_COST_ID, as entry 116 did for the other zones. Read AGENTS.md and
-agent-docs/ARCHITECTURE.md first, then PlayCardRequestDispatchService's alternativeCostId refusal, the graveyard
+agent-docs/ARCHITECTURE.md first, then how CastStart and CastSessionService begin a graveyard cast that names an alternativeCostId, the graveyard
 free cast in SpellCastingService (consumeFreeCastFromBattlefield with Zone.GRAVEYARD) and the client's
 freeCastOffered prompt in targeting-choice.service.ts. Verify CR numbers with get_rule. Add engine and frontend
 tests. Run only touched test classes by FQCN. Don't commit.
@@ -341,11 +341,11 @@ tests (GameViewProjectionFactoryControlTest) and frontend specs. Run only touche
 `CastRequest` with `overloaded(true)`.
 
 **What the rules require.** Overload is an alternative cost; a spell cast for it changes its text, so "target"
-becomes "each" (CR 702.96a), and it needs no targets (CR 702.96b). The engine models it with `CastRequest.overloaded`, but nothing on the wire sets
-that flag: `PlayCardRequest` has no overload field, `PlayCardRequestDispatchService` never sets it, and overload isn't
+becomes "each" (CR 702.96a), and it needs no targets (CR 702.96b). The engine models it with `CastRequest.overloaded`, but nothing a client sends sets
+that flag: `BeginCastRequest` has no overload field, the cast session doesn't ask for it, and overload isn't
 one of the `HandAlternativeCost` sources a client can name. The AI doesn't overload either.
 
-**Why it's large.** It needs a wire field or a `HandAlternativeCost` source for overload, the dispatch, the
+**Why it's large.** It needs a wire field or a `HandAlternativeCost` source for overload, its way through `CastStart`, the
 availability offer, a client choice and the AI's cast enumeration.
 
 **Prompt to start it:**
@@ -353,9 +353,9 @@ availability offer, a client choice and the AI's cast enumeration.
 ```
 Do missing-features-to-do.md entry 125: let a client (and the AI) cast a spell for its overload cost (CR 702.96a).
 Prefer offering overload as a HandAlternativeCost the client names with alternativeCostId, mapped in
-PlayCardRequestDispatchService to CastRequest.overloaded(true); publish it in the card view; add the client choice.
+CastSessionService.begin to CastRequest.overloaded(true); publish it in the card view; add the client choice.
 Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md first; verify CR numbers with
-get_rule. Add PlayCardRequestDispatchServiceTest cases and an overload card test through the request route, plus
+get_rule. Add CastStartTest cases and an overload card test through GameMessageHandler.handleBeginCast, plus
 frontend specs. Run only touched tests and tsc. Don't commit.
 ```
 
