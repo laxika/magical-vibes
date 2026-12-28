@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
@@ -67,13 +68,14 @@ import java.util.stream.Stream;
  * <ul>
  *   <li>a cost that must be paid takes as few objects as its bounds allow, the least valuable first: permanents by
  *       mana value plus power and toughness (a token a little less), but one that sacrifices itself for mana the cast
- *       needs last ({@link #neededBesideGivenUp}), hand cards by
+ *       needs last ({@link #neededBesideGivenUp}), and those tapped leave the mana the cast needs
+ *       ({@link #tapsSparingMana}), hand cards by
  *       {@link CostValuation#handCardValue}, graveyard cards by mana value; a behold takes a hand card before it names
  *       a permanent, which stays on the battlefield (CR 701.4a);</li>
  *   <li>a cost whose spell reads the power of the creature it chooses or reveals (Close Encounter, Monstrous
  *       Emergence) takes the greatest power;</li>
  *   <li>an "[A] or [B]" cost discards when it can, else gives up other objects, else pays mana, and life only when
- *       nothing else pays; but the life a permanent offers to take for mana (the Defilers) is paid whenever it leaves
+ *       nothing else pays, nor taps what the mana needs while mana pays; but the life a permanent offers to take for mana (the Defilers) is paid whenever it leaves
  *       some ({@link #costWay});</li>
  *   <li>a creature type choice names the type most of its caster's creatures have
  *       ({@link #chooseCreatureType});</li>
@@ -93,7 +95,7 @@ import java.util.stream.Stream;
  */
 public final class AiCostPlanner {
 
-    /** How many sets of permanents to tap {@link #tapsBesideMana} tries at most. */
+    /** How many sets of permanents to tap {@link #tapsBesideMana} and {@link #tapsSparingMana} try at most. */
     private static final int MOST_TAP_SETS = 64;
 
     private final GameQueryService gameQueryService;
@@ -146,6 +148,13 @@ public final class AiCostPlanner {
         List<UUID> ranked = readsChosenPower(cost) ? greatestPowerFirst(gameData, part)
                 : part.action() == CostAction.BEHOLD ? handCardsFirst(gameData, playerId, part)
                 : cheapestFirst(gameData, playerId, part);
+        if (tapsExactly(part)) {
+            List<UUID> sparing = tapsSparingMana(gameData, playerId, spell, ranked, part.minimum(),
+                    leastPayment(gameData, playerId, spell, cast), 0);
+            if (sparing != null) {
+                return sparing;
+            }
+        }
         Set<UUID> kept = new HashSet<>(neededForMana(gameData, playerId, spell, ranked, part));
         if (part.minimum() > 0 && givesUp(part.action())) {
             kept.addAll(neededBesideGivenUp(gameData, playerId, spell, ranked, part.minimum(),
@@ -454,6 +463,7 @@ public final class AiCostPlanner {
         List<Object> ownSides = ownSides(spell);
         List<CastCosts.PayableCost> parts = castingCostService.additionalCostParts(gameData, playerId, spell);
         boolean takesLastLife = !manaForLastLife(gameData, playerId, spell, parts).isEmpty();
+        CastCostQuestions.LeastPayment owed = leastPayment(gameData, playerId, spell, step.cast());
         String best = null;
         int bestRank = Integer.MAX_VALUE;
         for (CastCosts.PayableCost part : parts) {
@@ -469,7 +479,9 @@ public final class AiCostPlanner {
                 case PayLifeCost life -> ownSides.contains(life) || takesLastLife ? 4 : 0;
                 case DiscardCardTypeCost ignored -> 1;
                 case PayManaCost ignored -> 3;
-                case null, default -> 2;
+                case null, default -> part.action() == CostAction.TAP && owed != null
+                        && takesNeededMana(gameData, playerId, spell, AiCastPayment.castZone(step.cast()),
+                        step.cast().request(), null, part, owed, 0) ? 4 : 2;
             };
             if (key != null && rank < bestRank) {
                 best = key;
@@ -758,6 +770,59 @@ public final class AiCostPlanner {
                 || action == CostAction.RETURN_TO_HAND;
     }
 
+    /** Whether {@code part} must tap a number of permanents, whatever their power. */
+    private static boolean tapsExactly(CostCandidates part) {
+        return part.action() == CostAction.TAP && part.minimum() > 0 && part.minimumTotalPower() == 0;
+    }
+
+    /**
+     * The first {@code count} of {@code ranked}, the candidates of a cost that taps them in the order it would take
+     * them, that leave {@code playerId} mana sources paying {@code owed} and {@code additionalGeneric} more generic
+     * mana: a permanent tapped for its mana can't be tapped for the cost too (CR 118.3). {@code null} when none do
+     * among the {@value #MOST_TAP_SETS} sets tried at most. The mana isn't judged for a spell that takes none, nor for
+     * one with convoke or improvise, whose mana other permanents may pay.
+     */
+    private List<UUID> tapsSparingMana(GameData gameData, UUID playerId, Card spell, List<UUID> ranked, int count,
+                                       CastCostQuestions.LeastPayment owed, int additionalGeneric) {
+        if (ranked.size() < count) {
+            return null;
+        }
+        if (owed == null || !owed.keywords().isEmpty()) {
+            return List.copyOf(ranked.subList(0, count));
+        }
+        List<ManaDue> dues = dues(gameData, playerId, spell, owed, additionalGeneric);
+        List<UUID> tapped = new ArrayList<>();
+        return tapSparingMana(gameData, playerId, dues, ranked, 0, count, tapped, new int[]{MOST_TAP_SETS})
+                ? List.copyOf(tapped) : null;
+    }
+
+    /** Adds to {@code tapped} those of {@code ranked} from {@code from} on that make it {@code count}, if any do. */
+    private boolean tapSparingMana(GameData gameData, UUID playerId, List<ManaDue> dues, List<UUID> ranked, int from,
+                                   int count, List<UUID> tapped, int[] triesLeft) {
+        if (tapped.size() == count) {
+            return true;
+        }
+        for (int i = from; i <= ranked.size() - (count - tapped.size()) && triesLeft[0] > 0; i++) {
+            triesLeft[0]--;
+            tapped.add(ranked.get(i));
+            Set<UUID> excluded = Set.copyOf(tapped);
+            if (dues.stream().anyMatch(due -> manaManager.canPay(gameData, playerId, due, excluded))
+                    && tapSparingMana(gameData, playerId, dues, ranked, i + 1, count, tapped, triesLeft)) {
+                return true;
+            }
+            tapped.removeLast();
+        }
+        return false;
+    }
+
+    /** What {@code playerId} may pay {@code owed} and {@code additionalGeneric} more generic mana as, sparing their last life. */
+    private List<ManaDue> dues(GameData gameData, UUID playerId, Card spell, CastCostQuestions.LeastPayment owed,
+                               int additionalGeneric) {
+        return manaManager.withinSpareLife(gameData, playerId, owed.mana()).stream()
+                .map(cost -> manaManager.dueFor(gameData, playerId, spell, cost, 0,
+                        owed.additionalGeneric() + additionalGeneric)).toList();
+    }
+
     /** The least mana {@code cast} of {@code spell} takes, or its plain cast from hand when {@code null}. */
     private CastCostQuestions.LeastPayment leastPayment(GameData gameData, UUID playerId, Card spell,
                                                         GameData.SpellCastReplay cast) {
@@ -794,9 +859,7 @@ public final class AiCostPlanner {
             Permanent permanent = gameQueryService.findPermanentById(gameData, id);
             if (permanent != null && manaManager.sacrificesItselfForMana(gameData, permanent)) {
                 if (dues == null) {
-                    dues = manaManager.withinSpareLife(gameData, playerId, owed.mana()).stream()
-                            .map(cost -> manaManager.dueFor(gameData, playerId, spell, cost, 0,
-                                    owed.additionalGeneric() + additionalGeneric)).toList();
+                    dues = dues(gameData, playerId, spell, owed, additionalGeneric);
                 }
                 givenUp.add(id);
                 if (dues.stream().noneMatch(due -> manaManager.canPay(gameData, playerId, due, givenUp))) {
@@ -812,23 +875,30 @@ public final class AiCostPlanner {
 
     /**
      * Whether an additional cost {@code playerId} must pay for their cast of {@code spell} from {@code zone}, as
-     * {@code request} announces it, can only give up permanents whose mana {@code owed} and {@code additionalGeneric}
-     * more generic mana need too, though giving that mana sacrifices them: the cast then only seems payable
-     * (CR 118.3). An "[A] or [B]" cost is judged by its sides, any of which may pay it.
+     * {@code request} announces it, can only take permanents whose mana {@code owed} and {@code additionalGeneric}
+     * more generic mana need too, tapping them or giving them up though giving that mana sacrifices them: the cast then
+     * only seems payable (CR 118.3). An "[A] or [B]" cost is judged by its sides, any of which may pay it. The cast
+     * pays {@code alternative}, or its mana cost when that is {@code null}.
      */
-    boolean givesUpNeededMana(GameData gameData, UUID playerId, Card spell, Zone zone, CastRequest request,
-                              CastCostQuestions.LeastPayment owed, int additionalGeneric) {
+    boolean takesNeededMana(GameData gameData, UUID playerId, Card spell, Zone zone, CastRequest request,
+                            HandAlternativeCost alternative, CastCostQuestions.LeastPayment owed,
+                            int additionalGeneric) {
         List<CostEffect> modeCosts = chosenModeCosts(spell, request);
-        if (spell.getCastingCosts().isEmpty() && modeCosts.isEmpty() || gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+        if (spell.getCastingCosts().isEmpty() && modeCosts.isEmpty()) {
+            return false;
+        }
+        List<CastCosts.PayableCost> parts = castingCostService.additionalCostParts(gameData, playerId, spell);
+        if (parts.stream().noneMatch(part -> part.action() == CostAction.TAP)
+                && gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .noneMatch(permanent -> manaManager.sacrificesItselfForMana(gameData, permanent))) {
             return false;
         }
         Map<Integer, Boolean> payable = new LinkedHashMap<>();
-        for (CastCosts.PayableCost cost : castingCostService.additionalCostParts(gameData, playerId, spell)) {
+        for (CastCosts.PayableCost cost : parts) {
             // Later positions are costs of modes, owed for those chosen, and cost reductions, which a cast may leave out.
             if (cost.key().part() < spell.getCastingCosts().size() || modeCosts.contains(cost.cost())) {
-                payable.merge(cost.key().part(), !givesUpNeededMana(gameData, playerId, spell, zone, request, cost, owed,
-                        additionalGeneric), Boolean::logicalOr);
+                payable.merge(cost.key().part(), !takesNeededMana(gameData, playerId, spell, zone, request, alternative, cost,
+                        owed, additionalGeneric), Boolean::logicalOr);
             }
         }
         return payable.containsValue(false);
@@ -847,16 +917,28 @@ public final class AiCostPlanner {
                 .orElse(List.of());
     }
 
-    private boolean givesUpNeededMana(GameData gameData, UUID playerId, Card spell, Zone zone, CastRequest request,
-                                      CastCosts.PayableCost cost, CastCostQuestions.LeastPayment owed,
-                                      int additionalGeneric) {
-        CostCandidates part = givesUp(cost.action()) || cost.key().choosesAlternative()
+    /** {@link #takesNeededMana} of one {@code cost}: the mana side of an "[A] or [B]" cost needs its own mana as well. */
+    private boolean takesNeededMana(GameData gameData, UUID playerId, Card spell, Zone zone, CastRequest request,
+                                    HandAlternativeCost alternative, CastCosts.PayableCost cost,
+                                    CastCostQuestions.LeastPayment owed, int additionalGeneric) {
+        if (cost.cost() instanceof PayManaCost && cost.key().choosesAlternative()) {
+            CastCostQuestions.LeastPayment withSide = castingCostService.leastPayment(gameData, playerId, spell, zone,
+                    request.toBuilder().announce(cost.key()).build(), alternative);
+            return owed.keywords().isEmpty() && withSide != null
+                    && dues(gameData, playerId, spell, withSide, additionalGeneric).stream()
+                    .noneMatch(due -> manaManager.canPay(gameData, playerId, due, Set.of()));
+        }
+        CostCandidates part = givesUp(cost.action()) || cost.action() == CostAction.TAP || cost.key().choosesAlternative()
                 ? castingCostService.costCandidates(gameData, playerId, spell, zone, request, cost) : null;
         if (part == null) {
             return false;
         }
         if (part.available() < part.minimum() && (givesUp(part.action()) || part.action() == CostAction.DISCARD)) {
             return true;
+        }
+        if (tapsExactly(part)) {
+            return tapsSparingMana(gameData, playerId, spell, cheapestFirst(gameData, playerId, part), part.minimum(),
+                    owed, additionalGeneric) == null;
         }
         return givesUp(part.action()) && part.minimum() > 0 && part.available() - neededBesideGivenUp(gameData,
                 playerId, spell, cheapestFirst(gameData, playerId, part), part.minimum(), owed, additionalGeneric)

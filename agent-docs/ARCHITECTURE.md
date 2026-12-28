@@ -79,7 +79,8 @@ application → engine, websocket, ai (config @Imports)
   evoke for mana, emerge, dash...); the largest X is `CastingCostService.greatestX`. One thing the engine's answers leave
   to the AI, how it pays: a pool holds the mana of every option of a source, and of the permanents convoke and improvise
   tap, and the engine lets the last life go for Phyrexian mana. So `CastCostChoice` refuses a cost, and lowers an X, that
-  only one of these would pay (`AiCostPlanner.onlySeemsPayable` over `CastingCostService.leastPayment`). Policy of its own is an X of at
+  only one of these would pay (`AiCostPlanner.onlySeemsPayable` over `CastingCostService.leastPayment`), or whose
+  other costs could only tap or give up the permanents its mana needs (`AiCostPlanner.takesNeededMana`). Policy of its own is an X of at
   least 1 and no larger than useful (`AiManaManager.calculateSmartX`);
   `CastAnnouncement` answers its modes, X, targets, division and creature type as planned, a cast whose planned target is
   no longer offered being given up. A cast Hard's search chose, from any zone, is answered first with the line the search

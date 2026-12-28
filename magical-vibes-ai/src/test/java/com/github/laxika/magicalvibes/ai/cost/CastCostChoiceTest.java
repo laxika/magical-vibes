@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.m.MoxSapphire;
+import com.github.laxika.magicalvibes.cards.d.DisruptionProtocol;
 import com.github.laxika.magicalvibes.cards.b.BasalThrull;
 import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
 import com.github.laxika.magicalvibes.cards.r.Reshape;
@@ -179,6 +181,18 @@ class CastCostChoiceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Island());
         harness.addToBattlefield(player1, new Mountain());
         assertThat(costOf(new UlalekFusedAtrocity(), ownMana())).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("Is none when a cost could only tap an artifact the mana needs, unless mana can pay it instead")
+    @CardUsed({DisruptionProtocol.class, MoxSapphire.class, Island.class, Forest.class})
+    void tapsNoArtifactItsManaNeeds() {
+        harness.addToBattlefield(player1, new MoxSapphire());
+        harness.addToBattlefield(player1, new Island());
+        assertThat(costOf(new DisruptionProtocol(), ownMana())).isEmpty();
+
+        harness.addToBattlefield(player1, new Forest());
+        assertThat(costOf(new DisruptionProtocol(), ownMana())).contains(new CastCostChoice.PaidCost(null));
     }
 
     @Test

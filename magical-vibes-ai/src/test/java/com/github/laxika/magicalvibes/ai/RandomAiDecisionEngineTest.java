@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.f.FearOfExposure;
 import com.github.laxika.magicalvibes.cards.p.PulseOfLlanowar;
 import com.github.laxika.magicalvibes.cards.p.Panharmonicon;
 import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
@@ -2340,6 +2341,36 @@ class RandomAiDecisionEngineTest {
                 .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(fury.getId()));
         assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
                 .noneMatch(permanent -> permanent.getCard().getName().equals("Grizzly Bears"));
+    }
+
+    @Test
+    @DisplayName("Random AI does not cast Fear of Exposure when its mana needs the lands it would tap for the cost")
+    void doesNotTapLandsFearOfExposureNeedsForMana() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addToBattlefield(aiPlayer, new Forest());
+        harness.addToBattlefield(aiPlayer, new Forest());
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        FearOfExposure fear = new FearOfExposure();
+        harness.setHand(aiPlayer, List.of(fear));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(fear);
     }
 
     @Test

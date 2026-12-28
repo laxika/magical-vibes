@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
+import com.github.laxika.magicalvibes.cards.m.MoxSapphire;
+import com.github.laxika.magicalvibes.cards.d.DisruptionProtocol;
+import com.github.laxika.magicalvibes.cards.a.AncientTomb;
+import com.github.laxika.magicalvibes.cards.f.FearOfExposure;
 import com.github.laxika.magicalvibes.ai.simulation.GameSimulator;
 import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
@@ -26,6 +31,7 @@ import com.github.laxika.magicalvibes.cards.w.Workhorse;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaDue;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
@@ -365,6 +371,74 @@ class AiManaAbilityPaymentTest {
 
     @ParameterizedTest
     @EnumSource
+    @CardUsed({FearOfExposure.class, Forest.class})
+    @DisplayName("No difficulty casts a spell whose cost could only tap the lands its mana needs")
+    void castsNothingTappingTheLandsItsManaNeeds(Difficulty difficulty) {
+        for (int forest = 0; forest < 4; forest++) {
+            put(new Forest());
+        }
+        FearOfExposure fear = new FearOfExposure();
+        harness.setHand(player, List.of(fear));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            AiDecisionEngine ai = act(difficulty);
+
+            assertThat(ai.wasGivenUp(gd, fear)).isFalse();
+            assertThat(watcher.recentRejections()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player.getId())).containsExactly(fear);
+        assertThat(gd.playerBattlefields.get(player.getId())).noneMatch(Permanent::isTapped);
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({FearOfExposure.class, AncientTomb.class, Forest.class})
+    @DisplayName("Every difficulty taps for a cost the lands that leave enough mana for the spell")
+    void tapsForACostTheLandsThatLeaveEnoughMana(Difficulty difficulty) {
+        put(new AncientTomb());
+        for (int forest = 0; forest < 3; forest++) {
+            put(new Forest());
+        }
+        FearOfExposure fear = new FearOfExposure();
+        harness.setHand(player, List.of(fear));
+
+        act(difficulty);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(fear.getId()));
+        assertThat(gd.playerBattlefields.get(player.getId())).allMatch(Permanent::isTapped);
+        assertThat(gd.playerManaPools.get(player.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({DisruptionProtocol.class, MoxSapphire.class, Island.class, Forest.class, ShivanDragon.class})
+    @DisplayName("Hard AI pays mana instead of tapping an artifact whose mana its spell needs")
+    void paysManaInsteadOfTappingTheArtifactItsManaNeeds() {
+        put(new MoxSapphire());
+        put(new Island());
+        put(new Forest());
+        DisruptionProtocol protocol = new DisruptionProtocol();
+        harness.setHand(player, List.of(protocol));
+        Player opponent = harness.getPlayer2();
+        harness.forceActivePlayer(opponent);
+        harness.setHand(opponent, List.of(new ShivanDragon()));
+        harness.addMana(opponent, ManaColor.RED, 6);
+        harness.castCreature(opponent, 0);
+        harness.passPriority(opponent);
+
+        act(Difficulty.HARD);
+
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getId()).contains(protocol.getId());
+        assertThat(gd.playerBattlefields.get(player.getId())).allMatch(Permanent::isTapped);
+    }
+
+    @ParameterizedTest
+    @EnumSource
     @CardUsed({Island.class, BorosSignet.class, HillGiant.class, Mountain.class})
     @DisplayName("Every difficulty casts a creature only a Signet makes castable")
     void castsWithASignet(Difficulty difficulty) {
@@ -408,13 +482,14 @@ class AiManaAbilityPaymentTest {
     }
 
     /** Lets the AI take its priority and answer what its cast asks. */
-    private void act(Difficulty difficulty) {
+    private AiDecisionEngine act(Difficulty difficulty) {
         AiDecisionEngine ai = create(difficulty);
         ai.handleEvent(AiDecisionKind.GAME_STATE);
         for (int i = 0; i < 20 && gd.interaction.activeInteraction() != null
                 && player.getId().equals(gd.interaction.activeInteraction().decidingPlayerId()); i++) {
             ai.handleEvent(AiDecisionKind.INTERACTION);
         }
+        return ai;
     }
 
     private AiDecisionEngine create(Difficulty difficulty) {
