@@ -536,3 +536,21 @@ the declaration ("Invalid attacker index: 4") and the AI falls back to the least
 still exists would name another creature. Seen in the log of a Medium game; no test written.
 
 **Likely fix:** `AiDecisionEngine` keeps the attackers (and what each attacks) by permanent id and looks the indexes up after the tax is paid.
+
+---
+
+## 727. Potential mana doesn't say it would come from a Treasure
+
+**Found:** 2026-12-28, R135 (copies of potential mana pools), seen in a probe test.
+
+`PotentialManaService.traitsOf` marks what a source could make as creature, snow, basic-land or legendary mana, but not as Treasure
+mana. Security Rhox's alternative cost ("You may pay {R}{G} rather than pay this spell's mana cost. Spend only mana produced by
+Treasures to cast it this way.") is judged with `pool.treasureManaPool()`, which is empty for a potential pool. So a player with
+Security Rhox in hand and two untapped Treasures and no other mana isn't shown that they can cast it
+(`GameActionAvailabilityService.getPotentialPlayableCardIndices` is empty), and an AI never considers that cast. Once both Treasures
+were sacrificed for {R} and {G} the cast works.
+
+**Likely fix:** add `ManaSourceTrait.TREASURE` to `traitsOf` as `ManaAbilityManaSupport.provenanceOf` does. Two things must go with it,
+or one Treasure would look like {W}{U}{B}{R}{G}: `ManaPool.copyUnitsWith`, which `treasureManaPool` uses, has to keep the over-counts of
+a `VirtualManaPool` for the units it takes (the pool knows them only for creature mana, `creatureManaOvercount`), and
+`ManaPaymentPlanner.Sources` needs "Treasures" beside creatures and basic lands, so that an AI plans the payment with them alone.
