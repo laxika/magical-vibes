@@ -45,7 +45,7 @@ public final class PhysicalCards {
         }
         game.stack.forEach(entry -> addSpell(entry, add));
         if (game.pendingEffectResolutionEntry != null) addSpell(game.pendingEffectResolutionEntry, add);
-        game.heldMoves.forEach(held -> add.accept(held.card()));
+        game.heldMoves.forEach(held -> held.cards().forEach(add));
         game.playerSideboards.values().forEach(zone -> zone.forEach(card -> cards.remove(card.getId())));
         game.playerCommandZones.values().forEach(zone -> zone.forEach(card -> cards.remove(card.getId())));
         return cards;
@@ -71,7 +71,7 @@ public final class PhysicalCards {
                 if (permanent.cardsLeavingBattlefield().contains(card)) return game.stolenCreatures.getOrDefault(permanent.getId(), zone.getKey());
             }
         }
-        for (HeldMove held : game.heldMoves) if (held.card() == card) return held.ownerId();
+        for (HeldMove held : game.heldMoves) if (held.cards().contains(card)) return held.ownerId();
         for (StackEntry entry : game.stack) if (entry.getPhysicalCard() == card) return entry.getOwnerId();
         if (game.pendingEffectResolutionEntry != null && game.pendingEffectResolutionEntry.getPhysicalCard() == card)
             return game.pendingEffectResolutionEntry.getOwnerId();

@@ -242,6 +242,8 @@ public class StateBasedActionService {
             if (anyPerformed && gameData.currentStep == TurnStep.CLEANUP) {
                 gameData.turnRecords.cleanupStepGivesPriority = true;
             }
+            // What these actions moved or destroyed may wait for a choice; the check goes on once it is made.
+            if (heldMoveService != null && heldMoveService.askNext(gameData)) return;
         } while (anyPerformed && ++passes < MAX_SBA_PASSES);
 
         if (passes >= MAX_SBA_PASSES) {

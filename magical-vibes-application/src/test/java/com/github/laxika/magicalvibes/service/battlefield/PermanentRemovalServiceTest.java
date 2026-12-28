@@ -358,18 +358,21 @@ class PermanentRemovalServiceTest {
     class RemovePermanentToGraveyard {
 
         @Test
-        @DisplayName("A permanent with two possible outcomes that nobody was asked about is an engine error, and it stays")
-        void severalOutcomesNobodyWasAskedAboutThrow() {
+        @DisplayName("A permanent with two possible outcomes that nobody was asked about is held outside every zone")
+        void severalOutcomesNobodyWasAskedAboutAreHeld() {
             Permanent creature = addPermanent(player1Id, createCreature("Contested creature"));
             doReturn(List.of(TestDepartures.outcome(Destination.exile()), TestDepartures.outcome(Destination.graveyard())))
                     .when(zoneMoveReplacementService).outcomes(any(), any());
 
-            assertThatThrownBy(() -> prs.removePermanentToGraveyard(gd, creature))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Contested creature")
-                    .hasMessageContaining("nobody was asked which replacement effect applies");
+            prs.removePermanentToGraveyard(gd, creature);
 
-            assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(creature);
+            assertThat(gd.playerBattlefields.get(player1Id)).isEmpty();
+            assertThat(gd.heldMoves).singleElement().satisfies(held -> {
+                assertThat(held.card()).isSameAs(creature.getOriginalCard());
+                assertThat(held.chooserId()).isEqualTo(player1Id);
+                assertThat(held.outcomes()).hasSize(2);
+            });
+            verify(graveyardService, never()).putIntoGraveyard(any(), any(), any());
         }
 
         @Test

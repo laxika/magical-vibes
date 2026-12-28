@@ -91,9 +91,11 @@ import com.github.laxika.magicalvibes.model.effect.CardCantBePlayedFromHandEffec
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.replacement.HeldMove;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.replacement.MoveRider;
 import com.github.laxika.magicalvibes.model.replacement.ZoneMoveEvent;
+import com.github.laxika.magicalvibes.service.replacement.HeldMoveService;
 import com.github.laxika.magicalvibes.service.replacement.ZoneMoveReplacementService;
 
 /**
@@ -290,17 +292,18 @@ public class PermanentRemovalService {
 
     /**
      * Performs one intent of a {@link DepartureBatch} (see {@link DepartureService}): moves {@code target} off the
-     * battlefield to where {@code outcome} sends it.
+     * battlefield to where its one outcome sends it. With several {@code outcomes} its controller wasn't asked, so its
+     * cards are held outside every zone until they have chosen ({@link HeldMoveService}), and then {@link #arrive}.
      *
-     * @return the zone it left for, or {@code null} if it stayed on the battlefield
+     * @return the zone it left for, or {@code null} if it stayed on the battlefield; of a held one, a zone it can go to
      */
-    public Zone depart(GameData gameData, Permanent target, DepartureIntent intent, MoveOutcome outcome) {
+    public Zone depart(GameData gameData, Permanent target, DepartureIntent intent, List<MoveOutcome> outcomes) {
         if (!canDepart(gameData, target, intent)) {
             return null;
         }
         ZoneChangeCause previousCause = gameData.rulesEvents.setCause(target.getId(), ZoneChangeCause.of(intent.cause()));
         try {
-            Zone leftFor = leave(gameData, target, intent, outcome);
+            Zone leftFor = leave(gameData, target, intent, outcomes);
             if (leftFor != null) {
                 emitLeaveCue(gameData, target, intent);
             }
@@ -364,11 +367,13 @@ public class PermanentRemovalService {
     }
 
     /**
-     * Moves {@code target} off the battlefield to where {@code outcome} sends it.
+     * Moves {@code target} off the battlefield to where its one outcome sends it, or holds it.
      *
      * @return the zone it left for, or {@code null} if it wasn't on the battlefield
      */
-    private Zone leave(GameData gameData, Permanent target, DepartureIntent intent, MoveOutcome outcome) {
+    private Zone leave(GameData gameData, Permanent target, DepartureIntent intent, List<MoveOutcome> outcomes) {
+        // Until a held one arrives, its departure names a zone it can go to, never the graveyard while another is left.
+        Zone leavesFor = outcomes.getFirst().destination().zone();
         gameData.rulesEvents.beginBatch();
         try {
             // Taken before it leaves, while the effect that makes it a token still applies.
@@ -378,30 +383,64 @@ public class PermanentRemovalService {
             }
             boolean deathTriggersSuppressed = gameQueryService.areCreatureDeathTriggersSuppressed(gameData, target);
             Optional<RemovedPermanentInfo> removed =
-                    removeFromBattlefield(gameData, target, outcome.destination().zone());
+                    removeFromBattlefield(gameData, target, leavesFor);
             if (removed.isEmpty()) {
                 return null;
             }
             UUID controllerId = removed.get().controllerId();
             UUID ownerId = intent.destination() instanceof Destination.Graveyard graveyard
                     && graveyard.playerId() != null ? graveyard.playerId() : removed.get().ownerId();
-            boolean died = placeDeparted(gameData, target, ownerId, controllerId, intent.destination(), outcome,
-                    effectMadeToken);
-            if (died) {
-                DepartureSnapshot leaving = gameData.leavingTogether.get(target.getId());
-                if (!deathTriggersSuppressed) {
-                    collectUndyingTrigger(gameData, target, controllerId,
-                            leaving.triggerKeywordInstances().getOrDefault(Keyword.UNDYING, 0), leaving.creature());
-                    collectPersistTriggers(gameData, target, controllerId,
-                            leaving.triggerKeywordInstances().getOrDefault(Keyword.PERSIST, 0), leaving.creature());
-                }
-                recordEnchantedPermanentDeparture(gameData, target.getId(), controllerId);
+            HeldMove.Departed departed = new HeldMove.Departed(target,
+                    gameData.leavingTogether.get(target.getId()), intent.destination(), effectMadeToken,
+                    deathTriggersSuppressed);
+            if (outcomes.size() == 1) {
+                placeAndTrigger(gameData, departed, ownerId, controllerId, outcomes.getFirst());
+            } else {
+                gameData.rulesEvents.awaitArrival(target.getOriginalCard().getId());
+                gameData.heldMoves.add(new HeldMove(target.getOriginalCard(), ownerId, controllerId,
+                        intent.destination().zone(), outcomes, null, departed));
             }
             handleExileReturnOnLeave(gameData, target, controllerId, removed.get().hadPrintedAbilities());
-            return outcome.destination().zone();
+            return leavesFor;
         } finally {
             gameData.rulesEvents.endBatch();
         }
+    }
+
+    /** Puts the cards of the permanent {@code held} describes where its controller, who has now chosen, sends them. */
+    public void arrive(GameData gameData, HeldMove held) {
+        HeldMove.Departed departed = held.departed();
+        UUID permanentId = departed.permanent().getId();
+        gameData.leavingTogether.put(permanentId, departed.snapshot());
+        gameData.rulesEvents.beginBatch();
+        try {
+            placeAndTrigger(gameData, departed, held.ownerId(), departed.snapshot().controllerId(), held.chosen());
+            // A commander on its way to a hand or library waits once more, for its owner (CR 903.9b).
+            if (gameData.heldMoves.stream().noneMatch(other -> other.card().getId().equals(held.card().getId()))) {
+                gameData.rulesEvents.departureSettled(held.card().getId(), held.chosen().destination().zone());
+            }
+        } finally {
+            gameData.rulesEvents.endBatch();
+            gameData.leavingTogether.remove(permanentId);
+        }
+    }
+
+    /** {@link #placeDeparted}, with the persist and undying of a permanent that died. */
+    private void placeAndTrigger(GameData gameData, HeldMove.Departed departed, UUID ownerId, UUID controllerId,
+                                 MoveOutcome outcome) {
+        Permanent target = departed.permanent();
+        if (!placeDeparted(gameData, target, ownerId, controllerId, departed.intended(), outcome,
+                departed.effectMadeToken())) {
+            return;
+        }
+        DepartureSnapshot leaving = departed.snapshot();
+        if (!departed.deathTriggersSuppressed()) {
+            collectUndyingTrigger(gameData, target, controllerId,
+                    leaving.triggerKeywordInstances().getOrDefault(Keyword.UNDYING, 0), leaving.creature());
+            collectPersistTriggers(gameData, target, controllerId,
+                    leaving.triggerKeywordInstances().getOrDefault(Keyword.PERSIST, 0), leaving.creature());
+        }
+        recordEnchantedPermanentDeparture(gameData, target.getId(), controllerId);
     }
 
     /**

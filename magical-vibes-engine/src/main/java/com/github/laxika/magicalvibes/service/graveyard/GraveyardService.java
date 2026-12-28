@@ -695,8 +695,8 @@ public class GraveyardService {
     }
 
     /**
-     * Applies a lone destruction replacement to {@code perm}, destroyed by a state-based action (CR 704.5g,
-     * 704.5h), or asks which applies when several do. Shield counters only replace destruction by an effect
+     * Applies the lone destruction replacement to {@code perm}, destroyed by a state-based action (CR 704.5g,
+     * 704.5h). Shield counters only replace destruction by an effect
      * (CR 122.1c), so they are not among them. Returns whether the destruction was replaced.
      */
     public boolean tryRegenerate(GameData gameData, Permanent perm) {
@@ -712,12 +712,6 @@ public class GraveyardService {
         if (pendingRegenerationChoices(gameData).stream()
                 .anyMatch(choice -> perm.getId().equals(choice.permanentId()))) {
             return true;
-        }
-        Map<String, GameText> replacements = destructionReplacementOptions(
-                gameData, perm, allowRegeneration, allowShieldCounter);
-        if (replacements.size() > 1) {
-            throw new IllegalStateException(perm.getCard().getName() + " is destroyed with several replacement effects ("
-                    + String.join(", ", replacements.keySet()) + "), and nobody was asked which one applies");
         }
         if (gameData.useOldestEffectOnPermanent(perm.getId(),
                 RemoveDamageFromTargetLandInsteadOfNextDestructionEffect.class)) {

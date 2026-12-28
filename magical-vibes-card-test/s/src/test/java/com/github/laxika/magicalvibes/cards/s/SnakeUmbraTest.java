@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({SnakeUmbra.class, GrizzlyBears.class, DoomBlade.class, BrimstoneMage.class})
 class SnakeUmbraTest extends BaseCardTest {
@@ -57,21 +56,24 @@ class SnakeUmbraTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Umbra armor against a shield counter with nobody asked is an engine error, and neither is used")
-    void destructionWithTwoReplacementsAndNoQuestionThrows() {
+    @DisplayName("Umbra armor against a shield counter waits for the controller's choice when nobody could be asked")
+    void destructionWithTwoReplacementsAndNoQuestionWaits() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new SnakeUmbra());
         aura.setAttachedTo(bears.getId());
         bears.setCounterCount(CounterType.SHIELD, 1);
 
-        assertThatThrownBy(() -> harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().tryDestroyPermanent(gd, bears)))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Grizzly Bears")
-                .hasMessageContaining("nobody was asked which one applies");
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, bears));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears, aura);
         assertThat(bears.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
+
+        harness.runStateBasedActions();
+        harness.handleListChoice(player1, "Remove a shield counter");
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears, aura);
+        assertThat(bears.getCounterCount(CounterType.SHIELD)).isZero();
+        assertThat(gd.heldDestructions).isEmpty();
     }
 
     @Test

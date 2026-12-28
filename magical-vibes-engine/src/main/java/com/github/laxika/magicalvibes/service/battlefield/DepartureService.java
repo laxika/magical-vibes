@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.Destination;
+import com.github.laxika.magicalvibes.model.replacement.HeldMove;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.DepartureStage;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -155,9 +156,10 @@ public class DepartureService {
      * {@link GameData#rerunCurrentEffectAfterInteraction} is set and {@link DeathReplacementChoicePending} is
      * thrown, so the caller is parked and resolved (or completed) again once every answer is in. The rerun builds
      * the same batch, and this method continues the answered pending batch in its place. When the caller can't be
-     * stopped, nothing is asked and the batch is performed at once; a permanent in it that needs an answer is an
-     * engine error ({@link IllegalStateException}), since nothing is asked after the event. Such a batch therefore
-     * never returns {@link Outcome.Pending}; see {@link #departNow}.
+     * stopped, the batch is performed at once and what needs an answer is held: a permanent that leaves is in no zone
+     * ({@link GameData#heldMoves}) and one that several effects would keep from being destroyed stays
+     * ({@link GameData#heldDestructions}), until the players have been asked, before anything else happens
+     * ({@code HeldMoveService}). Such a batch therefore never returns {@link Outcome.Pending}; see {@link #departNow}.
      */
     public Outcome depart(GameData gameData, DepartureBatch batch) {
         return depart(gameData, batch, Hooks.NONE);
@@ -330,6 +332,37 @@ public class DepartureService {
         return pending.isAwaitingAnswer() || askAhead(gameData, pending);
     }
 
+    /**
+     * Asks, one at a time and in APNAP order, about the destructions held because several effects would replace each and
+     * nobody could be asked as it happened ({@link GameData#heldDestructions}), and applies what was chosen. One whose
+     * replacements have since been used up destroys the permanent after all.
+     *
+     * @return {@code true} while a question is open
+     */
+    public boolean continueHeldDestructions(GameData gameData) {
+        while (!gameData.heldDestructions.isEmpty()) {
+            List<Departing> waiting = inApnapOrder(gameData, locate(gameData,
+                    DepartureBatch.of(gameData.heldDestructions), intent -> true));
+            if (waiting.isEmpty()) {
+                gameData.heldDestructions.clear();
+                return false;
+            }
+            DepartureIntent held = waiting.getFirst().intent();
+            DepartureBatch batch = DepartureBatch.of(List.of(held));
+            boolean asked = gameData.pendingDepartureBatch != null
+                    && gameData.pendingDepartureBatch.intents().equals(batch.intents());
+            if (asked ? continueAskingBeforeEvent(gameData) : askBeforeEvent(gameData, batch)) {
+                return true;
+            }
+            gameData.heldDestructions.remove(held);
+            departNow(gameData, batch, stepHooks(gameData, batch));
+            if (gameData.heldDestructions.contains(held)) {
+                throw new IllegalStateException("Another departure is pending, so nobody can be asked about " + held);
+            }
+        }
+        return false;
+    }
+
     private boolean askAhead(GameData gameData, DepartureBatch batch) {
         if (batch.stage() == DepartureStage.GATHER) {
             batch = gather(gameData, batch, true);
@@ -392,7 +425,7 @@ public class DepartureService {
         // A step already waiting on another prompt (a damage replacement it dealt, say) is parked for that prompt,
         // so its departure can't end it as well.
         boolean endsStep = step != null && gameData.stepDepartureEffect == step
-                && gameData.pendingDepartureBatch == null
+                && gameData.pendingDepartureBatch == null && gameData.heldDestructions.isEmpty()
                 && !gameData.interaction.isAwaitingInput();
         gameData.stepDepartureEffect = null;
         if (!endsStep) {
@@ -526,10 +559,11 @@ public class DepartureService {
 
     /**
      * The resolving effect a batch without a state-based intent stopped was parked to resolve again; it must not
-     * rerun twice. A stopped choice completion is completed again instead and leaves the parked effect alone.
+     * rerun twice. A stopped choice completion is completed again instead and leaves the parked effect alone, and so
+     * does the answer for a held destruction.
      */
     private static void answeredForRerun(GameData gameData, DepartureBatch batch) {
-        if (!batch.isStateBased() && !batch.isOwnedByResolutionStep()
+        if (!batch.isStateBased() && !batch.isOwnedByResolutionStep() && gameData.heldDestructions.isEmpty()
                 && gameData.pendingDeathReplacementChoiceReplay == null) {
             gameData.rerunCurrentEffectAfterInteraction = false;
         }
@@ -602,6 +636,11 @@ public class DepartureService {
         String answer = batch.destructionAnswers().get(intent.permanentId());
         if (answer != null) {
             graveyardService.applyDestructionReplacement(gameData, departing.permanent(), answer);
+            return true;
+        }
+        if (destructionReplacementOptions(gameData, departing).size() > 1) {
+            // Its caller couldn't be asked. Whichever applies keeps it on the battlefield, so the choice can wait.
+            gameData.heldDestructions.add(intent);
             return true;
         }
         return intent.cause() == DepartureCause.DESTROY
@@ -698,20 +737,6 @@ public class DepartureService {
         return batch;
     }
 
-    /**
-     * What becomes of {@code leaving}, for one the choose stage didn't settle: it goes somewhere else than a graveyard,
-     * or its caller can't be asked, and then more than one outcome is an engine error.
-     */
-    private MoveOutcome onlyOutcome(GameData gameData, Departing leaving) {
-        List<MoveOutcome> outcomes = permanentRemovalService.moveOutcomes(gameData, leaving.permanent(),
-                leaving.intent().destination());
-        if (outcomes.size() > 1) {
-            throw new IllegalStateException(leaving.permanent().getCard().getName() + " leaves the battlefield with "
-                    + outcomes.size() + " possible outcomes, and nobody was asked which replacement effect applies");
-        }
-        return outcomes.getFirst();
-    }
-
     private DepartureBatch perform(GameData gameData, DepartureBatch batch, Map<UUID, List<UUID>> cardIds,
                                    Hooks hooks) {
         // Something now changes, so a caller stopped later can't be run again from the start.
@@ -743,14 +768,18 @@ public class DepartureService {
         DepartureBatch performing = batch;
         List<Departing> departing = locate(gameData, performing,
                 intent -> !performing.survivorIds().contains(intent.permanentId()));
-        Map<UUID, MoveOutcome> outcomes = new HashMap<>(batch.outcomes());
+        // One the choose stage didn't settle (it goes somewhere else than a graveyard, or its caller couldn't be asked)
+        // can have several outcomes left: it is held as it leaves.
+        Map<UUID, List<MoveOutcome>> outcomes = new HashMap<>();
+        batch.outcomes().forEach((permanentId, outcome) -> outcomes.put(permanentId, List.of(outcome)));
         // Taking the snapshots changes nothing on the battlefield (it fills new last-known copies), so every
         // leaving permanent's layered reads share one query scope.
         List<DepartureSnapshot> snapshots = gameQueryService.withQueryScope(gameData, () -> {
             List<DepartureSnapshot> taken = new ArrayList<>();
             for (Departing leaving : departing) {
                 if (!isUnaffected(gameData, leaving)) {
-                    outcomes.computeIfAbsent(leaving.intent().permanentId(), id -> onlyOutcome(gameData, leaving));
+                    outcomes.computeIfAbsent(leaving.intent().permanentId(), id -> permanentRemovalService
+                            .moveOutcomes(gameData, leaving.permanent(), leaving.intent().destination()));
                 }
             }
             for (Departing leaving : departing) {
@@ -871,7 +900,11 @@ public class DepartureService {
                         lastKnownSubtypes(snapshot), manaValue, snapshot.attachments()));
                 continue;
             }
-            Location location = cardIds.getOrDefault(permanentId, List.of()).stream()
+            HeldMove held = gameData.heldMoves.stream().filter(move -> move.departed() != null
+                    && move.departed().permanent().getId().equals(permanentId)).findFirst().orElse(null);
+            Location location = held != null
+                    ? new Location(held.outcomes().getFirst().destination().zone(), held.ownerId(), null)
+                    : cardIds.getOrDefault(permanentId, List.of()).stream()
                     .map(cardId -> locateCard(gameData, cardId))
                     .filter(found -> found != null)
                     .findFirst()

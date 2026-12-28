@@ -6892,9 +6892,18 @@ public class GameData {
     /** Cards outside every zone until a player has chosen where each goes, in the order they left (CR 616.1). */
     public final List<HeldMove> heldMoves = new ArrayList<>();
 
-    /** Whether a card waits outside every zone for a player to choose where it goes; nothing else happens until then. */
+    /**
+     * Destructions that several effects would replace, each keeping the permanent on the battlefield, until its
+     * controller has chosen which one applies (CR 616.1), in the order they happened.
+     */
+    public final List<DepartureIntent> heldDestructions = new ArrayList<>();
+
+    /**
+     * Whether a card waits outside every zone, or a permanent that would be destroyed on the battlefield, for a player
+     * to choose which replacement effect applies; nothing else happens until then.
+     */
     public boolean hasHeldMoves() {
-        return !heldMoves.isEmpty();
+        return !heldMoves.isEmpty() || !heldDestructions.isEmpty();
     }
 
     /** The commander whose owner has settled where it goes, while it is put there ({@link #settledCommanderMove}). */

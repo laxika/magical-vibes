@@ -389,6 +389,19 @@ public final class RulesEventLog {
     }
 
     /**
+     * The permanent that card {@code cardId} left the battlefield as has gone to {@code to}, chosen after it left
+     * ({@link #awaitArrival}). Its departure names that zone even when no card was added there, as for a
+     * token bound for a library, which is on its way out of existence (CR 111.7).
+     */
+    public void departureSettled(UUID cardId, Zone to) {
+        if (suppressDepth > 0) {
+            return;
+        }
+        awaitedArrivals.remove(cardId);
+        consumeDeparture(cardId, to, null);
+    }
+
+    /**
      * {@code card} was added to {@code to}, the zone list of {@code ownerId}. Emits the zone change from the
      * zone the card was last seen in, or rewrites the departure of the permanent it just left the battlefield
      * as. A card put into another player's zone of the zone kind it left (a graveyard to a graveyard) changes zones,

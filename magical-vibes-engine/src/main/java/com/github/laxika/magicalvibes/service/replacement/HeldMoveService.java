@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.model.replacement.HeldMove;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
+import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -20,26 +22,34 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Cards that left their zones while more than one thing could become of them ({@link GameData#heldMoves}). Whoever
- * moves a card can't always stop there and ask, so the card waits outside every zone: before the resolving effect's
- * next step, a state-based check, a draw or anybody's priority, the players are asked in APNAP order, and once all have
- * answered the cards arrive together, each still for the cause it left with.
+ * Cards and permanents that left their zones while more than one thing could become of them
+ * ({@link GameData#heldMoves}). Whoever moves one can't always stop there and ask, so it waits outside every zone:
+ * before the resolving effect's next step, a state-based check, a draw or anybody's priority, the players are asked in
+ * APNAP order, and once all have answered the cards arrive together, each still for the cause it left with. A permanent
+ * several effects would keep from being destroyed waits the same way, on the battlefield
+ * ({@link GameData#heldDestructions}).
  */
 @Service
 public class HeldMoveService {
 
     private final ZoneMoveReplacementService zoneMoveReplacementService;
     private final GraveyardService graveyardService;
+    private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
 
     public HeldMoveService(@Lazy ZoneMoveReplacementService zoneMoveReplacementService,
-                           @Lazy GraveyardService graveyardService) {
+                           @Lazy GraveyardService graveyardService,
+                           @Lazy PermanentRemovalService permanentRemovalService,
+                           @Lazy DepartureService departureService) {
         this.zoneMoveReplacementService = zoneMoveReplacementService;
         this.graveyardService = graveyardService;
+        this.permanentRemovalService = permanentRemovalService;
+        this.departureService = departureService;
     }
 
     /**
-     * Asks where the next held card goes, once no other prompt is open. Returns whether a card is held, so nothing else
-     * may happen yet.
+     * Asks how the next held destruction is replaced, then where the next held card goes, once no other prompt is open.
+     * Returns whether one is still held, so nothing else may happen yet.
      */
     public boolean askNext(GameData gameData) {
         if (!gameData.hasHeldMoves()) {
@@ -47,6 +57,12 @@ public class HeldMoveService {
         }
         if (gameData.interaction.isAwaitingInput()) {
             return true;
+        }
+        if (departureService.continueHeldDestructions(gameData)) {
+            return true;
+        }
+        if (gameData.heldMoves.isEmpty()) {
+            return false;
         }
         for (UUID playerId : SubjectResolutionService.apnapOrder(gameData)) {
             for (HeldMove held : gameData.heldMoves) {
@@ -98,9 +114,14 @@ public class HeldMoveService {
         gameData.rulesEvents.beginBatch();
         try {
             for (HeldMove held : arriving) {
-                graveyardService.place(gameData, held.ownerId(), held.card(), held.intended(), held.chosen());
-                // An effect putting cards there itself has had them ordered already.
-                if (held.intended() != Zone.LIBRARY
+                if (held.departed() != null) {
+                    permanentRemovalService.arrive(gameData, held);
+                } else {
+                    graveyardService.place(gameData, held.ownerId(), held.card(), held.intended(), held.chosen());
+                }
+                // An effect putting cards there itself has had them ordered already, and the cards of one permanent are
+                // ordered as they are put there.
+                if (held.intended() != Zone.LIBRARY && held.cards().size() == 1
                         && held.chosen().destination().equals(Destination.libraryBottom())) {
                     bottomed.computeIfAbsent(held.ownerId(), ignored -> new ArrayList<>()).add(held.card());
                 }

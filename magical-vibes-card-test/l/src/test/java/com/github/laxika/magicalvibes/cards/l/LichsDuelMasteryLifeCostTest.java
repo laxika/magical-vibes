@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.c.CleavingReaper;
 import com.github.laxika.magicalvibes.cards.d.DeepAnalysis;
 import com.github.laxika.magicalvibes.cards.g.Greed;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KrrikSonOfYawgmoth;
 import com.github.laxika.magicalvibes.cards.h.HeatWave;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.m.MoltensteelDragon;
@@ -600,6 +601,35 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(mastery.getCard());
         harness.assertLife(player2, 20);
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() instanceof BitterTriumph);
+    }
+
+    @Test
+    @CardUsed({LiesaShroudOfDusk.class, KrrikSonOfYawgmoth.class})
+    @DisplayName("A second life payment of a commander's cast takes the Mastery, which is asked about as the cast is done")
+    void secondLifePaymentOfACommanderCastAsksTheMasteryWhenItIsDone() {
+        Permanent mastery = masteryWithOneShieldBetweenWheelAndLeyline();
+        harness.addToBattlefield(player2, new KrrikSonOfYawgmoth());
+        LiesaShroudOfDusk commander = new LiesaShroudOfDusk();
+        gd.format = DeckFormat.COMMANDER;
+        gd.makeCommander(player2.getId(), commander);
+        gd.playerCommandZones.put(player2.getId(), new ArrayList<>(List.of(commander)));
+        gd.commanderTaxByCardId.put(commander.getId(), 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.addMana(player2, ManaColor.WHITE, 2);
+        player2MainPhase();
+        harness.ensurePriority(player2);
+
+        gs.castCommander(gd, player2, commander.getId(), () -> gs.playCard(gd, player2, 0, null, null, null));
+
+        harness.assertNotOnBattlefield(player2, "Lich's Duel Mastery");
+        assertThat(harness.optionLabels(player2)).contains("Exile it",
+                "Put it on the bottom of its owner's library");
+        harness.handleListChoice(player2, "Exile it");
+
+        harness.assertNotOnBattlefield(player2, "Lich's Duel Mastery");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(mastery.getCard());
+        harness.assertLife(player2, 20);
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(commander.getId()));
     }
 
     private void player2MainPhase() {
