@@ -725,7 +725,7 @@ class AiTargetSelectorTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(human, new ElaborateFirecannon());
 
         WizardsLightning spell = new WizardsLightning();
-        assertThat(targetSelector.isValidPermanentTarget(gd, spell, artifact, aiPlayer.getId()))
+        assertThat(targetSelector.validPermanentTargets(gd, spell, aiPlayer.getId()).test(artifact))
                 .isFalse();
     }
 
@@ -735,7 +735,7 @@ class AiTargetSelectorTest {
         Permanent land = harness.addToBattlefieldAndReturn(human, new Island());
 
         WizardsLightning spell = new WizardsLightning();
-        assertThat(targetSelector.isValidPermanentTarget(gd, spell, land, aiPlayer.getId()))
+        assertThat(targetSelector.validPermanentTargets(gd, spell, aiPlayer.getId()).test(land))
                 .isFalse();
     }
 
@@ -745,7 +745,7 @@ class AiTargetSelectorTest {
         Permanent creature = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
 
         WizardsLightning spell = new WizardsLightning();
-        assertThat(targetSelector.isValidPermanentTarget(gd, spell, creature, aiPlayer.getId()))
+        assertThat(targetSelector.validPermanentTargets(gd, spell, aiPlayer.getId()).test(creature))
                 .isTrue();
     }
 

@@ -52,10 +52,6 @@ public final class RandomDeckGenerator {
     public record GeneratedDeck(Set<CardColor> colors, List<Card> cards) {
     }
 
-    public GeneratedDeck generate(RandomGenerator rng) {
-        return generate(rng, null);
-    }
-
     /**
      * Builds a random deck drawn only from the set with the given code (e.g. {@code "AKH"}), or from
      * every implemented set when {@code setCode} is {@code null} ("All sets"). A single small set may

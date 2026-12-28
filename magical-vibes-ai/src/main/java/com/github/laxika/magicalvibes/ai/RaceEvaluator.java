@@ -52,13 +52,6 @@ public class RaceEvaluator {
         public boolean aiLosingRace() {
             return opponentClock < aiClock;
         }
-
-        /**
-         * Returns true if board damage alone would kill opponent next attack (1-turn clock).
-         */
-        public boolean boardLethalNextAttack() {
-            return aiClock <= 1;
-        }
     }
 
     public RaceEvaluator(GameQueryService gameQueryService) {

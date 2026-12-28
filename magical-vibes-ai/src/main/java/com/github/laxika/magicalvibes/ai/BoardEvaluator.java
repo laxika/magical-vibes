@@ -62,28 +62,15 @@ public class BoardEvaluator {
     }
 
     /**
-     * Evaluates the board state from the perspective of the given player.
-     * Returns a score where higher is better for the AI.
-     */
-    public double evaluate(GameData gameData, UUID aiPlayerId) {
-        return evaluateInQueryScope(gameData, aiPlayerId, true);
-    }
-
-    /**
-     * Evaluates an MCTS horizon as though marked damage has reached cleanup. Actual kills remain
-     * fully represented because the destroyed creature is absent from the battlefield.
+     * Evaluates the board state an MCTS horizon ends in from the perspective of the given player, as though marked
+     * damage has reached cleanup. Actual kills remain fully represented because the destroyed creature is absent from
+     * the battlefield. A higher score is better for the AI.
      */
     public double evaluateMctsHorizon(GameData gameData, UUID aiPlayerId) {
-        return evaluateInQueryScope(gameData, aiPlayerId, false);
+        return gameQueryService.withQueryScope(gameData, () -> evaluateWithinQueryScope(gameData, aiPlayerId));
     }
 
-    private double evaluateInQueryScope(GameData gameData, UUID aiPlayerId, boolean countMarkedDamage) {
-        return gameQueryService.withQueryScope(gameData,
-                () -> evaluateWithinQueryScope(gameData, aiPlayerId, countMarkedDamage));
-    }
-
-    private double evaluateWithinQueryScope(
-            GameData gameData, UUID aiPlayerId, boolean countMarkedDamage) {
+    private double evaluateWithinQueryScope(GameData gameData, UUID aiPlayerId) {
         UUID opponentId = getOpponentId(gameData, aiPlayerId);
 
         int aiLife = gameData.getLife(aiPlayerId);
@@ -128,7 +115,7 @@ public class BoardEvaluator {
         for (Permanent perm : aiBattlefield) {
             if (gameQueryService.isCreature(gameData, perm)) {
                 aiCreatureQuality += creatureScore(
-                        gameData, perm, aiPlayerId, opponentId, countMarkedDamage);
+                        gameData, perm, aiPlayerId, opponentId, false);
             }
             if (isManaSource(perm)) {
                 aiManaSourceCount++;
@@ -143,7 +130,7 @@ public class BoardEvaluator {
         for (Permanent perm : oppBattlefield) {
             if (gameQueryService.isCreature(gameData, perm)) {
                 oppCreatureQuality += creatureScore(
-                        gameData, perm, opponentId, aiPlayerId, countMarkedDamage);
+                        gameData, perm, opponentId, aiPlayerId, false);
             }
             if (isManaSource(perm)) {
                 oppManaSourceCount++;

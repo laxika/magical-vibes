@@ -112,8 +112,8 @@ class RandomAiFuzzTest {
 
         // 2-3. Generate random decks (colors + cards) and assign them
         RandomDeckGenerator randomDeckGenerator = GameTestHarness.randomDeckGenerator();
-        RandomDeckGenerator.GeneratedDeck gen1 = randomDeckGenerator.generate(rng);
-        RandomDeckGenerator.GeneratedDeck gen2 = randomDeckGenerator.generate(rng);
+        RandomDeckGenerator.GeneratedDeck gen1 = randomDeckGenerator.generate(rng, null);
+        RandomDeckGenerator.GeneratedDeck gen2 = randomDeckGenerator.generate(rng, null);
 
         System.out.printf("  Player 1: %s  |  Player 2: %s%n", gen1.colors(), gen2.colors());
 

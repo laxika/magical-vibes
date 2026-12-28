@@ -415,36 +415,6 @@ them, then convert the fields in groups. Don't commit.
 
 ---
 
-## 150. Leftovers to delete
-
-**Status:** open · **Found:** 2026-12-28, architecture survey
-
-**Problem.** Small things that no longer do anything:
-
-- About 70 methods in main code whose name appears nowhere else, and about 95 that only tests use. Among the unused:
-  `GameQueryService.canSacrificePermanentForEffect`, `getEffectiveGraveyardTriggerEffects`, `anyOpponentControlsMoreLands`,
-  `hasProtectionFromResolvingColoredSpell`, `isDamageSourceArtifact`; `StepDepartureSupport.destroyThenContinue`, `departOrResolveAgain`,
-  `departAsNextStep`, `sacrificeThenIfSacrificed`; `DestructionSupport.destroyBatchDestroyed`, `collectPermanentIdsWithAnyCounter`,
-  `removeOneCounterAndLog`; `SpellCastingService.askFreeCastSacrificeAllFirst`. The effect record `TargetedGraveyardAndPlayerEffect` has
-  no user. The count is by name, so check each for reflection, `@ValidatesTarget` and Spring setters.
-- `LegacyDepartureFallback` always throws since the leave-the-battlefield redesign finished. Its `watch`, `unwatch` and `Hit`, and
-  `@FailOnLegacyDepartureFallback` on 59 test files, record something that now fails by itself. A plain exception is enough.
-- 138 lines in 55 Java files with text saved in the wrong encoding (`â€”` for a dash).
-
-**Why it matters.** Dead methods are read, updated and mocked in tests, and finished plans describe an engine that no longer exists.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 150. Read AGENTS.md first. List again the methods in main code that nothing calls, excluding overrides,
-Spring setters, @ValidatesTarget and reflection, and delete them; repeat until none are left. For methods only tests use, propose which
-to delete with their test and which to move to test fixtures. Replace LegacyDepartureFallback with a plain exception and remove its
-annotation. Fix the wrongly encoded lines. Compile every module
-and run the tests of the classes you touched. Don't commit.
-```
-
----
-
 ## 151. More end-to-end scenarios, and a test that says which are missing
 
 **Status:** open, steps 1 and 2 done · **Found:** 2026-12-28, during entry 140; the owner asked for it and wants many scenarios

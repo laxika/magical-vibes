@@ -35,7 +35,7 @@ class ArenaPrintingOracleTest {
                         .as("oracle data for %s #%s (%s)", set.getCode(), printing.collectorNumber(),
                                 printing.simpleCardClassName())
                         .isNotNull();
-                assertThat(CardRegistry.matchesClassName(printing.simpleCardClassName(), front.name(), null))
+                assertThat(CardRegistry.matchesClassName(printing.simpleCardClassName(), front.name(), null, null))
                         .as("%s #%s must describe %s, got %s", set.getCode(), printing.collectorNumber(),
                                 printing.simpleCardClassName(), front.name())
                         .isTrue();

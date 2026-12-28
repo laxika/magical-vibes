@@ -152,7 +152,7 @@ class CardRegistryOnDemandTest {
         RecordingLoader loader = new RecordingLoader();
         registry = new CardRegistry(loader, OracleLoadMode.EXPLICIT);
         registry.load();
-        registry.ensureCardDataLoaded(Pacifism.class);
+        registry.ensureCardDataLoaded(List.of(Pacifism.class));
         List<String> loadedBefore = List.copyOf(loader.loadedSetCodes);
         assertThat(loadedBefore).noneMatch(setCode ->
                 CardScanner.collectorNumberOf(CurseclothWrappings.class, setCode).isPresent());
@@ -194,7 +194,7 @@ class CardRegistryOnDemandTest {
         assertThat(loader.loadedSetCodes).isEmpty();
         assertThat(new Pacifism().getName()).isNull();
 
-        registry.ensureCardDataLoaded(Pacifism.class);
+        registry.ensureCardDataLoaded(List.of(Pacifism.class));
 
         assertThat(loader.loadedSetCodes).hasSize(1);
         assertThat(new Pacifism().getName()).isEqualTo("Pacifism");
@@ -225,7 +225,7 @@ class CardRegistryOnDemandTest {
         registry = new CardRegistry(loader, OracleLoadMode.EXPLICIT);
         registry.load();
 
-        assertThatThrownBy(() -> registry.ensureCardDataLoaded(UnregisteredCard.class))
+        assertThatThrownBy(() -> registry.ensureCardDataLoaded(List.of(UnregisteredCard.class)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining(UnregisteredCard.class.getName());
         assertThat(loader.loadedSetCodes).isEmpty();

@@ -933,18 +933,6 @@ public class CombatSimulator {
         return !gameQueryService.mustBeBlockedRequirements(gameData, attacker).isEmpty();
     }
 
-    /**
-     * Simulates combat between a set of attackers and greedy-optimal blocking.
-     * Convenience wrapper that computes block legality on the fly; the subset search in
-     * {@link #findBestAttackers} precomputes the rows once and calls {@link CombatMath}
-     * directly instead.
-     */
-    CombatOutcome simulateCombat(GameData gameData, List<CreatureInfo> attackers, List<CreatureInfo> blockers,
-                                  int opponentLife) {
-        return CombatMath.simulateCombat(buildAttackers(gameData, attackers, blockers, false),
-                blockers, opponentLife);
-    }
-
     private boolean canBlock(BlockLegalityContext blockContext, CreatureInfo blocker, CreatureInfo attacker) {
         if (attacker.cantBeBlocked) return false;
         return blockLegalityService.canBlockAttacker(blockContext, blocker.perm, attacker.perm);
@@ -966,7 +954,7 @@ public class CombatSimulator {
      * When {@code trackVigilance} is set, each attacker's vigilance keyword is also
      * resolved (needed only by the defensive-value penalty).
      */
-    private List<CombatMath.Attacker> buildAttackers(GameData gameData, List<CreatureInfo> attackers,
+    List<CombatMath.Attacker> buildAttackers(GameData gameData, List<CreatureInfo> attackers,
                                                      List<CreatureInfo> blockers, boolean trackVigilance) {
         // All blockers belong to the single defending player, so one legality context (bound
         // to that player's battlefield) covers every pair.
@@ -1075,21 +1063,6 @@ public class CombatSimulator {
 
     // ===== Counter-Attack Estimation =====
 
-    /**
-     * Estimates the outcome of a greedy counter-attack by the opponent given the
-     * AI's remaining blockers. Convenience wrapper over
-     * {@link CombatMath#estimateCounterAttackOutcome}; see that method for the model.
-     * <p>
-     * Returns a two-element array: {@code [damageTaken, creaturesLostValue]}.
-     */
-    double[] estimateCounterAttackOutcome(GameData gameData,
-                                           List<CreatureInfo> attackers,
-                                           List<CreatureInfo> blockers,
-                                           int aiLife) {
-        return CombatMath.estimateCounterAttackOutcome(
-                buildAttackers(gameData, attackers, blockers, false), blockers, null, aiLife);
-    }
-
     // ===== Defensive Value Penalty =====
 
     /**
@@ -1143,60 +1116,7 @@ public class CombatSimulator {
         return result;
     }
 
-    /**
-     * Computes the defensive value penalty for attacking with the given subset.
-     * Convenience wrapper over {@link CombatMath#computeDefensiveValuePenalty} that
-     * resolves vigilance and block legality on the fly; the subset search in
-     * {@link #findBestAttackers} precomputes both and calls {@link CombatMath} directly.
-     */
-    double computeDefensiveValuePenalty(GameData gameData,
-                                        List<CreatureInfo> attackSubset,
-                                        List<CreatureInfo> aiPotentialBlockers,
-                                        List<CreatureInfo> opponentNextTurnAttackers,
-                                        DefensiveBaseline baseline,
-                                        int aiLife) {
-        if (baseline == null || opponentNextTurnAttackers.isEmpty()) return 0;
-        if (attackSubset.isEmpty()) return 0;
-
-        // Identify which AI creatures would be tapped (non-vigilance attackers).
-        // Vigilance attackers stay untapped and can still block, so they don't
-        // reduce our defensive capability.
-        Set<UUID> tappedAttackerIds = new HashSet<>();
-        for (CreatureInfo info : attackSubset) {
-            if (gameQueryService.hasKeyword(gameData, info.perm, Keyword.VIGILANCE)) continue;
-            tappedAttackerIds.add(info.id);
-        }
-
-        return CombatMath.computeDefensiveValuePenalty(tappedAttackerIds, aiPotentialBlockers,
-                buildAttackers(gameData, opponentNextTurnAttackers, aiPotentialBlockers, false),
-                baseline, aiLife);
-    }
-
     // ===== Opponent Trick Risk Estimation =====
-
-    /**
-     * Computes a risk penalty for a set of attackers when the opponent may have
-     * combat tricks. Convenience wrapper over {@link CombatMath#computeAttackTrickRisk};
-     * see that method for the model.
-     */
-    double computeAttackTrickRisk(GameData gameData,
-                                  List<CreatureInfo> attackers,
-                                  List<CreatureInfo> blockers,
-                                  OpponentThreatEstimator.ThreatEstimate threat) {
-        return CombatMath.computeAttackTrickRisk(
-                buildAttackers(gameData, attackers, blockers, false), blockers, threat);
-    }
-
-    /**
-     * Computes a risk penalty for a set of blocker assignments when the opponent may
-     * have combat tricks. Delegates to {@link CombatMath#computeBlockTrickRisk}.
-     */
-    double computeBlockTrickRisk(List<CreatureInfo> attackerInfos,
-                                  List<List<CreatureInfo>> blockAssignments,
-                                  int aiLife, int aiPoison,
-                                  OpponentThreatEstimator.ThreatEstimate threat) {
-        return CombatMath.computeBlockTrickRisk(attackerInfos, blockAssignments, aiLife, aiPoison, threat);
-    }
 
     private UUID getOpponentId(GameData gameData, UUID playerId) {
         for (UUID id : gameData.orderedPlayerIds) {

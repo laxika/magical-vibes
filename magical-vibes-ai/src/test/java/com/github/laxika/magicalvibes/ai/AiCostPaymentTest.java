@@ -97,7 +97,8 @@ class AiCostPaymentTest {
     }
 
     private AiCostPayment.AbilityPlan plan(Permanent source, UUID targetId) {
-        ActivatedAbility ability = manaManager.activatedAbilitiesFor(gd, source).getFirst();
+        ActivatedAbility ability = harness.getGameActionAvailabilityService().potentialManaService()
+                .activatedAbilitiesFor(gd, source, source.getCard()).getFirst();
         return costPayment.planAbility(gd, player.getId(), source, ability, 0, targetId);
     }
 

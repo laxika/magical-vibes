@@ -1169,7 +1169,7 @@ class AiManaManagerTest {
         void freeTapManaAbility() {
             ActivatedAbility ability = new ActivatedAbility(
                     true, null, List.of(new AwardManaEffect(ManaColor.GREEN)), "Add G");
-            assertThat(AiManaManager.isFreeTapManaAbility(ability)).isTrue();
+            assertThat(PotentialManaService.isFreeTapManaAbility(ability)).isTrue();
         }
 
         @Test
@@ -1177,7 +1177,7 @@ class AiManaManagerTest {
         void tapWithManaCost() {
             ActivatedAbility ability = new ActivatedAbility(
                     true, "{1}", List.of(new AwardManaEffect(ManaColor.GREEN)), "Add G");
-            assertThat(AiManaManager.isFreeTapManaAbility(ability)).isFalse();
+            assertThat(PotentialManaService.isFreeTapManaAbility(ability)).isFalse();
         }
 
         @Test
@@ -1185,7 +1185,7 @@ class AiManaManagerTest {
         void noTapNoCost() {
             ActivatedAbility ability = new ActivatedAbility(
                     false, null, List.of(new AwardManaEffect(ManaColor.GREEN)), "Add G");
-            assertThat(AiManaManager.isFreeTapManaAbility(ability)).isFalse();
+            assertThat(PotentialManaService.isFreeTapManaAbility(ability)).isFalse();
         }
 
         @Test
@@ -1193,7 +1193,7 @@ class AiManaManagerTest {
         void tapNoCostNoManaEffect() {
             ActivatedAbility ability = new ActivatedAbility(
                     true, null, List.of(DealDamageEffect.to(Subjects.you(), 1)), "Ouch");
-            assertThat(AiManaManager.isFreeTapManaAbility(ability)).isFalse();
+            assertThat(PotentialManaService.isFreeTapManaAbility(ability)).isFalse();
         }
 
         @Test
@@ -1201,7 +1201,7 @@ class AiManaManagerTest {
         void anyColorManaAbility() {
             ActivatedAbility ability = new ActivatedAbility(
                     true, null, List.of(new AwardAnyColorManaEffect()), "Add any");
-            assertThat(AiManaManager.isFreeTapManaAbility(ability)).isTrue();
+            assertThat(PotentialManaService.isFreeTapManaAbility(ability)).isTrue();
         }
 
         @Test
@@ -1213,7 +1213,7 @@ class AiManaManagerTest {
                             new TargetPlayerGainsControlOfSourceCreatureEffect()),
                     "Add B. Target opponent gains control of this creature.");
 
-            assertThat(AiManaManager.isFreeTapManaAbility(ability)).isFalse();
+            assertThat(PotentialManaService.isFreeTapManaAbility(ability)).isFalse();
         }
     }
 

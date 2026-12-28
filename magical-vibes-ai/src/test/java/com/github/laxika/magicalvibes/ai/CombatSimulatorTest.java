@@ -35,6 +35,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsedExtension;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 
 import java.util.EnumSet;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -83,6 +85,29 @@ class CombatSimulatorTest {
                 perm.getId(), null, null, Duration.UNTIL_END_OF_TURN, 0));
     }
 
+    /** What happens when {@code attackers} attack and an opponent at {@code opponentLife} life has {@code blockers}. */
+    private CombatSimulator.CombatOutcome simulateCombat(GameData gameData,
+                                                         List<CombatSimulator.CreatureInfo> attackers,
+                                                         List<CombatSimulator.CreatureInfo> blockers,
+                                                         int opponentLife) {
+        return CombatMath.simulateCombat(
+                simulator.buildAttackers(gameData, attackers, blockers, false), blockers, opponentLife);
+    }
+
+    /** The penalty for attacking with {@code attackSubset}, whose creatures without vigilance can't block next turn. */
+    private double computeDefensiveValuePenalty(GameData gameData,
+                                                List<CombatSimulator.CreatureInfo> attackSubset,
+                                                List<CombatSimulator.CreatureInfo> aiPotentialBlockers,
+                                                List<CombatSimulator.CreatureInfo> opponentNextTurnAttackers,
+                                                CombatSimulator.DefensiveBaseline baseline, int aiLife) {
+        Set<UUID> tapped = simulator.buildAttackers(gameData, attackSubset, List.of(), true).stream()
+                .filter(attacker -> !attacker.vigilance())
+                .map(attacker -> attacker.info().id()).collect(Collectors.toSet());
+        return CombatMath.computeDefensiveValuePenalty(tapped, aiPotentialBlockers,
+                simulator.buildAttackers(gameData, opponentNextTurnAttackers, aiPotentialBlockers, false),
+                baseline, aiLife);
+    }
+
     @Test
     @DisplayName("Unblocked attacker deals damage equal to power")
     void unblockedAttackerDealsDamage() {
@@ -113,7 +138,7 @@ class CombatSimulatorTest {
         CombatSimulator.CreatureInfo blockerInfo = simulator.buildCreatureInfo(
                 gd, oppAirElemental, 0, player2.getId(), player1.getId());
 
-        CombatSimulator.CombatOutcome outcome = simulator.simulateCombat(
+        CombatSimulator.CombatOutcome outcome = simulateCombat(
                 gd, List.of(attackerInfo), List.of(blockerInfo), 20);
 
         // Attacker (2/2) should die — blocked by 4/4
@@ -448,7 +473,7 @@ class CombatSimulatorTest {
                 gd, airElemental, 0, player2.getId(), player1.getId());
 
         // Stolen bears blocked by 4/4 — bears dies, AE survives
-        CombatSimulator.CombatOutcome outcome = simulator.simulateCombat(
+        CombatSimulator.CombatOutcome outcome = simulateCombat(
                 gd, List.of(stolenAttacker), List.of(blocker), 20);
 
         // Stolen creature dying does not incur any AI loss value
@@ -1361,8 +1386,8 @@ class CombatSimulatorTest {
         CombatSimulator.CreatureInfo blocker = simulator.buildCreatureInfo(
                 gd, oppBears, 0, player2.getId(), player1.getId());
 
-        double risk = simulator.computeAttackTrickRisk(
-                gd, List.of(attacker), List.of(blocker),
+        double risk = CombatMath.computeAttackTrickRisk(
+                simulator.buildAttackers(gd, List.of(attacker), List.of(blocker), false), List.of(blocker),
                 OpponentThreatEstimator.ThreatEstimate.NONE);
 
         assertThat(risk).isEqualTo(0.0);
@@ -1392,8 +1417,9 @@ class CombatSimulatorTest {
         // Simulate opponent having a +3/+3 pump at 30% probability
         var threat = new OpponentThreatEstimator.ThreatEstimate(0.30, 3);
 
-        double risk = simulator.computeAttackTrickRisk(
-                gd, List.of(attacker), List.of(blocker), threat);
+        double risk = CombatMath.computeAttackTrickRisk(
+                simulator.buildAttackers(gd, List.of(attacker), List.of(blocker), false), List.of(blocker),
+                threat);
 
         // Risk should be positive and substantial — pump flips a winning combat into a losing one
         assertThat(risk).isGreaterThan(0.0);
@@ -1417,8 +1443,9 @@ class CombatSimulatorTest {
 
         var threat = new OpponentThreatEstimator.ThreatEstimate(0.40, 3);
 
-        double risk = simulator.computeAttackTrickRisk(
-                gd, List.of(attacker), List.of(blocker), threat);
+        double risk = CombatMath.computeAttackTrickRisk(
+                simulator.buildAttackers(gd, List.of(attacker), List.of(blocker), false), List.of(blocker),
+                threat);
 
         assertThat(risk).isEqualTo(0.0);
     }
@@ -1442,8 +1469,9 @@ class CombatSimulatorTest {
 
         var threat = new OpponentThreatEstimator.ThreatEstimate(0.40, 3);
 
-        double risk = simulator.computeAttackTrickRisk(
-                gd, List.of(attacker), List.of(blocker), threat);
+        double risk = CombatMath.computeAttackTrickRisk(
+                simulator.buildAttackers(gd, List.of(attacker), List.of(blocker), false), List.of(blocker),
+                threat);
 
         // Attacker dies regardless — pump on blocker doesn't change the outcome
         assertThat(risk).isEqualTo(0.0);
@@ -1475,8 +1503,9 @@ class CombatSimulatorTest {
 
         var threat = new OpponentThreatEstimator.ThreatEstimate(0.30, 3);
 
-        double risk = simulator.computeAttackTrickRisk(
-                gd, List.of(attacker), List.of(blocker), threat);
+        double risk = CombatMath.computeAttackTrickRisk(
+                simulator.buildAttackers(gd, List.of(attacker), List.of(blocker), false), List.of(blocker),
+                threat);
 
         // Risk should be significant — a 5/5 dying is a big swing
         assertThat(risk).isGreaterThan(2.0);
@@ -1500,12 +1529,12 @@ class CombatSimulatorTest {
         CombatSimulator.CreatureInfo blocker = simulator.buildCreatureInfo(
                 gd, opp2_2, 0, player2.getId(), player1.getId());
 
-        double riskLow = simulator.computeAttackTrickRisk(
-                gd, List.of(attacker), List.of(blocker),
+        double riskLow = CombatMath.computeAttackTrickRisk(
+                simulator.buildAttackers(gd, List.of(attacker), List.of(blocker), false), List.of(blocker),
                 new OpponentThreatEstimator.ThreatEstimate(0.10, 3));
 
-        double riskHigh = simulator.computeAttackTrickRisk(
-                gd, List.of(attacker), List.of(blocker),
+        double riskHigh = CombatMath.computeAttackTrickRisk(
+                simulator.buildAttackers(gd, List.of(attacker), List.of(blocker), false), List.of(blocker),
                 new OpponentThreatEstimator.ThreatEstimate(0.40, 3));
 
         assertThat(riskHigh).isGreaterThan(riskLow);
@@ -1594,7 +1623,7 @@ class CombatSimulatorTest {
         List<List<CombatSimulator.CreatureInfo>> assignments = new ArrayList<>();
         assignments.add(new ArrayList<>(List.of(blockerInfo)));
 
-        double risk = simulator.computeBlockTrickRisk(
+        double risk = CombatMath.computeBlockTrickRisk(
                 List.of(attackerInfo), assignments, 20, 0,
                 OpponentThreatEstimator.ThreatEstimate.NONE);
 
@@ -1631,7 +1660,7 @@ class CombatSimulatorTest {
 
         var threat = new OpponentThreatEstimator.ThreatEstimate(0.30, 3);
 
-        double risk = simulator.computeBlockTrickRisk(
+        double risk = CombatMath.computeBlockTrickRisk(
                 List.of(attackerInfo), assignments, 20, 0, threat);
 
         assertThat(risk).isGreaterThan(0.0);
@@ -1655,7 +1684,7 @@ class CombatSimulatorTest {
 
         var threat = new OpponentThreatEstimator.ThreatEstimate(0.50, 4);
 
-        double risk = simulator.computeBlockTrickRisk(
+        double risk = CombatMath.computeBlockTrickRisk(
                 List.of(attackerInfo), assignments, 20, 0, threat);
 
         assertThat(risk).isEqualTo(0.0);
@@ -1846,7 +1875,7 @@ class CombatSimulatorTest {
         CombatSimulator.CreatureInfo attacker = simulator.buildCreatureInfo(
                 gd, ai3_3, 0, player1.getId(), player2.getId());
 
-        double penalty = simulator.computeDefensiveValuePenalty(
+        double penalty = computeDefensiveValuePenalty(
                 gd, List.of(attacker), List.of(attacker), List.of(), null, 20);
 
         assertThat(penalty).isEqualTo(0.0);
@@ -1870,11 +1899,11 @@ class CombatSimulatorTest {
         CombatSimulator.CreatureInfo oppInfo = simulator.buildCreatureInfo(
                 gd, opp5_5, 0, player2.getId(), player1.getId());
 
-        double[] baselineOutcome = simulator.estimateCounterAttackOutcome(
-                gd, List.of(oppInfo), List.of(angelInfo), 20);
+        double[] baselineOutcome = CombatMath.estimateCounterAttackOutcome(
+                simulator.buildAttackers(gd, List.of(oppInfo), List.of(angelInfo), false), List.of(angelInfo), null, 20);
         var baseline = new CombatSimulator.DefensiveBaseline(baselineOutcome[0], baselineOutcome[1]);
 
-        double penalty = simulator.computeDefensiveValuePenalty(
+        double penalty = computeDefensiveValuePenalty(
                 gd, List.of(angelInfo), List.of(angelInfo), List.of(oppInfo), baseline, 20);
 
         // Angel has vigilance: attacking doesn't tap it, so there's nothing to penalize.
@@ -1907,11 +1936,11 @@ class CombatSimulatorTest {
         CombatSimulator.CreatureInfo oppInfo = simulator.buildCreatureInfo(
                 gd, opp5_5, 0, player2.getId(), player1.getId());
 
-        double[] baselineOutcome = simulator.estimateCounterAttackOutcome(
-                gd, List.of(oppInfo), List.of(aiInfo), 5);
+        double[] baselineOutcome = CombatMath.estimateCounterAttackOutcome(
+                simulator.buildAttackers(gd, List.of(oppInfo), List.of(aiInfo), false), List.of(aiInfo), null, 5);
         var baseline = new CombatSimulator.DefensiveBaseline(baselineOutcome[0], baselineOutcome[1]);
 
-        double penalty = simulator.computeDefensiveValuePenalty(
+        double penalty = computeDefensiveValuePenalty(
                 gd, List.of(aiInfo), List.of(aiInfo), List.of(oppInfo), baseline, 5);
 
         // Sending the 3/3 in forfeits the lethal-chump — a very large penalty
@@ -2409,7 +2438,7 @@ class CombatSimulatorTest {
         CombatSimulator.CreatureInfo attackerInfo = simulator.buildCreatureInfo(
                 gd, weakBears, 0, player1.getId(), player2.getId());
 
-        CombatSimulator.CombatOutcome outcome = simulator.simulateCombat(
+        CombatSimulator.CombatOutcome outcome = simulateCombat(
                 gd, List.of(attackerInfo), List.of(), 20);
 
         // A creature with negative power assigns 0 combat damage — it must not

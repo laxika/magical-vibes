@@ -92,11 +92,11 @@ class MisfiledPrintingRejectionTest {
     @Test
     void acceptsEitherDoubleFacedNamingConvention() {
         assertThat(CardRegistry.matchesClassName(
-                "JaceVrynsProdigy", "Jace, Vryn's Prodigy", "Jace, Telepath Unbound")).isTrue();
+                "JaceVrynsProdigy", "Jace, Vryn's Prodigy", "Jace, Telepath Unbound", null)).isTrue();
         assertThat(CardRegistry.matchesClassName(
-                "LoyalCatharUnhallowedCathar", "Loyal Cathar", "Unhallowed Cathar")).isTrue();
+                "LoyalCatharUnhallowedCathar", "Loyal Cathar", "Unhallowed Cathar", null)).isTrue();
         assertThat(CardRegistry.matchesClassName(
-                "Elbrus", "Elbrus, the Binding Blade", "Withengar Unbound")).isTrue();
+                "Elbrus", "Elbrus, the Binding Blade", "Withengar Unbound", null)).isTrue();
     }
 
     @Test
@@ -110,12 +110,12 @@ class MisfiledPrintingRejectionTest {
         assertThat(matches("Disperse", "Void Snare")).isFalse();
         assertThat(matches("SulfurousSpring", "Sulfurous Springs")).isFalse();
         assertThat(matches("Shock", "Shock Troops")).isFalse();
-        assertThat(CardRegistry.matchesClassName("UnhallowedCathar", "Loyal Cathar", "Unhallowed Cathar"))
+        assertThat(CardRegistry.matchesClassName("UnhallowedCathar", "Loyal Cathar", "Unhallowed Cathar", null))
                 .isFalse();
     }
 
     private static boolean matches(String simpleClassName, String cardName) {
-        return CardRegistry.matchesClassName(simpleClassName, cardName, null);
+        return CardRegistry.matchesClassName(simpleClassName, cardName, null, null);
     }
 
     /** Loads {@link #SET} on demand from a loader that names every printing as {@code naming} says. */

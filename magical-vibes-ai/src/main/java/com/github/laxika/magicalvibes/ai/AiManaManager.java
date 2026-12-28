@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.ai;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.ability.ActivationMana;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
-import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -133,22 +132,6 @@ public class AiManaManager {
      */
     public VirtualManaPool buildLandOnlyVirtualManaPool(GameData gameData, UUID aiPlayerId) {
         return potentialManaService.buildLandOnlyVirtualManaPool(gameData, aiPlayerId);
-    }
-
-    /**
-     * Returns true if an activated ability is a free tap-based mana ability:
-     * requires tap, has no mana cost, and produces mana.
-     */
-    public static boolean isFreeTapManaAbility(ActivatedAbility ability) {
-        return PotentialManaService.isFreeTapManaAbility(ability);
-    }
-
-    /**
-     * The permanent's abilities in the order the engine indexes them, so an {@code abilityIndex}
-     * the AI plans with is the one {@code activateAbility} resolves.
-     */
-    public List<ActivatedAbility> activatedAbilitiesFor(GameData gameData, Permanent permanent) {
-        return potentialManaService.activatedAbilitiesFor(gameData, permanent, permanent.getCard());
     }
 
     /** The mana {@code playerId} takes to activate an ability ({@link PotentialManaService#activationMana}). */

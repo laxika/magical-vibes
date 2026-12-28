@@ -133,17 +133,6 @@ public class CardRegistry implements CardCatalog {
     }
 
     /**
-     * Loads the preferred oracle set for a registered card class. Test infrastructure uses this to
-     * preload data declared by a test before that test constructs any cards.
-     *
-     * @throws IllegalArgumentException if the class is neither a registered front face nor an
-     *                                  indexed back face
-     */
-    public void ensureCardDataLoaded(Class<? extends Card> cardClass) {
-        ensureCardDataLoaded(List.of(cardClass));
-    }
-
-    /**
      * Limits oracle-set loads for a group of registered card classes. At each step, the set
      * containing the most still-uncovered classes is selected. This lets {@code @CardUsed} tests
      * reuse a shared printing set instead of independently choosing an unrelated preferred set for
@@ -348,10 +337,6 @@ public class CardRegistry implements CardCatalog {
                 + " is \"" + front.name() + "\", but that printing is registered on "
                 + printing.cardClassName() + ". Correct the @CardRegistration collector number, or"
                 + " rename the class if it is the class name that is wrong.");
-    }
-
-    static boolean matchesClassName(String simpleClassName, String frontName, String backName) {
-        return matchesClassName(simpleClassName, frontName, backName, null);
     }
 
     static boolean matchesClassName(String simpleClassName, String frontName, String backName,

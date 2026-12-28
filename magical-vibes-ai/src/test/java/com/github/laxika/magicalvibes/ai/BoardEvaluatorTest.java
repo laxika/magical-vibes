@@ -70,8 +70,8 @@ class BoardEvaluatorTest {
         gd.playerBattlefields.get(player1.getId()).clear();
         gd.playerBattlefields.get(player2.getId()).clear();
 
-        double score1 = evaluator.evaluate(gd, player1.getId());
-        double score2 = evaluator.evaluate(gd, player2.getId());
+        double score1 = evaluator.evaluateMctsHorizon(gd, player1.getId());
+        double score2 = evaluator.evaluateMctsHorizon(gd, player2.getId());
 
         assertThat(score1).isEqualTo(0.0);
         assertThat(score2).isEqualTo(0.0);
@@ -87,7 +87,7 @@ class BoardEvaluatorTest {
         bears.setSummoningSick(false);
         gd.playerBattlefields.get(player1.getId()).add(bears);
 
-        double score = evaluator.evaluate(gd, player1.getId());
+        double score = evaluator.evaluateMctsHorizon(gd, player1.getId());
         assertThat(score).isGreaterThan(0);
     }
 
@@ -105,7 +105,7 @@ class BoardEvaluatorTest {
         bears2.setSummoningSick(false);
         gd.playerBattlefields.get(player2.getId()).add(bears2);
 
-        double score = evaluator.evaluate(gd, player1.getId());
+        double score = evaluator.evaluateMctsHorizon(gd, player1.getId());
         assertThat(score).isEqualTo(0.0);
     }
 
@@ -118,7 +118,7 @@ class BoardEvaluatorTest {
         gd.playerLifeTotals.put(player1.getId(), 20);
         gd.playerLifeTotals.put(player2.getId(), 10);
 
-        double score = evaluator.evaluate(gd, player1.getId());
+        double score = evaluator.evaluateMctsHorizon(gd, player1.getId());
         // (20-10) * 2.0 = 20.0
         assertThat(score).isEqualTo(20.0);
     }
@@ -132,7 +132,7 @@ class BoardEvaluatorTest {
         gd.playerLifeTotals.put(player1.getId(), 20);
         gd.playerLifeTotals.put(player2.getId(), 5);
 
-        double score = evaluator.evaluate(gd, player1.getId());
+        double score = evaluator.evaluateMctsHorizon(gd, player1.getId());
         // Life diff: (20-5)*2=30, low-life bonus: +10 = 40
         assertThat(score).isEqualTo(40.0);
     }
@@ -146,7 +146,7 @@ class BoardEvaluatorTest {
         gd.playerLifeTotals.put(player1.getId(), 5);
         gd.playerLifeTotals.put(player2.getId(), 20);
 
-        double score = evaluator.evaluate(gd, player1.getId());
+        double score = evaluator.evaluateMctsHorizon(gd, player1.getId());
         // Life diff: (5-20)*2=-30, low-life penalty: -10 = -40
         assertThat(score).isEqualTo(-40.0);
     }
@@ -177,7 +177,7 @@ class BoardEvaluatorTest {
         gd.playerLifeTotals.put(player1.getId(), 20);
         gd.playerLifeTotals.put(player2.getId(), 0);
 
-        double score = evaluator.evaluate(gd, player1.getId());
+        double score = evaluator.evaluateMctsHorizon(gd, player1.getId());
         assertThat(score).isEqualTo(100000.0);
     }
 
@@ -187,7 +187,7 @@ class BoardEvaluatorTest {
         gd.playerLifeTotals.put(player1.getId(), 0);
         gd.playerLifeTotals.put(player2.getId(), 20);
 
-        double score = evaluator.evaluate(gd, player1.getId());
+        double score = evaluator.evaluateMctsHorizon(gd, player1.getId());
         assertThat(score).isEqualTo(-100000.0);
     }
 
@@ -201,7 +201,7 @@ class BoardEvaluatorTest {
         gd.playerHands.get(player1.getId()).add(new GrizzlyBears());
         gd.playerHands.get(player1.getId()).add(new GrizzlyBears());
 
-        double score = evaluator.evaluate(gd, player1.getId());
+        double score = evaluator.evaluateMctsHorizon(gd, player1.getId());
         // 2 cards * 6.0 = 12.0
         assertThat(score).isEqualTo(12.0);
     }
@@ -262,7 +262,7 @@ class BoardEvaluatorTest {
                 gd.playerBattlefields.get(player2.getId()).add(land);
             }
 
-            double score = evaluator.evaluate(gd, player1.getId());
+            double score = evaluator.evaluateMctsHorizon(gd, player1.getId());
             assertThat(score).isGreaterThan(0.0);
         }
 
@@ -286,12 +286,12 @@ class BoardEvaluatorTest {
                 gd.playerBattlefields.get(player2.getId()).add(land);
             }
 
-            double scoreWithDork = evaluator.evaluate(gd, player1.getId());
+            double scoreWithDork = evaluator.evaluateMctsHorizon(gd, player1.getId());
 
             // Now remove the dork and give player1 only 3 lands (equal to opponent)
             gd.playerBattlefields.get(player1.getId()).remove(elf);
 
-            double scoreWithout = evaluator.evaluate(gd, player1.getId());
+            double scoreWithout = evaluator.evaluateMctsHorizon(gd, player1.getId());
 
             // The mana dork should contribute to a higher score (both as creature and mana source)
             assertThat(scoreWithDork).isGreaterThan(scoreWithout);

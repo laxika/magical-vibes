@@ -1487,10 +1487,6 @@ class AiTargetSelector {
                 || (gameQueryService.isLand(gameData, host) && gameQueryService.isLand(gameData, candidate));
     }
 
-    boolean isValidPermanentTarget(GameData gameData, Card card, Permanent target, UUID aiPlayerId) {
-        return validPermanentTargets(gameData, card, aiPlayerId).test(target);
-    }
-
     /** The permanents {@code card} could be cast targeting, as a test for a sweep over many of them. */
     Predicate<Permanent> validPermanentTargets(GameData gameData, Card card, UUID aiPlayerId) {
         TargetSource spell = targetabilityService.spell(gameData, card, aiPlayerId);

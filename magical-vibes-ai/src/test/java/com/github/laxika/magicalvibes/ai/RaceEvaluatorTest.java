@@ -332,7 +332,7 @@ class RaceEvaluatorTest {
             RaceEvaluator.RaceState state = raceEvaluator.evaluate(gd, player1.getId(), List.of());
 
             assertThat(state.aiBoardDamage()).isEqualTo(4);
-            assertThat(state.boardLethalNextAttack()).isTrue();
+            assertThat(state.aiClock()).isEqualTo(1);
         }
 
         @Test
