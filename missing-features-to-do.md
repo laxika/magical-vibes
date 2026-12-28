@@ -514,6 +514,23 @@ the game a draw past a high limit; or compare the state (board, life, hand and s
 
 ---
 
+## 135. No client can turn a face-down permanent face up, unlock a Room's door, or take four other actions the engine has
+
+**Found:** 2026-12-28, methods only tests call; run in a test.
+
+A player may turn a face-down permanent with morph face up any time they have priority (CR 116.2b, 702.37e), and may pay a locked half's
+mana cost to unlock it during their main phase (CR 116.2m, 709.5e). The engine does both, and card tests use them, but nothing a player
+or the AI has reaches them: `MessageType` has no message for them, `GameMessageHandler` never calls them and the game state offers no
+such action, so a morph creature cast face down stays face down and a Room keeps its second half locked. The same holds for casting a face-down permanent with spellmorph, tapping another player's land for mana, paying life for
+colorless mana (Channel) and paying {1} to prevent damage (Guardian Angel). The methods: `GameService.turnFaceUp`, `unlockRoomDoor`,
+`playCardWithSpellmorph`, `tapForeignLandForMana`, `payLifeForColorlessMana`, `payGuardianAngel`; the costs:
+`CastingCostService.getRoomUnlockCost`, `modifyRoomUnlockCost`, `ManaPaidFor.unlockDoor`.
+
+**Fix.** Offer each action in the projected game state while it is legal, add its message and handler, a button in the client, and an AI
+decision at least for turning face up and unlocking.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
