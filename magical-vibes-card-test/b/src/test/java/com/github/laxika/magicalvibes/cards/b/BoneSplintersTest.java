@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -114,7 +113,6 @@ class BoneSplintersTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
     @DisplayName("Sacrificing Gravebane Zombie under an opponent's Kalitas asks library-or-Kalitas before the cost is paid")
     void sacrificeCostAsksTheDeathReplacementBeforePayment() {
@@ -151,7 +149,6 @@ class BoneSplintersTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class, OodSphere.class, WalkingCorpse.class})
     @DisplayName("Convoked with Ood Sphere, its convoke creature stays untapped until the sacrifice's death replacement is chosen")
     void convokeCreatureIsTappedOnlyAfterTheSacrificeQuestion() {

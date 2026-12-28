@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.s.Skullcrack;
 import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -141,7 +140,6 @@ class LimDLsPaladinTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The sacrifice asks Wheel of Sun and Moon or Kalitas before the Paladin leaves, and the draw waits for it")
     void deathReplacementQuestionComesBeforeTheDraw() {
         Permanent paladin = addCreatureReady(player1, new LimDLsPaladin());

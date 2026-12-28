@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -47,7 +46,6 @@ class ExaltedDragonTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({KalitasTraitorOfGhet.class, DryadArbor.class, NecromancersMagemark.class})
     @DisplayName("Paying the attack cost with the only land, an enchanted Dryad Arbor, asks its death replacement before it leaves")
     void forcedAttackCostAsksTheDeathReplacementBeforeTheLandLeaves() {

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -176,7 +175,6 @@ class AshnodsAltarTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
     @DisplayName("Sacrificing Gravebane Zombie under an opponent's Kalitas asks library-or-Kalitas before any mana is added")
     void sacrificeAsksTheDeathReplacementBeforeAddingMana() {
@@ -203,7 +201,6 @@ class AshnodsAltarTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class, ForceSpike.class, LlanowarElves.class, Forest.class})
     @DisplayName("Activated while paying Force Spike's cost, the death replacement question comes before the payment prompt returns")
     void deathReplacementQuestionNestsInsideAPaymentPrompt() {

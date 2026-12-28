@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -194,7 +193,6 @@ class KillSuitCultistTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Destroying instead of Shock's damage asks library-or-Kalitas before the Zombie leaves")
     void destructionInsteadOfSpellDamageAsksTheDeathReplacementFirst() {
         addCreatureReady(player1, new KillSuitCultist());
@@ -227,7 +225,6 @@ class KillSuitCultistTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Destroying instead of combat damage asks library-or-Kalitas before the blocker leaves")
     void destructionInsteadOfCombatDamageAsksTheDeathReplacementFirst() {
         addCreatureReady(player1, new KillSuitCultist());

@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianHulk;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
@@ -191,7 +190,6 @@ class BlindZealotTest extends BaseCardTest {
 
     @Test
     @CardUsed({GravebaneZombie.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Blind Zealot is sacrificed first, then library-or-Kalitas is asked before the target is destroyed")
     void destroyAsksTheDeathReplacementAfterTheSacrificeBeforeTheTargetLeaves() {
         harness.addToBattlefield(player1, new KalitasTraitorOfGhet());

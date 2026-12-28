@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -166,7 +165,6 @@ class BendOrBreakTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class, DryadArbor.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("A destroyed land creature's death replacement is asked before it leaves and before the other pile is tapped")
     void asksTheDeathReplacementBeforeTheDestroyAndTheTap() {
         harness.addToBattlefield(player1, new KalitasTraitorOfGhet());

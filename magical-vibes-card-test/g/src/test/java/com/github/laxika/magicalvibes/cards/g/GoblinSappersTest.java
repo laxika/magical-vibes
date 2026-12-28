@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Assertions;
@@ -195,7 +194,6 @@ class GoblinSappersTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
     @DisplayName("Both are destroyed in one event, after library-or-Kalitas is answered for the Gravebane Zombie (Kalitas exiles the Sappers)")
     void destroysBothTogetherAfterTheDeathReplacementChoice() {

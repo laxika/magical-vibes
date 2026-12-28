@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +25,6 @@ class MakeAnExampleTest extends BaseCardTest {
 
     @Test
     @CardUsed({GravebaneZombie.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The chosen pile's death replacements are asked before any of it is sacrificed")
     void chosenPileAsksTheDeathReplacementBeforeAnyOfItIsSacrificed() {
         harness.addToBattlefield(player1, new KalitasTraitorOfGhet());

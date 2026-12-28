@@ -50,7 +50,6 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -183,7 +182,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Shock's damage asks library-or-Kalitas for the animated, shieldless Mastery before any life changes")
     void spellDamageAsksTheDeathReplacementBeforeTheSacrifice() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -211,7 +209,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Combat damage asks library-or-Kalitas for the animated, shieldless Mastery before any life changes")
     void combatDamageAsksTheDeathReplacementBeforeTheSacrifice() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -238,7 +235,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({BumpInTheNight.class, Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("A spell's life loss asks library-or-Kalitas for the animated, shieldless Mastery before any life changes")
     void spellLifeLossAsksTheDeathReplacementBeforeTheSacrifice() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -265,7 +261,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({OrzhovGuildmage.class, Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("\"Each player loses 1 life\" asks both players' Mastery sacrifices before either player's life changes")
     void eachPlayerLifeLossAsksEveryMasteryBeforeAnyLifeChanges() {
         harness.addToBattlefield(player1, new OrzhovGuildmage());
@@ -311,7 +306,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({DarkConfidant.class, Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Dark Confidant's life loss asks library-or-Kalitas after the reveal and before any life changes")
     void revealThenLifeLossAsksTheDeathReplacementBeforeTheSacrifice() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -342,7 +336,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({BloodTyrant.class, Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Blood Tyrant's \"each player loses 1 life\" asks the opponent's Mastery before either player loses life")
     void bloodTyrantAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -371,7 +364,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({DireTactics.class, Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Dire Tactics' life loss asks library-or-Kalitas after the exile and before any life changes")
     void exileThenLifeLossAsksTheDeathReplacementBeforeTheSacrifice() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -405,7 +397,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
     @Test
     @CardUsed({PriestOfForgottenGods.class, FeralMaaka.class, Opalescence.class, WheelOfSunAndMoon.class,
             KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Priest of Forgotten Gods asks the target's Mastery before the life loss and the sacrifice")
     void loseLifeThenSacrificeAsksTheMasteryBeforeAnyLifeIsLost() {
         addCreatureReady(player1, new PriestOfForgottenGods());
@@ -440,7 +431,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
     @Test
     @CardUsed({WillOfTheAbzan.class, AvatarOfMight.class, Opalescence.class, WheelOfSunAndMoon.class,
             KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Will of the Abzan asks the target's Mastery after the sacrifice and before any life is lost")
     void sacrificeThenLifeLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -475,7 +465,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({XathridDemon.class, Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Xathrid Demon's chosen sacrifice comes first, then the opponent's Mastery is asked before any life is lost")
     void xathridDemonSacrificeThenAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -503,7 +492,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({MornsongAria.class, Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Mornsong Aria's draw-step life loss asks library-or-Kalitas before any life changes, then the search follows")
     void loseLifeThenSearchAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -532,7 +520,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({StabWound.class, Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Stab Wound's upkeep life loss asks library-or-Kalitas before any life changes")
     void enchantedCreatureControllerLifeLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -558,7 +545,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({DuskmantleSeer.class, Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Duskmantle Seer asks the opponent's Mastery before the reveal, then both lose life at once and take their cards")
     void revealThenSimultaneousLossesAskTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -596,7 +582,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThoughtStringAnalyst.class, Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Thought-String Analyst's life loss asks library-or-Kalitas after the exile and loses no life")
     void exileFromLibraryThenLifeLossAsksTheMasteryAfterTheExile() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -629,7 +614,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({SingeMindOgre.class, Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Singe-Mind Ogre's random reveal comes first, then library-or-Kalitas is asked before any life changes")
     void randomRevealThenLifeLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -661,7 +645,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({PalantirOfOrthanc.class, Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Palantir of Orthanc's mill comes first, then library-or-Kalitas is asked before any life changes")
     void millThenLifeLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -696,7 +679,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({DeadlyTempest.class, Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Deadly Tempest asks the Mastery after the destruction and before either player loses life")
     void destroyAllThenSimultaneousLossesAskTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -735,7 +717,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({RainOfDaggers.class, Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Rain of Daggers' life loss asks the caster's Mastery after the destruction, destroying once")
     void destroyAllThenLifeLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -768,7 +749,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({BumpInTheNight.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("A spell's life loss asks library-or-exile for the noncreature, shieldless Mastery before any life changes")
     void lifeLossAsksTheGraveyardReplacementForTheNoncreatureMastery() {
         harness.setLife(player2, 20);
@@ -797,7 +777,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({HideousEnd.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Hideous End asks the destroyed creature's controller's Mastery after the destruction and before any life is lost")
     void destroyThenTargetControllerLifeLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -829,7 +808,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({FeedTheSwarm.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Feed the Swarm asks the caster's Mastery after the destruction, destroying once")
     void destroyThenCasterLifeLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -863,7 +841,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({SorinMarkov.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("\"Life total becomes 10\" asks the Mastery's sacrifice before the life total changes")
     void setLifeTotalAsksTheMasteryBeforeTheLifeTotalChanges() {
         Permanent sorin = harness.addToBattlefieldAndReturn(player1, new SorinMarkov());
@@ -888,7 +865,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({Biorhythm.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Biorhythm asks the Mastery's sacrifice before the first player's life total rises")
     void eachPlayerSetLifeTotalAsksTheMasteryBeforeAnyLifeTotalChanges() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -914,7 +890,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({SoulConduit.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Exchanging life totals asks the losing player's Mastery before the gaining player's total rises")
     void exchangeLifeTotalsAsksTheMasteryBeforeEitherLifeTotalChanges() {
         harness.addToBattlefieldAndReturn(player1, new SoulConduit()).setSummoningSick(false);
@@ -940,7 +915,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({PsychicTransfer.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Psychic Transfer asks the target's Mastery before the caster's life total rises")
     void psychicTransferAsksTheMasteryBeforeEitherLifeTotalChanges() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -965,7 +939,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({TreeOfPerdition.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Tree of Perdition asks the Mastery's sacrifice before the life total or the toughness changes")
     void exchangeLifeTotalWithToughnessAsksTheMasteryBeforeAnythingChanges() {
         Permanent tree = harness.addToBattlefieldAndReturn(player1, new TreeOfPerdition());
@@ -990,7 +963,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({ReverseTheSands.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Reverse the Sands asks the Mastery's sacrifice before the first player's life total rises")
     void redistributeLifeTotalsAsksTheMasteryBeforeAnyLifeTotalChanges() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -1017,7 +989,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({RhysticSyphon.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Rhystic Syphon's loss of a target who can't pay asks the Mastery before any life changes")
     void unpaidLifeLossAsksTheMasteryBeforeAnyLifeChanges() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -1041,7 +1012,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({RhysticSyphon.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Declining to pay for Rhystic Syphon asks the Mastery before any life changes")
     void declinedPaymentLifeLossAsksTheMasteryBeforeAnyLifeChanges() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -1068,7 +1038,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({PainfulQuandary.class, CarapaceForger.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Painful Quandary's loss of a player with no cards to discard is a life loss the Mastery replaces")
     void emptyHandLifeLossAsksTheMasteryBeforeAnyLifeChanges() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -1094,7 +1063,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({PainfulQuandary.class, CarapaceForger.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Declining Painful Quandary's discard asks the Mastery before any life changes")
     void declinedDiscardLifeLossAsksTheMasteryBeforeAnyLifeChanges() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -1124,7 +1092,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({FandanielTelophoroiAscian.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("An opponent declining Fandaniel's sacrifice is asked about the Mastery before any life is lost")
     void declinedSacrificeLifeLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -1149,7 +1116,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
     @Test
     @CardUsed({FandanielTelophoroiAscian.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("An opponent without a nontoken creature for Fandaniel is asked about the Mastery before any life is lost")
     void noSacrificeLifeLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -1172,7 +1138,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
     @Test
     @CardUsed({BraidsArisenNightmare.class, RelicOfLegends.class, LightningStrike.class, WheelOfSunAndMoon.class,
             LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("An opponent without a permanent for Braids is asked about the Mastery before the loss and the draw")
     void noMatchingPermanentAsksTheMasteryBeforeTheLossAndTheDraw() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -1202,7 +1167,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
     @Test
     @CardUsed({BraidsArisenNightmare.class, RelicOfLegends.class, LightningStrike.class, WheelOfSunAndMoon.class,
             LeylineOfTheVoid.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("An opponent declining Braids's sacrifice is asked about the Mastery before the loss and the draw")
     void declinedMatchingSacrificeAsksTheMasteryBeforeTheLossAndTheDraw() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();

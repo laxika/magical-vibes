@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -193,7 +192,6 @@ class PromiseOfLoyaltyTest extends BaseCardTest {
     }
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The sacrificed creature's death replacement is asked after the vow counters and before it leaves")
     void asksTheDeathReplacementAfterTheVowCountersBeforeTheSacrifice() {
         Permanent kalitas = addCreatureReady(player1, new KalitasTraitorOfGhet());

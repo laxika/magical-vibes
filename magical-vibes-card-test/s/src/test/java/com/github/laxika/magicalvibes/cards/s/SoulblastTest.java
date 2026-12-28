@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -185,7 +184,6 @@ class SoulblastTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
     @DisplayName("Sacrificing all creatures asks Gravebane Zombie's library-or-Kalitas before the spell is cast, then all leave together")
     void sacrificeAllAsksTheDeathReplacementBeforePayment() {
@@ -222,7 +220,6 @@ class SoulblastTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({SunbirdsInvocation.class, ShivanDragon.class, KalitasTraitorOfGhet.class, GravebaneZombie.class})
     @DisplayName("Cast without paying its mana cost, sacrificing all creatures asks Gravebane Zombie's question before any leaves")
     void freeCastSacrificeAllAsksTheDeathReplacementBeforePayment() {

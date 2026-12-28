@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +33,6 @@ class LichsDuelMasteryCombatTest extends BaseCardTest {
 
     @Test
     @CardUsed(UnderdarkBeholder.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("The defending player's Mastery and a blocker's \"sacrifice it instead\" are both asked before any combat damage")
     void masteryAskedBeforeTheBlockersSacrificeInsteadOfCombatDamage() {
         assertMasteryAndBeholderAskedFirst(true);
@@ -42,7 +40,6 @@ class LichsDuelMasteryCombatTest extends BaseCardTest {
 
     @Test
     @CardUsed(UnderdarkBeholder.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Declaring the blocked attacker first asks the Mastery and the blocker's \"sacrifice it instead\" the same way")
     void blockedAttackerDeclaredFirstAsksTheMasteryAndTheBlockerFirst() {
         assertMasteryAndBeholderAskedFirst(false);
@@ -50,7 +47,6 @@ class LichsDuelMasteryCombatTest extends BaseCardTest {
 
     @Test
     @CardUsed({KillSuitCultist.class, GiantSpider.class, GravebaneZombie.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("A blocker's \"destroy it instead\" and the defending player's Mastery are both asked before any life is lost")
     void blockerDestructionAndMasterySacrificeAreBothAskedBeforeAnyLifeIsLost() {
         masteryBetweenWheelAndLeyline(player2, player1);
@@ -92,7 +88,6 @@ class LichsDuelMasteryCombatTest extends BaseCardTest {
 
     @Test
     @CardUsed(Earthquake.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Earthquake asks both players' Masteries before either life total changes")
     void earthquakeAsksBothMasteriesBeforeAnyLifeChanges() {
         masteryBetweenWheelAndLeyline(player1, player2);

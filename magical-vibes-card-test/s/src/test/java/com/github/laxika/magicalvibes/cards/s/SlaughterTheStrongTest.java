@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -227,7 +226,6 @@ class SlaughterTheStrongTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The death replacement is asked after the last choice, before any creature is sacrificed")
     void asksTheDeathReplacementBeforeAnyCreatureIsSacrificed() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());

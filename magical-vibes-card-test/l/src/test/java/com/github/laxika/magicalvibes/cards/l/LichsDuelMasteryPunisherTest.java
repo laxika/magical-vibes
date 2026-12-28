@@ -51,7 +51,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -74,7 +73,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed(EntropicBattlecruiser.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Entropic Battlecruiser's loss of an opponent who can't discard asks the Mastery before any life is lost")
     void cantDiscardLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent battlecruiser = addCreatureReady(player1, new EntropicBattlecruiser());
@@ -97,7 +95,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({LilianaWakerOfTheDead.class, Shock.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Liliana's loss after the discards asks the Mastery before any life is lost")
     void lossAfterADiscardChoiceAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent liliana = harness.addToBattlefieldAndReturn(player1, new LilianaWakerOfTheDead());
@@ -132,7 +129,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({TheDeathOfGwenStacy.class, GrizzlyBears.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The Death of Gwen Stacy's loss after the discards asks the Mastery before any life is lost")
     void lossAfterTheDiscardsAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheDeathOfGwenStacy());
@@ -163,7 +159,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed(ObNixilisTheAdversary.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Ob Nixilis's loss of an opponent with no card asks the Mastery before any life is lost")
     void noCardToDiscardAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent obNixilis = harness.addToBattlefieldAndReturn(player1, new ObNixilisTheAdversary());
@@ -190,7 +185,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({StrongarmTactics.class, WirewoodElf.class, Mountain.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Strongarm Tactics's loss after the discards asks the Mastery before any life is lost")
     void noncreatureDiscardLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -222,7 +216,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({KroxaTitanOfDeathsHunger.class, Island.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Kroxa's loss after a land discard asks the Mastery before any life is lost")
     void landDiscardLossAsksTheMasteryBeforeAnyLifeIsLost() {
         addCreatureReady(player1, new KroxaTitanOfDeathsHunger());
@@ -247,7 +240,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({GraveConsequences.class, GrizzlyBears.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Grave Consequences's loss after the exile asks the Mastery before any life is lost or card drawn")
     void lossAfterTheGraveyardExileAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -273,7 +265,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({TormentOfVenom.class, AirElemental.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Choosing Torment of Venom's life loss asks the Mastery before any life is lost")
     void chosenTormentLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -299,7 +290,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({ArchfiendOfSpite.class, Shock.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Choosing Archfiend of Spite's life loss asks the Mastery before any life is lost")
     void chosenArchfiendLossAsksTheMasteryBeforeAnyLifeIsLost() {
         harness.addToBattlefield(player1, new ArchfiendOfSpite());
@@ -326,7 +316,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({ArchfiendOfSpite.class, LightningStrike.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Archfiend of Spite's loss of a player without enough permanents asks the Mastery before any life is lost")
     void tooFewPermanentsArchfiendLossAsksTheMasteryBeforeAnyLifeIsLost() {
         harness.addToBattlefield(player1, new ArchfiendOfSpite());
@@ -350,7 +339,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed(BellowingMauler.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Bellowing Mauler's loss after the sacrifices asks the Mastery before any life is lost")
     void lossAfterTheSacrificesAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mauler = harness.addToBattlefieldAndReturn(player1, new BellowingMauler());
@@ -378,7 +366,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed(IndulgentTormentor.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying Indulgent Tormentor's life asks the Mastery before any life is paid")
     void lifePaymentAsksTheMasteryBeforeAnyLifeIsPaid() {
         harness.setHand(player1, List.of());
@@ -404,7 +391,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed(WernogRidersChaplain.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Declining Wernog's investigate asks the Mastery before any life is lost or Clue made")
     void declinedInvestigateAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -430,7 +416,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThisIsHowItEnds.class, GrizzlyBears.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("This Is How It Ends's chosen life loss asks the Mastery before any life is lost")
     void villainousLifeLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -457,7 +442,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed(GenesisOfTheDaleks.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Genesis of the Daleks's loss after the Daleks die asks the Mastery before any life is lost")
     void lossAfterTheDaleksDieAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new GenesisOfTheDaleks());
@@ -487,7 +471,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({ForbiddenRitual.class, Python.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Forbidden Ritual's chosen life loss asks the Mastery after the sacrifice and before any life is lost")
     void chosenRitualLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent python = harness.addToBattlefieldAndReturn(player1, new Python());
@@ -517,7 +500,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({Mundungu.class, FallenAskari.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying Mundungu's mana and life asks the Mastery before any mana or life is paid")
     void counterUnlessPaysLifeAsksTheMasteryBeforeAnythingIsPaid() {
         addCreatureReady(player1, new Mundungu());
@@ -548,7 +530,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({Tyrannize.class, GrizzlyBears.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying Tyrannize's life asks the Mastery before any life is paid")
     void discardHandUnlessPaysLifeAsksTheMasteryBeforeAnyLifeIsPaid() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -572,7 +553,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({Sirocco.class, MemoryLapse.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying Sirocco's life asks the Mastery before any life is paid")
     void revealedCardLifePaymentAsksTheMasteryBeforeAnyLifeIsPaid() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -597,7 +577,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({GiantAlbatross.class, DwarvenTrader.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying Giant Albatross's life asks the Mastery before any life is paid")
     void damagingCreatureLifePaymentAsksTheMasteryBeforeAnyLifeIsPaid() {
         Permanent albatross = addCreatureReady(player1, new GiantAlbatross());
@@ -630,7 +609,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({PrinceOfThralls.class, GrizzlyBears.class, Shock.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying Prince of Thralls's life asks the Mastery before any life is paid")
     void stealUnlessPaysLifeAsksTheMasteryBeforeAnyLifeIsPaid() {
         harness.addToBattlefield(player1, new PrinceOfThralls());
@@ -657,7 +635,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed(VectisDominator.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying Vectis Dominator's life asks the Mastery before any life is paid")
     void tapUnlessPaysLifeAsksTheMasteryBeforeAnyLifeIsPaid() {
         addCreatureReady(player1, new VectisDominator());
@@ -681,7 +658,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({EssenceVortex.class, BalduvianBears.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying Essence Vortex's life asks the Mastery before any life is paid")
     void destroyUnlessPaysToughnessLifeAsksTheMasteryBeforeAnyLifeIsPaid() {
         Permanent target = addCreatureReady(player2, new BalduvianBears());
@@ -707,7 +683,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({Umbilicus.class, GorillaWarrior.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying Umbilicus's life asks the Mastery before any life is paid")
     void forcedLifeCostAsksTheMasteryBeforeAnyLifeIsPaid() {
         harness.addToBattlefield(player1, new Umbilicus());
@@ -731,7 +706,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed(Carnophage.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying Carnophage's upkeep life asks the Mastery before any life is paid")
     void forcedManaCostWithLifeAsksTheMasteryBeforeAnyLifeIsPaid() {
         Permanent carnophage = harness.addToBattlefieldAndReturn(player2, new Carnophage());
@@ -754,7 +728,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed(EmberwildeDjinn.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Choosing to pay Emberwilde Djinn's life asks the Mastery before any life is paid")
     void manaOrLifeChoiceLifePaymentAsksTheMasteryBeforeAnyLifeIsPaid() {
         UUID djinnId = harness.addToBattlefieldAndReturn(player1, new EmberwildeDjinn()).getId();
@@ -780,7 +753,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({Erosion.class, Oasis.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Choosing to pay Erosion's life asks the Mastery before any life is paid")
     void enchantedLandLifeChoiceAsksTheMasteryBeforeAnyLifeIsPaid() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Oasis());
@@ -806,7 +778,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({Erosion.class, Oasis.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Accepting Erosion's life payment asks the Mastery before any life is paid")
     void enchantedLandMayLifePaymentAsksTheMasteryBeforeAnyLifeIsPaid() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Oasis());
@@ -830,7 +801,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed({SpoilsOfTheVault.class, WallOfBlood.class, WrenchMind.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Spoils of the Vault's loss after the exile asks the Mastery before any life is lost")
     void lossAfterRevealUntilNamedAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -862,7 +832,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
     @Test
     @CardUsed(PhyrexianProcessor.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying life as Phyrexian Processor enters asks the Mastery before any life is paid")
     void lifePaidAsItEntersAsksTheMasteryBeforeAnyLifeIsPaid() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();

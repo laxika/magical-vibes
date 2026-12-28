@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -217,7 +216,6 @@ class TheToymakersTrapTest extends BaseCardTest {
 
     @Test
     @CardUsed({Opalescence.class, WheelOfSunAndMoon.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("A right guess asks the animated Trap's death replacement before it is sacrificed")
     void rightGuessAsksTheDeathReplacementBeforeTheTrapIsSacrificed() {
         harness.addToBattlefield(player2, new KalitasTraitorOfGhet());

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -215,7 +214,6 @@ class DemonicHordesTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class, DryadArbor.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("With two opponents, the lone land's death replacement is asked before it is sacrificed")
     void chosenOpponentsLoneLandAsksTheDeathReplacementBeforeItIsSacrificed() {
         Player player3 = harness.addOpponent("Charlie");

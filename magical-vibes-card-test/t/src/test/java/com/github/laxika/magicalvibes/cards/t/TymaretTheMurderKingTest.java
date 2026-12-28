@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -124,7 +123,6 @@ class TymaretTheMurderKingTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
     @DisplayName("Sacrificing Gravebane Zombie for the graveyard ability under an opponent's Kalitas asks library-or-Kalitas before it leaves")
     void graveyardAbilitySacrificeAsksTheDeathReplacementBeforeTheZombieLeaves() {
@@ -158,7 +156,6 @@ class TymaretTheMurderKingTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
     @DisplayName("Choosing Gravebane Zombie for the graveyard ability's sacrifice asks its death replacement before it leaves")
     void chosenGraveyardAbilitySacrificeAsksTheDeathReplacementBeforeTheZombieLeaves() {

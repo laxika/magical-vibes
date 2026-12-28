@@ -176,7 +176,7 @@ Owner: `HeldMoveService`, `GraveyardService.place`.
 Why: a card moves from too many places to stop each of them for an answer. Code that gathers every card in the game (restart, subgame, simulation copy) must gather held ones too.
 
 ### Departures are batches, asked before anything leaves
-What becomes of each member (`MoveOutcome`) is settled in the choose stage; performing the batch only carries it out. Whatever the zone, a permanent leaves through a `DepartureBatch` whose `DepartureIntent`s name a `Destination`, by `depart` / `departNow`; `removePermanentTo…` is a batch of one that can't stop for an answer. Anything done per permanent (its log, a delayed return) goes into `Hooks.afterEach`, which says where it really went; questions are answered in APNAP order while every member is on the battlefield. A removal needing an answer where its caller can't be stopped and rerun is an engine error (`LegacyDepartureFallback`), never a late prompt.
+What becomes of each member (`MoveOutcome`) is settled in the choose stage; performing the batch only carries it out. Whatever the zone, a permanent leaves through a `DepartureBatch` whose `DepartureIntent`s name a `Destination`, by `depart` / `departNow`; `removePermanentTo…` is a batch of one that can't stop for an answer. Anything done per permanent (its log, a delayed return) goes into `Hooks.afterEach`, which says where it really went; questions are answered in APNAP order while every member is on the battlefield. A removal needing an answer where its caller can't be stopped and rerun is an engine error (an `IllegalStateException`), never a late prompt.
 Owner: `DepartureService`.
 Why: permanents of one event leave together, each with its chosen replacement.
 

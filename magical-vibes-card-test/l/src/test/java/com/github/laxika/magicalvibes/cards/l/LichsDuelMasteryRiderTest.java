@@ -47,7 +47,6 @@ import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -69,7 +68,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({CreepingDread.class, Opalescence.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Creeping Dread asks the opponent's Mastery after both discards and before any life is lost")
     void creepingDreadAsksTheMasteryAfterTheDiscards() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -99,7 +97,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({PainsReward.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Pain's Reward asks the high bidder's Mastery after the auction and before the loss and the draws")
     void painsRewardAsksTheMasteryBeforeTheLossAndTheDraws() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -127,7 +124,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({Opalescence.class, KalitasTraitorOfGhet.class, VrenTheRelentless.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The rad counter trigger asks the Mastery after the mill and before any life is lost")
     void radCountersAskTheMasteryAfterTheMill() {
         harness.setLife(player2, 20);
@@ -164,7 +160,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({DiregrafScavenger.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Diregraf Scavenger asks the opponent's Mastery after the exile and before the loss and the gain")
     void graveyardExileThenLifeLossAsksTheMasteryBeforeAnyLifeChanges() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -192,7 +187,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({SufferThePast.class, NestInvader.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Suffer the Past asks the target's Mastery after the exile and before the loss and the gain")
     void targetPlayerGraveyardExileThenLifeLossAsksTheMasteryBeforeAnyLifeChanges() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -220,7 +214,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({Reanimate.class, Opalescence.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Reanimate asks the caster's Mastery after the return and before any life is lost")
     void reanimateAsksTheMasteryAfterTheReturn() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -248,7 +241,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({StrokeOfLuck.class, Shock.class, Opalescence.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Stroke of Luck asks the caster's Mastery after the cards go to hand and before any life is lost")
     void strokeOfLuckAsksTheMasteryAfterTheCardsGoToHand() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas();
@@ -276,7 +268,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({PactWeapon.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Pact Weapon asks the Mastery after the draw and the boost and before any life is lost")
     void pactWeaponAsksTheMasteryAfterTheBoost() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -304,7 +295,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({SaplingOfColfenor.class, GiantSpider.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Sapling of Colfenor asks the Mastery after the gain, before the loss and the card going to hand")
     void saplingAsksTheMasteryAfterTheGainBeforeTheLoss() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -333,7 +323,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({TheToymakersTrap.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The Toymaker's Trap asks the wrong guesser's Mastery before the loss and the draw")
     void toymakersTrapAsksTheMasteryBeforeTheLossAndTheDraw() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -361,7 +350,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({VaporSnag.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Vapor Snag asks the bounced creature's controller's Mastery after the bounce")
     void bounceThenLifeLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -387,7 +375,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({Triskaidekaphobia.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Triskaidekaphobia's losing mode asks the Mastery before either player loses life")
     void triskaidekaphobiaAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -414,7 +401,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({TheMasterGallifreysEnd.class, CopperMyr.class, Shock.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The Master asks the opponent's Mastery after the villainous choice and before any life is lost")
     void villainousChoiceLifeLossAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -442,7 +428,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({SorinTheMirthless.class, DoomedDissenter.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Accepting Sorin's +1 asks the Mastery after the card is put into the hand and before any life is lost")
     void sorinAsksTheMasteryAfterTheCardMoves() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -475,7 +460,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({BreathstealersCrypt.class, ManOWar.class, Impulse.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying Breathstealer's Crypt's life asks the Mastery before any life is paid")
     void cryptLifePaymentAsksTheMasteryBeforeAnyLifeIsPaid() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -501,7 +485,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({PartingThoughts.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Parting Thoughts asks the caster's Mastery after the destruction and the draws")
     void partingThoughtsAsksTheMasteryAfterTheDraws() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -532,7 +515,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({GameOfChaos.class, EdgarKingOfFigaro.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Game of Chaos asks the losing opponent's Mastery after the flip, without flipping again")
     void gameOfChaosAsksTheMasteryAfterTheFlipWithoutFlippingAgain() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -559,7 +541,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({GameOfChaos.class, EdgarKingOfFigaro.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Flipping Game of Chaos again asks the losing opponent's Mastery after the flip, without flipping again")
     void gameOfChaosFlipAgainAsksTheMasteryAfterTheFlipWithoutFlippingAgain() {
         harness.forceCoinFlips(true, true);
@@ -587,7 +568,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({BloodScrivener.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Blood Scrivener's draw step replacement asks the Mastery before either card is drawn")
     void bloodScrivenerDrawStepAsksTheMasteryBeforeTheDraws() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -613,7 +593,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({BloodScrivener.class, Inspiration.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Blood Scrivener's replacement of a spell's draw asks the Mastery before any card is drawn")
     void bloodScrivenerSpellDrawAsksTheMasteryBeforeTheDraws() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -646,7 +625,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({TheDoctorsTomb.class, Shock.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The Doctor's Tomb's life loss asks the Mastery in the same choice as the dying creature")
     void doctorsTombLifeLossAsksTheMasteryBeforeTheCreatureLeaves() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -680,7 +658,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({Lich.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Lich asks its caster's Mastery before it enters")
     void lichAsksTheMasteryBeforeItEnters() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -707,7 +684,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({SaplingOfColfenor.class, GiantSpider.class, TaintedRemedy.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Sapling of Colfenor asks the Mastery at the loss after the gain turned into a loss used up its last shield")
     void saplingAsksTheMasteryWhenTheReplacedGainUsesUpTheLastShield() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -738,7 +714,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({Replenish.class, Lich.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Lich returned by Replenish asks its controller's Mastery before it enters")
     void lichReturnedByAnEffectAsksTheMasteryBeforeItEnters() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -768,7 +743,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({ShowAndTell.class, Lich.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Lich put onto the battlefield by Show and Tell asks its controller's Mastery before it enters")
     void lichPutFromHandAsksTheMasteryBeforeItEnters() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -797,7 +771,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
 
     @Test
     @CardUsed({BloodScrivener.class, ObstinateFamiliar.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("A skip declined for a draw is not offered again once the Mastery is answered for that draw")
     void declinedSkipStaysDeclinedWhileTheDrawWaitsForTheMastery() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();

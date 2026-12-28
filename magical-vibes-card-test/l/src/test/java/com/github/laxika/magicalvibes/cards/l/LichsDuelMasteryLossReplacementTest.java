@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +23,6 @@ class LichsDuelMasteryLossReplacementTest extends BaseCardTest {
 
     @Test
     @CardUsed(TheGoldenThrone.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("The Golden Throne's life total of 1 asks the Mastery before the Throne is exiled")
     void goldenThroneAsksTheMasteryBeforeItIsExiled() {
         Permanent mastery = masteryBetweenWheelAndLeyline();
@@ -50,7 +48,6 @@ class LichsDuelMasteryLossReplacementTest extends BaseCardTest {
 
     @Test
     @CardUsed(TheGoldenThrone.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("An empty-library loss replaced by The Golden Throne is checked again once the Mastery is answered")
     void emptyLibraryLossIsReplacedOnceTheMasteryIsAnswered() {
         masteryBetweenWheelAndLeyline();
@@ -73,7 +70,6 @@ class LichsDuelMasteryLossReplacementTest extends BaseCardTest {
 
     @Test
     @CardUsed(ExquisiteArchangel.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Exquisite Archangel's starting life total asks the Mastery before the Archangel is exiled")
     void exquisiteArchangelAsksTheMasteryBeforeItIsExiled() {
         masteryBetweenWheelAndLeyline();
@@ -97,7 +93,6 @@ class LichsDuelMasteryLossReplacementTest extends BaseCardTest {
 
     @Test
     @CardUsed({TheGoldenThrone.class, DoorToNothingness.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("A loss an ability states, replaced by The Golden Throne, asks the Mastery before the Throne is exiled")
     void abilityLossReplacedByTheThroneAsksTheMasteryFirst() {
         Permanent mastery = masteryBetweenWheelAndLeyline();

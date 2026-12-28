@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -251,7 +250,6 @@ class BurningOfXinyeTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class, DryadArbor.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The death replacement is asked before any chosen land is destroyed")
     void chosenLandsAskTheDeathReplacementBeforeAnyIsDestroyed() {
         Permanent arbor = setupArborUnderWheelAgainstKalitas();
@@ -279,7 +277,6 @@ class BurningOfXinyeTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class, DryadArbor.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Four or fewer lands ask the death replacement before any of them is destroyed")
     void automaticDestructionAsksTheDeathReplacementBeforeAnyLandIsDestroyed() {
         Permanent arbor = setupArborUnderWheelAgainstKalitas();

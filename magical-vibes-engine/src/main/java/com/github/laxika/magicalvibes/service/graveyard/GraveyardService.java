@@ -68,7 +68,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import com.github.laxika.magicalvibes.service.battlefield.LegacyDepartureFallback;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
@@ -717,8 +716,8 @@ public class GraveyardService {
         Map<String, GameText> replacements = destructionReplacementOptions(
                 gameData, perm, allowRegeneration, allowShieldCounter);
         if (replacements.size() > 1) {
-            LegacyDepartureFallback.reached(gameData,
-                    LegacyDepartureFallback.Kind.COMPETING_DESTRUCTION_REPLACEMENTS, perm);
+            throw new IllegalStateException(perm.getCard().getName() + " is destroyed with several replacement effects ("
+                    + String.join(", ", replacements.keySet()) + "), and nobody was asked which one applies");
         }
         if (gameData.useOldestEffectOnPermanent(perm.getId(),
                 RemoveDamageFromTargetLandInsteadOfNextDestructionEffect.class)) {

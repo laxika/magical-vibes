@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -156,7 +155,6 @@ class BombSquadTest extends BaseCardTest {
 
     @Test
     @CardUsed({GravebaneZombie.class, KalitasTraitorOfGhet.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The detonated creature's death replacement is asked before it is destroyed, then it deals the damage")
     void asksTheDeathReplacementBeforeTheDestructionAndDealsTheDamageAfter() {
         addReadyBombSquad(player1);

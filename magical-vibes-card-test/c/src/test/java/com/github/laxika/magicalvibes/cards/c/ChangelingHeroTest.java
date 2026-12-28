@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -214,7 +213,6 @@ class ChangelingHeroTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Declining to champion asks Wheel-or-Kalitas before Changeling Hero is sacrificed")
     void decliningToChampionAsksTheDeathReplacementBeforeTheSacrifice() {
         harness.addToBattlefieldAndReturn(player1, new WheelOfSunAndMoon()).setAttachedTo(player1.getId());

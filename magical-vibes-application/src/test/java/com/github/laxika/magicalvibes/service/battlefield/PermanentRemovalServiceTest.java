@@ -57,6 +57,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -355,6 +356,21 @@ class PermanentRemovalServiceTest {
     @Nested
     @DisplayName("removePermanentToGraveyard")
     class RemovePermanentToGraveyard {
+
+        @Test
+        @DisplayName("A permanent with two possible outcomes that nobody was asked about is an engine error, and it stays")
+        void severalOutcomesNobodyWasAskedAboutThrow() {
+            Permanent creature = addPermanent(player1Id, createCreature("Contested creature"));
+            doReturn(List.of(TestDepartures.outcome(Destination.exile()), TestDepartures.outcome(Destination.graveyard())))
+                    .when(zoneMoveReplacementService).outcomes(any(), any());
+
+            assertThatThrownBy(() -> prs.removePermanentToGraveyard(gd, creature))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Contested creature")
+                    .hasMessageContaining("nobody was asked which replacement effect applies");
+
+            assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(creature);
+        }
 
         @Test
         @DisplayName("A permanent put into another player's graveyard keeps its battlefield controller for death processing")

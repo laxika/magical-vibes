@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -143,7 +142,6 @@ class RootGreevilTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, Opalescence.class, WheelOfSunAndMoon.class, TheToymakersTrap.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The chosen color's enchantment creature is asked about its death replacement before it is destroyed")
     void asksTheDeathReplacementBeforeTheChosenColorsEnchantmentIsDestroyed() {
         addCreatureReady(player1, new RootGreevil());

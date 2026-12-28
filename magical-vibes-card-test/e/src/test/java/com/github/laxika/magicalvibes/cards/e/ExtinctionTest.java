@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -149,7 +148,6 @@ class ExtinctionTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Asks the death replacement after the type is chosen, before any creature is destroyed")
     void asksTheDeathReplacementBeforeAnyCreatureIsDestroyed() {
         harness.addToBattlefield(player1, new KalitasTraitorOfGhet());

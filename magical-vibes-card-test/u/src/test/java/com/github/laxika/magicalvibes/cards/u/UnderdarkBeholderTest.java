@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -67,7 +66,6 @@ class UnderdarkBeholderTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Sacrificing instead of the damage asks the death replacement before the Beholder leaves")
     void sacrificeInsteadOfDamageAsksTheDeathReplacementFirst() {
         harness.addToBattlefield(player1, new KalitasTraitorOfGhet());

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -219,7 +218,6 @@ class PlaguecrafterTest extends BaseCardTest {
 
     @Test
     @CardUsed({RestInPeace.class, FirestormPhoenix.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Automatic sacrifices ask their death replacements before either creature leaves")
     void automaticSacrificesAskTheDeathReplacementFirst() {
         GameData gd = harness.getGameData();

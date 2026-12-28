@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -140,7 +139,6 @@ class DreamcatcherTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The sacrifice asks Wheel of Sun and Moon or Kalitas before Dreamcatcher leaves, then draws once")
     void deathReplacementQuestionEndsTheSacrificeStepAndTheDrawWaitsForIt() {
         Permanent dreamcatcher = addDreamcatcher();
@@ -174,7 +172,6 @@ class DreamcatcherTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Choosing Kalitas exiles the sacrificed Dreamcatcher, and it still draws a card")
     void choosingKalitasExilesTheSacrificedDreamcatcherAndDraws() {
         Permanent dreamcatcher = addDreamcatcher();

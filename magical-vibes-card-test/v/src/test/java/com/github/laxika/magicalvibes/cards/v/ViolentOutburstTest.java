@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -176,7 +175,6 @@ class ViolentOutburstTest extends BaseCardTest {
         harness.passBothPriorities();
     }
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
     @DisplayName("Casting Bone Splinters through cascade asks the sacrificed Gravebane Zombie's question before it leaves")
     void cascadeSacrificeAsksTheDeathReplacementBeforeTheZombieLeaves() {

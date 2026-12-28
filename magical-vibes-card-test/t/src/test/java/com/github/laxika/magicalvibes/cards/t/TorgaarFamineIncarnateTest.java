@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -241,7 +240,6 @@ class TorgaarFamineIncarnateTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
     @DisplayName("Sacrificing Gravebane Zombie under an opponent's Kalitas asks library-or-Kalitas before anything is paid, and both sacrifices still reduce the cost")
     void costReductionSacrificeAsksTheDeathReplacementBeforePayment() {
@@ -280,7 +278,6 @@ class TorgaarFamineIncarnateTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
     @DisplayName("Cast from the graveyard with Muldrotha, the cost-reduction sacrifices ask Gravebane Zombie's question before anything is paid")
     void graveyardCastCostReductionSacrificeAsksTheDeathReplacementBeforePayment() {
@@ -316,7 +313,6 @@ class TorgaarFamineIncarnateTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
     @DisplayName("Cast as a commander, the cost-reduction sacrifices ask Gravebane Zombie's question before anything is paid")
     void commanderCastCostReductionSacrificeAsksTheDeathReplacementBeforePayment() {

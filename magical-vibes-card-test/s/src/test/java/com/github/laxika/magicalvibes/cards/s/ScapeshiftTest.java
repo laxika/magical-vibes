@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -373,7 +372,6 @@ class ScapeshiftTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class, DryadArbor.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The death replacement is asked before any chosen land is sacrificed, and the search comes after")
     void asksTheDeathReplacementBeforeTheSacrificeAndSearchesAfter() {
         harness.addToBattlefield(player2, new KalitasTraitorOfGhet());

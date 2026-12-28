@@ -30,7 +30,6 @@ import com.github.laxika.magicalvibes.model.effect.LoseAllCreatureTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
-import com.github.laxika.magicalvibes.service.battlefield.LegacyDepartureFallback;
 import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -40,7 +39,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.platform.commons.support.AnnotationSupport;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -98,27 +96,6 @@ public abstract class BaseCardTest {
         // to one. Marking both players AI silently left conn1/conn2 empty, breaking every test that
         // asserts on sent messages. alwaysOfferPriorityWindows buys the priority behavior alone.
         gd.alwaysOfferPriorityWindows = true;
-
-        if (testInfo.getTestMethod().stream().anyMatch(method ->
-                AnnotationSupport.isAnnotated(method, FailOnLegacyDepartureFallback.class))
-                || testInfo.getTestClass().stream().anyMatch(testClass ->
-                        AnnotationSupport.isAnnotated(testClass, FailOnLegacyDepartureFallback.class))) {
-            LegacyDepartureFallback.watch(gd.id);
-        }
-    }
-
-    /**
-     * A test marked {@link FailOnLegacyDepartureFallback} fails when its game reached a legacy departure fallback:
-     * a removal whose replacement question could no longer be asked before the permanent left the battlefield.
-     */
-    @AfterEach
-    void assertNoLegacyDepartureFallback() {
-        if (gd == null) return;
-        List<LegacyDepartureFallback.Hit> hits = LegacyDepartureFallback.unwatch(gd.id);
-        if (!hits.isEmpty()) {
-            throw new AssertionError("Test reached the legacy departure fallback: " + hits
-                    + ". Move the caller onto DepartureService.depart.");
-        }
     }
 
     /** A forced coin flip, die roll or pick nothing asked for means the test decided something else than it meant to. */

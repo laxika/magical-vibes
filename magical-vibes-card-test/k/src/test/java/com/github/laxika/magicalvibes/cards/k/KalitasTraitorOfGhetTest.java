@@ -32,7 +32,6 @@ import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +42,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({KalitasTraitorOfGhet.class, Shock.class, SlaughterDrone.class,
         TarSnare.class, TurnToFrog.class, VampireEnvoy.class, FlayingTendrils.class})
-@FailOnLegacyDepartureFallback
 class KalitasTraitorOfGhetTest extends BaseCardTest {
 
     @Test

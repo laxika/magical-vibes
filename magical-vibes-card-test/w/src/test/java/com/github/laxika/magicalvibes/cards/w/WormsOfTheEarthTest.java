@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -245,7 +244,6 @@ class WormsOfTheEarthTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, DryadArbor.class, NecromancersMagemark.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Both sacrificed lands' death replacements are asked before either leaves, and they leave together")
     void bothLandsAreAskedBeforeEitherIsSacrificed() {
         harness.addToBattlefield(player2, new KalitasTraitorOfGhet());

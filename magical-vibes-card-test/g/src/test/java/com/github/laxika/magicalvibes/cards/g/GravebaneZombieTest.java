@@ -91,7 +91,6 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -104,7 +103,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({GravebaneZombie.class, WrathOfGod.class, Abduction.class, Counterspell.class,
         Humble.class, Unsummon.class})
-@FailOnLegacyDepartureFallback
 class GravebaneZombieTest extends BaseCardTest {
 
     @Test

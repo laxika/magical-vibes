@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GatherSpecimens;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
-import com.github.laxika.magicalvibes.service.battlefield.LegacyDepartureFallback;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -363,7 +362,7 @@ class PolymorphTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class, Forest.class})
-    @DisplayName("The destroy asks before the Zombie leaves, so the reveal waits and no legacy fallback is reported")
+    @DisplayName("The destroy asks before the Zombie leaves, so the reveal waits for the answer")
     void destroyAsksFirstAndTheRevealWaitsForTheAnswer() {
         harness.addToBattlefield(player1, new KalitasTraitorOfGhet());
         Permanent gravebane = harness.addToBattlefieldAndReturn(player2, new GravebaneZombie());
@@ -371,12 +370,10 @@ class PolymorphTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(forest));
         harness.setHand(player1, List.of(new Polymorph()));
         harness.addMana(player1, ManaColor.BLUE, 4);
-        LegacyDepartureFallback.watch(gd.id);
 
         harness.castSorcery(player1, 0, gravebane.getId());
         harness.passBothPriorities();
 
-        assertThat(LegacyDepartureFallback.unwatch(gd.id)).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player2.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(gravebane);

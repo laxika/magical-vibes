@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -139,7 +138,6 @@ class SkullmulcherTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class, Island.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The devoured creature's death replacement is asked before it is sacrificed, and it is devoured once")
     void asksTheDeathReplacementBeforeTheDevourSacrifice() {
         harness.addToBattlefield(player2, new KalitasTraitorOfGhet());

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -245,7 +244,6 @@ class ForbiddenRitualTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, GravebaneZombie.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("A repeat's lone sacrifice asks for the death replacement before the permanent leaves")
     void repeatAsksTheDeathReplacementBeforeTheLoneSacrifice() {
         harness.setLife(player2, 20);

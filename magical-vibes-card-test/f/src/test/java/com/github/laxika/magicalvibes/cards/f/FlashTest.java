@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -199,7 +198,6 @@ class FlashTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("A creature with no mana cost is asked about its death replacements before it is sacrificed")
     void creatureWithNoManaCostAsksTheDeathReplacementBeforeItIsSacrificed() {
         harness.addToBattlefield(player2, new KalitasTraitorOfGhet());

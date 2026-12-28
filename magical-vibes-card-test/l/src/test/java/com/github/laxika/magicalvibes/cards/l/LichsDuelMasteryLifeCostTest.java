@@ -41,7 +41,6 @@ import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +59,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed(Greed.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("\"Pay 2 life\" in an activation cost asks the Mastery's sacrifice before the activation completes")
     void activatedAbilityLifeCostAsksTheMasteryBeforeTheActivationCompletes() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -88,7 +86,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed(ToxicDeluge.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("\"Pay X life\" as an additional cast cost asks the Mastery's sacrifice before any cost is paid")
     void spellAdditionalLifeCostAsksTheMasteryBeforeAnyCostIsPaid() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -117,7 +114,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed({SnuffOut.class, Swamp.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("An alternative cost of 4 life asks the Mastery's sacrifice before the spell is cast")
     void alternativeLifeCostAsksTheMasteryBeforeTheSpellIsCast() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -144,7 +140,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed(CleavingReaper.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("A graveyard ability's life cost asks the Mastery's sacrifice before the activation completes")
     void graveyardAbilityLifeCostAsksTheMasteryBeforeTheActivationCompletes() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -170,7 +165,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed(StreetWraith.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Cycling paid with life asks the Mastery's sacrifice before the card is discarded")
     void cyclingLifeCostAsksTheMasteryBeforeTheCardIsDiscarded() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -200,7 +194,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed(NornsAnnex.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Norn's Annex's attack tax paid with life asks the Mastery's sacrifice before anything is declared")
     void attackLifeCostAsksTheMasteryBeforeAnythingIsDeclared() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -226,7 +219,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed({HeatWave.class, PantherWarriors.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Heat Wave's block life cost asks the Mastery's sacrifice before anything is declared")
     void blockLifeCostAsksTheMasteryBeforeAnythingIsDeclared() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -254,7 +246,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed(MutagenicGrowth.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Phyrexian mana paid with life automatically asks the Mastery's sacrifice before the spell is cast")
     void automaticPhyrexianLifePaymentAsksTheMasteryBeforeTheSpellIsCast() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -280,7 +271,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed(MoltensteelDragon.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("An activation's Phyrexian mana paid with life asks the Mastery's sacrifice before anything is paid")
     void activationPhyrexianLifePaymentAsksTheMasteryBeforeAnythingIsPaid() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -304,7 +294,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed({MutagenicGrowth.class, TerrorOfThePeaks.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("With one shield left, a cast's second life payment asks the Mastery's sacrifice before any is paid")
     void secondLifePaymentAfterTheLastShieldAsksTheMasteryBeforeAnyIsPaid() {
         Permanent mastery = masteryWithOneShieldBetweenWheelAndLeyline();
@@ -333,7 +322,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed(Channel.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Channel's 1 life for {C} asks the Mastery's sacrifice before the life is paid or the mana added")
     void channelLifePaymentAsksTheMasteryBeforeTheManaIsAdded() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -359,7 +347,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed(ThranPortal.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("A land's added life cost to tap for mana asks the Mastery's sacrifice before the land is tapped")
     void tapForManaLifeCostAsksTheMasteryBeforeTheLandIsTapped() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -387,7 +374,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed({ShadowgrangeArchfiend.class, RavensCrime.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("A madness cost's 8 life asks the Mastery's sacrifice before the mana is spent")
     void madnessLifeCostAsksTheMasteryBeforeTheManaIsSpent() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -423,7 +409,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed({AnrakyrTheTraveller.class, MindStone.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Casting an artifact by paying life equal to its mana value asks the Mastery's sacrifice first")
     void lifeEqualToManaValueCastAsksTheMasteryBeforeTheCast() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -450,7 +435,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed({AnrakyrTheTraveller.class, EncroachingMycosynth.class, WildGrowth.class, Forest.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("An artifact Aura cast for life chooses its target before the Mastery's sacrifice is asked")
     void lifeEqualToManaValueAuraCastAsksTheMasteryAfterItsTarget() {
         noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -482,7 +466,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed(DeepAnalysis.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("A flashback cost's 3 life asks the Mastery's sacrifice before the spell leaves the graveyard")
     void flashbackLifeCostAsksTheMasteryBeforeAnyCostIsPaid() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -511,7 +494,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed(BolassCitadel.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Casting the top card by paying life equal to its mana value asks the Mastery's sacrifice first")
     void libraryTopLifeCostAsksTheMasteryBeforeTheCast() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -536,7 +518,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed(LiesaShroudOfDusk.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("A commander tax paid with life asks the Mastery's sacrifice before the commander leaves the zone")
     void commanderTaxPaidWithLifeAsksTheMasteryBeforeTheCast() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -569,7 +550,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed(ZombieCutthroat.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("A morph cost of 5 life asks the Mastery's sacrifice before the permanent is turned face up")
     void morphLifeCostAsksTheMasteryBeforeTurningFaceUp() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
@@ -598,7 +578,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
 
     @Test
     @CardUsed(BitterTriumph.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("\"Discard a card or pay 3 life\" paid with life asks the Mastery's sacrifice before any cost is paid")
     void discardOrPayLifeCostPaidWithLifeAsksTheMasteryBeforeAnyCostIsPaid() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();

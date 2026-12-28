@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -350,7 +349,6 @@ class DesolationTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class, DryadArbor.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("A sacrificed land creature's death replacement is asked before any land is sacrificed or damage dealt")
     void asksTheDeathReplacementBeforeAnyLandIsSacrificed() {
         harness.addToBattlefield(player1, new Desolation());
@@ -382,7 +380,6 @@ class DesolationTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class, DryadArbor.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("After the land choices, the death replacement is asked before the chosen Plains is sacrificed")
     void asksTheDeathReplacementAfterTheLandChoices() {
         harness.addToBattlefield(player1, new Desolation());

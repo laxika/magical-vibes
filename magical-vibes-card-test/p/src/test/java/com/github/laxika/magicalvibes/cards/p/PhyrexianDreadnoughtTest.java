@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -319,7 +318,6 @@ class PhyrexianDreadnoughtTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Declining asks Phyrexian Dreadnought's death replacement before it is sacrificed")
     void decliningAsksTheDeathReplacementBeforeTheSacrifice() {
         harness.addToBattlefield(player2, new KalitasTraitorOfGhet());

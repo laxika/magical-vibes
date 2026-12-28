@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -169,7 +168,6 @@ class RestInPeaceTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({Millstone.class, WheelOfSunAndMoon.class})
     @DisplayName("A destroyed noncreature artifact's controller chooses Rest in Peace over Wheel of Sun and Moon")
     void destroyedArtifactsControllerChoosesRestInPeaceOverWheel() {

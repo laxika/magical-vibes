@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.f.Fleshtaker;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import com.github.laxika.magicalvibes.cards.s.SpireMonitor;
 import com.github.laxika.magicalvibes.cards.n.NumbingDose;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -61,7 +60,6 @@ class ImpalerShrikeTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, WheelOfSunAndMoon.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("The sacrifice asks its death replacement before the Shrike leaves; the draw waits, then counts the exiled Shrike")
     void deathReplacementQuestionEndsTheSacrificeStepBeforeTheDraw() {
         Permanent shrike = addCreatureReady(player1, new ImpalerShrike());

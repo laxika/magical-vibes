@@ -155,9 +155,9 @@ public class DepartureService {
      * {@link GameData#rerunCurrentEffectAfterInteraction} is set and {@link DeathReplacementChoicePending} is
      * thrown, so the caller is parked and resolved (or completed) again once every answer is in. The rerun builds
      * the same batch, and this method continues the answered pending batch in its place. When the caller can't be
-     * stopped, nothing is asked and the batch is performed at once; a permanent in it that needs an answer is
-     * reported to {@link LegacyDepartureFallback}, which throws, since nothing is asked after the event. Such a
-     * batch therefore never returns {@link Outcome.Pending}; see {@link #departNow}.
+     * stopped, nothing is asked and the batch is performed at once; a permanent in it that needs an answer is an
+     * engine error ({@link IllegalStateException}), since nothing is asked after the event. Such a batch therefore
+     * never returns {@link Outcome.Pending}; see {@link #departNow}.
      */
     public Outcome depart(GameData gameData, DepartureBatch batch) {
         return depart(gameData, batch, Hooks.NONE);
@@ -706,8 +706,8 @@ public class DepartureService {
         List<MoveOutcome> outcomes = permanentRemovalService.moveOutcomes(gameData, leaving.permanent(),
                 leaving.intent().destination());
         if (outcomes.size() > 1) {
-            LegacyDepartureFallback.reached(gameData,
-                    LegacyDepartureFallback.Kind.COMPETING_DEATH_REPLACEMENTS, leaving.permanent());
+            throw new IllegalStateException(leaving.permanent().getCard().getName() + " leaves the battlefield with "
+                    + outcomes.size() + " possible outcomes, and nobody was asked which replacement effect applies");
         }
         return outcomes.getFirst();
     }

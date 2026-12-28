@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -267,7 +266,6 @@ class WheelOfSunAndMoonTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({LeylineOfTheVoid.class})
     @DisplayName("A destroyed Wheel enchanting its owner lets its controller choose between itself and Leyline of the Void")
     void destroyedWheelsControllerChoosesBetweenWheelAndLeyline() {
@@ -294,7 +292,6 @@ class WheelOfSunAndMoonTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({LeylineOfTheVoid.class})
     @DisplayName("Choosing Wheel of Sun and Moon over Leyline of the Void puts the destroyed Wheel into its owner's library")
     void choosingWheelOverLeylinePutsTheWheelIntoTheLibrary() {
@@ -313,7 +310,6 @@ class WheelOfSunAndMoonTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({LeylineOfTheVoid.class, HolyStrength.class, Unsummon.class})
     @DisplayName("An Aura left enchanting nothing lets its controller choose between Wheel and Leyline before it leaves")
     void orphanedAurasControllerChoosesBetweenWheelAndLeyline() {
@@ -334,7 +330,6 @@ class WheelOfSunAndMoonTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({LeylineOfTheVoid.class, HolyStrength.class, Unsummon.class})
     @DisplayName("Choosing Leyline of the Void over Wheel exiles the Aura left enchanting nothing")
     void choosingLeylineExilesTheOrphanedAura() {
@@ -368,7 +363,6 @@ class WheelOfSunAndMoonTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({LeylineOfTheVoid.class, HolyStrength.class, Forest.class})
     @DisplayName("An Aura attached to an illegal object lets its controller choose between Wheel and Leyline before it leaves")
     void illegallyAttachedAurasControllerChoosesBetweenWheelAndLeyline() {

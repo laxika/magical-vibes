@@ -29,7 +29,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -295,7 +294,6 @@ class FutureSightTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({BoneSplinters.class, KalitasTraitorOfGhet.class, GravebaneZombie.class})
     @DisplayName("A spell cast from the top of the library asks its sacrifice's death replacement before anything is paid")
     void libraryTopSacrificeAsksTheDeathReplacementBeforePayment() {

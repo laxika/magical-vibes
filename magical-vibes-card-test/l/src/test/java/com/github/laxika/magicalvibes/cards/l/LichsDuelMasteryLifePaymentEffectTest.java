@@ -63,7 +63,6 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -84,7 +83,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(GodlessShrine.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying 2 life for a shock land asks the Mastery's sacrifice before the payment")
     void shockLandPaymentAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player1);
@@ -107,7 +105,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(ArrogantPoet.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("\"You may pay 2 life. If you do, ...\" asks the Mastery's sacrifice before the payment")
     void mayPayLifeAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player1);
@@ -129,7 +126,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(AthreosGodOfPassage.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Athreos's \"unless target opponent pays 3 life\" payment asks the Mastery's sacrifice first")
     void athreosPaymentAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -154,7 +150,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({ProtectionRacket.class, SakuraTribeElder.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Protection Racket's payment asks the Mastery's sacrifice before the revealed card moves")
     void protectionRacketPaymentAsksTheMasteryBeforeTheCardMoves() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -179,7 +174,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({Cleansing.class, CityOfShadows.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Cleansing's payment to keep a land asks the Mastery's sacrifice first")
     void cleansingPaymentAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -201,7 +195,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(AetherRift.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Aether Rift's payment to keep the creature away asks the Mastery's sacrifice first")
     void aetherRiftPaymentAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -225,7 +218,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({WandOfIth.class, MazeOfIth.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Wand of Ith's payment to keep the revealed card asks the Mastery's sacrifice first")
     void wandOfIthPaymentAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -251,7 +243,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(BronzeTablet.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Bronze Tablet's 10-life payment asks the Mastery's sacrifice before the Tablet moves")
     void bronzeTabletPaymentAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -277,7 +268,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(TempestEfreet.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Tempest Efreet's 10-life payment asks the Mastery's sacrifice first")
     void tempestEfreetPaymentAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -301,7 +291,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(Rebirth.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Rebirth's \"life total becomes 20\" from 30 asks the Mastery's sacrifice after the ante, before the life change")
     void rebirthAsksTheMasteryAfterTheAnte() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -327,7 +316,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({DashHopes.class, KavuPredator.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying 5 life to counter Dash Hopes asks the Mastery's sacrifice before the counter")
     void dashHopesPaymentAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player1);
@@ -355,7 +343,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(ZursWeirding.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Zur's Weirding's payment to deny a draw asks the Mastery's sacrifice before the card moves")
     void zursWeirdingPaymentAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -381,7 +368,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(WandOfDenial.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Wand of Denial's payment asks the Mastery's sacrifice before the card is milled")
     void wandOfDenialPaymentAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player1);
@@ -406,7 +392,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(EmberwildeDjinn.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("\"Pay {R}{R} or 2 life\" paid with life asks the Mastery's sacrifice first")
     void manaOrLifePaymentAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -428,7 +413,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({ElendaAndAzor.class, KrrikSonOfYawgmoth.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("An X chosen while paying, its {B} paid with 2 life under K'rrik, asks the Mastery's sacrifice first")
     void xPaymentWithLifeForBlackAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player1);
@@ -457,7 +441,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({Purgatory.class, FeralShadow.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Purgatory's \"pay {4} and 2 life\" asks the Mastery's sacrifice before any of it is paid")
     void manaAndLifePaymentAsksTheMasteryBeforeTheManaIsSpent() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player1);
@@ -483,7 +466,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({FearMyAuthority.class, Shock.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Paying 3 life to keep a scheme asks the Mastery's sacrifice first")
     void schemePaymentAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player1);
@@ -505,7 +487,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(PlagueOfVermin.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Plague of Vermin's life payment asks the Mastery's sacrifice before the payment")
     void payAnyLifeForTokensAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -534,7 +515,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(PlungeIntoDarkness.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("\"Pay any amount of life\" as an effect asks the Mastery's sacrifice before the payment")
     void payXLifeAsksTheMasteryFirst() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas(player1);
@@ -557,7 +537,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(VizkopaConfessor.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Vizkopa Confessor's life payment asks the Mastery's sacrifice before anything is revealed")
     void payAnyLifeRevealAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player1);
@@ -584,7 +563,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({MagesContest.class, AlabasterLeech.class, KalitasTraitorOfGhet.class, Opalescence.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Mages' Contest asks the high bidder's Mastery sacrifice once the bidding ends, before any life is lost")
     void magesContestHighBidAsksTheMasteryFirst() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas(player2);
@@ -615,7 +593,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(IllicitAuction.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Illicit Auction asks the high bidder's Mastery sacrifice once the bidding ends, before any life is lost")
     void illicitAuctionHighBidAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -641,7 +618,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(GoblinGame.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Goblin Game's losses ask the Mastery's sacrifice before any life total changes")
     void goblinGameAsksTheMasteryBeforeAnyLifeChanges() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -665,7 +641,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(GoblinGame.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Goblin Game's \"then loses half their life\" asks the Mastery once its last shield is gone")
     void goblinGameHalfLifeLossAsksTheMasteryAfterTheFirstLoss() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -690,7 +665,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(MenacingOgre.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Menacing Ogre's losses ask the Mastery's sacrifice before any life total changes")
     void menacingOgreAsksTheMasteryBeforeAnyLifeChanges() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -715,7 +689,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({AdNauseam.class, DruidOfTheAnima.class, KalitasTraitorOfGhet.class, Opalescence.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Ad Nauseam asks the Mastery's sacrifice before the revealed card moves")
     void adNauseamAsksTheMasteryBeforeTheCardMoves() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas(player1);
@@ -738,7 +711,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({AdNauseam.class, DruidOfTheAnima.class, KalitasTraitorOfGhet.class, Opalescence.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Ad Nauseam's repeat asks the Mastery's sacrifice before the next card moves")
     void adNauseamRepeatAsksTheMasteryBeforeTheCardMoves() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas(player1);
@@ -765,7 +737,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({KaervekThePunisher.class, BogRats.class, Shock.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Kaervek's \"if you do, you lose 2 life\" asks the Mastery's sacrifice after the cast")
     void castCopyLifeLossAsksTheMasteryAfterTheCast() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player1);
@@ -794,7 +765,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({MoonlightBargain.class, KalitasTraitorOfGhet.class, Opalescence.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Moonlight Bargain's second payment asks the Mastery's sacrifice before any card moves")
     void moonlightBargainAsksTheMasteryBeforeAnyCardMoves() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas(player1);
@@ -822,7 +792,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({BlexVexingPest.class, KalitasTraitorOfGhet.class, Opalescence.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Search for Blex's loss for the cards kept asks the Mastery's sacrifice once they are in the hand")
     void searchForBlexAsksTheMasteryOnceTheCardsAreInTheHand() {
         Permanent mastery = animatedShieldlessMasteryAgainstKalitas(player1);
@@ -850,7 +819,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(SwordPointDiplomacy.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Sword-Point Diplomacy's payment to deny a card asks the Mastery's sacrifice before any card moves")
     void swordPointDiplomacyAsksTheMasteryBeforeAnyCardMoves() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
@@ -880,7 +848,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(SylvanLibrary.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Sylvan Library's second payment asks the Mastery's sacrifice before any card moves")
     void sylvanLibraryAsksTheMasteryBeforeAnyCardMoves() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player1);
@@ -911,7 +878,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed(LimDLsVault.class)
-    @FailOnLegacyDepartureFallback
     @DisplayName("Lim-Dûl's Vault's 1-life payment asks the Mastery's sacrifice before the cards are bottomed")
     void limDulsVaultPaymentAsksTheMasteryFirst() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player1);
@@ -937,7 +903,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({KaervekThePunisher.class, TragicSlip.class, Shock.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Kaervek's life loss after a targeted copy asks the Mastery's sacrifice after the cast")
     void targetedCastCopyLifeLossAsksTheMasteryAfterTheCast() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player1);
@@ -968,7 +933,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({KaervekThePunisher.class, ToilTrouble.class, Shock.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Kaervek's life loss after a split card copy asks the Mastery's sacrifice after the cast")
     void splitCastCopyLifeLossAsksTheMasteryAfterTheCast() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player1);
@@ -1000,7 +964,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
     @Test
     @CardUsed({KefkaDancingMad.class, SolRing.class})
-    @FailOnLegacyDepartureFallback
     @DisplayName("Kefka's \"then each owner loses life\" asks the Mastery's sacrifice after the cast")
     void freeCastOwnerLifeLossAsksTheMasteryAfterTheCast() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);

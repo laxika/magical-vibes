@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CopyControllerCastSpellEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -174,7 +173,6 @@ class RaidingSchemesTest extends BaseCardTest {
     }
 
     @Test
-    @FailOnLegacyDepartureFallback
     @CardUsed({MutagenicGrowth.class, LichsDuelMastery.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
     @DisplayName("Conspire creatures stay untapped, and the spell is copied once, when the cast stops for its life payment's Mastery sacrifice")
     void conspireIsPaidOnlyAfterTheLifePaymentSacrificeQuestion() {
