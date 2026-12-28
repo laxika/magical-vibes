@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.n.NeverwinterDryad;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -231,7 +232,7 @@ class TheDeckOfManyThingsTest extends BaseCardTest {
         }
 
         @Override
-        public int roll() {
+        public int roll(GameData gameData) {
             return result;
         }
     }

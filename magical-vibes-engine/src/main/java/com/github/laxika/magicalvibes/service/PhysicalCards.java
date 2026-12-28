@@ -27,7 +27,7 @@ public final class PhysicalCards {
      * The cards of {@code game} by id: those in a library, a hand, a graveyard or exile, every card that represents a
      * permanent, a phased-out one included, the spells on the stack and the one whose resolution waits, and the cards
      * held outside every zone. Tokens and copies are no cards; those of the command zone and outside the game are not
-     * among them.
+     * among them. Their order is fixed, as they are shuffled next and a shuffle follows from the game's seed.
      */
     public static Map<UUID, Card> collect(GameData game) {
         Map<UUID, Card> cards = new LinkedHashMap<>();
@@ -35,12 +35,14 @@ public final class PhysicalCards {
             if (card != null && !card.isToken()) cards.putIfAbsent(card.getId(), card);
         };
         game.subgameCards.values().forEach(add);
-        game.playerDecks.values().forEach(zone -> zone.forEach(add));
-        game.playerHands.values().forEach(zone -> zone.forEach(add));
-        game.playerGraveyards.values().forEach(zone -> zone.forEach(add));
-        game.playerIds.forEach(owner -> game.getPlayerExiledCards(owner).forEach(add));
-        game.playerBattlefields.values().forEach(zone -> zone.forEach(permanent -> permanent.cardsLeavingBattlefield().forEach(add)));
-        game.phasedOutPermanents.values().forEach(zone -> zone.forEach(permanent -> permanent.cardsLeavingBattlefield().forEach(add)));
+        game.orderedPlayerIds.forEach(player -> game.playerDecks.getOrDefault(player, List.of()).forEach(add));
+        game.orderedPlayerIds.forEach(player -> game.playerHands.getOrDefault(player, List.of()).forEach(add));
+        game.orderedPlayerIds.forEach(player -> game.playerGraveyards.getOrDefault(player, List.of()).forEach(add));
+        game.orderedPlayerIds.forEach(owner -> game.getPlayerExiledCards(owner).forEach(add));
+        for (var zones : List.of(game.playerBattlefields, game.phasedOutPermanents)) {
+            game.orderedPlayerIds.forEach(player -> zones.getOrDefault(player, List.of())
+                    .forEach(permanent -> permanent.cardsLeavingBattlefield().forEach(add)));
+        }
         game.stack.forEach(entry -> addSpell(entry, add));
         if (game.pendingEffectResolutionEntry != null) addSpell(game.pendingEffectResolutionEntry, add);
         game.heldMoves.forEach(held -> add.accept(held.card()));

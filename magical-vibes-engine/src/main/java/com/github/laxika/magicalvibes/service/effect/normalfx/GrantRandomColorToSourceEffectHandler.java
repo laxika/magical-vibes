@@ -18,7 +18,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /** Resolves an effect that adds one currently missing color to its source permanently. */
 @Component
@@ -52,7 +51,7 @@ public class GrantRandomColorToSourceEffectHandler implements NormalEffectHandle
             return;
         }
 
-        CardColor chosenColor = missingColors.get(ThreadLocalRandom.current().nextInt(missingColors.size()));
+        CardColor chosenColor = gameData.random.pick(missingColors);
         GrantColorEffect grant = new GrantColorEffect(chosenColor, Subjects.source());
         gameData.addFloatingEffect(new FloatingContinuousEffect(
                 UUID.randomUUID(), entry.getCard().getName(), sourceId, entry.getControllerId(),

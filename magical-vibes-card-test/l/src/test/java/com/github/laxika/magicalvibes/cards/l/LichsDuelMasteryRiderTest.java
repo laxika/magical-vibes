@@ -562,7 +562,7 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
     @FailOnLegacyDepartureFallback
     @DisplayName("Flipping Game of Chaos again asks the losing opponent's Mastery after the flip, without flipping again")
     void gameOfChaosFlipAgainAsksTheMasteryAfterTheFlipWithoutFlippingAgain() {
-        harness.addToBattlefield(player1, new EdgarKingOfFigaro());
+        harness.forceCoinFlips(true, true);
         harness.setHand(player1, List.of(new GameOfChaos()));
         harness.addMana(player1, ManaColor.RED, 3);
         harness.castAndResolveSorcery(player1, 0, player2.getId());
@@ -570,9 +570,6 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
         Permanent mastery = harness.addToBattlefieldAndReturn(player2, new LichsDuelMastery());
         harness.addToBattlefieldAndReturn(player2, new WheelOfSunAndMoon()).setAttachedTo(player2.getId());
         harness.addToBattlefield(player1, new LeylineOfTheVoid());
-        // A new turn's records: the next flip is the turn's first again, which Edgar makes come up heads.
-        gd.beginTurnRecords();
-
         harness.handleMayAbilityChosen(player1, true);
 
         assertMasteryAskedLibraryOrExile();

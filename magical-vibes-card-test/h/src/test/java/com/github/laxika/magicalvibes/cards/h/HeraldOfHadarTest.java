@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
@@ -135,7 +136,7 @@ class HeraldOfHadarTest extends BaseCardTest {
         }
 
         @Override
-        public int roll() {
+        public int roll(GameData gameData) {
             return result;
         }
     }

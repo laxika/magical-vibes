@@ -36,12 +36,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import com.github.laxika.magicalvibes.model.Permanent;
 
 /**
@@ -144,9 +142,7 @@ public class PlayerInteractionSupport {
             return;
         }
 
-        List<Card> randomOrder = new ArrayList<>(hand);
-        Collections.shuffle(randomOrder, ThreadLocalRandom.current());
-        List<Card> discarded = randomOrder.subList(0, Math.clamp(amount, 0, randomOrder.size()));
+        List<Card> discarded = gameData.random.pickSome(hand, amount);
         log.info("Game {} - {} discards {} at random ({})", gameData.id, playerName,
                 discarded.stream().map(Card::getName).toList(), sourceName);
         discardCards(gameData, playerId, discarded, " at random.", null);

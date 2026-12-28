@@ -896,16 +896,16 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1, 100);
         giveAiPriority(player1);
 
-        // Jace Beleren: +2 each player draws a card (no target)
-        Permanent jace = addPlaneswalkerToBattlefield(player1, new com.github.laxika.magicalvibes.cards.j.JaceBeleren(), 3);
+        // Ajani Goldmane: +1 you gain 2 life (no target); the -1 does nothing without creatures
+        Permanent ajani = addPlaneswalkerToBattlefield(player1, new com.github.laxika.magicalvibes.cards.a.AjaniGoldmane(), 4);
         harness.setHand(player1, List.of());
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // Should activate +2 ability A?€�t puts ability on stack and pays loyalty
+        // Should activate +1 ability A?€�t puts ability on stack and pays loyalty
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
-        assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(5); // 3 + 2
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(5); // 4 + 1
     }
 
     @Test

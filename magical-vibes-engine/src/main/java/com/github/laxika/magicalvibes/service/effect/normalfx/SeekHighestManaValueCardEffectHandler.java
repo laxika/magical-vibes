@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /** Resolves a choice-free Seek for the highest-mana-value eligible card. */
 @Component
@@ -56,7 +55,7 @@ public class SeekHighestManaValueCardEffectHandler implements NormalEffectHandle
         List<Card> highestManaValueCards = matchingCards.stream()
                 .filter(card -> gameData.manaValueOf(card) == highestManaValue)
                 .toList();
-        Card selected = highestManaValueCards.get(ThreadLocalRandom.current().nextInt(highestManaValueCards.size()));
+        Card selected = gameData.random.pick(highestManaValueCards);
         library.remove(selected);
         gameData.addCardToHand(controllerId, selected);
         ActionEvents.sought(gameData, controllerId, List.of(selected));

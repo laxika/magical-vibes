@@ -14,7 +14,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /** Resolves the digital Seek keyword action without revealing or shuffling the library. */
 @Component
@@ -48,7 +47,7 @@ public class SeekLibraryToHandEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        Card chosen = matchingCards.get(ThreadLocalRandom.current().nextInt(matchingCards.size()));
+        Card chosen = gameData.random.pick(matchingCards);
         library.remove(chosen);
         gameData.addCardToHand(controllerId, chosen);
         gameLogService.append(gameData, GameLog.builder().card(entry.getCard())

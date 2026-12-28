@@ -225,7 +225,7 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
             deck.addAll(revealedCards);
             LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
         } else if (!revealedCards.isEmpty()) {
-            Collections.shuffle(revealedCards);
+            gameData.random.shuffle(revealedCards);
             deck.addAll(revealedCards);
         }
     }

@@ -35,8 +35,6 @@ import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentS
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
-import java.util.Collections;
-import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -149,9 +147,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         if (choose.random()) {
-            List<Permanent> drawn = new ArrayList<>(candidates);
-            Collections.shuffle(drawn, ThreadLocalRandom.current());
-            record(gameData, entry, choose, List.copyOf(drawn.subList(0, maximum)));
+            record(gameData, entry, choose, List.copyOf(gameData.random.pickSome(candidates, maximum)));
             return;
         }
         if (choose.oneForEachHost()) {

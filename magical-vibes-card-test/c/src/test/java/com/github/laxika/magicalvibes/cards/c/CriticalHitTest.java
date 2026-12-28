@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.h.HillGiantHerdgorger;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -148,7 +149,7 @@ class CriticalHitTest extends BaseCardTest {
         }
 
         @Override
-        public int roll() {
+        public int roll(GameData gameData) {
             return result;
         }
     }

@@ -120,9 +120,10 @@ public class GameData {
     public boolean waitingForSubgame;
     @Survives(value = {TURN, GAME}, why = "The session and its other games go on.")
     public final List<PendingAncestorTransfer> pendingAncestorTransfers = new ArrayList<>();
-    // Physical cards also remain in the subgame while an interaction temporarily holds them.
+    // Physical cards also remain in the subgame while an interaction temporarily holds them. In a fixed order, as they
+    // are shuffled into the libraries when it ends.
     @Survives(value = {TURN, GAME}, why = "Which cards this subgame was given does not change.")
-    public final Map<UUID, Card> subgameCards = new HashMap<>();
+    public final Map<UUID, Card> subgameCards = new LinkedHashMap<>();
     @Survives(value = TURN, why = "They belong to the game above the subgame that is being played.")
     public final List<StackEntry> suspendedZoneTriggers = new ArrayList<>();
 
@@ -134,6 +135,10 @@ public class GameData {
     public final UUID createdByUserId;
     @Survives(value = {TURN, GAME}, why = "The session goes on at the same table.")
     public final String createdByUsername;
+    /** Where everything random in this game comes from. */
+    @Survives(value = {TURN, GAME}, why = "What was random before the restart must not happen the same way again.")
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "The AI would foresee the real game's coin flips and shuffles.")
+    public GameRandom random = GameRandom.unpredictable();
     @Survives(value = GAME, why = "The effect that restarts the game sets it.")
     public volatile GameStatus status;
     /** "All Random" game mode: every player is dealt a randomly generated deck. */
@@ -9187,7 +9192,7 @@ public class GameData {
                     pile.add(exiledCards.get(i));
                 }
             }
-            Collections.shuffle(pile);
+            random.shuffle(pile);
             for (int i = 0; i < positions.size(); i++) {
                 exiledCards.set(positions.get(i), pile.get(i));
             }

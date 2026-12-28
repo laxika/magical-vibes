@@ -22,7 +22,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ThreadLocalRandom;
 
 /** Resolves the dynamic mana-value range by expanding it into ordinary conjure effects. */
 @Component
@@ -49,7 +48,7 @@ public class ConjureRandomCreatureOfEachManaValueToBattlefieldEffectHandler
 
         List<DraftFromSpellbookEffect.SpellbookCard> printings = new ArrayList<>();
         for (int manaValue = 1; manaValue <= maxManaValue; manaValue++) {
-            findRandomCreaturePrinting(manaValue).ifPresent(printings::add);
+            findRandomCreaturePrinting(gameData, manaValue).ifPresent(printings::add);
         }
         if (printings.isEmpty()) {
             return;
@@ -64,7 +63,7 @@ public class ConjureRandomCreatureOfEachManaValueToBattlefieldEffectHandler
         entry.insertEffectsToResolve(index + 1, conjures);
     }
 
-    private Optional<DraftFromSpellbookEffect.SpellbookCard> findRandomCreaturePrinting(int manaValue) {
+    private Optional<DraftFromSpellbookEffect.SpellbookCard> findRandomCreaturePrinting(GameData gameData, int manaValue) {
         List<DraftFromSpellbookEffect.SpellbookCard> matching = new ArrayList<>();
         Set<String> inspectedClasses = new HashSet<>();
         for (CardSet cardSet : CardSet.values()) {
@@ -83,6 +82,6 @@ public class ConjureRandomCreatureOfEachManaValueToBattlefieldEffectHandler
         if (matching.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(matching.get(ThreadLocalRandom.current().nextInt(matching.size())));
+        return Optional.of(gameData.random.pick(matching));
     }
 }

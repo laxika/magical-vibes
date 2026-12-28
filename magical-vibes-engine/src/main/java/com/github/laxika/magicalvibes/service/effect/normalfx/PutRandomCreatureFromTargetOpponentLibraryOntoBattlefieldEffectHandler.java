@@ -26,7 +26,6 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /** Resolves Better Offer's random targeted-library creature entry. */
 @Component
@@ -71,7 +70,7 @@ public class PutRandomCreatureFromTargetOpponentLibraryOntoBattlefieldEffectHand
             return;
         }
 
-        Card selected = candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
+        Card selected = gameData.random.pick(candidates);
         if (!library.remove(selected)) {
             return;
         }

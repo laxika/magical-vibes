@@ -20,7 +20,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -68,10 +67,7 @@ public class DraftCardFromSpellbookEffectHandler implements NormalEffectHandlerB
             return false;
         }
 
-        Collections.shuffle(spellbook);
-        List<Card> offeredCards = draft.conjure()
-                ? spellbook
-                : new ArrayList<>(spellbook.subList(0, Math.min(3, spellbook.size())));
+        List<Card> offeredCards = gameData.random.pickSome(spellbook, draft.conjure() ? spellbook.size() : 3);
 
         offeredCards.forEach(card -> card.setOwnerId(draftPlayerId));
 

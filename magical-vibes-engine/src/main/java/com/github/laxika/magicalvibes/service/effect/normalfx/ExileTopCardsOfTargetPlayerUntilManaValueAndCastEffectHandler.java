@@ -16,7 +16,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -56,7 +55,7 @@ public class ExileTopCardsOfTargetPlayerUntilManaValueAndCastEffectHandler
         }
 
         library.addAll(revealed);
-        Collections.shuffle(library);
+        gameData.random.shuffle(library);
         if (hit == null) {
             return;
         }

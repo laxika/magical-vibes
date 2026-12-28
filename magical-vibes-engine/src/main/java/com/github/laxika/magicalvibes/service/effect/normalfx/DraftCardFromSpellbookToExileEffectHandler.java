@@ -15,7 +15,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -56,8 +55,7 @@ public class DraftCardFromSpellbookToExileEffectHandler implements NormalEffectH
             return false;
         }
 
-        Collections.shuffle(spellbook);
-        List<Card> offeredCards = new ArrayList<>(spellbook.subList(0, Math.min(3, spellbook.size())));
+        List<Card> offeredCards = gameData.random.pickSome(spellbook, 3);
         offeredCards.forEach(card -> card.setOwnerId(controllerId));
         interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.one(controllerId, offeredCards,
                 GameText.builder().text("Choose a card from ").ref(source).text("'s spellbook.").build(),

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.p.PixieGuide;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
@@ -221,7 +222,7 @@ class WildEndeavorTest extends BaseCardTest {
         }
 
         @Override
-        public int roll(int sides) {
+        public int roll(GameData gameData, int sides) {
             return results[Math.min(index++, results.length - 1)];
         }
     }

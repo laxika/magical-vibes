@@ -85,6 +85,7 @@ public class SubgameService {
             throw new IllegalStateException("A subgame must retain the creating resolution");
         }
         GameData child = new GameData(UUID.randomUUID(), parent.gameName, parent.createdByUserId, parent.createdByUsername);
+        child.random = new GameRandom(parent.random.nextSeed());
         child.simulation = parent.simulation;
         child.format = parent.format;
         child.playerIds.addAll(parent.playerIds);
@@ -115,7 +116,7 @@ public class SubgameService {
                 child.planechase = new PlanechaseState();
                 child.planechase.deck.addAll(parent.planechase.deck);
                 parent.planechase.deck.clear();
-                Collections.shuffle(child.planechase.deck);
+                child.random.shuffle(child.planechase.deck);
             }
             parent.subgameRequested = false;
             logs.append(parent, GameLog.text("A subgame begins."));
@@ -167,11 +168,11 @@ public class SubgameService {
                 if (owner == null) owner = PhysicalCards.ownerByZone(child, card);
                 parent.playerDecks.get(owner).add(card);
             }
-            parent.playerDecks.values().forEach(Collections::shuffle);
+            parent.orderedPlayerIds.forEach(player -> parent.random.shuffle(parent.playerDecks.get(player)));
             outside.forEach((owner, pool) -> parent.playerSideboards.computeIfAbsent(owner, ignored -> new ArrayList<>()).addAll(pool));
             if (parent.planechase != null) {
                 parent.planechase.deck.addAll(planar);
-                Collections.shuffle(parent.planechase.deck);
+                parent.random.shuffle(parent.planechase.deck);
             }
             parent.waitingForSubgame = false;
             StackEntry entry = parent.pendingEffectResolutionEntry;

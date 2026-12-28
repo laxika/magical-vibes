@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -176,7 +177,7 @@ class AncientSilverDragonTest extends BaseCardTest {
         }
 
         @Override
-        public int roll() {
+        public int roll(GameData gameData) {
             return result;
         }
     }

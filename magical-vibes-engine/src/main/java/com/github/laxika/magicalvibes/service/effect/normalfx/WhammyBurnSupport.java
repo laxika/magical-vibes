@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +27,7 @@ public class WhammyBurnSupport {
 
     public void start(GameData gameData, StackEntry entry) {
         List<CardSubtype> deck = new ArrayList<>(CardSubtype.basicLandTypes());
-        Collections.shuffle(deck);
+        gameData.random.shuffle(deck);
         revealNext(gameData, entry.getCard(), entry.getControllerId(), entry.getTargetId(), deck, 0);
     }
 

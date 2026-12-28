@@ -112,7 +112,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.concurrent.ThreadLocalRandom;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.AsEntersGraveyardExileEffect;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
@@ -786,8 +785,8 @@ public class BattlefieldPlacementService {
                 .orElse(null);
         if (numberChoice != null && numberChoice.chooseRandomly()
                 && entersWithPrintedAbilities(gameData, controllerId, permanent)) {
-            permanent.setChosenNumber(ThreadLocalRandom.current().nextInt(
-                    numberChoice.minNumber(), numberChoice.maxNumber() + 1));
+            permanent.setChosenNumber(numberChoice.minNumber() + gameData.random.nextIndex(
+                    numberChoice.maxNumber() - numberChoice.minNumber() + 1));
         }
     }
 

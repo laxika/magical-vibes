@@ -17,7 +17,6 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 
 /** Resolves Resourceful Collector's perpetual graveyard Food conversion. */
@@ -51,7 +50,7 @@ public class PerpetuallyMakeRandomGraveyardPermanentFoodEffectHandler implements
             return;
         }
 
-        Card selected = candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
+        Card selected = gameData.random.pick(candidates);
         Card modifiedCard = selected.createRuntimeCopy();
 
         EnumSet<CardType> additionalTypes = modifiedCard.getAdditionalTypes().isEmpty()

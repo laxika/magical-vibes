@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -280,7 +279,7 @@ public class CoinFlipService {
             for (int coin = 0; coin < count; coin++) {
                 int roll = 0;
                 for (int die = 0; die < diceEach; die++) {
-                    roll = Math.max(roll, ThreadLocalRandom.current().nextInt(1, 21));
+                    roll = Math.max(roll, gameData.random.rollDie(20));
                 }
                 rolls.add(new RecordedCoinFlip(playerId, roll >= 11, 1, roll >= 11 ? 1 : 0, false, roll));
             }
@@ -306,7 +305,7 @@ public class CoinFlipService {
             if (!edgarApplies) {
                 physicalHeads = 0;
                 for (int i = 0; i < physicalFlips; i++) {
-                    if (ThreadLocalRandom.current().nextBoolean()) {
+                    if (gameData.random.flipCoin()) {
                         physicalHeads++;
                     }
                 }

@@ -46,7 +46,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * The targets of an activated ability, chosen as it is activated (CR 601.2c via 602.2b) and checked before any cost
@@ -107,7 +106,7 @@ public class ActivationTargets {
         if (pool.isEmpty()) {
             throw new IllegalStateException("No legal target");
         }
-        return pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
+        return gameData.random.pick(pool);
     }
 
     /**

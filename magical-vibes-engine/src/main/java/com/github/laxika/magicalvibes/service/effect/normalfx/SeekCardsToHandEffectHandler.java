@@ -22,7 +22,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -84,20 +83,17 @@ public class SeekCardsToHandEffectHandler implements NormalEffectHandlerBean {
                         card, filter, null, gameData, controllerId))
                 .filter(card -> matchesManaValue(gameData, card, boundValue, manaValueBound))
                 .toList());
-        Collections.shuffle(matchingCards);
-
-        int soughtCount = Math.min(count, matchingCards.size());
-        List<Card> soughtCards = new ArrayList<>(matchingCards.subList(0, soughtCount));
+        List<Card> soughtCards = gameData.random.pickSome(matchingCards, count);
         for (Card card : soughtCards) {
             library.remove(card);
             gameData.addCardToHand(controllerId, card);
         }
 
-        if (soughtCount > 0) {
+        if (!soughtCards.isEmpty()) {
             ActionEvents.sought(gameData, controllerId, soughtCards);
             gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(controllerId) + " seeks " + soughtCount + " card"
-                            + (soughtCount == 1 ? "" : "s") + "."));
+                    gameData.playerIdToName.get(controllerId) + " seeks " + soughtCards.size() + " card"
+                            + (soughtCards.size() == 1 ? "" : "s") + "."));
         }
         return soughtCards;
     }

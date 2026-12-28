@@ -9,49 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 19. A seeded random source for each game
-
-**Status:** open · **Found:** 2026-11-25, the effect cleanup (entry 17's open question, entry 18 line O21); the owner said yes
-2026-11-28
-
-**Problem.** The engine has no game-owned random source. About 170 call sites draw their own randomness:
-`Collections.shuffle` with no `Random` argument (about 94: library shuffles in `LibraryShuffleHelper`, "in a random order" puts to
-the bottom, seek and conjure handlers), `ThreadLocalRandom.current()` (about 78: coin flips in `CoinFlipService`, dice in
-`DiceRollService`, `D20RollService` and `PlanarDieRoller`, random discards, random targets and random graveyard picks in the effect
-handlers, `TriggeredAbilityStackService`, `PlayerInteractionSupport`), and private `new Random()` fields in `GameSetupService`,
-`MulliganService`, `GameTimeoutService` and the webservice's `DraftService`. The AI's `MCTSEngine` and `Determinizer` already take
-a seed, but only for their own simulations.
-
-**Waiting on it.** Entry 151 (the end-to-end test) needs a seed set in the server's configuration. `LichsDuelMasteryRiderTest` calls `gd.beginTurnRecords()` so Game of Chaos's flip-again is the
-turn's first flip for Edgar, King of Figaro; a flip-again is always the turn's second flip, so the test should force a
-heads coin instead once the harness can.
-
-**Why it matters.** A test can't fix a random pick: a random discard, a coin flip, a die roll, a random target or the order of a
-shuffle can only be asserted by its set of possible outcomes, or worked around by giving the effect a single candidate. The
-harness's opening hand is random too (7 cards from a shuffled deck), so hand assertions on its cards flake. A game can't be
-replayed from its seed to reproduce a reported bug.
-
-**Proposed direction.** One random source per game, held on `GameData` (or a `GameRandom` bean keyed by game) and seeded at game
-creation; every site above draws from it (`Collections.shuffle(list, random)`, `random.nextInt(...)`). The seed is logged with the
-game so a game can be replayed. `GameTestHarness` gets a way to set the seed, and a way to force the next outcomes (the next coin
-flip, die roll or random pick) for tests that need a specific result. Deep copies for the AI keep a copy of the source, so a
-simulation doesn't advance the real game's sequence. An architecture test bans `ThreadLocalRandom`, `Math.random`, `new Random()`
-and the one-argument `Collections.shuffle` in the engine's main sources outside the game random source.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 19: give each game one seeded random source and route every random draw through it. Read AGENTS.md
-and agent-docs/ARCHITECTURE.md first (thread safety, GameData deep copies for the AI). Inventory every ThreadLocalRandom,
-Math.random, new Random() and one-argument Collections.shuffle in the engine, AI, webservice and card modules' main sources, then
-propose where the source lives (GameData or a per-game bean), how it is seeded and logged, how AI deep copies treat it, and the
-GameTestHarness API (set the seed; force the next coin flip, die roll or random pick). Show me the design before changing the
-call sites. Then move the call sites in batches by service, add an architecture test that bans the old calls, and add tests that
-a fixed seed gives the same shuffle and that a forced outcome is used. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 136. A spell's targets in graveyards are chosen by two separate `if` chains over eight effect types
 
 **Status:** open · **Found:** 2026-12-28, architecture survey
@@ -465,7 +422,7 @@ to run the full suite at the end. Don't commit.
 command and query already holds the `GameData` monitor, and an AI simulation works on a copy that only its own thread uses.
 
 **Why it matters.** `StateCopier` builds all of them again for each copied game, and the AI search copies games constantly. Their
-unspecified order may also stand in the way of replaying a game from its seed (entry 19).
+unspecified order may also stand in the way of replaying a game from its seed (`GameRandom`, seeded by `magicalvibes.game.seed`).
 
 **Proposed direction.** Measure a copy with plain collections first. If it is clearly faster, use `HashMap` or `LinkedHashMap`. Two
 things change with it: plain maps throw when changed while being iterated, where concurrent ones don't, and any reader outside the
@@ -517,7 +474,7 @@ and run the tests of the classes you touched. Don't commit.
 
 ## 151. An end-to-end test that plays one fixed game through the real client and server
 
-**Status:** open, blocked by entry 19 (seeded random source) · **Found:** 2026-12-28, during entry 140; the owner asked for it
+**Status:** open · **Found:** 2026-12-28, during entry 140; the owner asked for it
 
 **Problem.** Nothing tests the client and the server together. The client's specs use a fake `WebsocketService`, also those that run in
 a browser (`*.browser.spec.ts`). The server's tests, the card tests and the AI games never go through the client's messages. The GitHub
@@ -532,8 +489,8 @@ and drives two browser contexts, one per player. Both log in, one creates a game
 end. Every run has the same decks, starting player, hands, draws and actions, and therefore the same result.
 
 - **Two scripted humans, no AI.** The hard AI searches for a fixed time (`ai.mcts.time-budget-ms`), so its choices depend on the machine.
-- **The seed comes from the server's configuration, never from a message:** a client that could set or see it would know every draw. Entry 19
-  has to cover `GameSetupService` (both shuffles, the starting player) and `MulliganService`.
+- **The seed comes from the server's configuration, never from a message:** set `magicalvibes.game.seed`. The first game after the start gets
+  exactly that seed (`GameSeeds`), which decides the shuffles, the starting player, mulligans and all later random results (`GameData.random`).
 - **A seed alone may not be enough.** Ids are random UUIDs and `GameData` has about 40 hash collections keyed by them, so anything that
   follows their iteration order can differ between runs, as can the order of `Set.of` between JVMs. Make such order fixed where it
   reaches the game or the script. Address cards by name and zone in the script, not by id or position.
@@ -548,8 +505,8 @@ end. Every run has the same decks, starting player, hands, draws and actions, an
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 151: one end-to-end test that plays a fixed two-player game through the real client and server. Entry 19 must
-have landed first; stop if it hasn't. Read AGENTS.md and agent-docs/ARCHITECTURE.md. Check that a seed from the server's configuration
+Do refactors-to-do.md entry 151: one end-to-end test that plays a fixed two-player game through the real client and server. Read
+AGENTS.md and agent-docs/ARCHITECTURE.md. Check that a seed from the server's configuration (magicalvibes.game.seed)
 gives the same starting player, hands and draws in two separate server processes, and find what still differs (UUID-keyed hash collections,
 Set.of, timing). Show me the decks and the script of the game before writing the test. Then build it with Playwright: own port and
 database, two browser contexts, no AI, no network, no fixed waits. Run it 20 times in a row and compare the game logs, which must be the
@@ -566,6 +523,32 @@ component `heldCard` of `PendingMayAbility` is passed on by every constructor an
 outside the card classes have no caller in main or test code (mostly shorter constructors of effect records). `scratch/R150/Fields.java` lists
 the fields and `scratch/R150/out/constructors.tsv` the constructors. Likely fix: delete them; for the services also in the tests that build
 the classes with mocks.
+
+---
+
+## 153. Sixty card tests replace the dice services with fakes of their own
+
+**Status:** open · **Found:** 2026-12-28, during entry 19 (the seeded random source)
+
+**Problem.** About 60 card tests put a hand-written subclass of `D20RollService` or `DiceRollService` (`FixedD20RollService`,
+`FixedDiceRollService`, `Sequenced…`, 67 classes) into a handler of the shared Spring context by reflection, and restore the original in
+an `@AfterEach`. `GameTestHarness.forceDieRolls` now decides a roll without any of it.
+
+**Why it matters.** A fake has no `GameQueryService`, so a roll with advantage or Pokey isn't tested unless the test wires it, and a test
+that forgets to restore the original changes the tests after it. The fakes are about 20 lines in each class.
+
+**Proposed direction.** Replace each fake with `harness.forceDieRolls(...)`, one result per die rolled: a fixed fake repeats its result, so
+count the rolls. Delete the fakes, the captured originals and the `@AfterEach`. `DiceRollService.roll` and `D20RollService.roll(GameData)`
+can then be private.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 153: replace the D20RollService and DiceRollService fakes in card tests with GameTestHarness.forceDieRolls. Read
+AGENTS.md and the random results recipe in agent-docs/TEST_RECIPES.md. A fixed fake answers every roll, a forced result only one, so give one
+per die. Convert in batches by letter, run each converted class with scripts/run-card-test.sh, then make the roll methods the fakes overrode
+private. Don't commit.
+```
 
 ---
 

@@ -26,7 +26,6 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /** Resolves Cogwork Progenitor's mixed-zone exile, seek, and perpetual modification. */
 @Component
@@ -138,7 +137,7 @@ public class ExileArtifactThenSeekArtifactAndPerpetuallyBecomeCreatureEffectHand
             return;
         }
 
-        Card sought = matchingCards.get(ThreadLocalRandom.current().nextInt(matchingCards.size()));
+        Card sought = gameData.random.pick(matchingCards);
         PerpetuallyBecomeCreatureEffectHandler.become(
                 gameData, sought.getId(), effect.power(), effect.toughness(), effect.subtype());
         library.removeIf(card -> card.getId().equals(sought.getId()));

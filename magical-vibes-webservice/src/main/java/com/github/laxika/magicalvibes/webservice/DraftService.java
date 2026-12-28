@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.service.GameSeeds;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.networking.SessionManager;
 import com.github.laxika.magicalvibes.networking.message.DeckBuildingStateMessage;
@@ -93,6 +94,8 @@ public class DraftService {
     private final TargetLegalityService targetLegalityService;
     private final GameMutationCoordinator mutationCoordinator;
     private final CardCatalog cardCatalog;
+    private final GameSeeds gameSeeds;
+    /** Makes and shuffles the packs and pairs the players; each game has a random source of its own. */
     private final Random random = new Random();
     private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
     private final Map<UUID, AiDraftEngine> aiDraftEngines = new ConcurrentHashMap<>();
@@ -114,7 +117,8 @@ public class DraftService {
                         TargetValidationService targetValidationService,
                         TargetLegalityService targetLegalityService,
                         GameMutationCoordinator mutationCoordinator,
-                        CardCatalog cardCatalog) {
+                        CardCatalog cardCatalog,
+                        GameSeeds gameSeeds) {
         this.draftRegistry = draftRegistry;
         this.gameRegistry = gameRegistry;
         this.actionAvailabilityService = actionAvailabilityService;
@@ -133,6 +137,7 @@ public class DraftService {
         this.targetLegalityService = targetLegalityService;
         this.mutationCoordinator = mutationCoordinator;
         this.cardCatalog = cardCatalog;
+        this.gameSeeds = gameSeeds;
     }
 
     // ===== Draft Creation =====
@@ -640,6 +645,7 @@ public class DraftService {
                                       Set<UUID> aiPlayerIds) {
         UUID gameId = UUID.randomUUID();
         GameData gameData = new GameData(gameId, gameName, p1Id, p1Name);
+        gameData.random = gameSeeds.newGameRandom();
 
         mutationCoordinator.mutate(gameData, () -> {
             gameData.draftId = draftId;
@@ -656,8 +662,8 @@ public class DraftService {
             gameData.playerIdToName.put(p2Id, p2Name);
 
             // Initialize decks
-            Collections.shuffle(deck1, random);
-            Collections.shuffle(deck2, random);
+            gameData.random.shuffle(deck1);
+            gameData.random.shuffle(deck2);
 
             initializePlayerForDraftGame(gameData, p1Id, deck1);
             initializePlayerForDraftGame(gameData, p2Id, deck2);
@@ -665,13 +671,12 @@ public class DraftService {
             gameData.status = GameStatus.MULLIGAN;
 
             // Randomly pick starting player
-            UUID startingPlayerId = random.nextBoolean() ? p1Id : p2Id;
-            gameData.startingPlayerId = startingPlayerId;
+            gameData.startingPlayerId = gameData.random.pick(gameData.orderedPlayerIds);
 
             gameRegistry.register(gameData);
         });
 
-        log.info("Draft game {} created and registered", gameId);
+        log.info("Draft game {} created and registered, seed={}", gameId, gameData.random.seed());
         return gameData;
     }
 

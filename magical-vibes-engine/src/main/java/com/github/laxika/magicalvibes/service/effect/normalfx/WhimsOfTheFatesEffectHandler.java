@@ -17,7 +17,6 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 @RequiredArgsConstructor
@@ -140,15 +139,15 @@ public class WhimsOfTheFatesEffectHandler implements NormalEffectHandlerBean {
     private void resolvePiles(GameData gameData, PendingWhimsOfTheFates state) {
         List<UUID> sacrificeIds = new ArrayList<>();
         for (PendingWhimsOfTheFates.PlayerPiles playerPiles : state.playerPiles()) {
-            int chosenPile = ThreadLocalRandom.current().nextInt(3);
+            int chosenPile = gameData.random.pick(List.of(1, 2, 3));
             List<UUID> chosenIds = switch (chosenPile) {
-                case 0 -> playerPiles.pile1Ids();
-                case 1 -> playerPiles.pile2Ids();
+                case 1 -> playerPiles.pile1Ids();
+                case 2 -> playerPiles.pile2Ids();
                 default -> playerPiles.pile3Ids();
             };
 
             gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(playerPiles.playerId())
-                    + " randomly chooses Pile " + (chosenPile + 1) + " for " + state.sourceName() + "."));
+                    + " randomly chooses Pile " + chosenPile + " for " + state.sourceName() + "."));
             if (gameQueryService.canEffectCauseSacrifice(gameData,
                     playerPiles.playerId(), state.controllerId())) {
                 sacrificeIds.addAll(chosenIds);

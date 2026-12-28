@@ -34,7 +34,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Moves the named cards at once and records {@link StepKind#PUT_INTO_LIBRARY} (each card in the library it went to),
@@ -168,7 +167,7 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
                 if (put.asPicked()) {
                     Collections.reverse(cards);
                 } else {
-                    Collections.shuffle(cards, ThreadLocalRandom.current());
+                    gameData.random.shuffle(cards);
                 }
                 List<Card> deck = gameData.playerDecks.get(ownerId);
                 // On the bottom when the library has too few cards for the position (CR 401.7).
@@ -212,7 +211,7 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
         if (cards.size() == 1 || put.randomOrder() || put.onTop()) {
             List<Card> ordered = new ArrayList<>(cards);
             if (put.randomOrder()) {
-                Collections.shuffle(ordered, ThreadLocalRandom.current());
+                gameData.random.shuffle(ordered);
             }
             gameData.planechase.deck.addAll(put.onTop() ? 0 : gameData.planechase.deck.size(), ordered);
             return false;

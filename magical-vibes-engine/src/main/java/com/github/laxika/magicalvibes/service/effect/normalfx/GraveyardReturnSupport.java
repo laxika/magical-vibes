@@ -86,7 +86,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -1499,7 +1498,7 @@ public class GraveyardReturnSupport {
         }
 
         if (effect.shuffleGraveyardBeforeRandomSelection()) {
-            Collections.shuffle(graveyard, ThreadLocalRandom.current());
+            gameData.random.shuffle(graveyard);
         }
 
         List<Card> matchingCards = new ArrayList<>();
@@ -1524,7 +1523,7 @@ public class GraveyardReturnSupport {
         graveyardService.beginGraveyardLeaveBatch(gameData);
         try {
             for (int i = 0; i < count; i++) {
-                Card randomCard = matchingCards.get(ThreadLocalRandom.current().nextInt(matchingCards.size()));
+                Card randomCard = gameData.random.pick(matchingCards);
                 matchingCards.remove(randomCard);
                 graveyard.remove(randomCard);
 

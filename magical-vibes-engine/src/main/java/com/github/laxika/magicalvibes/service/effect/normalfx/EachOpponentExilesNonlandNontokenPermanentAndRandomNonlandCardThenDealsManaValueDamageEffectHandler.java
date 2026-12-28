@@ -22,7 +22,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -104,7 +103,7 @@ public class EachOpponentExilesNonlandNontokenPermanentAndRandomNonlandCardThenD
             return null;
         }
 
-        Card chosen = nonlands.get(ThreadLocalRandom.current().nextInt(nonlands.size()));
+        Card chosen = gameData.random.pick(nonlands);
         if (!library.removeIf(card -> card.getId().equals(chosen.getId()))) {
             return null;
         }

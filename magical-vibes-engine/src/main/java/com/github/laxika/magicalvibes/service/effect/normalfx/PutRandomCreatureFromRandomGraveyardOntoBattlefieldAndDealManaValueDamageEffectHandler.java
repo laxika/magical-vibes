@@ -23,7 +23,6 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 @RequiredArgsConstructor
@@ -57,12 +56,11 @@ public class PutRandomCreatureFromRandomGraveyardOntoBattlefieldAndDealManaValue
             return;
         }
 
-        UUID graveyardOwnerId = eligibleGraveyardOwners.get(
-                ThreadLocalRandom.current().nextInt(eligibleGraveyardOwners.size()));
+        UUID graveyardOwnerId = gameData.random.pick(eligibleGraveyardOwners);
         List<Card> creatureCards = gameData.playerGraveyards.get(graveyardOwnerId).stream()
                 .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
                 .toList();
-        Card card = creatureCards.get(ThreadLocalRandom.current().nextInt(creatureCards.size()));
+        Card card = gameData.random.pick(creatureCards);
         if (graveyardReturnSupport.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
             return;
         }

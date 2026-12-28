@@ -62,7 +62,6 @@ import com.github.laxika.magicalvibes.model.replacement.ZoneMoveEvent;
 import com.github.laxika.magicalvibes.service.replacement.HeldMoveService;
 import com.github.laxika.magicalvibes.service.replacement.ZoneMoveReplacementService;
 
-import java.util.Collections;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -580,7 +579,7 @@ public class GraveyardService {
                 if (library.position() == Destination.Library.Position.ANYWHERE) {
                     if (intended == Zone.LIBRARY) {
                         // The library was shuffled, for all to see, while the card waited; it only joins the others.
-                        Collections.shuffle(gameData.playerDecks.get(ownerId));
+                        gameData.random.shuffle(gameData.playerDecks.get(ownerId));
                     } else {
                         LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
                     }

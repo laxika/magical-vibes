@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.service.effect.AsksDeathReplacementsFirst;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -115,8 +114,8 @@ public class TempestEfreetAnteExchangeEffectHandler implements NormalEffectHandl
             permanentRemovalService.removeOrphanedAuras(gameData);
         }
 
-        int randomIndex = ThreadLocalRandom.current().nextInt(opponentHand.size());
-        Card revealed = opponentHand.remove(randomIndex);
+        Card revealed = gameData.random.pick(opponentHand);
+        opponentHand.remove(revealed);
 
         // Reveal the card publicly.
         cardRevealService.revealToAllPlayers(

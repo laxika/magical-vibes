@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.PrebuiltDeck;
 import com.github.laxika.magicalvibes.cards.RandomDeckGenerator;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameRandom;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -23,7 +24,6 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -49,9 +49,8 @@ public class GameSetupService {
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.planar.PlanechaseService planechaseService;
 
-    private final Random random = new Random();
-
     private final GameRegistry gameRegistry;
+    private final GameSeeds gameSeeds;
     private final ObjectProvider<CustomDeckSource> customDeckSourceProvider;
     private final GameMutationCoordinator mutationCoordinator;
     private final GameLogService gameLogService;
@@ -60,6 +59,7 @@ public class GameSetupService {
     private final RulesEventPipeline rulesEventPipeline;
 
     public GameSetupService(GameRegistry gameRegistry,
+                            GameSeeds gameSeeds,
                             ObjectProvider<CustomDeckSource> customDeckSourceProvider,
                             GameMutationCoordinator mutationCoordinator,
                             GameLogService gameLogService,
@@ -67,6 +67,7 @@ public class GameSetupService {
                             RandomDeckGenerator randomDeckGenerator,
                             @Lazy RulesEventPipeline rulesEventPipeline) {
         this.gameRegistry = gameRegistry;
+        this.gameSeeds = gameSeeds;
         this.customDeckSourceProvider = customDeckSourceProvider;
         this.mutationCoordinator = mutationCoordinator;
         this.gameLogService = gameLogService;
@@ -109,7 +110,8 @@ public class GameSetupService {
             throw new IllegalArgumentException("All Random requires Casual format");
         if (planechase && format == com.github.laxika.magicalvibes.model.DeckFormat.COMMANDER)
             throw new IllegalArgumentException("Commander with Planechase is not supported");
-        var accepted = allRandom ? null : validatedDeck(deckId, format);
+        GameRandom random = gameSeeds.newGameRandom();
+        var accepted = allRandom ? null : validatedDeck(deckId, format, random);
         UUID gameId = UUID.randomUUID();
 
         if (allRandom) {
@@ -117,6 +119,7 @@ public class GameSetupService {
         }
 
         GameData gameData = new GameData(gameId, gameName, player.getId(), player.getUsername());
+        gameData.random = random;
         gameData.setRulesEventListener(rulesEventPipeline::process);
         gameData.setHeldTriggerDoor(rulesEventPipeline::putHeld);
         String selectedDeckId = deckId;
@@ -137,7 +140,8 @@ public class GameSetupService {
                             GameEventFact.StateSection.GAME_STATUS));
         });
 
-        log.info("Game created: id={}, name='{}', creator={}", gameId, gameName, player.getUsername());
+        log.info("Game created: id={}, name='{}', creator={}, seed={}", gameId, gameName, player.getUsername(),
+                gameData.random.seed());
         return gameData;
     }
 
@@ -169,7 +173,7 @@ public class GameSetupService {
                 deckId = RandomDeckGenerator.RANDOM_DECK_ID;
             }
 
-            if (!gameData.allRandom) gameData.acceptedDecks.put(player.getId(), acceptedDeck == null ? validatedDeck(deckId, gameData.format) : acceptedDeck);
+            if (!gameData.allRandom) gameData.acceptedDecks.put(player.getId(), acceptedDeck == null ? validatedDeck(deckId, gameData.format, gameData.random) : acceptedDeck);
 
             gameData.playerIds.add(player.getId());
             gameData.orderedPlayerIds.add(player.getId());
@@ -192,10 +196,10 @@ public class GameSetupService {
     }
 
     private void initializeGame(GameData gameData) {
-        for (UUID playerId : gameData.playerIds) {
+        for (UUID playerId : gameData.orderedPlayerIds) {
             String deckId = gameData.playerDeckChoices.get(playerId);
             var definition = gameData.acceptedDecks.get(playerId);
-            List<Card> deck = definition == null ? resolveDeck(deckId, gameData.randomSetCode) : new ArrayList<>(definition.mainDeck());
+            List<Card> deck = definition == null ? resolveDeck(deckId, gameData.randomSetCode, gameData.random) : new ArrayList<>(definition.mainDeck());
             List<Card> sideboard = definition == null ? resolveSideboard(deckId) : new ArrayList<>(definition.sideboard());
             List<Card> commanders = definition == null ? List.of() : definition.commanders();
             if (java.util.stream.Stream.concat(deck.stream(), sideboard.stream())
@@ -235,7 +239,7 @@ public class GameSetupService {
                 card.freeze();
             }
 
-            Collections.shuffle(deck, random);
+            gameData.random.shuffle(deck);
             gameData.startingDeckSizes.put(playerId, deck.size() + commanders.size());
             gameData.playerSideboards.put(playerId, sideboard);
             gameData.mulliganCounts.put(playerId, 0);
@@ -294,8 +298,7 @@ public class GameSetupService {
             }
         }
 
-        List<UUID> ids = new ArrayList<>(gameData.orderedPlayerIds);
-        UUID startingPlayerId = ids.get(random.nextInt(ids.size()));
+        UUID startingPlayerId = gameData.random.pick(gameData.orderedPlayerIds);
         String startingPlayerName = gameData.playerIdToName.get(startingPlayerId);
         gameData.startingPlayerId = startingPlayerId;
 
@@ -328,7 +331,7 @@ public class GameSetupService {
             Set<UUID> startingDeckCardIds = ConcurrentHashMap.newKeySet();
             deck.forEach(card -> startingDeckCardIds.add(card.getId()));
             game.startingDeckCardIds.put(player, startingDeckCardIds);
-            Collections.shuffle(deck, random);
+            game.random.shuffle(deck);
             game.startingDeckSizes.put(player, deck.size());
             game.playerBattlefields.put(player, game.newBattlefieldList());
             game.playerGraveyards.put(player, new ArrayList<>());
@@ -341,7 +344,7 @@ public class GameSetupService {
             game.playerDecks.put(player, deck);
             game.playerMulliganDecisionIds.put(player, UUID.randomUUID());
         }
-        game.startingPlayerId = game.orderedPlayerIds.get(random.nextInt(game.orderedPlayerIds.size()));
+        game.startingPlayerId = game.random.pick(game.orderedPlayerIds);
         game.status = GameStatus.MULLIGAN;
         gameLogService.append(game, GameLogEntry.text("Subgame started. Decide whether to keep your opening hand."));
         for (UUID player : game.orderedPlayerIds) {
@@ -359,10 +362,16 @@ public class GameSetupService {
         return hand;
     }
 
+    /** The deck {@code deckId} names, chosen before there is a game: a random deck doesn't follow from a game's seed. */
     public com.github.laxika.magicalvibes.model.DeckDefinition validatedDeck(String deckId, com.github.laxika.magicalvibes.model.DeckFormat format) {
+        return validatedDeck(deckId, format, GameRandom.unpredictable());
+    }
+
+    private com.github.laxika.magicalvibes.model.DeckDefinition validatedDeck(String deckId, com.github.laxika.magicalvibes.model.DeckFormat format,
+                                                                              GameRandom random) {
         CustomDeckSource source = customDeckSourceProvider.getIfAvailable();
         var definition = source != null && source.isCustomDeck(deckId) ? source.buildDefinition(deckId)
-                : new com.github.laxika.magicalvibes.model.DeckDefinition(resolveDeck(deckId, null), resolveSideboard(deckId), List.of());
+                : new com.github.laxika.magicalvibes.model.DeckDefinition(resolveDeck(deckId, null, random), resolveSideboard(deckId), List.of());
         if (deckValidationService != null) deckValidationService.validate(definition, format).requireValid();
         return definition;
     }
@@ -372,9 +381,9 @@ public class GameSetupService {
         return source != null && source.isCustomDeck(deckId);
     }
 
-    private List<Card> resolveDeck(String deckId, String randomSetCode) {
+    private List<Card> resolveDeck(String deckId, String randomSetCode, GameRandom random) {
         if (RandomDeckGenerator.RANDOM_DECK_ID.equals(deckId)) {
-            return randomDeckGenerator.generate(random, randomSetCode).cards();
+            return randomDeckGenerator.generate(random.generator(), randomSetCode).cards();
         }
         CustomDeckSource source = customDeckSourceProvider.getIfAvailable();
         if (source != null && source.isCustomDeck(deckId)) {

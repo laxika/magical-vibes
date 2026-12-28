@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Picks the player and records {@link StepKind#CHOOSE}. With {@link ChoosePlayerAtRandomEffect#hostFor()}, only the
@@ -50,7 +49,7 @@ public class ChoosePlayerAtRandomEffectHandler implements NormalEffectHandlerBea
             entry.recordStep(StepKind.CHOOSE, StepOutcome.NONE);
             return;
         }
-        UUID chosen = players.get(ThreadLocalRandom.current().nextInt(players.size()));
+        UUID chosen = gameData.random.pick(players);
         entry.recordStep(StepKind.CHOOSE, StepOutcome.ofAmount(1, List.of(chosen)));
         gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                 " chooses " + gameData.playerIdToName.get(chosen) + " at random."));

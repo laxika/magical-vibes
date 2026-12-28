@@ -16,12 +16,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 @CardUsed({Aleatory.class, FemerefScouts.class, Island.class})
@@ -175,12 +172,8 @@ class AleatoryTest extends BaseCardTest {
     }
 
     private Permanent castWithFlip(boolean heads) {
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(heads);
-        try (var coins = mockStatic(ThreadLocalRandom.class)) {
-            coins.when(ThreadLocalRandom::current).thenReturn(random);
-            return setUpAndCast();
-        }
+        harness.forceCoinFlips(heads);
+        return setUpAndCast();
     }
 
     @Test

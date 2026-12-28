@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,7 +22,7 @@ public final class LibraryShuffleHelper {
         gameData.heldMoves.replaceAll(held -> held.ownerId().equals(playerId) && held.intended() == Zone.LIBRARY
                 ? held.shuffled() : held);
         List<Card> deck = gameData.playerDecks.get(playerId);
-        Collections.shuffle(deck);
+        gameData.random.shuffle(deck);
         emitShuffle(gameData, playerId);
     }
 

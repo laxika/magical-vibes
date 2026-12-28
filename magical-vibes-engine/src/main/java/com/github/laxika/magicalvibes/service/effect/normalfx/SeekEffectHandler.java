@@ -14,7 +14,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 @RequiredArgsConstructor
@@ -46,7 +45,7 @@ public class SeekEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        Card selected = matchingCards.get(ThreadLocalRandom.current().nextInt(matchingCards.size()));
+        Card selected = gameData.random.pick(matchingCards);
         library.remove(selected);
         gameData.addCardToHand(controllerId, selected);
         if (seekEffect.storeSelectedCard()) {

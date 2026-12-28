@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.cards.c.ContactOtherPlane;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
@@ -179,7 +180,7 @@ class NetheresePuzzleWardTest extends BaseCardTest {
         }
 
         @Override
-        public int roll(int sides) {
+        public int roll(GameData gameData, int sides) {
             return result;
         }
     }
@@ -193,7 +194,7 @@ class NetheresePuzzleWardTest extends BaseCardTest {
         }
 
         @Override
-        public int roll() {
+        public int roll(GameData gameData) {
             return result;
         }
     }

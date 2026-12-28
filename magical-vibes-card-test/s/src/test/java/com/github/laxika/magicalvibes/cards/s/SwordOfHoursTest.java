@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.p.PixieGuide;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MagneticTheft;
@@ -259,7 +260,7 @@ class SwordOfHoursTest extends BaseCardTest {
         }
 
         @Override
-        public int roll(int sides) {
+        public int roll(GameData gameData, int sides) {
             return result;
         }
     }
@@ -289,7 +290,7 @@ class SwordOfHoursTest extends BaseCardTest {
         }
 
         @Override
-        public int roll(int sides) {
+        public int roll(GameData gameData, int sides) {
             return results[index++];
         }
     }

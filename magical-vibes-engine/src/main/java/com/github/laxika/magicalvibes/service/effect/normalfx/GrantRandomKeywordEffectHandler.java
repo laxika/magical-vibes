@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantRandomKeywordEffect;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 @RequiredArgsConstructor
@@ -24,8 +23,7 @@ public class GrantRandomKeywordEffectHandler implements NormalEffectHandlerBean 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         GrantRandomKeywordEffect randomEffect = (GrantRandomKeywordEffect) effect;
-        int chosenIndex = ThreadLocalRandom.current().nextInt(randomEffect.options().size());
         grantKeywordEffectHandler.resolve(gameData, entry,
-                new GrantKeywordEffect(randomEffect.options().get(chosenIndex), randomEffect.subject()));
+                new GrantKeywordEffect(gameData.random.pick(randomEffect.options()), randomEffect.subject()));
     }
 }

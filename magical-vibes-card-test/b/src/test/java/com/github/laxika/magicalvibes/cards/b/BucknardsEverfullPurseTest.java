@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.c.ChaosWarp;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -155,7 +156,7 @@ class BucknardsEverfullPurseTest extends BaseCardTest {
         }
 
         @Override
-        public int roll(int sides) {
+        public int roll(GameData gameData, int sides) {
             return result;
         }
     }

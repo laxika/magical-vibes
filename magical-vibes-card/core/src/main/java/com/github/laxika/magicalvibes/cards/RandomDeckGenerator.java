@@ -11,8 +11,8 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.Set;
+import java.util.random.RandomGenerator;
 
 /**
  * Builds a randomly generated 40-card deck (1–3 colors, up to 4 copies per card, basic lands
@@ -52,7 +52,7 @@ public final class RandomDeckGenerator {
     public record GeneratedDeck(Set<CardColor> colors, List<Card> cards) {
     }
 
-    public GeneratedDeck generate(Random rng) {
+    public GeneratedDeck generate(RandomGenerator rng) {
         return generate(rng, null);
     }
 
@@ -65,7 +65,7 @@ public final class RandomDeckGenerator {
      *
      * @throws IllegalArgumentException if {@code setCode} names a set with no random-deckable card
      */
-    public GeneratedDeck generate(Random rng, String setCode) {
+    public GeneratedDeck generate(RandomGenerator rng, String setCode) {
         initializeCardPool();
         List<CardPrinting> pool = poolForSet(setCode);
         if (pool.isEmpty()) {
@@ -102,7 +102,7 @@ public final class RandomDeckGenerator {
         return filtered;
     }
 
-    private Set<CardColor> pickDeckColors(Random rng) {
+    private Set<CardColor> pickDeckColors(RandomGenerator rng) {
         // 20% mono-color, 60% two-color, 20% three-color
         int roll = rng.nextInt(10);
         int colorCount = roll < 2 ? 1 : roll < 8 ? 2 : 3;
@@ -111,7 +111,7 @@ public final class RandomDeckGenerator {
         return EnumSet.copyOf(all.subList(0, colorCount));
     }
 
-    private List<Card> buildDeck(Set<CardColor> deckColors, List<CardPrinting> pool, Random rng) {
+    private List<Card> buildDeck(Set<CardColor> deckColors, List<CardPrinting> pool, RandomGenerator rng) {
         List<CardPrinting> playable = new ArrayList<>();
         for (CardPrinting printing : pool) {
             Card sample = printing.createCard();

@@ -1,7 +1,5 @@
 package com.github.laxika.magicalvibes.cards.m;
 
-import org.mockito.MockedStatic;
-import java.util.concurrent.ThreadLocalRandom;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.w.WarElemental;
 import com.github.laxika.magicalvibes.cards.u.UrzasArmor;
@@ -20,9 +18,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -160,9 +155,8 @@ class ManaClashTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ManaClash()));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        try (var ignored = mockFlips(true, false, true, false, true, true)) {
-            harness.castAndResolveSorcery(player1, 0, player2.getId());
-        }
+        harness.forceCoinFlips(true, false, true, false, true, true);
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
 
         harness.assertLife(player2, 18);
         assertThat(gd.stack).hasSize(2);
@@ -178,28 +172,19 @@ class ManaClashTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ManaClash()));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        try (var ignored = mockFlips(true, false, true, true, false, false, true, true)) {
-            harness.castAndResolveSorcery(player1, 0, player2.getId());
-            PendingInteraction.ColorChoice order =
-                    gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-            assertThat(order.playerId()).isEqualTo(player2.getId());
-            String doubling = order.options().stream().filter(option -> option.contains("Furnace of Rath"))
-                    .findFirst().orElseThrow();
-            harness.handleListChoice(player2, doubling);
-        }
+        harness.forceCoinFlips(true, false, true, true);
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        PendingInteraction.ColorChoice order =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(order.playerId()).isEqualTo(player2.getId());
+        String doubling = order.options().stream().filter(option -> option.contains("Furnace of Rath"))
+                .findFirst().orElseThrow();
+        harness.handleListChoice(player2, doubling);
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)
                 .filter(line -> line.startsWith("Mana Clash:"))).hasSize(2);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private MockedStatic<ThreadLocalRandom> mockFlips(Boolean first, Boolean... rest) {
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(first, rest);
-        MockedStatic<ThreadLocalRandom> coins = mockStatic(ThreadLocalRandom.class);
-        coins.when(ThreadLocalRandom::current).thenReturn(random);
-        return coins;
     }
 }

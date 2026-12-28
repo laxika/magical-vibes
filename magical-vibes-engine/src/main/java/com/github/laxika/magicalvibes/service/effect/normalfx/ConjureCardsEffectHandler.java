@@ -41,7 +41,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.IntStream;
 
 /**
@@ -191,7 +190,7 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
                 boolean named = implemented.size() == 1 && !conjure.draft();
                 List<Card> picks = new ArrayList<>(count);
                 for (int i = 0; i < count; i++) {
-                    var printing = implemented.get(ThreadLocalRandom.current().nextInt(implemented.size()));
+                    var printing = gameData.random.pick(implemented);
                     Card card = cardCatalog.findByCollectorNumber(
                             CardSet.findByCode(printing.setCode()), printing.collectorNumber()).createCard();
                     card.setConjured(true);
@@ -215,17 +214,16 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
                     return groups;
                 }
                 for (int i = 0; i < count; i++) {
-                    Card card = printings.get(ThreadLocalRandom.current().nextInt(printings.size())).createCard();
+                    Card card = gameData.random.pick(printings).createCard();
                     card.setConjured(true);
                     groups.add(new Group(null, List.of(card), false, false));
                 }
             }
             case ConjureCardsEffect.AtRandomFromLibrary random -> {
                 // "Each of seven random cards": different cards, as many as the library has (CR 609.3).
-                List<Card> picked = new ArrayList<>(gameData.playerDecks.getOrDefault(
-                        libraryOwner(gameData, conjurerId, random.seat()), List.of()));
-                Collections.shuffle(picked, ThreadLocalRandom.current());
-                List<Card> made = picked.subList(0, Math.min(count, picked.size())).stream()
+                List<Card> library = gameData.playerDecks.getOrDefault(
+                        libraryOwner(gameData, conjurerId, random.seat()), List.of());
+                List<Card> made = gameData.random.pickSome(library, count).stream()
                         .map(Card::createConjuredCopy)
                         .toList();
                 if (!made.isEmpty()) {
@@ -333,9 +331,8 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
                     return;
                 }
                 int slots = (int) Math.min(destination.libraryTopCards(), (long) library.size() + cards.size());
-                List<Integer> positions = new ArrayList<>(IntStream.range(0, slots).boxed().toList());
-                Collections.shuffle(positions, ThreadLocalRandom.current());
-                List<Integer> chosen = new ArrayList<>(positions.subList(0, cards.size()));
+                List<Integer> positions = IntStream.range(0, slots).boxed().toList();
+                List<Integer> chosen = gameData.random.pickSome(positions, cards.size());
                 Collections.sort(chosen);
                 for (int i = 0; i < cards.size(); i++) {
                     library.add(chosen.get(i), cards.get(i));

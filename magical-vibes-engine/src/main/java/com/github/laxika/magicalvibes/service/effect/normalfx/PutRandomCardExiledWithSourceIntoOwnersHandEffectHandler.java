@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Returns one randomly selected card tracked as exiled with the source permanent to its owner's
@@ -49,7 +48,7 @@ public class PutRandomCardExiledWithSourceIntoOwnersHandEffectHandler implements
             return;
         }
 
-        ExiledCardEntry chosen = matching.get(ThreadLocalRandom.current().nextInt(matching.size()));
+        ExiledCardEntry chosen = gameData.random.pick(matching);
         if (!gameData.removeFromExile(chosen.card().getId())) {
             return;
         }

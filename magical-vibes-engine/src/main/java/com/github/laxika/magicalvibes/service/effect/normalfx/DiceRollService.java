@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /** Produces random results for ordinary dice. */
 @Component
@@ -19,11 +18,8 @@ public class DiceRollService {
     @Autowired
     private GameQueryService gameQueryService;
 
-    public int roll(int sides) {
-        if (sides < 1) {
-            throw new IllegalArgumentException("A die must have at least one side");
-        }
-        return ThreadLocalRandom.current().nextInt(sides) + 1;
+    public int roll(GameData gameData, int sides) {
+        return gameData.random.rollDie(sides);
     }
 
     /**
@@ -36,7 +32,7 @@ public class DiceRollService {
         int extraDice = countAdvantageEffects(gameData, rollingPlayerId);
         List<Integer> results = new ArrayList<>();
         for (int i = 0; i < count + extraDice; i++) {
-            results.add(roll(sides));
+            results.add(roll(gameData, sides));
         }
         for (int i = 0; i < extraDice; i++) {
             results.remove(results.indexOf(Collections.min(results)));

@@ -1,7 +1,5 @@
 package com.github.laxika.magicalvibes.cards.y;
 
-import org.mockito.MockedStatic;
-import java.util.concurrent.ThreadLocalRandom;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.w.WarElemental;
@@ -18,9 +16,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -150,21 +145,12 @@ class YusriFortunesFlameTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        try (var ignored = mockFlips(false, true, false)) {
-            harness.handleListChoice(player1, "3");
-        }
+        harness.forceCoinFlips(false, true, false);
+        harness.handleListChoice(player1, "3");
         resolveAllTriggers();
 
         harness.assertLife(player1, 17);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(elemental.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
-    }
-
-    private MockedStatic<ThreadLocalRandom> mockFlips(Boolean first, Boolean... rest) {
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(first, rest);
-        MockedStatic<ThreadLocalRandom> coins = mockStatic(ThreadLocalRandom.class);
-        coins.when(ThreadLocalRandom::current).thenReturn(random);
-        return coins;
     }
 }

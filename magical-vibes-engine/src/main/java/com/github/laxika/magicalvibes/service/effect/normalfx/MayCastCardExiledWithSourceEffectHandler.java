@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -76,7 +75,7 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
         }
 
         List<Card> offeredCards = castEffect.random()
-                ? List.of(exiled.get(ThreadLocalRandom.current().nextInt(exiled.size())))
+                ? List.of(gameData.random.pick(exiled))
                 : exiled;
         UUID offerGroupId = UUID.randomUUID();
         for (int i = offeredCards.size() - 1; i >= 0; i--) {

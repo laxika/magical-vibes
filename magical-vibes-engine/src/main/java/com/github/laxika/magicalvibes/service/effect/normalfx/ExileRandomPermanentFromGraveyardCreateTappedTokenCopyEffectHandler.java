@@ -15,7 +15,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Sin, Spira's Punishment: exiles a permanent card from the controller's graveyard at random, then creates a tapped
@@ -53,7 +52,7 @@ public class ExileRandomPermanentFromGraveyardCreateTappedTokenCopyEffectHandler
             return;
         }
 
-        Card exiledCard = permanentCards.get(ThreadLocalRandom.current().nextInt(permanentCards.size()));
+        Card exiledCard = gameData.random.pick(permanentCards);
         permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, exiledCard.getId());
         exileService.exileCard(gameData, controllerId, exiledCard);
         gameLogService.append(gameData, GameLog.textCardText(

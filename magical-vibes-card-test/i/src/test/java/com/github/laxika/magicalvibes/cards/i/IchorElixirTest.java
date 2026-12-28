@@ -10,34 +10,24 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.planar.PlanarDieResult;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
-import com.github.laxika.magicalvibes.service.planar.PlanarDieRoller;
 import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 @CardUsed({IchorElixir.class, Panopticon.class, Humility.class, MarchOfTheMachines.class})
 class IchorElixirTest extends BaseCardTest {
 
     private PlanechaseService planar;
-    private PlanarDieRoller die;
-    private PlanarDieRoller originalDie;
 
     @BeforeEach
     void preparePlanechase() {
         planar = GameTestEngineContext.get().getBean(PlanechaseService.class);
-        originalDie = (PlanarDieRoller) ReflectionTestUtils.getField(planar, "die");
-        die = mock(PlanarDieRoller.class);
-        ReflectionTestUtils.setField(planar, "die", die);
 
         gd.planechase = new PlanechaseState();
         gd.planechase.controllerId = player1.getId();
@@ -45,11 +35,6 @@ class IchorElixirTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-    }
-
-    @AfterEach
-    void restorePlanarDie() {
-        ReflectionTestUtils.setField(planar, "die", originalDie);
     }
 
     @Test
@@ -77,7 +62,7 @@ class IchorElixirTest extends BaseCardTest {
     @Test
     void letsItsControllerChooseTheIgnoredPlanarResult() {
         harness.addToBattlefield(player1, new IchorElixir());
-        when(die.roll()).thenReturn(PlanarDieResult.BLANK, PlanarDieResult.CHAOS);
+        harness.forcePlanarDie(PlanarDieResult.BLANK, PlanarDieResult.CHAOS);
 
         harness.inMutationScope(() -> planar.roll(gd, player1.getId()));
 
@@ -94,7 +79,7 @@ class IchorElixirTest extends BaseCardTest {
     @Test
     void onlyTheRollingPlayersElixirReplacesTheirRoll() {
         harness.addToBattlefield(player2, new IchorElixir());
-        when(die.roll()).thenReturn(PlanarDieResult.BLANK);
+        harness.forcePlanarDie(PlanarDieResult.BLANK);
 
         harness.inMutationScope(() -> planar.roll(gd, player1.getId()));
 
@@ -105,7 +90,7 @@ class IchorElixirTest extends BaseCardTest {
     @Test
     void ignoredChaosDoesNotTriggerThePlane() {
         harness.addToBattlefield(player1, new IchorElixir());
-        when(die.roll()).thenReturn(PlanarDieResult.CHAOS, PlanarDieResult.BLANK);
+        harness.forcePlanarDie(PlanarDieResult.CHAOS, PlanarDieResult.BLANK);
 
         harness.inMutationScope(() -> planar.roll(gd, player1.getId()));
         harness.handleListChoice(player1, "1: CHAOS");
@@ -118,7 +103,7 @@ class IchorElixirTest extends BaseCardTest {
     void ignoredPlaneswalkerDoesNotPlaneswalk() {
         harness.addToBattlefield(player1, new IchorElixir());
         var originalPlane = gd.planechase.faceUp.getFirst();
-        when(die.roll()).thenReturn(PlanarDieResult.PLANESWALKER, PlanarDieResult.BLANK);
+        harness.forcePlanarDie(PlanarDieResult.PLANESWALKER, PlanarDieResult.BLANK);
 
         harness.inMutationScope(() -> planar.roll(gd, player1.getId()));
         harness.handleListChoice(player1, "1: PLANESWALKER");
@@ -132,7 +117,7 @@ class IchorElixirTest extends BaseCardTest {
     void twoElixirsRollThreeDiceAndIgnoreTwo() {
         harness.addToBattlefield(player1, new IchorElixir());
         harness.addToBattlefield(player1, new IchorElixir());
-        when(die.roll()).thenReturn(PlanarDieResult.CHAOS, PlanarDieResult.PLANESWALKER,
+        harness.forcePlanarDie(PlanarDieResult.CHAOS, PlanarDieResult.PLANESWALKER,
                 PlanarDieResult.BLANK);
 
         harness.inMutationScope(() -> planar.roll(gd, player1.getId()));
@@ -159,7 +144,7 @@ class IchorElixirTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Humility());
         assertThat(gqs.isCreature(gd, elixir)).isTrue();
         assertThat(gqs.hasLostAllAbilities(gd, elixir)).isTrue();
-        when(die.roll()).thenReturn(PlanarDieResult.BLANK, PlanarDieResult.CHAOS);
+        harness.forcePlanarDie(PlanarDieResult.BLANK);
 
         harness.inMutationScope(() -> planar.roll(gd, player1.getId()));
 

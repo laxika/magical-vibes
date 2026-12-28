@@ -14,16 +14,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.MockedStatic;
 
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
 
 @CardUsed({AmuletOfQuoz.class, PlatinumAngel.class, TheWarDoctor.class})
 class AmuletOfQuozTest extends BaseCardTest {
@@ -231,9 +226,8 @@ class AmuletOfQuozTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        try (var coins = mockFlip(wonFlip)) {
-            harness.handleMayAbilityChosen(player2, false);
-        }
+        harness.forceCoinFlips(wonFlip);
+        harness.handleMayAbilityChosen(player2, false);
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
         assertThat(gd.winnerPlayerId).isEqualTo(wonFlip ? player1.getId() : player2.getId());
@@ -249,22 +243,12 @@ class AmuletOfQuozTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        try (var coins = mockFlip(wonFlip)) {
-            harness.handleMayAbilityChosen(player2, false);
-        }
+        harness.forceCoinFlips(wonFlip);
+        harness.handleMayAbilityChosen(player2, false);
 
         assertThat(gameLogContains(wonFlip ? "wins the coin flip for Amulet of Quoz"
                 : "loses the coin flip for Amulet of Quoz")).isTrue();
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
         assertThat(gd.winnerPlayerId).isNull();
-    }
-
-    /** Makes every coin flip come up heads (won) or tails (lost) until the returned mock is closed. */
-    private MockedStatic<ThreadLocalRandom> mockFlip(boolean heads) {
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(heads);
-        MockedStatic<ThreadLocalRandom> coins = mockStatic(ThreadLocalRandom.class);
-        coins.when(ThreadLocalRandom::current).thenReturn(random);
-        return coins;
     }
 }

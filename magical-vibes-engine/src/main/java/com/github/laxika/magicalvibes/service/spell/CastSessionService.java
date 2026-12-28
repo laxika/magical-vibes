@@ -835,7 +835,7 @@ public class CastSessionService {
                 yield " It stays on top of its owner's library.";
             }
             case LIBRARY_SHUFFLED_IN -> {
-                library.add(java.util.concurrent.ThreadLocalRandom.current().nextInt(library.size() + 1), card);
+                library.add(gameData.random.nextIndex(library.size() + 1), card);
                 yield " It stays in its owner's library.";
             }
             case HAND -> {

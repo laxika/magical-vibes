@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ContinuesAfterDeparture;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -58,7 +57,7 @@ public class TargetPlayerSacrificesRandomPermanentsUntilLandEffectHandler
         if (battlefield == null || battlefield.isEmpty()) {
             return;
         }
-        Permanent chosen = battlefield.get(ThreadLocalRandom.current().nextInt(battlefield.size()));
+        Permanent chosen = gameData.random.pick(battlefield);
         log.info("Game {} - {} sacrifices {} at random to {}", gameData.id,
                 gameData.playerIdToName.get(targetPlayerId), chosen.getCard().getName(), entry.getCard().getName());
         stepDepartureSupport.sacrificeThenContinue(gameData, entry, effect, chosen.getId(), this);

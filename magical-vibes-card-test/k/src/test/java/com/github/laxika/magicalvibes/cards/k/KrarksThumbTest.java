@@ -35,16 +35,12 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.MockedStatic;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 @CardUsed({KrarksThumb.class, FieryGambit.class, AlphaMyr.class, ManaCrypt.class, CrazedFirecat.class,
@@ -106,18 +102,14 @@ class KrarksThumbTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ManaCrypt());
         harness.addToBattlefield(player1, new KrarksThumb());
         harness.setLife(player1, 20);
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(false, true);
-        try (var coins = mockStatic(ThreadLocalRandom.class)) {
-            coins.when(ThreadLocalRandom::current).thenReturn(random);
-            advanceToUpkeep(player1);
-            harness.passBothPriorities();
+        harness.forceCoinFlips(false, true);
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            harness.assertLife(player1, 20);
-            harness.handleListChoice(player1, kept);
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.assertLife(player1, 20);
+        harness.handleListChoice(player1, kept);
 
         harness.assertLife(player1, expectedLife);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)
@@ -133,12 +125,11 @@ class KrarksThumbTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KrarksThumb());
         harness.setHand(player1, List.of(new FieryGambit()));
         harness.addMana(player1, ManaColor.RED, 3);
-        try (var coins = mockFlips(true, false)) {
-            harness.castAndResolveSorcery(player1, 0, target.getId());
+        harness.forceCoinFlips(true, false);
+        harness.castAndResolveSorcery(player1, 0, target.getId());
 
-            assertThat(coinFlipLogs()).isEmpty();
-            harness.handleListChoice(player1, kept);
-        }
+        assertThat(coinFlipLogs()).isEmpty();
+        harness.handleListChoice(player1, kept);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null)
                 .isEqualTo(offeredToFlipAgain);
@@ -155,15 +146,14 @@ class KrarksThumbTest extends BaseCardTest {
         Permanent firecat = findPermanent(player1, "Crazed Firecat");
 
         // Win (both heads), then a split flip kept as heads, then a loss (both tails).
-        try (var coins = mockFlips(true, true, true, false, false, false)) {
-            harness.passBothPriorities();
+        harness.forceCoinFlips(true, true, true, false, false, false);
+        harness.passBothPriorities();
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            assertThat(firecatFlipLogs()).singleElement().asString().contains("wins the coin flip");
-            assertThat(firecat.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-            harness.handleListChoice(player1, "Heads");
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        assertThat(firecatFlipLogs()).singleElement().asString().contains("wins the coin flip");
+        assertThat(firecat.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        harness.handleListChoice(player1, "Heads");
 
         assertThat(firecat.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(firecatFlipLogs()).hasSize(3);
@@ -178,10 +168,9 @@ class KrarksThumbTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent firecat = findPermanent(player1, "Crazed Firecat");
 
-        try (var coins = mockFlips(true, true, false, true)) {
-            harness.passBothPriorities();
-            harness.handleListChoice(player1, "Tails");
-        }
+        harness.forceCoinFlips(true, true, false, true);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Tails");
 
         assertThat(firecat.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(firecatFlipLogs()).hasSize(2);
@@ -198,14 +187,13 @@ class KrarksThumbTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         // Round 1: controller heads (both coins), opponent tails. Round 2: controller split, opponent heads.
-        try (var coins = mockFlips(true, true, false, false, true, true)) {
-            harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.forceCoinFlips(true, true, false, false, true, true);
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            harness.assertLife(player2, 19);
-            harness.handleListChoice(player1, "Heads");
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.assertLife(player2, 19);
+        harness.handleListChoice(player1, "Heads");
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
@@ -222,14 +210,13 @@ class KrarksThumbTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         // Round 1: controller tails, opponent split (kept as tails). Round 2: both heads.
-        try (var coins = mockFlips(false, true, false, true, true, true)) {
-            harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.forceCoinFlips(false, true, false, true, true, true);
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player2.getId());
-            harness.assertLife(player1, 20);
-            harness.handleListChoice(player2, "Tails");
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.assertLife(player1, 20);
+        harness.handleListChoice(player2, "Tails");
 
         harness.assertLife(player1, 19);
         harness.assertLife(player2, 19);
@@ -248,14 +235,13 @@ class KrarksThumbTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Player 1 flips heads; player 2's two coins disagree and it keeps tails.
-        try (var coins = mockFlips(true, true, false)) {
-            harness.passBothPriorities();
+        harness.forceCoinFlips(true, true, false);
+        harness.passBothPriorities();
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player2.getId());
-            harness.assertOnBattlefield(player2, "Fugitive Wizard");
-            harness.handleListChoice(player2, "Tails");
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.assertOnBattlefield(player2, "Fugitive Wizard");
+        harness.handleListChoice(player2, "Tails");
 
         harness.assertNotOnBattlefield(player2, "Fugitive Wizard");
         harness.assertOnBattlefield(player1, "Goblin Assassin");
@@ -271,15 +257,14 @@ class KrarksThumbTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KrarksThumb());
         harness.setHand(player1, List.of(new FieryGambit()));
         harness.addMana(player1, ManaColor.RED, 3);
-        try (var coins = mockFlips(true, true, true, false)) {
-            harness.castAndResolveSorcery(player1, 0, target.getId());
-            harness.handleMayAbilityChosen(player1, true);
+        harness.forceCoinFlips(true, true, true, false);
+        harness.castAndResolveSorcery(player1, 0, target.getId());
+        harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            assertThat(coinFlipLogs()).hasSize(1);
-            harness.handleListChoice(player1, kept);
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        assertThat(coinFlipLogs()).hasSize(1);
+        harness.handleListChoice(player1, kept);
 
         assertThat(coinFlipLogs()).hasSize(2);
         assertThat(coinFlipLogs().getLast())
@@ -296,15 +281,14 @@ class KrarksThumbTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setHand(player1, List.of(new GameOfChaos()));
         harness.addMana(player1, ManaColor.RED, 3);
-        try (var coins = mockFlips(true, false)) {
-            harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.forceCoinFlips(true, false);
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            harness.assertLife(player1, 20);
-            harness.assertLife(player2, 20);
-            harness.handleListChoice(player1, "Tails");
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+        harness.handleListChoice(player1, "Tails");
 
         harness.assertLife(player1, 19);
         harness.assertLife(player2, 21);
@@ -322,17 +306,16 @@ class KrarksThumbTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GameOfChaos()));
         harness.addMana(player1, ManaColor.RED, 3);
         // First flip: both heads (controller wins). Second flip: split, kept as tails.
-        try (var coins = mockFlips(true, true, false, true)) {
-            harness.castAndResolveSorcery(player1, 0, player2.getId());
-            harness.handleMayAbilityChosen(player1, true);
+        harness.forceCoinFlips(true, true, false, true);
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            harness.assertLife(player1, 21);
-            harness.assertLife(player2, 19);
-            assertThat(gameOfChaosFlipLogs()).hasSize(1);
-            harness.handleListChoice(player1, "Tails");
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.assertLife(player1, 21);
+        harness.assertLife(player2, 19);
+        assertThat(gameOfChaosFlipLogs()).hasSize(1);
+        harness.handleListChoice(player1, "Tails");
 
         harness.assertLife(player1, 19);
         harness.assertLife(player2, 21);
@@ -353,14 +336,13 @@ class KrarksThumbTest extends BaseCardTest {
         advanceToUpkeep(player2);
         resolveAllTriggers();
 
-        try (var coins = mockFlips(true, false)) {
-            harness.handlePermanentChosen(player2, chosen.getId());
+        harness.forceCoinFlips(true, false);
+        harness.handlePermanentChosen(player2, chosen.getId());
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player2.getId());
-            assertThat(gameLogContains("coin flip for Risky Move")).isFalse();
-            harness.handleListChoice(player2, kept);
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        assertThat(gameLogContains("coin flip for Risky Move")).isFalse();
+        harness.handleListChoice(player2, kept);
 
         assertThat(gd.playerBattlefields.get(player2.getId()).contains(chosen)).isEqualTo(keepsCreature);
         assertThat(gd.playerBattlefields.get(player1.getId()).contains(chosen)).isEqualTo(!keepsCreature);
@@ -379,14 +361,13 @@ class KrarksThumbTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        try (var coins = mockFlips(true, false)) {
-            harness.handleMayAbilityChosen(player2, false);
+        harness.forceCoinFlips(true, false);
+        harness.handleMayAbilityChosen(player2, false);
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
-            harness.handleListChoice(player1, kept);
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
+        harness.handleListChoice(player1, kept);
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
         assertThat(gd.winnerPlayerId).isEqualTo(controllerWins ? player1.getId() : player2.getId());
@@ -405,14 +386,13 @@ class KrarksThumbTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         harness.activateAbility(player1, 0, null, player2.getId());
 
-        try (var coins = mockFlips(true, false)) {
-            harness.passBothPriorities();
+        harness.forceCoinFlips(true, false);
+        harness.passBothPriorities();
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
-            harness.handleListChoice(player1, "Tails");
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
+        harness.handleListChoice(player1, "Tails");
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
         assertThat(gd.winnerPlayerId).isEqualTo(player2.getId());
@@ -431,14 +411,13 @@ class KrarksThumbTest extends BaseCardTest {
                 List.of(ownCreature.getId(), opposingCreature.getId()));
 
         // First flip: both tails (lost). Repeated flip: split, kept as heads.
-        try (var coins = mockFlips(false, false, true, false)) {
-            harness.passBothPriorities();
-            harness.handleMayAbilityChosen(player1, true);
+        harness.forceCoinFlips(false, false, true, false);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            harness.handleListChoice(player1, "Heads");
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.handleListChoice(player1, "Heads");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownCreature);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(opposingCreature);
@@ -457,14 +436,13 @@ class KrarksThumbTest extends BaseCardTest {
         harness.castInstant(player1, 0);
         harness.passBothPriorities();
 
-        try (var coins = mockFlips(true, false)) {
-            harness.handlePermanentChosen(player1, source.getId());
+        harness.forceCoinFlips(true, false);
+        harness.handlePermanentChosen(player1, source.getId());
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            assertThat(Prevention.nextTime(gd)).isEmpty();
-            harness.handleListChoice(player1, kept);
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        assertThat(Prevention.nextTime(gd)).isEmpty();
+        harness.handleListChoice(player1, kept);
 
         assertThat(Prevention.nextTime(gd)).hasSize(damageMultiplier == 0 ? 1 : 0);
         assertThat(gd.shields(NextDamageDoublingShield.class)).hasSize(damageMultiplier == 2 ? 1 : 0);
@@ -481,19 +459,18 @@ class KrarksThumbTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        try (var coins = mockFlips(true, false, false, true)) {
-            harness.handleMayAbilityChosen(player1, true);
+        harness.forceCoinFlips(true, false, false, true);
+        harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            assertThat(minotaurFlipLogs()).isEmpty();
-            harness.handleListChoice(player1, "Heads");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        assertThat(minotaurFlipLogs()).isEmpty();
+        harness.handleListChoice(player1, "Heads");
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            assertThat(minotaurFlipLogs()).isEmpty();
-            harness.handleListChoice(player1, "Tails");
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        assertThat(minotaurFlipLogs()).isEmpty();
+        harness.handleListChoice(player1, "Tails");
 
         assertThat(minotaurFlipLogs()).hasSize(2);
         assertThat(minotaurFlipLogs().getFirst()).contains("wins the coin flip");
@@ -521,15 +498,14 @@ class KrarksThumbTest extends BaseCardTest {
     @DisplayName("Molten Sentry's entry flip asks for the kept result before it enters with that form")
     void moltenSentryEntryFlipAsksForKeptResult(String kept, int power, int toughness) {
         harness.addToBattlefield(player1, new KrarksThumb());
-        try (var coins = mockFlips(false, true)) {
-            harness.castFromHand(player1, new MoltenSentry(), "{3}{R}");
-            harness.passBothPriorities();
+        harness.forceCoinFlips(false, true);
+        harness.castFromHand(player1, new MoltenSentry(), "{3}{R}");
+        harness.passBothPriorities();
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            assertThat(sentryFlipLogs()).isEmpty();
-            harness.handleListChoice(player1, kept);
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        assertThat(sentryFlipLogs()).isEmpty();
+        harness.handleListChoice(player1, kept);
 
         Permanent sentry = gd.playerBattlefields.get(player1.getId()).getLast();
         assertThat(sentry.getCard().getName()).isEqualTo("Molten Sentry");
@@ -547,10 +523,9 @@ class KrarksThumbTest extends BaseCardTest {
     @DisplayName("Molten Sentry's entry flip needs no choice when both physical flips agree")
     void moltenSentryAgreeingFlipsNeedNoChoice() {
         harness.addToBattlefield(player1, new KrarksThumb());
-        try (var coins = mockFlips(false, false)) {
-            harness.castFromHand(player1, new MoltenSentry(), "{3}{R}");
-            harness.passBothPriorities();
-        }
+        harness.forceCoinFlips(false, false);
+        harness.castFromHand(player1, new MoltenSentry(), "{3}{R}");
+        harness.passBothPriorities();
 
         Permanent sentry = gd.playerBattlefields.get(player1.getId()).getLast();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -564,13 +539,12 @@ class KrarksThumbTest extends BaseCardTest {
     void moltenSentryEnteringWithoutCastAsksForKeptResult() {
         harness.addToBattlefield(player1, new KrarksThumb());
         Permanent sentry;
-        try (var coins = mockFlips(true, false)) {
-            sentry = harness.enterBattlefieldAndReturn(player1, new MoltenSentry());
+        harness.forceCoinFlips(true, false);
+        sentry = harness.enterBattlefieldAndReturn(player1, new MoltenSentry());
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            harness.handleListChoice(player1, "Tails");
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.handleListChoice(player1, "Tails");
 
         assertThat(gqs.getEffectivePower(gd, sentry)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, sentry)).isEqualTo(5);
@@ -596,15 +570,14 @@ class KrarksThumbTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Player 1 flips heads; player 2's two coins disagree and it keeps tails.
-        try (var coins = mockFlips(true, true, false)) {
-            harness.passBothPriorities();
+        harness.forceCoinFlips(true, true, false);
+        harness.passBothPriorities();
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player2.getId());
-            harness.assertOnBattlefield(player2, "Fugitive Wizard");
-            assertThat(assassinFlipLogs()).isEmpty();
-            harness.handleListChoice(player2, "Tails");
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.assertOnBattlefield(player2, "Fugitive Wizard");
+        assertThat(assassinFlipLogs()).isEmpty();
+        harness.handleListChoice(player2, "Tails");
 
         harness.assertNotOnBattlefield(player2, "Fugitive Wizard");
         harness.assertOnBattlefield(player1, "Raging Goblin");
@@ -622,14 +595,13 @@ class KrarksThumbTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ContactOtherPlane()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        try (var coins = mockFlips(true, false)) {
-            harness.castAndResolveInstant(player1, 0);
+        harness.forceCoinFlips(true, false);
+        harness.castAndResolveInstant(player1, 0);
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            assertThat(contactOtherPlaneLogs()).isEmpty();
-            harness.handleListChoice(player1, kept);
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        assertThat(contactOtherPlaneLogs()).isEmpty();
+        harness.handleListChoice(player1, kept);
 
         assertThat(contactOtherPlaneLogs()).singleElement().asString()
                 .contains("flips a coin for Contact Other Plane: " + result + ".");
@@ -648,19 +620,15 @@ class KrarksThumbTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(true, false);
-        when(random.nextInt(1, 21)).thenReturn(10, 2);
-        try (var dice = mockStatic(ThreadLocalRandom.class)) {
-            dice.when(ThreadLocalRandom::current).thenReturn(random);
-            harness.passBothPriorities();
-            harness.passBothPriorities();
+        harness.forceCoinFlips(true, false);
+        harness.forceDieRolls(10);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                    .isEqualTo(player2.getId());
-            assertThat(chaosDragonLogs()).isEmpty();
-            harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> harness.handleListChoice(player2, kept));
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        assertThat(chaosDragonLogs()).isEmpty();
+        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> harness.handleListChoice(player2, kept));
 
         assertThat(chaosDragonLogs()).containsExactly(
                 gd.playerIdToName.get(player1.getId()) + " rolls a d20 for Chaos Dragon: 10.",
@@ -688,14 +656,6 @@ class KrarksThumbTest extends BaseCardTest {
                 .map(GameLogEntry::plainText)
                 .filter(log -> log.contains("for Chaos Dragon:"))
                 .toList();
-    }
-
-    private MockedStatic<ThreadLocalRandom> mockFlips(Boolean first, Boolean... rest) {
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(first, rest);
-        MockedStatic<ThreadLocalRandom> coins = mockStatic(ThreadLocalRandom.class);
-        coins.when(ThreadLocalRandom::current).thenReturn(random);
-        return coins;
     }
 
     private List<String> firecatFlipLogs() {

@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageMo
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameRandom;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -41,6 +42,8 @@ import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.planar.PlanarDieResult;
+import com.github.laxika.magicalvibes.service.planar.PlanarDieRoller;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -254,7 +257,15 @@ public class GameTestHarness {
     private final RulesEventRecorder rulesEventRecorder;
     private final TestCasts casts;
 
+    /** The random sources this harness put into its games. */
+    private final List<ScriptedGameRandom> scriptedRandoms = new ArrayList<>();
+
     public GameTestHarness() {
+        this(GameRandom.unpredictable().seed());
+    }
+
+    /** A game in which everything random, from the shuffle before the opening hands on, follows from {@code seed}. */
+    public GameTestHarness(long seed) {
         initServices();
 
         // Reset shared mutable state
@@ -307,6 +318,7 @@ public class GameTestHarness {
 
         gameSetupService.createGame("Test Game", player1, "10e-white-theme-deck");
         GameData gd = gameRegistry.getGameForPlayer(player1.getId());
+        gd.random = script(seed);
         gameSetupService.joinGame(gd, player2, "10e-white-theme-deck");
 
         this.gameData = gameRegistry.getGameForPlayer(player1.getId());
@@ -327,6 +339,74 @@ public class GameTestHarness {
         this.declaredFreeCasts = new DeclaredFreeCasts(gameData, gameService);
         this.rulesEventRecorder = RulesEventRecorder.attach(gameData);
         this.casts = new TestCasts(gameService, spellCastingService, gameData);
+    }
+
+    private ScriptedGameRandom script(long seed) {
+        ScriptedGameRandom random = new ScriptedGameRandom(seed);
+        scriptedRandoms.add(random);
+        return random;
+    }
+
+    /** The random source of the game being played, which is a subgame's while one goes on. */
+    private ScriptedGameRandom random() {
+        GameData active = gameData.session.active();
+        if (!(active.random instanceof ScriptedGameRandom)) {
+            active.random = script(active.random.nextSeed());
+        }
+        return (ScriptedGameRandom) active.random;
+    }
+
+    /** From now on everything random in the game being played follows from {@code seed}. Results forced before are kept no longer. */
+    public void seed(long seed) {
+        GameData active = gameData.session.active();
+        scriptedRandoms.removeIf(random -> random == active.random);
+        active.random = script(seed);
+    }
+
+    /**
+     * Decides the next coin flips, one for each coin: {@code true} is heads. A player who flips two coins and ignores one
+     * (Krark's Thumb) flips two.
+     */
+    public void forceCoinFlips(boolean... heads) {
+        for (boolean flip : heads) {
+            random().addFlip(flip);
+        }
+    }
+
+    /**
+     * Decides the next die rolls, one for each die, whatever its number of sides: a roll with advantage takes two. For the
+     * planar die see {@link #forcePlanarDie}.
+     */
+    public void forceDieRolls(int... results) {
+        for (int result : results) {
+            random().addRoll(result);
+        }
+    }
+
+    /** Decides the next rolls of the planar die, in order with those of {@link #forceDieRolls}. */
+    public void forcePlanarDie(PlanarDieResult... results) {
+        for (PlanarDieResult result : results) {
+            random().addRoll(PlanarDieRoller.sideShowing(result));
+        }
+    }
+
+    /**
+     * Decides the next picks at random, in the order they are made. A card, permanent or player may be given for its id
+     * and the other way round. A pick that isn't among the candidates fails the test.
+     */
+    public void forcePicks(Object... picked) {
+        for (Object pick : picked) {
+            random().addPick(pick);
+        }
+    }
+
+    /** Fails if a result was forced that the game never asked for: what the test meant to decide was random. */
+    public void assertForcedResultsUsed() {
+        for (ScriptedGameRandom random : scriptedRandoms) {
+            if (!random.unused().isEmpty()) {
+                throw new AssertionError("Forced random results were never used:" + random.unused());
+            }
+        }
     }
 
     /**

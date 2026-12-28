@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GoblinSpy;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameRandom;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -153,6 +155,29 @@ class DeterminizerTest {
                 List.of(new SimulationAction.PassPriority(), new SimulationAction.DeclareAttackers(List.of(0))));
 
         assertThat(simulatedTops).containsExactly(top);
+    }
+
+    @Test
+    @DisplayName("Each simulated future has random results of its own, not those the real game will have")
+    void simulationsDontForeseeTheRealGame() {
+        gd.random = new GameRandom(42);
+
+        List<List<Integer>> futures = samples().stream().map(sample -> rolls(sample.random)).toList();
+
+        List<Integer> real = rolls(gd.random);
+        assertThat(futures).doesNotHaveDuplicates().doesNotContain(real);
+        assertThat(real).as("simulating drew nothing from the real game").isEqualTo(rolls(new GameRandom(42)));
+    }
+
+    @Test
+    @DisplayName("A seeded search simulates the same random results again")
+    void seededSimulationsRepeat() {
+        assertThat(samples().stream().map(sample -> rolls(sample.random)).toList())
+                .isEqualTo(samples().stream().map(sample -> rolls(sample.random)).toList());
+    }
+
+    private static List<Integer> rolls(GameRandom random) {
+        return IntStream.range(0, 10).map(i -> random.rollDie(1_000)).boxed().toList();
     }
 
     /** Records the AI's top card in the state each iteration first acts on, then fails the iteration. */

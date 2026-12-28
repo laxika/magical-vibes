@@ -19,10 +19,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 @RequiredArgsConstructor
@@ -54,7 +52,7 @@ public class ExileTargetCreatureAndMayCastRandomSideboardCardEffectHandler imple
 
         List<Card> sideboardInRandomOrder = new ArrayList<>(
                 gameData.playerSideboards.getOrDefault(targetControllerId, List.of()));
-        Collections.shuffle(sideboardInRandomOrder, ThreadLocalRandom.current());
+        gameData.random.shuffle(sideboardInRandomOrder);
         String controllerName = gameData.playerIdToName.get(targetControllerId);
         Card chosenCard = null;
         for (Card revealed : sideboardInRandomOrder) {

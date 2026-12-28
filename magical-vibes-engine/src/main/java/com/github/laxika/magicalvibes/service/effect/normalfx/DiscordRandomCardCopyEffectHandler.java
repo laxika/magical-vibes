@@ -25,7 +25,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Resolves Discord, Lord of Disharmony's random card-name copy ability. The name may be either face's of a modal
@@ -69,7 +68,7 @@ public class DiscordRandomCardCopyEffectHandler implements NormalEffectHandlerBe
             return;
         }
 
-        exileCopyNamed(gameData, entry, pool.get(ThreadLocalRandom.current().nextInt(pool.size())));
+        exileCopyNamed(gameData, entry, gameData.random.pick(pool));
     }
 
     /**

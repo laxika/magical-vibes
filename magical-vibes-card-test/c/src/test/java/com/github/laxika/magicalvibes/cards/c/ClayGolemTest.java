@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.p.PixieGuide;
 import com.github.laxika.magicalvibes.cards.b.BrazenDwarf;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
@@ -158,7 +159,7 @@ class ClayGolemTest extends BaseCardTest {
         }
 
         @Override
-        public int roll(int sides) {
+        public int roll(GameData gameData, int sides) {
             assertThat(sides).isEqualTo(8);
             rollCount++;
             return result;
@@ -191,7 +192,7 @@ class ClayGolemTest extends BaseCardTest {
         }
 
         @Override
-        public int roll(int sides) {
+        public int roll(GameData gameData, int sides) {
             return results[index++];
         }
     }

@@ -425,6 +425,22 @@ void deathTriggerAfterWrathTargetsPlayer() {
 }
 ```
 
+## Recipe: coin flips, dice and other random results
+
+Decide the next results instead of asserting every possible outcome, retrying or mocking:
+
+```java
+harness.forceCoinFlips(true, false);                   // heads, then tails; one per coin (Krark's Thumb flips two)
+harness.forceDieRolls(20);                             // any die, one per die (advantage rolls two)
+harness.forcePlanarDie(PlanarDieResult.CHAOS);
+harness.forcePicks(creature, player2);                 // picks at random: the object, or its id
+harness.seed(42);                                      // everything not forced, such as shuffles, follows from the seed
+new GameTestHarness(42);                               // the same from the opening hands on
+```
+
+Each kind has a queue of its own; once it is empty, results are random again. `BaseCardTest` fails a test that leaves a forced
+result unused, and a forced result that can't happen (a pick that is no candidate) fails where it is drawn.
+
 ## Recipe: interaction-required effects
 
 - Use `handleMayAbilityChosen`, `handleCardChosen`, `handlePermanentChosen`, `handleListChoice`, or graveyard/library helpers depending on awaiting input.

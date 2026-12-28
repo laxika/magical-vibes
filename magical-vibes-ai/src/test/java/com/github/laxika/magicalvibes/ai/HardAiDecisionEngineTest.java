@@ -237,6 +237,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -5096,6 +5097,10 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         giveAiPriority(player1);
         harness.setHand(player2, List.of());
         harness.setHand(player1, List.of(new Splinterfright()));
+        // Without a big enough blocker, the AI dies to the opponent's attacker.
+        harness.setLife(player1, 5);
+        harness.addToBattlefield(player2, new ColossalDreadmaw());
+        harness.setGraveyard(player1, Stream.generate(() -> (Card) new ColossalDreadmaw()).limit(10).toList());
         Permanent source = harness.addToBattlefieldAndReturn(player1, new TheColossalDreadmaw());
         source.tap();
         for (int i = 0; i < 4; i++) {

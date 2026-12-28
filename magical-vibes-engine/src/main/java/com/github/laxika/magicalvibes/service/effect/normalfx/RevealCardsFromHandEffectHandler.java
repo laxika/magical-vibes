@@ -20,10 +20,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Shows cards in hands to exactly who the effect says and records {@link StepKind#REVEAL}. A look's log line names no
@@ -61,8 +59,7 @@ public class RevealCardsFromHandEffectHandler implements NormalEffectHandlerBean
             if (show.atRandom() != null) {
                 int count = amountEvaluationService.evaluate(gameData, show.atRandom(),
                         AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot()));
-                Collections.shuffle(shown, ThreadLocalRandom.current());
-                shown = new ArrayList<>(shown.subList(0, Math.clamp(count, 0, shown.size())));
+                shown = gameData.random.pickSome(shown, count);
             }
             if (viewerIds == null) {
                 reveal(gameData, show, playerId, shown);

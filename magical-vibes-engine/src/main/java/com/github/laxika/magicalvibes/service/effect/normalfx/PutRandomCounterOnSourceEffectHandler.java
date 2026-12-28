@@ -11,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 @RequiredArgsConstructor
@@ -45,8 +44,7 @@ public class PutRandomCounterOnSourceEffectHandler implements NormalEffectHandle
             return;
         }
 
-        int chosenIndex = ThreadLocalRandom.current().nextInt(missingCounterTypes.size());
         simultaneousCounterSupport.putOn(
-                gameData, entry, source, missingCounterTypes.get(chosenIndex), 1);
+                gameData, entry, source, gameData.random.pick(missingCounterTypes), 1);
     }
 }

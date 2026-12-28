@@ -37,7 +37,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Resolves the digital Seek action without opening a player-choice search interaction, and records the
@@ -144,10 +143,7 @@ public class SeekLibraryEffectHandler implements NormalEffectHandlerBean {
                             || !gameQueryService.isCardBlockedFromEnteringFromZone(
                                     gameData, card, Zone.HAND)))
                     .toList());
-            int fromThisFilter = Math.min(seek.oneEachOf().isEmpty() ? count : 1, matchingCards.size());
-            for (int i = 0; i < fromThisFilter; i++) {
-                picks.add(matchingCards.remove(ThreadLocalRandom.current().nextInt(matchingCards.size())));
-            }
+            picks.addAll(gameData.random.pickSome(matchingCards, seek.oneEachOf().isEmpty() ? count : 1));
         }
 
         if (picks.isEmpty() && seek.destination() != LibrarySearchDestination.HAND) {

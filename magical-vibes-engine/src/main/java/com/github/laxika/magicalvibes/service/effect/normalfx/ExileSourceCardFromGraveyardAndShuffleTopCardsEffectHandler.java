@@ -14,7 +14,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -65,7 +64,7 @@ public class ExileSourceCardFromGraveyardAndShuffleTopCardsEffectHandler
         List<Card> pile = new ArrayList<>(library.subList(0, shuffleEffect.count()));
         library.subList(0, shuffleEffect.count()).clear();
         pile.add(sourceCard);
-        Collections.shuffle(pile);
+        gameData.random.shuffle(pile);
         library.addAll(0, pile);
 
         gameLogService.append(gameData, GameLog.cardThen(sourceCard,

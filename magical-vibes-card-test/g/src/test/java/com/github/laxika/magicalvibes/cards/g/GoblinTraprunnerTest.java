@@ -13,11 +13,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 @CardUsed({GoblinTraprunner.class, UnholyHeat.class, KarplusanMinotaur.class})
@@ -96,19 +93,15 @@ class GoblinTraprunnerTest extends BaseCardTest {
     void lostFlipsTriggerLoseACoinFlipAbilities() {
         addCreatureReady(player1, new GoblinTraprunner());
         harness.addToBattlefield(player1, new KarplusanMinotaur());
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(false);
-        try (var coins = mockStatic(ThreadLocalRandom.class)) {
-            coins.when(ThreadLocalRandom::current).thenReturn(random);
-            declareAttackers(List.of(0));
-            harness.passBothPriorities();
+        harness.forceCoinFlips(false, false, false);
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
 
-            assertThat(findPermanents(player1, "Goblin")).noneMatch(permanent -> permanent.getCard().isToken());
-            PendingInteraction.PermanentChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-            assertThat(choice).isNotNull();
-            assertThat(choice.playerId()).isEqualTo(player2.getId());
-        }
+        assertThat(findPermanents(player1, "Goblin")).noneMatch(permanent -> permanent.getCard().isToken());
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
     }
 
     private void resolveTokenAttackChoices() {

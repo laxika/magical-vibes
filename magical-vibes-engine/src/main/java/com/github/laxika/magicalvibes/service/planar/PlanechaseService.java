@@ -80,7 +80,7 @@ public class PlanechaseService {
             card.freeze();
             game.planechase.deck.add(card);
         }
-        Collections.shuffle(game.planechase.deck);
+        game.random.shuffle(game.planechase.deck);
     }
 
     public void start(GameData game) {
@@ -110,7 +110,7 @@ public class PlanechaseService {
         state.rollTurn = -1;
         state.lastRoll = null;
         state.lastRollPlayerId = null;
-        Collections.shuffle(state.deck);
+        game.random.shuffle(state.deck);
     }
 
     public boolean canRoll(GameData game, UUID playerId, ManaPool pool) {
@@ -183,7 +183,7 @@ public class PlanechaseService {
         int rollCount = numberOfRolls(game, playerId);
         List<PlanarDieResult> rolls = new ArrayList<>(rollCount);
         for (int i = 0; i < rollCount; i++) {
-            rolls.add(die.roll());
+            rolls.add(die.roll(game));
         }
         if (rolls.size() > 1) {
             interactions.begin(game, new ChoiceContext.IgnoredPlanarDieRollChoice(

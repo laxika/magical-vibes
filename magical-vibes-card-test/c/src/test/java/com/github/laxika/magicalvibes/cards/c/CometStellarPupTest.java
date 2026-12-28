@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.g.GlimpseTheUnthinkablePlaytest;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -47,7 +48,7 @@ class CometStellarPupTest extends BaseCardTest {
     private void setRoll(int result) {
         ReflectionTestUtils.setField(rollHandler, "diceRollService", new DiceRollService() {
             @Override
-            public int roll(int sides) {
+            public int roll(GameData gameData, int sides) {
                 return result;
             }
         });

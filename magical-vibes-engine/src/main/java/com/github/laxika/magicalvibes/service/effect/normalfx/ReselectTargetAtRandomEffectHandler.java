@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 @RequiredArgsConstructor
@@ -49,7 +48,7 @@ public class ReselectTargetAtRandomEffectHandler implements NormalEffectHandlerB
         UUID currentTarget = targetEntry.getTargetId() != null
                 ? targetEntry.getTargetId()
                 : targetEntry.getTargetIds().getFirst();
-        UUID selectedTarget = legalTargets.get(ThreadLocalRandom.current().nextInt(legalTargets.size()));
+        UUID selectedTarget = gameData.random.pick(legalTargets);
         if (!targetRedirectionSupport.changeOnlyTarget(gameData, targetEntry, currentTarget, selectedTarget)) {
             return;
         }

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -22,8 +21,8 @@ public class D20RollService {
     @Autowired
     private CoinFlipService coinFlipService;
 
-    public int roll() {
-        return ThreadLocalRandom.current().nextInt(1, 21);
+    public int roll(GameData gameData) {
+        return gameData.random.rollDie(20);
     }
 
     /** Rolls a d20 while applying each advantage replacement effect controlled by the player. */
@@ -59,7 +58,7 @@ public class D20RollService {
 
         int result = 0;
         for (int i = 0; i < diceCount; i++) {
-            result = Math.max(result, roll());
+            result = Math.max(result, roll(gameData));
         }
         return new D20RollResult(result, true);
     }

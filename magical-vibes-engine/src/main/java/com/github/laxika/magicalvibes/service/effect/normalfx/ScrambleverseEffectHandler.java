@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -40,7 +39,7 @@ public class ScrambleverseEffectHandler implements NormalEffectHandlerBean {
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        List<UUID> players = new ArrayList<>(gameData.playerIds);
+        List<UUID> players = List.copyOf(gameData.orderedPlayerIds);
         if (players.isEmpty()) {
             return;
         }
@@ -55,7 +54,7 @@ public class ScrambleverseEffectHandler implements NormalEffectHandlerBean {
         // Every player is chosen first, then each chosen player gains control at the same time (CR 608.2f).
         List<CreatureControlService.ControlGrant> grants = nonlands.stream()
                 .map(permanent -> new CreatureControlService.ControlGrant(permanent,
-                        players.get(ThreadLocalRandom.current().nextInt(players.size()))))
+                        gameData.random.pick(players)))
                 .toList();
         creatureControlService.applyControlEffects(gameData, grants, CONTROL_EFFECT, Duration.PERMANENT, null,
                 entry.getCard().getName());

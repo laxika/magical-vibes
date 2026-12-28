@@ -160,6 +160,11 @@ Why: AI simulations run on copies; shared mutable state leaks a simulated move i
 Owner: `Survives`, `KarnRestartGameEffectHandler`, `RestartedStateTest`.
 Why: a list of fields to clear is forgotten by the next field, and the new game then inherits counters, designations or effects of the old one.
 
+### Everything random comes from the game's own source
+Shuffles, coin flips, dice and picks at random are drawn from `GameData.random` (`shuffle`, `flipCoin`, `rollDie`, `pick`, `pickSome`), and what is picked from has a fixed order: players from `orderedPlayerIds`, never `playerIds`, a hash set. Never `ThreadLocalRandom`, `new Random()` or `Collections.shuffle`. An AI copy gets a source of its own, or it would foresee the real game. The seed is only ever in the server's log and configuration (`magicalvibes.game.seed`), never in a message.
+Owner: `GameRandom`, `GameSeeds`, `Determinizer`, `GameRandomArchTest`.
+Why: a game can be played again from its seed, and a test decides the next result (`GameTestHarness.forceCoinFlips`, `forceDieRolls`, `forcePlanarDie`, `forcePicks`, `seed`).
+
 ### Thread safety
 `GameData` uses `ConcurrentHashMap`. Every `GameService` command runs through its private `act` (or `actInCombat`), inside the mutation coordinator's action, which holds the `GameData` monitor; the command's guards (status, priority, whose decision it is) are checked there, so a validation check never runs outside the monitor. Queries take a plain `synchronized(gameData)` block. `GameMutationBoundaryRatchetTest` enforces it.
 Owner: `GameService`.

@@ -20,7 +20,6 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Slf4j
 @Component
@@ -82,7 +81,7 @@ public class ReturnSourceAuraToRandomCreatureOnDeathEffectHandler implements Nor
             return;
         }
 
-        UUID targetId = validTargetIds.get(ThreadLocalRandom.current().nextInt(validTargetIds.size()));
+        UUID targetId = gameData.random.pick(validTargetIds);
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
         if (target == null) {
             return;

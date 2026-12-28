@@ -36,7 +36,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Asks for what a triggered ability needs chosen as it goes on the stack ({@code
@@ -277,8 +276,7 @@ public class TriggerChoiceService {
             if (choice.ids().isEmpty() || choice.maxTargets() <= 0) {
                 trigger.setProgress(TriggerChoices.of(trigger).withTargets(List.of()));
             } else if (choice.instruction().effects().stream().anyMatch(CardEffect::targetChosenAtRandom)) {
-                recordTargets(gameData, trigger, List.of(choice.ids().get(
-                        ThreadLocalRandom.current().nextInt(choice.ids().size()))), " at random");
+                recordTargets(gameData, trigger, List.of(gameData.random.pick(choice.ids())), " at random");
             } else {
                 ask(gameData, trigger, choice);
                 return;

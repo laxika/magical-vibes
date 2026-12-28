@@ -35,7 +35,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 
@@ -62,8 +61,6 @@ public class MulliganService {
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.planar.PlanechaseService planechaseService;
 
-
-    private final Random random = new Random();
 
     private final GameLogService gameLogService;
     private final TurnProgressionService turnProgressionService;
@@ -256,7 +253,7 @@ public class MulliganService {
 
         deck.addAll(hand);
         hand.clear();
-        Collections.shuffle(deck, random);
+        gameData.random.shuffle(deck);
         gameData.playerBottomedBeforeKeeping.remove(player.getId());
 
         int count = Math.min(7, deck.size());

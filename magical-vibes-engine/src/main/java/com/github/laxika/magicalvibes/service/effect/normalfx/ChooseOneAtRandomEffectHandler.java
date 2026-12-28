@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.concurrent.ThreadLocalRandom;
 
 /** Resolves a random modal when it is used as an ordinary stack effect. */
 @Component
@@ -26,8 +25,7 @@ public class ChooseOneAtRandomEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         ChooseOneAtRandomEffect randomEffect = (ChooseOneAtRandomEffect) effect;
-        var option = randomEffect.options().get(
-                ThreadLocalRandom.current().nextInt(randomEffect.options().size()));
+        var option = gameData.random.pick(randomEffect.options());
         for (CardEffect optionEffect : option.effectsForSelection()) {
             EffectHandler handler = effectHandlerRegistry.getHandler(optionEffect);
             if (handler == null) {

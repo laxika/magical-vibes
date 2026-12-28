@@ -54,7 +54,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -854,7 +853,7 @@ public class TriggeredAbilityStackService extends StackDoor {
                 eligible.add(mode);
             }
         }
-        return eligible.isEmpty() ? null : eligible.get(ThreadLocalRandom.current().nextInt(eligible.size()));
+        return eligible.isEmpty() ? null : gameData.random.pick(eligible);
     }
 
     /**

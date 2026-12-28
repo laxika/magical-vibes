@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.u;
 
 import org.springframework.test.util.ReflectionTestUtils;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
@@ -232,7 +233,7 @@ class UnderdarkRiftTest extends BaseCardTest {
         }
 
         @Override
-        public int roll(int sides) {
+        public int roll(GameData gameData, int sides) {
             return results[index++];
         }
     }

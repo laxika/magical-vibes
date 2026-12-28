@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.l;
 
 import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.e.ElvishVisionary;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -96,7 +97,7 @@ class LaezelsAcrobaticsTest extends BaseCardTest {
         boolean[] rolled = {false};
         ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new D20RollService() {
             @Override
-            public int roll() {
+            public int roll(GameData gameData) {
                 rolled[0] = true;
                 harness.assertNotOnBattlefield(player1, "Grizzly Bears");
                 assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -183,7 +184,7 @@ class LaezelsAcrobaticsTest extends BaseCardTest {
         }
 
         @Override
-        public int roll() {
+        public int roll(GameData gameData) {
             return result;
         }
     }

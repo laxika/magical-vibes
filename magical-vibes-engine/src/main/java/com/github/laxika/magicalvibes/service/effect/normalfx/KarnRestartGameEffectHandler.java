@@ -21,7 +21,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -110,7 +109,7 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
             gameData.startingDeckSizes.put(playerId,
                     deck.size() + (int) commandZone.stream().filter(card -> gameData.isCommander(card.getId())).count());
 
-            Collections.shuffle(deck);
+            gameData.random.shuffle(deck);
             gameData.playerDecks.put(playerId, deck);
             gameData.playerCommandZones.put(playerId, commandZone);
             gameData.playerHands.put(playerId, new ArrayList<>());

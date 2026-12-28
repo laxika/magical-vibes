@@ -244,7 +244,6 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
@@ -13537,14 +13536,11 @@ public class SpellCastingService {
 
     private void payRandomBuybackDiscardCost(GameData gameData, Player player, Card card, int count) {
         CostContext context = CostContext.spellCast(gameData, player, card);
-        List<Card> pool = new ArrayList<>(handCardPaymentSupport.handCards(context, null));
+        List<Card> pool = handCardPaymentSupport.handCards(context, null);
         if (pool.size() < count) {
             throw new IllegalStateException("Must discard a card at random to pay buyback cost");
         }
-        List<Card> chosen = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            chosen.add(pool.remove(ThreadLocalRandom.current().nextInt(pool.size())));
-        }
+        List<Card> chosen = gameData.random.pickSome(pool, count);
         handCardPaymentSupport.discard(context, chosen,
                 line -> line.text(" at random as a buyback cost for ").card(card).text("."));
     }

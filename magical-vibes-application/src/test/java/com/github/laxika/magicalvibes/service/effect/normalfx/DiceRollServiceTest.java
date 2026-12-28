@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameRandom;
 import com.github.laxika.magicalvibes.model.effect.RollWithAdvantageEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.junit.jupiter.api.DisplayName;
@@ -61,18 +62,20 @@ class DiceRollServiceTest {
     @Test
     @DisplayName("A die shows only results from one to its number of sides")
     void rollsWithinTheNumberOfSides() {
+        gameData.random = new GameRandom(1);
         DiceRollService service = new DiceRollService();
 
         for (int i = 0; i < 200; i++) {
-            assertThat(service.roll(4)).isBetween(1, 4);
+            assertThat(service.roll(gameData, 4)).isBetween(1, 4);
         }
-        assertThat(service.roll(1)).isEqualTo(1);
+        assertThat(service.roll(gameData, 1)).isEqualTo(1);
     }
 
     @Test
     @DisplayName("A die with no sides can't be rolled")
     void rejectsDieWithoutSides() {
-        assertThatThrownBy(() -> new DiceRollService().roll(0)).isInstanceOf(IllegalArgumentException.class);
+        gameData.random = new GameRandom(1);
+        assertThatThrownBy(() -> new DiceRollService().roll(gameData, 0)).isInstanceOf(IllegalArgumentException.class);
     }
 
     private void extraDice(int count) {
@@ -96,7 +99,7 @@ class DiceRollServiceTest {
         }
 
         @Override
-        public int roll(int sides) {
+        public int roll(GameData gameData, int sides) {
             return results[rollCount++];
         }
     }

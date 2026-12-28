@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -54,7 +53,8 @@ public class LookAtTopCardsExileRandomRestOnTopEffectHandler implements NormalEf
         // Fewer cards than the exile count simply means every looked-at card is exiled.
         int toExile = Math.min(e.exileCount(), looked.size());
         for (int i = 0; i < toExile; i++) {
-            Card exiled = looked.remove(ThreadLocalRandom.current().nextInt(looked.size()));
+            Card exiled = gameData.random.pick(looked);
+            looked.remove(exiled);
             exileService.exileCard(gameData, controllerId, exiled);
             gameLogService.append(gameData, GameLog.textCardText(
                     result.playerName() + " exiles ", exiled, " at random."));

@@ -19,7 +19,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 /** Resolves a random spellbook card conjured into hand and publicly revealed. */
 @Component
@@ -44,8 +43,7 @@ public class ConjureRandomCardFromSpellbookToHandEffectHandler implements Normal
                 gameData, conjure.count(), AmountContext.forStackEntry(entry, null)));
         List<Card> conjuredCards = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            var reference = conjure.spellbook().get(
-                    ThreadLocalRandom.current().nextInt(conjure.spellbook().size()));
+            var reference = gameData.random.pick(conjure.spellbook());
             CardSet set = CardSet.findByCode(reference.setCode());
             if (set == null) {
                 throw new IllegalArgumentException("Unknown card set: " + reference.setCode());

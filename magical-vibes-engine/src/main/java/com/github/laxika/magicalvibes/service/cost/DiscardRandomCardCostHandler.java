@@ -5,10 +5,8 @@ import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Pays {@link DiscardRandomCardCost}: discard {@code count} cards at random (Meteor Storm discards two), as one discard
@@ -49,11 +47,7 @@ public class DiscardRandomCardCostHandler implements CostHandler<DiscardRandomCa
 
     @Override
     public PaidCost pay(CostContext context, DiscardRandomCardCost cost, int xValue, CostObjects objects) {
-        List<Card> pool = new ArrayList<>(support.handCards(context, null));
-        List<Card> chosen = new ArrayList<>();
-        for (int i = 0; i < cost.count() && !pool.isEmpty(); i++) {
-            chosen.add(pool.remove(ThreadLocalRandom.current().nextInt(pool.size())));
-        }
+        List<Card> chosen = context.gameData().random.pickSome(support.handCards(context, null), cost.count());
         return PaidCost.ofCards(support.discard(context, chosen, true));
     }
 }

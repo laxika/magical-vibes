@@ -17,7 +17,6 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 @RequiredArgsConstructor
@@ -112,7 +111,7 @@ public class GainControlOfTargetSpellAndCopyWithRandomTargetsEffectHandler
                     .filter(targetId -> psychicBattleSupport.canChangeTargetsTo(gameData, targetSpell, changed, targetId))
                     .toList();
             if (!legalTargets.isEmpty()) {
-                psychicBattleSupport.replaceTarget(gameData, targetSpell, position, randomTarget(legalTargets));
+                psychicBattleSupport.replaceTarget(gameData, targetSpell, position, gameData.random.pick(legalTargets));
             }
         }
     }
@@ -123,9 +122,5 @@ public class GainControlOfTargetSpellAndCopyWithRandomTargetsEffectHandler
         }
         return gameData.playerBattlefields.getOrDefault(excludedControllerId, List.of()).stream()
                 .anyMatch(permanent -> permanent.getId().equals(targetId));
-    }
-
-    private UUID randomTarget(List<UUID> legalTargets) {
-        return legalTargets.get(ThreadLocalRandom.current().nextInt(legalTargets.size()));
     }
 }

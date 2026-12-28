@@ -17,7 +17,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 /** Resolves a random mana-value-matching card from a digital spellbook. */
 @Component
@@ -60,7 +59,7 @@ public class ConjureRandomCardFromSpellbookWithManaValueToBattlefieldEffectHandl
         }
 
         DraftFromSpellbookEffect.SpellbookCard selected =
-                matching.get(ThreadLocalRandom.current().nextInt(matching.size()));
+                gameData.random.pick(matching);
         int index = entry.getResolvingEffectIndex();
         if (index < 0) {
             throw new IllegalStateException("Current effect is not present in its stack entry");

@@ -13,7 +13,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 @RequiredArgsConstructor
@@ -31,8 +30,7 @@ public class CreateTokenCopyOfRandomCardEffectHandler implements NormalEffectHan
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var randomEffect = (CreateTokenCopyOfRandomCardEffect) effect;
-        Card sourceCard = cardCatalog.createCard(randomEffect.printings()
-                .get(ThreadLocalRandom.current().nextInt(randomEffect.printings().size())));
+        Card sourceCard = cardCatalog.createCard(gameData.random.pick(randomEffect.printings()));
         Permanent sourcePermanent = entry.getSourcePermanentId() == null
                 ? entry.getSourcePermanentSnapshot()
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());

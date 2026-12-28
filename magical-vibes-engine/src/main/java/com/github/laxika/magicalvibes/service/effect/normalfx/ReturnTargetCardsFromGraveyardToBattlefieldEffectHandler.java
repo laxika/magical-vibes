@@ -34,11 +34,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 @RequiredArgsConstructor
@@ -311,7 +309,7 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler
             return;
         }
 
-        Collections.shuffle(legalTargets, ThreadLocalRandom.current());
+        gameData.random.shuffle(legalTargets);
         int battlefieldCount = Math.min(2, legalTargets.size());
         List<Card> battlefieldCards = new ArrayList<>(legalTargets.subList(0, battlefieldCount));
         List<Card> bottomCards = legalTargets.size() > 2

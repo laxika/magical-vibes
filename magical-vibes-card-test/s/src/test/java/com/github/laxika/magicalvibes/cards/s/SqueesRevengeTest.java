@@ -10,11 +10,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 @CardUsed({SqueesRevenge.class, Index.class, KarplusanMinotaur.class})
@@ -51,56 +48,44 @@ class SqueesRevengeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(
                 new Index(), new Index(), new Index(),
                 new Index(), new Index(), new Index(), new Index()));
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(true);
-        try (var coins = mockStatic(ThreadLocalRandom.class)) {
-            coins.when(ThreadLocalRandom::current).thenReturn(random);
-            castAndChooseNumber(3);
+        harness.forceCoinFlips(true, true, true);
+        castAndChooseNumber(3);
 
-            assertThat(coinFlipLogs()).hasSize(3)
-                    .allMatch(log -> log.contains("wins the coin flip"));
-            assertThat(gd.playerHands.get(player1.getId())).hasSize(6);
-            assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-            harness.assertInGraveyard(player1, "Squee's Revenge");
-            assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        }
+        assertThat(coinFlipLogs()).hasSize(3)
+                .allMatch(log -> log.contains("wins the coin flip"));
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(6);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+        harness.assertInGraveyard(player1, "Squee's Revenge");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test
     @DisplayName("Losing the first flip stops immediately without drawing")
     void losingFirstFlipStopsWithoutDrawing() {
         harness.setLibrary(player1, List.of(new Index(), new Index()));
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(false, true);
-        try (var coins = mockStatic(ThreadLocalRandom.class)) {
-            coins.when(ThreadLocalRandom::current).thenReturn(random);
-            castAndChooseNumber(3);
+        harness.forceCoinFlips(false);
+        castAndChooseNumber(3);
 
-            assertThat(coinFlipLogs()).hasSize(1);
-            assertThat(coinFlipLogs().getFirst()).contains("loses the coin flip");
-            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-            assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
-            harness.assertInGraveyard(player1, "Squee's Revenge");
-        }
+        assertThat(coinFlipLogs()).hasSize(1);
+        assertThat(coinFlipLogs().getFirst()).contains("loses the coin flip");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
+        harness.assertInGraveyard(player1, "Squee's Revenge");
     }
 
     @Test
     @DisplayName("A loss after a win stops flipping and forfeits the entire draw")
     void losingAfterAWinDrawsNothing() {
         harness.setLibrary(player1, List.of(new Index(), new Index()));
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(true, false, true);
-        try (var coins = mockStatic(ThreadLocalRandom.class)) {
-            coins.when(ThreadLocalRandom::current).thenReturn(random);
-            castAndChooseNumber(3);
+        harness.forceCoinFlips(true, false);
+        castAndChooseNumber(3);
 
-            assertThat(coinFlipLogs()).hasSize(2);
-            assertThat(coinFlipLogs().get(0)).contains("wins the coin flip");
-            assertThat(coinFlipLogs().get(1)).contains("loses the coin flip");
-            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-            assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
-            harness.assertInGraveyard(player1, "Squee's Revenge");
-        }
+        assertThat(coinFlipLogs()).hasSize(2);
+        assertThat(coinFlipLogs().get(0)).contains("wins the coin flip");
+        assertThat(coinFlipLogs().get(1)).contains("loses the coin flip");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
+        harness.assertInGraveyard(player1, "Squee's Revenge");
     }
 
     @Test
@@ -108,18 +93,14 @@ class SqueesRevengeTest extends BaseCardTest {
     void lostFlipTriggersLoseACoinFlipAbilities() {
         harness.addToBattlefield(player1, new KarplusanMinotaur());
         harness.setLibrary(player1, List.of(new Index(), new Index()));
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(false);
-        try (var coins = mockStatic(ThreadLocalRandom.class)) {
-            coins.when(ThreadLocalRandom::current).thenReturn(random);
-            castAndChooseNumber(3);
+        harness.forceCoinFlips(false);
+        castAndChooseNumber(3);
 
-            assertThat(coinFlipLogs()).singleElement().asString().contains("loses the coin flip");
-            PendingInteraction.PermanentChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-            assertThat(choice).isNotNull();
-            assertThat(choice.playerId()).isEqualTo(player2.getId());
-        }
+        assertThat(coinFlipLogs()).singleElement().asString().contains("loses the coin flip");
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
     }
 
     private void castAndChooseNumber(int chosenNumber) {

@@ -11,10 +11,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
@@ -48,7 +45,6 @@ public class GameTimeoutService {
     private final Duration bothDisconnectedTimeout;
     private final Duration singleDisconnectedTimeout;
     private final ScheduledExecutorService scheduler;
-    private final Random random = new Random();
 
     private final Map<UUID, ScheduledFuture<?>> bothGoneTimers = new ConcurrentHashMap<>();
     private final Map<UUID, ScheduledFuture<?>> singleGoneTimers = new ConcurrentHashMap<>();
@@ -286,8 +282,7 @@ public class GameTimeoutService {
                 }
             }
             if (gameData.draftId != null) {
-                List<UUID> playerIds = new ArrayList<>(gameData.playerIds);
-                UUID winner = playerIds.get(random.nextInt(playerIds.size()));
+                UUID winner = gameData.random.pick(gameData.orderedPlayerIds);
                 log.info("Both-disconnected timer fired for tournament game {}: declaring random winner {} so the draft can proceed",
                         gameId, winner);
                 gameOutcomeService.declareWinner(gameData, winner);

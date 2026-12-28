@@ -16,7 +16,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 /** Resolves a fixed random-card copy effect and offers the copy for free casting. */
 @Component
@@ -36,8 +35,7 @@ public class CreateRandomCardCopyAndMayCastEffectHandler implements NormalEffect
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         CreateRandomCardCopyAndMayCastEffect randomEffect =
                 (CreateRandomCardCopyAndMayCastEffect) effect;
-        Card selectedCard = cardCatalog.createCard(randomEffect.printings()
-                .get(ThreadLocalRandom.current().nextInt(randomEffect.printings().size())));
+        Card selectedCard = cardCatalog.createCard(gameData.random.pick(randomEffect.printings()));
         // The copy is not put into exile here: it is exiled only once its controller accepts the free cast
         // (MayCastCopyWithoutPayingHandler), so a declined copy never appears in any zone.
         Card copy = copySupport.createCopyCard(selectedCard);

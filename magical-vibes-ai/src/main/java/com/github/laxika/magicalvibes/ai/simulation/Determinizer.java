@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai.simulation;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameRandom;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,12 +26,16 @@ public class Determinizer {
      * @param aiPlayerId         The AI player's ID (whose hand is known and preserved)
      * @param visibleLibraryTops The ids of the cards on top of a library the AI player can see (CR 401.5), which stay
      *                           there
-     * @param rng                Random source for shuffling
+     * @param rng                Random source for shuffling, and for the seed of each game's own random source: what is
+     *                           random in the copy differs from what the real game will do, and between copies
      * @return A new GameData with randomized hidden info
      */
     public GameData determinize(GameData gd, UUID aiPlayerId, Set<UUID> visibleLibraryTops, Random rng) {
         GameData copy = gd.simulationCopy();
-        for (GameData frame : copy.session.frames()) randomizeFrame(frame, aiPlayerId, visibleLibraryTops, rng);
+        for (GameData frame : copy.session.frames()) {
+            randomizeFrame(frame, aiPlayerId, visibleLibraryTops, rng);
+            frame.random = new GameRandom(rng.nextLong());
+        }
         return copy;
     }
 

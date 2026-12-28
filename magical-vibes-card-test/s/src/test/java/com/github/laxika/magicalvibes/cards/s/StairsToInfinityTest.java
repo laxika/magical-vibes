@@ -23,20 +23,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 @CardUsed({StairsToInfinity.class, Panopticon.class, Forest.class})
 class StairsToInfinityTest extends BaseCardTest {
     private PlanechaseService planar;
-    private PlanarDieRoller die;
     private Card revealed;
     private Card belowRevealed;
 
     @BeforeEach
     void preparePlane() {
-        die = mock(PlanarDieRoller.class);
-        planar = new PlanechaseService(die, gqs,
+        planar = new PlanechaseService(new PlanarDieRoller(), gqs,
                 GameTestEngineContext.get().getBean(GameLogService.class),
                 GameTestEngineContext.get().getBean(ConditionEvaluationService.class),
                 GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.cards.CardCatalog.class),
@@ -58,7 +54,7 @@ class StairsToInfinityTest extends BaseCardTest {
     void planarDieRollDrawsACard() {
         int before = gd.playerHands.get(player1.getId()).size();
 
-        when(die.roll()).thenReturn(com.github.laxika.magicalvibes.model.planar.PlanarDieResult.BLANK);
+        harness.forcePlanarDie(com.github.laxika.magicalvibes.model.planar.PlanarDieResult.BLANK);
         harness.inMutationScope(() -> planar.roll(gd, player1.getId()));
         resolveAllTriggers();
 
@@ -117,7 +113,7 @@ class StairsToInfinityTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(drawn, new Forest()));
         int otherHandSize = gd.playerHands.get(player1.getId()).size();
-        when(die.roll()).thenReturn(com.github.laxika.magicalvibes.model.planar.PlanarDieResult.BLANK);
+        harness.forcePlanarDie(com.github.laxika.magicalvibes.model.planar.PlanarDieResult.BLANK);
 
         harness.inMutationScope(() -> planar.roll(gd, player2.getId()));
         resolveAllTriggers();

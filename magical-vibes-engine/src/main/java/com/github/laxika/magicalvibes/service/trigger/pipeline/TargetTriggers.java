@@ -1484,8 +1484,7 @@ public class TargetTriggers {
         if (legalTargets.isEmpty()) {
             return;
         }
-        UUID selectedTarget = legalTargets.get(
-                java.util.concurrent.ThreadLocalRandom.current().nextInt(legalTargets.size()));
+        UUID selectedTarget = gameData.random.pick(legalTargets);
         if (!targetRedirectionSupport.changeOnlyTarget(gameData, entry, currentTarget, selectedTarget)) {
             return;
         }

@@ -5,10 +5,8 @@ import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Pays {@link DiscardXCardsCost}: discard X cards, X announced with the spell (Abandon Hope). The random form picks the
@@ -48,11 +46,7 @@ public class DiscardXCardsCostHandler extends HandCardCostHandler<DiscardXCardsC
         if (!cost.randomSelection()) {
             return super.pay(context, cost, xValue, objects);
         }
-        List<Card> pool = new ArrayList<>(eligible(context, cost, xValue));
-        List<Card> chosen = new ArrayList<>();
-        for (int i = 0; i < xValue && !pool.isEmpty(); i++) {
-            chosen.add(pool.remove(ThreadLocalRandom.current().nextInt(pool.size())));
-        }
+        List<Card> chosen = context.gameData().random.pickSome(eligible(context, cost, xValue), xValue);
         return paid(context, cost, move(context, cost, chosen, true));
     }
 }

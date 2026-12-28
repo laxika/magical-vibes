@@ -12,8 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Component
 @RequiredArgsConstructor
@@ -34,7 +34,7 @@ public class InitializeDuelistsConvocationInternationalEffectHandler implements 
             return;
         }
 
-        List<Integer> digits = ThreadLocalRandom.current().ints(10, 0, 10).boxed().toList();
+        List<Integer> digits = Stream.generate(() -> gameData.random.nextIndex(10)).limit(10).toList();
         source.updateChoices(entry.getGainLink(), choices -> choices.withDigitsWritten(digits));
 
         String number = digits.stream().map(String::valueOf).collect(Collectors.joining());

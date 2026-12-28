@@ -313,7 +313,7 @@ public class CombatBlockService {
         BlockLegalityContext blockContext = blockLegalityService.createBlockLegalityContext(
                 gameData, defenderBattlefield);
         List<Integer> shuffledAttackers = new ArrayList<>(attackerIndices);
-        Collections.shuffle(shuffledAttackers);
+        gameData.random.shuffle(shuffledAttackers);
         List<BlockerAssignment> assignments = new ArrayList<>();
         for (int pileIndex = 0; pileIndex < piles.size(); pileIndex++) {
             int attackerIndex = shuffledAttackers.get(pileIndex);

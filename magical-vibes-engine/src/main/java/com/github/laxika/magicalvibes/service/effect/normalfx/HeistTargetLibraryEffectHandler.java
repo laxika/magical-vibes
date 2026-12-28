@@ -14,7 +14,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -53,8 +52,7 @@ public class HeistTargetLibraryEffectHandler implements NormalEffectHandlerBean 
             return;
         }
 
-        Collections.shuffle(nonlandCards);
-        List<Card> choices = List.copyOf(nonlandCards.subList(0, Math.min(3, nonlandCards.size())));
+        List<Card> choices = List.copyOf(gameData.random.pickSome(nonlandCards, 3));
         interactionHandlerRegistry.begin(gameData,
                 PendingInteraction.CardPick.one(entry.getControllerId(), choices,
                         GameText.plain("Choose one nonland card to exile face down and cast for as long as it remains "

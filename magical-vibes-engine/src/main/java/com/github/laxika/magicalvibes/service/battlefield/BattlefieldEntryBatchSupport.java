@@ -41,7 +41,6 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -471,7 +470,7 @@ public class BattlefieldEntryBatchSupport {
             List<Card> cards = new ArrayList<>(remainder.cards());
             var revealedIds = cards.stream().map(Card::getId).collect(java.util.stream.Collectors.toSet());
             deck.removeIf(card -> revealedIds.contains(card.getId()));
-            if (!remainder.shuffleLibrary()) Collections.shuffle(cards);
+            if (!remainder.shuffleLibrary()) gameData.random.shuffle(cards);
             deck.addAll(cards);
             if (remainder.shuffleLibrary()) {
                 LibraryShuffleHelper.shuffleLibrary(gameData, remainder.playerId());

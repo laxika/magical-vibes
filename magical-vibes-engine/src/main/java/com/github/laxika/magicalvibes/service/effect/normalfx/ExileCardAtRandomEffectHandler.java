@@ -22,11 +22,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Resolves {@link ExileCardAtRandomEffect}: each named player, in APNAP order, exiles one matching card of their
@@ -73,9 +70,7 @@ public class ExileCardAtRandomEffectHandler implements NormalEffectHandlerBean {
                         ? "card" : "matching card") + " in their " + zoneName + " to exile."));
                 continue;
             }
-            List<Card> picked = new ArrayList<>(candidates);
-            Collections.shuffle(picked, ThreadLocalRandom.current());
-            for (Card exiled : picked.subList(0, Math.min(random.count(), picked.size()))) {
+            for (Card exiled : gameData.random.pickSome(candidates, random.count())) {
                 List<LastKnownCardStats> known = List.of();
                 if (fromGraveyard) {
                     known = gameQueryService.asInGraveyard(gameData, List.of(exiled));

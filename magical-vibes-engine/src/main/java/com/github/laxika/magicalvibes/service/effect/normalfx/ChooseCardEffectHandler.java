@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.Zone;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.concurrent.ThreadLocalRandom;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardPicks;
@@ -550,10 +549,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean, As
                                 List<LocatedCard> candidates, boolean hidden) {
         int wanted = amountEvaluationService.evaluate(gameData, choose.count(),
                 AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot()));
-        List<LocatedCard> drawn = new ArrayList<>(candidates);
-        Collections.shuffle(drawn, ThreadLocalRandom.current());
-        record(gameData, entry, choose,
-                List.copyOf(drawn.subList(0, Math.clamp(wanted, 0, drawn.size()))), null, hidden);
+        record(gameData, entry, choose, List.copyOf(gameData.random.pickSome(candidates, wanted)), null, hidden);
     }
 
     /**

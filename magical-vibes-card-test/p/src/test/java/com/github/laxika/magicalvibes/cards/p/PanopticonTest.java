@@ -17,12 +17,10 @@ import static org.mockito.Mockito.*;
 @CardUsed({Panopticon.class, com.github.laxika.magicalvibes.cards.f.FaridehDevilsChosen.class})
 class PanopticonTest extends BaseCardTest {
     private PlanechaseService planar;
-    private PlanarDieRoller die;
 
     @BeforeEach
     void preparePlanes() {
-        die = mock(PlanarDieRoller.class);
-        planar = new PlanechaseService(die, gqs,
+        planar = new PlanechaseService(new PlanarDieRoller(), gqs,
                 GameTestEngineContext.get().getBean(GameLogService.class),
                 GameTestEngineContext.get().getBean(ConditionEvaluationService.class),
                 GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.cards.CardCatalog.class),
@@ -47,7 +45,7 @@ class PanopticonTest extends BaseCardTest {
     @Test
     void chaosDrawsForPlanarController() {
         int before = gd.playerHands.get(player1.getId()).size();
-        when(die.roll()).thenReturn(PlanarDieResult.CHAOS);
+        harness.forcePlanarDie(PlanarDieResult.CHAOS);
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player1.getId()));
         assertThat(gd.playerHands.get(player1.getId())).hasSize(before);
         harness.passBothPriorities();
@@ -58,7 +56,7 @@ class PanopticonTest extends BaseCardTest {
     void planeswalkingUsesStackAndDrawsFromTheNewCopy() {
         var oldId = gd.planechase.faceUp.getFirst().getId();
         int before = gd.playerHands.get(player1.getId()).size();
-        when(die.roll()).thenReturn(PlanarDieResult.PLANESWALKER);
+        harness.forcePlanarDie(PlanarDieResult.PLANESWALKER);
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player1.getId()));
         assertThat(gd.planechase.faceUp.getFirst().getId()).isEqualTo(oldId);
         harness.passBothPriorities();
@@ -71,7 +69,7 @@ class PanopticonTest extends BaseCardTest {
     @Test
     void blankRollLeavesThePlaneAndStackUnchanged() {
         var old = gd.planechase.faceUp.getFirst();
-        when(die.roll()).thenReturn(PlanarDieResult.BLANK);
+        harness.forcePlanarDie(PlanarDieResult.BLANK);
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player1.getId()));
         assertThat(gd.stack).isEmpty();
         assertThat(gd.planechase.faceUp).containsExactly(old);
@@ -80,7 +78,7 @@ class PanopticonTest extends BaseCardTest {
 
     @Test
     void rollsCostZeroThenOneThenTwoMana() {
-        when(die.roll()).thenReturn(PlanarDieResult.BLANK);
+        harness.forcePlanarDie(PlanarDieResult.BLANK, PlanarDieResult.BLANK, PlanarDieResult.BLANK);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player1.getId()));
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player1.getId()));
@@ -91,18 +89,17 @@ class PanopticonTest extends BaseCardTest {
 
     @Test
     void failedPaymentChangesNothing() {
-        when(die.roll()).thenReturn(PlanarDieResult.BLANK);
+        harness.forcePlanarDie(PlanarDieResult.BLANK);
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player1.getId()));
         long sequence = gd.planechase.rollSequence;
         assertThatIllegalStateException().isThrownBy(() -> planar.rollSpecialAction(gd, player1.getId()));
         assertThat(gd.planechase.rollSequence).isEqualTo(sequence);
         assertThat(gd.planechase.rollCost(player1.getId(), gd.turnNumber)).isEqualTo(1);
-        verify(die, times(1)).roll();
     }
 
     @Test
     void effectGeneratedRollDoesNotIncreaseSpecialActionCost() {
-        when(die.roll()).thenReturn(PlanarDieResult.BLANK);
+        harness.forcePlanarDie(PlanarDieResult.BLANK, PlanarDieResult.BLANK);
         harness.inMutationScope(() -> planar.roll(gd, player1.getId()));
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player1.getId()));
         assertThat(gd.planechase.rollCost(player1.getId(), gd.turnNumber)).isEqualTo(1);
@@ -110,7 +107,7 @@ class PanopticonTest extends BaseCardTest {
 
     @Test
     void newTurnResetsTheRollCostIncludingExtraTurns() {
-        when(die.roll()).thenReturn(PlanarDieResult.BLANK);
+        harness.forcePlanarDie(PlanarDieResult.BLANK, PlanarDieResult.BLANK);
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player1.getId()));
         gd.turnNumber++;
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player1.getId()));
@@ -173,7 +170,7 @@ class PanopticonTest extends BaseCardTest {
 
     @Test
     void restartReturnsAllPlanarCardsAndSuppressesStartingTriggers() {
-        when(die.roll()).thenReturn(PlanarDieResult.BLANK);
+        harness.forcePlanarDie(PlanarDieResult.BLANK);
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player1.getId()));
         harness.inMutationScope(() -> planar.restart(gd));
         assertThat(gd.planechase.deck).hasSize(20);
@@ -183,7 +180,7 @@ class PanopticonTest extends BaseCardTest {
     }
     @Test
     void restrictedSpellAndAbilityManaCannotPayForTheSpecialAction() {
-        when(die.roll()).thenReturn(PlanarDieResult.BLANK);
+        harness.forcePlanarDie(PlanarDieResult.BLANK, PlanarDieResult.BLANK);
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player1.getId()));
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         new ManaRestriction.Abilities().applyTo(pool, ManaColor.RED, 1);
@@ -201,7 +198,7 @@ class PanopticonTest extends BaseCardTest {
     void planarRollTriggersDiceAbilitiesWithoutProducingANumericalResult() {
         Permanent farideh = harness.addToBattlefieldAndReturn(player1, new com.github.laxika.magicalvibes.cards.f.FaridehDevilsChosen());
         int before = gd.playerHands.get(player1.getId()).size();
-        when(die.roll()).thenReturn(PlanarDieResult.BLANK);
+        harness.forcePlanarDie(PlanarDieResult.BLANK);
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player1.getId()));
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, farideh, Keyword.FLYING)).isTrue();
@@ -254,7 +251,7 @@ class PanopticonTest extends BaseCardTest {
         int otherBefore = gd.playerHands.get(player1.getId()).size();
         harness.forceActivePlayer(player2);
         harness.clearPriorityPassed();
-        when(die.roll()).thenReturn(PlanarDieResult.CHAOS);
+        harness.forcePlanarDie(PlanarDieResult.CHAOS);
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player2.getId()));
         assertThat(gd.playerHands.get(player2.getId())).hasSize(before);
         harness.passBothPriorities();

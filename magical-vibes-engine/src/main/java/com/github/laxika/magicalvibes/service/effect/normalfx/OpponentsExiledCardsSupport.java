@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /** "Put a card (or two cards) your opponents own from exile into their owners' graveyards." */
 @Component
@@ -77,7 +76,7 @@ public class OpponentsExiledCardsSupport {
                     .filter(exiled -> taken.stream()
                             .noneMatch(other -> other.card().getId().equals(exiled.card().getId())))
                     .toList();
-            return pile.get(ThreadLocalRandom.current().nextInt(pile.size()));
+            return gameData.random.pick(pile);
         }
     }
 

@@ -33,7 +33,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -168,7 +167,7 @@ public class ExileFaceDownPileEffectHandler implements NormalEffectHandlerBean {
         }
         UUID controllerId = entry.getControllerId();
         List<Card> shuffled = new ArrayList<>(pile);
-        Collections.shuffle(shuffled);
+        gameData.random.shuffle(shuffled);
         Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
         List<Permanent> entered = new ArrayList<>();
         List<Card> enteredCards = new ArrayList<>();

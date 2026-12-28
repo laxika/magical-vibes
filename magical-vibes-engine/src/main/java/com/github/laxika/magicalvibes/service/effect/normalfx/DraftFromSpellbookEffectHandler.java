@@ -18,8 +18,6 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 @Component
@@ -39,10 +37,8 @@ public class DraftFromSpellbookEffectHandler implements NormalEffectHandlerBean 
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         DraftFromSpellbookEffect draft = (DraftFromSpellbookEffect) effect;
         if (!draft.namedOptions().isEmpty()) {
-            List<DraftFromSpellbookEffect.SpellbookCard> shuffled = new ArrayList<>(draft.namedOptions());
-            Collections.shuffle(shuffled);
-            List<ChooseOneEffect.ChooseOneOption> options = shuffled.stream()
-                    .limit(draft.offeredCardCount())
+            List<ChooseOneEffect.ChooseOneOption> options = gameData.random
+                    .pickSome(draft.namedOptions(), draft.offeredCardCount()).stream()
                     .map(printing -> {
                         Card preview = cardCatalog.createCard(printing);
                         return new ChooseOneEffect.ChooseOneOption(preview.getName(), putChosen(draft, printing));
@@ -70,10 +66,7 @@ public class DraftFromSpellbookEffectHandler implements NormalEffectHandlerBean 
             return;
         }
 
-        List<Card> offeredCards = new ArrayList<>(availableCards);
-        Collections.shuffle(offeredCards);
-        offeredCards = new ArrayList<>(offeredCards.subList(
-                0, Math.min(draft.offeredCardCount(), offeredCards.size())));
+        List<Card> offeredCards = gameData.random.pickSome(availableCards, draft.offeredCardCount());
         interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.one(
                 entry.getTargetId() != null ? entry.getTargetId() : entry.getControllerId(),
                 offeredCards,

@@ -17,12 +17,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
 
 @CardUsed({TwoHeadedGiant.class, ChanceEncounter.class, KrarksThumb.class})
 class TwoHeadedGiantTest extends BaseCardTest {
@@ -83,17 +79,13 @@ class TwoHeadedGiantTest extends BaseCardTest {
     @DisplayName("Granted keywords are lost at end of turn")
     void grantedKeywordsLostAtEndOfTurn(boolean heads) {
         Permanent giant = addCreatureReady(player1, new TwoHeadedGiant());
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(heads);
-        try (var coins = mockStatic(ThreadLocalRandom.class)) {
-            coins.when(ThreadLocalRandom::current).thenReturn(random);
-            declareAttackers(List.of(0));
-            harness.passBothPriorities();
-            assertThat(gqs.hasKeyword(gd, giant, heads ? Keyword.DOUBLE_STRIKE : Keyword.MENACE)).isTrue();
-            harness.passUntil(player2, TurnStep.UPKEEP);
-            assertThat(gqs.hasKeyword(gd, giant, Keyword.DOUBLE_STRIKE)).isFalse();
-            assertThat(gqs.hasKeyword(gd, giant, Keyword.MENACE)).isFalse();
-        }
+        harness.forceCoinFlips(heads, heads);
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        assertThat(gqs.hasKeyword(gd, giant, heads ? Keyword.DOUBLE_STRIKE : Keyword.MENACE)).isTrue();
+        harness.passUntil(player2, TurnStep.UPKEEP);
+        assertThat(gqs.hasKeyword(gd, giant, Keyword.DOUBLE_STRIKE)).isFalse();
+        assertThat(gqs.hasKeyword(gd, giant, Keyword.MENACE)).isFalse();
     }
 
     @ParameterizedTest
@@ -101,46 +93,34 @@ class TwoHeadedGiantTest extends BaseCardTest {
     void everyCoinOutcomeGrantsOnlyTheAppropriateKeyword(boolean first, boolean second) {
         Permanent giant = addCreatureReady(player1, new TwoHeadedGiant());
         Permanent otherGiant = addCreatureReady(player1, new TwoHeadedGiant());
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(first, second);
-        try (var coins = mockStatic(ThreadLocalRandom.class)) {
-            coins.when(ThreadLocalRandom::current).thenReturn(random);
-            declareAttackers(List.of(0));
-            harness.passBothPriorities();
-            assertThat(gqs.hasKeyword(gd, giant, Keyword.DOUBLE_STRIKE)).isEqualTo(first && second);
-            assertThat(gqs.hasKeyword(gd, giant, Keyword.MENACE)).isEqualTo(!first && !second);
-            assertThat(gqs.hasKeyword(gd, otherGiant, Keyword.DOUBLE_STRIKE)).isFalse();
-            assertThat(gqs.hasKeyword(gd, otherGiant, Keyword.MENACE)).isFalse();
-        }
+        harness.forceCoinFlips(first, second);
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        assertThat(gqs.hasKeyword(gd, giant, Keyword.DOUBLE_STRIKE)).isEqualTo(first && second);
+        assertThat(gqs.hasKeyword(gd, giant, Keyword.MENACE)).isEqualTo(!first && !second);
+        assertThat(gqs.hasKeyword(gd, otherGiant, Keyword.DOUBLE_STRIKE)).isFalse();
+        assertThat(gqs.hasKeyword(gd, otherGiant, Keyword.MENACE)).isFalse();
     }
 
     @Test
     void headsResultsDoNotWinCoinFlips() {
         addCreatureReady(player1, new TwoHeadedGiant());
         Permanent encounter = harness.addToBattlefieldAndReturn(player1, new ChanceEncounter());
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(true);
-        try (var coins = mockStatic(ThreadLocalRandom.class)) {
-            coins.when(ThreadLocalRandom::current).thenReturn(random);
-            declareAttackers(List.of(0));
-            resolveAllTriggers();
-            assertThat(encounter.getCounterCount(CounterType.LUCK)).isZero();
-        }
+        harness.forceCoinFlips(true, true);
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+        assertThat(encounter.getCounterCount(CounterType.LUCK)).isZero();
     }
 
     @Test
     void krarksThumbLetsControllerChooseWhichResultsToIgnore() {
         Permanent giant = addCreatureReady(player1, new TwoHeadedGiant());
         harness.addToBattlefield(player1, new KrarksThumb());
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(true, false, true, false);
-        try (var coins = mockStatic(ThreadLocalRandom.class)) {
-            coins.when(ThreadLocalRandom::current).thenReturn(random);
-            declareAttackers(List.of(0));
-            harness.passBothPriorities();
-            assertThat(gd.interaction.isAwaitingInput()).isTrue();
-            assertThat(gqs.hasKeyword(gd, giant, Keyword.DOUBLE_STRIKE)).isFalse();
-        }
+        harness.forceCoinFlips(true, false, true, false);
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(gqs.hasKeyword(gd, giant, Keyword.DOUBLE_STRIKE)).isFalse();
     }
 
     @ParameterizedTest
@@ -149,37 +129,29 @@ class TwoHeadedGiantTest extends BaseCardTest {
                                                    boolean doubleStrike, boolean menace) {
         Permanent giant = addCreatureReady(player1, new TwoHeadedGiant());
         harness.addToBattlefield(player1, new KrarksThumb());
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(true, false, false, true);
-        try (var coins = mockStatic(ThreadLocalRandom.class)) {
-            coins.when(ThreadLocalRandom::current).thenReturn(random);
-            declareAttackers(List.of(0));
-            harness.passBothPriorities();
-            harness.handleListChoice(player1, first);
-            assertThat(gd.interaction.isAwaitingInput()).isTrue();
-            harness.handleListChoice(player1, second);
+        harness.forceCoinFlips(true, false, false, true);
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, first);
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handleListChoice(player1, second);
 
-            assertThat(gd.interaction.isAwaitingInput()).isFalse();
-            assertThat(gqs.hasKeyword(gd, giant, Keyword.DOUBLE_STRIKE)).isEqualTo(doubleStrike);
-            assertThat(gqs.hasKeyword(gd, giant, Keyword.MENACE)).isEqualTo(menace);
-            assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)
-                    .filter(log -> log.contains("flips two coins for Two-Headed Giant"))).hasSize(1);
-        }
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gqs.hasKeyword(gd, giant, Keyword.DOUBLE_STRIKE)).isEqualTo(doubleStrike);
+        assertThat(gqs.hasKeyword(gd, giant, Keyword.MENACE)).isEqualTo(menace);
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)
+                .filter(log -> log.contains("flips two coins for Two-Headed Giant"))).hasSize(1);
     }
 
     @Test
     void krarksThumbAsksNothingWhenBothFlipsOfEachCoinAgree() {
         Permanent giant = addCreatureReady(player1, new TwoHeadedGiant());
         harness.addToBattlefield(player1, new KrarksThumb());
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(false);
-        try (var coins = mockStatic(ThreadLocalRandom.class)) {
-            coins.when(ThreadLocalRandom::current).thenReturn(random);
-            declareAttackers(List.of(0));
-            harness.passBothPriorities();
+        harness.forceCoinFlips(false, false, false, false);
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
-            assertThat(gqs.hasKeyword(gd, giant, Keyword.MENACE)).isTrue();
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        assertThat(gqs.hasKeyword(gd, giant, Keyword.MENACE)).isTrue();
     }
 }

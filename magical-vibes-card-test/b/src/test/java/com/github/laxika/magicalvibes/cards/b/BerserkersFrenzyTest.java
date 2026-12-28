@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.p.PixieGuide;
 import com.github.laxika.magicalvibes.cards.p.PokeyTheScallywagg;
 import com.github.laxika.magicalvibes.cards.t.TavernScoundrel;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 
 import com.github.laxika.magicalvibes.cards.e.EtaliPrimalStorm;
@@ -22,17 +23,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
 
 @CardUsed({BerserkersFrenzy.class, BurnishedHart.class, EtaliPrimalStorm.class, Hipparion.class,
         BrazenDwarf.class, PixieGuide.class, PokeyTheScallywagg.class, TavernScoundrel.class})
@@ -250,9 +246,8 @@ class BerserkersFrenzyTest extends BaseCardTest {
     @DisplayName("Pokey flips a coin for each d20: one heads is a 20, a won flip and no die roll")
     void pokeyFlipsACoinForEachDie() {
         addPokeyAndWatchers();
-        try (var coins = mockFlips(false, true)) {
-            castBeforeCombat();
-        }
+        harness.forceCoinFlips(false, true);
+        castBeforeCombat();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
         resolveAllTriggers();
 
@@ -265,9 +260,8 @@ class BerserkersFrenzyTest extends BaseCardTest {
     @DisplayName("Pokey's two coins both coming up tails is a 1, with no won flip and no die roll")
     void pokeyCoinsBothTailsIsALowResult() {
         addPokeyAndWatchers();
-        try (var coins = mockFlips(false, false)) {
-            castBeforeCombat();
-        }
+        harness.forceCoinFlips(false, false);
+        castBeforeCombat();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
@@ -281,14 +275,6 @@ class BerserkersFrenzyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PokeyTheScallywagg());
         harness.addToBattlefield(player1, new TavernScoundrel());
         harness.addToBattlefield(player1, new BrazenDwarf());
-    }
-
-    private MockedStatic<ThreadLocalRandom> mockFlips(Boolean first, Boolean... rest) {
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextBoolean()).thenReturn(first, rest);
-        MockedStatic<ThreadLocalRandom> coins = mockStatic(ThreadLocalRandom.class);
-        coins.when(ThreadLocalRandom::current).thenReturn(random);
-        return coins;
     }
 
     private Permanent addAttacker() {
@@ -336,7 +322,7 @@ class BerserkersFrenzyTest extends BaseCardTest {
         }
 
         @Override
-        public int roll() {
+        public int roll(GameData gameData) {
             return results[Math.min(index++, results.length - 1)];
         }
     }

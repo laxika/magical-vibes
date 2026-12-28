@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.h.HillGiantHerdgorger;
 import com.github.laxika.magicalvibes.cards.s.SilverRaven;
 import com.github.laxika.magicalvibes.cards.d.DjinniWindseer;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -187,7 +188,7 @@ class ArcaneInvestigatorTest extends BaseCardTest {
     private void fixRoll(int roll) {
         ReflectionTestUtils.setField(rollHandler, "d20RollService", new D20RollService() {
             @Override
-            public int roll() {
+            public int roll(GameData gameData) {
                 return roll;
             }
         });

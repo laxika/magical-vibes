@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.l.LumberingFalls;
 import com.github.laxika.magicalvibes.cards.o.OrazcaRelic;
 import com.github.laxika.magicalvibes.cards.p.ParadiseDruid;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -231,7 +232,7 @@ class BagOfDevouringTest extends BaseCardTest {
         Object original = ReflectionTestUtils.getField(handler, "diceRollService");
         ReflectionTestUtils.setField(handler, "diceRollService", new DiceRollService() {
             @Override
-            public int roll(int sides) {
+            public int roll(GameData gameData, int sides) {
                 return result;
             }
         });

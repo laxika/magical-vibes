@@ -121,6 +121,13 @@ public abstract class BaseCardTest {
         }
     }
 
+    /** A forced coin flip, die roll or pick nothing asked for means the test decided something else than it meant to. */
+    @AfterEach
+    void assertForcedResultsUsed() {
+        if (harness == null) return;
+        harness.assertForcedResultsUsed();
+    }
+
     /**
      * No test may end with a stack entry parked in {@code GameData.pendingEffectResolutionEntry}
      * while nothing is left to resume it. Effect resolution parks the entry when a handler begins

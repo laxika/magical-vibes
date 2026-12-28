@@ -1,18 +1,30 @@
 package com.github.laxika.magicalvibes.service.planar;
 
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.planar.PlanarDieResult;
 import org.springframework.stereotype.Component;
 
-import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 public class PlanarDieRoller {
 
-    public PlanarDieResult roll() {
-        return switch (ThreadLocalRandom.current().nextInt(6)) {
-            case 4 -> PlanarDieResult.CHAOS;
-            case 5 -> PlanarDieResult.PLANESWALKER;
+    private static final int CHAOS_SIDE = 5;
+    private static final int PLANESWALKER_SIDE = 6;
+
+    public PlanarDieResult roll(GameData gameData) {
+        return switch (gameData.random.rollDie(6)) {
+            case CHAOS_SIDE -> PlanarDieResult.CHAOS;
+            case PLANESWALKER_SIDE -> PlanarDieResult.PLANESWALKER;
             default -> PlanarDieResult.BLANK;
+        };
+    }
+
+    /** A side of the die that shows {@code result}. */
+    public static int sideShowing(PlanarDieResult result) {
+        return switch (result) {
+            case CHAOS -> CHAOS_SIDE;
+            case PLANESWALKER -> PLANESWALKER_SIDE;
+            case BLANK -> 1;
         };
     }
 }

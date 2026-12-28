@@ -66,7 +66,6 @@ class FlipCoinWinEffectHandlerTest extends AbstractPlayerInteractionHandlerTest 
                 FlipCoinWinEffect effect = new FlipCoinWinEffect(wrapped);
                 StackEntry entry = createEntry(card, player1Id, List.of(effect));
 
-                // Can't control ThreadLocalRandom, but we can verify the broadcast always happens
                 resolveEffect(gd, entry, effect);
 
                 verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->

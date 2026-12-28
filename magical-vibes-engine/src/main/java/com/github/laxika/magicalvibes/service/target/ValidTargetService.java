@@ -490,7 +490,7 @@ public class ValidTargetService {
             }
 
             if (positionAllowsPlayers) {
-                for (UUID playerId : gameData.playerIds) {
+                for (UUID playerId : gameData.orderedPlayerIds) {
                     if (excludeIds.contains(playerId)) continue;
                     TargetFilter playerFilter = isMultiTarget && positionIndex < targetFilters.size()
                             ? targetFilters.get(positionIndex)
@@ -922,7 +922,7 @@ public class ValidTargetService {
             if (positionFilter instanceof PlayerPredicateTargetFilter) {
                 // Player-targeting position: add valid players
                 boolean opponentSelectionOnly = ability.getOpponentChosenTargetIndex() == 1 && positionIndex == 0;
-                for (UUID playerId : gameData.playerIds) {
+                for (UUID playerId : gameData.orderedPlayerIds) {
                     if (excludeIds.contains(playerId)) continue;
                     if (opponentSelectionOnly
                             ? matchesPlayerFilter(gameData, positionFilter, playerId, controllerId,
@@ -942,7 +942,7 @@ public class ValidTargetService {
                 // "Target player or planeswalker" position (Chandra, Pyromaster +1): players
                 // matching the filter's player predicate alongside permanents matching its
                 // permanent predicate.
-                for (UUID playerId : gameData.playerIds) {
+                for (UUID playerId : gameData.orderedPlayerIds) {
                     if (excludeIds.contains(playerId)) continue;
                     if (isValidPlayerTarget(gameData, source, anyFilter, playerId, controllerId,
                             abilitySourcePermanentId, ability.getGainLink())) {
@@ -978,7 +978,7 @@ public class ValidTargetService {
                 }
                 if (unfiltered && (effectAllowsPlayerTargets
                         || filterAllowsPlayerTargets && !effectsDeclareTarget)) {
-                    for (UUID playerId : gameData.playerIds) {
+                    for (UUID playerId : gameData.orderedPlayerIds) {
                         if (excludeIds.contains(playerId)) continue;
                         if (isValidPlayerTarget(gameData, source, ability.getTargetFilter(), playerId, controllerId,
                                 abilitySourcePermanentId, ability.getGainLink())) {
@@ -1152,7 +1152,7 @@ public class ValidTargetService {
         }
 
         if (targetsPlayer) {
-            for (UUID playerId : gameData.playerIds) {
+            for (UUID playerId : gameData.orderedPlayerIds) {
                 if (isValidPlayerTarget(gameData, source, ability.getTargetFilter(), playerId, controllerId,
                         abilitySourcePermanentId, ability.getGainLink())) {
                     validPlayerIds.add(playerId);

@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -16,7 +14,6 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -97,12 +94,8 @@ class ScrambleverseTest extends BaseCardTest {
         assertThat(gqs.isLand(gd, bears)).isTrue();
         bears.tap();
 
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextInt(2)).thenReturn(new java.util.ArrayList<>(gd.playerIds).indexOf(player2.getId()));
-        try (var choices = mockStatic(ThreadLocalRandom.class)) {
-            choices.when(ThreadLocalRandom::current).thenReturn(random);
-            castScrambleverse();
-        }
+        harness.forcePicks(player2);
+        castScrambleverse();
 
         assertThat(controllerOf(bears.getId())).isEqualTo(player1.getId());
         assertThat(bears.isTapped()).isTrue();
@@ -116,12 +109,8 @@ class ScrambleverseTest extends BaseCardTest {
         bears.tap();
         thrasher.tap();
 
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextInt(2)).thenReturn(new java.util.ArrayList<>(gd.playerIds).indexOf(player2.getId()));
-        try (var choices = mockStatic(ThreadLocalRandom.class)) {
-            choices.when(ThreadLocalRandom::current).thenReturn(random);
-            castScrambleverse();
-        }
+        harness.forcePicks(player2, player2);
+        castScrambleverse();
 
         assertThat(controllerOf(bears.getId())).isEqualTo(player2.getId());
         assertThat(controllerOf(thrasher.getId())).isEqualTo(player2.getId());
@@ -133,12 +122,8 @@ class ScrambleverseTest extends BaseCardTest {
     void unchangedControllersStillUntap() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         bears.tap();
-        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
-        when(random.nextInt(2)).thenReturn(new java.util.ArrayList<>(gd.playerIds).indexOf(player1.getId()));
-        try (var choices = mockStatic(ThreadLocalRandom.class)) {
-            choices.when(ThreadLocalRandom::current).thenReturn(random);
-            castScrambleverse();
-        }
+        harness.forcePicks(player1);
+        castScrambleverse();
         assertThat(controllerOf(bears.getId())).isEqualTo(player1.getId());
         assertThat(bears.isTapped()).isFalse();
     }

@@ -20,7 +20,6 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /** Resolves a source creature's random-opponent combat requirement. */
 @Component
@@ -64,7 +63,7 @@ public class ChooseRandomOpponentMustAttackThisCombatEffectHandler implements No
             return;
         }
 
-        UUID chosenOpponentId = opponents.get(ThreadLocalRandom.current().nextInt(opponents.size()));
+        UUID chosenOpponentId = gameData.random.pick(opponents);
         gameData.addEffectOnPermanent(entry, MustAttackEffect.target(chosenOpponentId), source.getId(), Duration.UNTIL_END_OF_COMBAT);
 
         String opponentName = gameData.playerIdToName.getOrDefault(chosenOpponentId, "that player");

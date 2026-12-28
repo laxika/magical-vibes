@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CombatRecords;
 import com.github.laxika.magicalvibes.model.DungeonProgress;
 import com.github.laxika.magicalvibes.model.EntryProgress;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameRandom;
 import com.github.laxika.magicalvibes.model.GameSession;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.InteractionState;
@@ -72,6 +73,7 @@ class ResolutionProgressArchTest {
             entry(StackEntry.class, "a game object, which keeps its own progress"),
             entry(ManaPool.class, "game state: a player's mana"),
             entry(ManaCost.class, "a value: a printed or changed cost"),
+            entry(GameRandom.class, "where everything random in the game comes from"),
             entry(GameSession.class, "the game's table, not its state"),
             entry(GameData.class, "the game as the turn began, to go back to"),
             entry(RulesEventLog.class, "the record of what happened"),
