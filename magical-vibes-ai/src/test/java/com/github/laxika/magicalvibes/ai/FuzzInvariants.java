@@ -337,7 +337,10 @@ final class FuzzInvariants {
                 + "' is parked mid-resolution but no interaction is active or queued";
     }
 
-    /** A token must not remain in any zone other than the battlefield after state-based actions (CR 111.7). */
+    /**
+     * A token must not remain in any zone other than the battlefield after state-based actions (CR 111.7).
+     * Token cards, such as the Time Walks that Time Sidewalk creates, persist in every zone and are exempt.
+     */
     private String findTokenZoneViolation(List<GameData> frames) {
         List<String> problems = new ArrayList<>();
         for (GameData frame : frames) {
@@ -355,11 +358,15 @@ final class FuzzInvariants {
             appendTokenProblems(gd.playerCommandZones.get(pid), "command zone", problems);
         }
         for (ExiledCardEntry entry : gd.exiledCards) {
-            if (entry.card().isToken()) {
+            if (mustCeaseOutsideBattlefield(entry.card())) {
                 problems.add("token card " + entry.card().getName() + " (" + entry.card().getId()
                         + ") is in exile");
             }
         }
+    }
+
+    private static boolean mustCeaseOutsideBattlefield(Card card) {
+        return card.isToken() && !card.isTokenCard();
     }
 
     private void appendTokenProblems(List<Card> cards, String zoneName, List<String> problems) {
@@ -367,7 +374,7 @@ final class FuzzInvariants {
             return;
         }
         for (Card c : cards) {
-            if (c.isToken()) {
+            if (mustCeaseOutsideBattlefield(c)) {
                 problems.add("token card " + c.getName() + " (" + c.getId() + ") is in a " + zoneName);
             }
         }

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.i.IntangibleVibes;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Shahrazad;
+import com.github.laxika.magicalvibes.cards.t.TimeSidewalk;
 import com.github.laxika.magicalvibes.cards.w.Werewhat;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -404,6 +405,28 @@ class FuzzInvariantsTest {
         gd.addToExile(player1.getId(), token);
         assertThat(invariants.check(gd)).isNull();
         assertThat(invariants.check(gd)).contains("Saproling").contains("exile");
+    }
+
+    @Test
+    @DisplayName("Time Walk token cards from Time Sidewalk may stay in a library, hand, graveyard or exile")
+    void timeWalkTokenCardsPersistOutsideTheBattlefield() {
+        harness = new GameTestHarness();
+        player1 = harness.getPlayer1();
+        gd = harness.getGameData();
+        harness.setHand(player1, List.of(new TimeSidewalk()));
+        harness.setLibrary(player1, List.of());
+        harness.skipMulligan();
+        harness.handleMayAbilityChosen(player1, true);
+        invariants = new FuzzInvariants(harness.getGameQueryService(), Map.of());
+
+        List<Card> library = gd.playerDecks.get(player1.getId());
+        assertThat(library).extracting(Card::getName).containsOnly("Time Walk").hasSize(4);
+        gd.playerHands.get(player1.getId()).add(library.removeFirst());
+        gd.playerGraveyards.get(player1.getId()).add(library.removeFirst());
+        gd.addToExile(player1.getId(), library.removeFirst());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(checkTwice()).isNull();
     }
 
     // ------------------------------------------------------------------
