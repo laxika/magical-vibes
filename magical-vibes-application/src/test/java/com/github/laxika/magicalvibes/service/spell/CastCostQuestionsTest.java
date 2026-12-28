@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.c.ChordOfCalling;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.cards.d.Drought;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HogaakArisenNecropolis;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.MarchOfSwirlingMist;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianTribute;
@@ -23,6 +24,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -351,6 +353,27 @@ class CastCostQuestionsTest extends BaseCardTest {
             assertThat(convoke.minimum()).isEqualTo(2);
             assertThat(convoke.maximum()).isEqualTo(3);
             assertThat(convoke.fewest()).hasSize(2).isSubsetOf(first, second, third);
+        }
+
+        @Test
+        @CardUsed({HogaakArisenNecropolis.class, GrizzlyBears.class})
+        @DisplayName("Convoke pays only what the cards already chosen for delve leave of the total cost")
+        void convokePaysWhatDelveLeaves() {
+            Card hogaak = inHand(new HogaakArisenNecropolis());
+            harness.setGraveyard(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
+                    new GrizzlyBears()));
+            for (int i = 0; i < 4; i++) {
+                permanent(new GrizzlyBears());
+            }
+            CastRequest delving = CastRequest.builder()
+                    .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 1, 2, 3))).build();
+
+            CastCostQuestions.ConvokeCandidates convoke = questions().convoke(gd, player1.getId(),
+                    new CastCostQuestions.Cast(Zone.HAND, hogaak, hogaak, delving, true, null, null), false);
+
+            assertThat(convoke.candidates()).hasSize(4);
+            assertThat(convoke.minimum()).isEqualTo(3);
+            assertThat(convoke.maximum()).isEqualTo(3);
         }
 
         @Test

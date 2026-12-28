@@ -631,3 +631,15 @@ Reproduction (two triggers on main f0a536d8da6 and on 501e4318ea3):
   with Brightfield Mustang and Clamorous Ironclad (in this order) in the graveyard, and casts Push the Limit.
 - The Mustang is exiled instead, then the Ironclad's counter order is asked. Answer it.
 - Expected: one Attuned Hunter trigger. Actual: two.
+
+---
+
+## 733. Hogaak's castability check misreads which creatures can convoke it
+
+**Found:** 2026-12-28, while fixing convoke after delve for a fuzz failure. Found by reading the code; no test written.
+
+`CastLegality.availableConvokeContributions`, read only for a spell mana can't be spent on, gives each creature just the first of its
+colors, so a white-black creature may count as white only and Hogaak isn't offered though that creature could pay {B/G} (CR 702.51a).
+It also counts a creature that can't become tapped unless it's attacking, which the cast then refuses to tap.
+
+**Likely fix:** use `CastingCostService.convokeColors` and `ConvokePaymentSupport.choose` with an empty pool, as other convoke spells do.

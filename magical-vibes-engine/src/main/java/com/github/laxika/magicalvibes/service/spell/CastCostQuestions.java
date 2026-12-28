@@ -1142,7 +1142,8 @@ public class CastCostQuestions {
      * The permanents the cast, of a spell with convoke or improvise, may tap for its total cost (CR 702.51a, 702.126a),
      * once that cost is known (CR 702.51b, 702.126b): its caster's untapped creatures for convoke, up to one for each
      * mana of that cost, and their untapped artifacts for improvise, up to one for each generic mana of it, the cost
-     * delve reads too (CR 601.2f), at least as many as their mana and mana abilities leave unpaid (CR 601.2h),
+     * delve reads too (CR 601.2f), less the generic mana the cards already chosen for delve pay (CR 702.66a), at
+     * least as many as their mana and mana abilities leave unpaid (CR 601.2h),
      * with the fewest that pay it. {@code null} when it taps none: a spell without either, one cast {@code faceDown}
      * (CR 708.4), one with no mana to pay, a caster with nothing to tap, or a cost even all of them couldn't help pay,
      * which its payment decides.
@@ -1155,7 +1156,7 @@ public class CastCostQuestions {
         }
         TotalCost total = totalCost(gameData, playerId, cast, "", false);
         ManaCost cost = total.manaWithoutX();
-        int additionalGeneric = total.genericWithX();
+        int additionalGeneric = total.genericWithX() - delvedMana(gameData, playerId, cast);
         int generic = Math.max(0, cost.getGenericCost() + additionalGeneric);
         int mana = keywords.contains(Keyword.CONVOKE) ? cost.getManaValue() - cost.getGenericCost() + generic : generic;
         Map<Set<ManaColor>, List<UUID>> byColors = new LinkedHashMap<>();
@@ -1191,6 +1192,16 @@ public class CastCostQuestions {
                 + " to cast " + face.getName() + ".";
         return new ConvokeCandidates(keywords, candidates, least, most, fewest, cost.toManaCostString(),
                 additionalGeneric, context, prompt);
+    }
+
+    /** The generic mana of its total cost the cards {@code cast} names for delve pay, one each (CR 702.66a). */
+    private int delvedMana(GameData gameData, UUID playerId, Cast cast) {
+        if (cast.request().costPayments().isEmpty()) {
+            return 0;
+        }
+        return castCosts.additionalCosts(gameData, playerId, cast.face()).stream()
+                .filter(part -> part.cost() instanceof DelveCost)
+                .mapToInt(part -> cast.request().payment(part.key()).graveyardCardIndices().size()).sum();
     }
 
     /**

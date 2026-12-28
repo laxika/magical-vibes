@@ -1,6 +1,10 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.b.BogbrewWitch;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LodestoneGolem;
+import com.github.laxika.magicalvibes.cards.s.SandstoneOracle;
+import com.github.laxika.magicalvibes.cards.s.ScreamPuff;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -22,7 +26,8 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({HogaakArisenNecropolis.class, GrizzlyBears.class, Shock.class})
+@CardUsed({HogaakArisenNecropolis.class, GrizzlyBears.class, Shock.class, LodestoneGolem.class, ScreamPuff.class,
+        BogbrewWitch.class, SandstoneOracle.class})
 class HogaakArisenNecropolisTest extends BaseCardTest {
 
     @Test
@@ -82,6 +87,25 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() instanceof HogaakArisenNecropolis);
+    }
+
+    @Test
+    @DisplayName("Convoke and Delve together pay a Hogaak that Lodestone Golem makes cost more")
+    void convokeAndDelvePayAnIncreasedCost() {
+        harness.setGraveyard(player1, List.of(new Shock(), new Shock(), new Shock()));
+        List<Permanent> creatures = List.of(addCreatureReady(player1, new LodestoneGolem()),
+                addCreatureReady(player1, new GrizzlyBears()), addCreatureReady(player1, new ScreamPuff()),
+                addCreatureReady(player1, new BogbrewWitch()), addCreatureReady(player1, new SandstoneOracle()));
+        harness.setHand(player1, List.of(new HogaakArisenNecropolis()));
+
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList())
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 1, 2))).build());
+
+        assertThat(creatures).allMatch(Permanent::isTapped);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Hogaak, Arisen Necropolis");
     }
 
     @Test

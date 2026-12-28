@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.h.HogaakArisenNecropolis;
+import com.github.laxika.magicalvibes.cards.l.LodestoneGolem;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.cards.c.CollectiveEffort;
 import com.github.laxika.magicalvibes.cards.f.FearOfExposure;
@@ -3388,6 +3390,44 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).hasSize(1);
         assertThat(gameData.stack.getFirst().getCard()).isSameAs(convokeSpell);
         assertThat(creature.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Random AI pays a Hogaak made more expensive by delving its whole graveyard and convoking every creature")
+    void delvesAndConvokesForASpellManaCannotPay() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        harness.addToBattlefield(aiPlayer, new Forest());
+        List<Permanent> creatures = List.of(
+                harness.addToBattlefieldAndReturn(aiPlayer, new LodestoneGolem()),
+                harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears()));
+        Card hogaak = new HogaakArisenNecropolis();
+        harness.setHand(aiPlayer, List.of(hogaak));
+        harness.setGraveyard(aiPlayer, List.of(new Shock(), new Shock(), new Shock()));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).hasSize(1);
+        assertThat(gameData.stack.getFirst().getCard()).isSameAs(hogaak);
+        assertThat(creatures).allMatch(Permanent::isTapped);
+        assertThat(gameData.playerGraveyards.get(aiPlayer.getId())).isEmpty();
     }
 
     @Test
