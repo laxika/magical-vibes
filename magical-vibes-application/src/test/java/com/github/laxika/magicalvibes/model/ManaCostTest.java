@@ -806,6 +806,24 @@ class ManaCostTest {
         }
 
         @Test
+        @DisplayName("Creatures or artifacts beyond what the cost has mana for don't make it unpayable, but can't all be tapped for it")
+        void leavesOutConvokeTheCostHasNoManaFor() {
+            ManaCost cost = new ManaCost("{1}{B}{B}");
+            VirtualManaPool pool = new VirtualManaPool();
+            pool.add(ManaColor.BLACK, 1);
+            pool.addOneOf(List.of(Map.of(ManaUnit.plain(ManaColor.BLACK), 1), Map.of(ManaUnit.plain(ManaColor.RED), 1)));
+            List<ManaColor> artifacts = Arrays.asList(null, null, null);
+
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE, 0, 0)).isFalse();
+            assertThat(cost.canPayWithConvokeOfAny(pool, ManaSpendContext.NONE, 0, artifacts)).isTrue();
+            assertThat(cost.canPayWithConvokeOfAny(pool, ManaSpendContext.NONE, 0,
+                    List.of(ManaColor.GREEN, ManaColor.GREEN))).isTrue();
+            assertThat(cost.canPayWithConvoke(pool, ManaSpendContext.NONE, 0, artifacts)).isFalse();
+            assertThat(new ManaCost("{1}{B}{B}{B}").canPayWithConvokeOfAny(pool, ManaSpendContext.NONE, 0, artifacts))
+                    .isFalse();
+        }
+
+        @Test
         void convokePaysMonocoloredHybridGenericAlternativeOneManaAtATime() {
             ManaCost cost = new ManaCost("{2/W}");
 

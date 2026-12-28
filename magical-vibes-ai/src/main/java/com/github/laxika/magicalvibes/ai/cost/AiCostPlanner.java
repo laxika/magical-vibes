@@ -508,7 +508,7 @@ public final class AiCostPlanner {
         ManaPool pool = manaManager.buildVirtualManaPoolForCast(gameData, playerId, Set.copyOf(tapped));
         ManaPaidFor.Spell paidFor = ManaPaidFor.Spell.of(spell, false, x);
         ManaSpendContext context = manaManager.contextFor(gameData, playerId, pool, paidFor);
-        List<ManaColor> paid = ConvokePaymentSupport.choose(cost, pool, context, additionalGeneric,
+        List<ManaColor> paid = ConvokePaymentSupport.chooseOfAny(cost, pool, context, additionalGeneric,
                 tapped.stream().map(helpers::get).toList());
         return paid != null && (!pool.isUpperBound() || manaManager.canPay(gameData, playerId,
                 ManaDue.of(cost, 0, additionalGeneric, paid, paidFor, context.permissions()), Set.copyOf(tapped)));
@@ -517,7 +517,7 @@ public final class AiCostPlanner {
     /** Whether {@code pool} and permanents paying {@code colors} or generic mana pay the cost of {@code spell}. */
     private boolean paysWithTaps(GameData gameData, UUID playerId, Card spell, ManaCost cost, int additionalGeneric,
                                  ManaPool pool, Collection<Set<ManaColor>> colors) {
-        return ConvokePaymentSupport.choose(cost, pool,
+        return ConvokePaymentSupport.chooseOfAny(cost, pool,
                 manaManager.contextFor(gameData, playerId, pool, new ManaPaidFor.Spell(spell)),
                 additionalGeneric, List.copyOf(colors)) != null;
     }

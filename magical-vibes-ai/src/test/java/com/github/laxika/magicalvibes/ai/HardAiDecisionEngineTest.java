@@ -1,6 +1,11 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.g.GruulSignet;
+import com.github.laxika.magicalvibes.cards.h.HypnoticSpecter;
+import com.github.laxika.magicalvibes.cards.i.InspiringStatuary;
+import com.github.laxika.magicalvibes.cards.m.MageTowerReferee;
 import com.github.laxika.magicalvibes.cards.m.Manalith;
+import com.github.laxika.magicalvibes.cards.r.RakdosSignet;
 import com.github.laxika.magicalvibes.cards.s.SoulBurn;
 import com.github.laxika.magicalvibes.cards.r.RecklessSpite;
 import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
@@ -1213,6 +1218,65 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(hauler);
         assertThat(obelisk.isTapped()).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({HypnoticSpecter.class, InspiringStatuary.class, MageTowerReferee.class, GruulSignet.class,
+            RakdosSignet.class, Swamp.class})
+    @DisplayName("Hard AI does not begin an improvise spell whose colored mana would take a Signet's price twice")
+    void skipsImproviseThatSpendsASignetsPriceTwice() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.BeginCast(0));
+        ai.setMctsEngine(mcts);
+        givePlayerSwamps(player1, 1);
+        harness.addToBattlefield(player1, new GruulSignet());
+        harness.addToBattlefield(player1, new MageTowerReferee());
+        harness.addToBattlefield(player1, new RakdosSignet());
+        harness.addToBattlefield(player1, new InspiringStatuary());
+        HypnoticSpecter specter = new HypnoticSpecter();
+        harness.setHand(player1, List.of(specter));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(specter);
+        assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({HypnoticSpecter.class, InspiringStatuary.class, MageTowerReferee.class, GruulSignet.class,
+            Swamp.class})
+    @DisplayName("Hard AI casts an improvise spell with more artifacts than it has generic mana, tapping only one of them")
+    void castsImproviseWithMoreArtifactsThanGenericMana() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.BeginCast(0));
+        ai.setMctsEngine(mcts);
+        givePlayerSwamps(player1, 2);
+        harness.addToBattlefield(player1, new GruulSignet());
+        harness.addToBattlefield(player1, new MageTowerReferee());
+        harness.addToBattlefield(player1, new InspiringStatuary());
+        HypnoticSpecter specter = new HypnoticSpecter();
+        harness.setHand(player1, List.of(specter));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(specter));
+        assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(Permanent::isTapped).hasSize(3);
     }
 
     @Test

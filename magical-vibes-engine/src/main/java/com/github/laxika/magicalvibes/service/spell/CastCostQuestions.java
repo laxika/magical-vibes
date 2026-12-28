@@ -1403,7 +1403,7 @@ public class CastCostQuestions {
         }
         List<Set<ManaColor>> helpers = convokeCandidates(gameData, playerId, keywords).stream()
                 .map(tapped -> convokeColors(gameData, tapped, keywords)).toList();
-        return !helpers.isEmpty() && ConvokePaymentSupport.choose(total.manaWithoutX(), potential, context,
+        return !helpers.isEmpty() && ConvokePaymentSupport.chooseOfAny(total.manaWithoutX(), potential, context,
                 total.genericWithX() - reduction, helpers) != null;
     }
 

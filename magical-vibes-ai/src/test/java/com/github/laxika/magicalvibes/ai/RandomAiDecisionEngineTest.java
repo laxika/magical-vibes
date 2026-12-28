@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.a.Attrition;
+import com.github.laxika.magicalvibes.cards.g.GruulSignet;
+import com.github.laxika.magicalvibes.cards.i.InspiringStatuary;
+import com.github.laxika.magicalvibes.cards.m.MageTowerReferee;
 import com.github.laxika.magicalvibes.cards.p.PrismaticLens;
 import com.github.laxika.magicalvibes.cards.s.StrongBack;
 import com.github.laxika.magicalvibes.cards.u.UlalekFusedAtrocity;
@@ -1844,6 +1848,68 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(hauler);
         assertThat(obelisk.isTapped()).isFalse();
         assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).noneMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({Attrition.class, InspiringStatuary.class, MageTowerReferee.class, GruulSignet.class,
+            RakdosSignet.class, Swamp.class})
+    @DisplayName("Random AI does not begin an improvise spell whose colored mana would take a Signet's price twice")
+    void skipsImproviseThatSpendsASignetsPriceTwice() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        harness.addToBattlefield(aiPlayer, new GruulSignet());
+        harness.addToBattlefield(aiPlayer, new MageTowerReferee());
+        harness.addToBattlefield(aiPlayer, new RakdosSignet());
+        harness.addToBattlefield(aiPlayer, new InspiringStatuary());
+        Attrition attrition = new Attrition();
+        harness.setHand(aiPlayer, List.of(attrition));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(attrition);
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).noneMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({Attrition.class, InspiringStatuary.class, MageTowerReferee.class, GruulSignet.class,
+            Swamp.class})
+    @DisplayName("Random AI casts an improvise spell with more artifacts than it has generic mana, tapping only one of them")
+    void castsImproviseWithMoreArtifactsThanGenericMana() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        harness.addToBattlefield(aiPlayer, new GruulSignet());
+        harness.addToBattlefield(aiPlayer, new MageTowerReferee());
+        harness.addToBattlefield(aiPlayer, new InspiringStatuary());
+        Attrition attrition = new Attrition();
+        harness.setHand(aiPlayer, List.of(attrition));
+
+        engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gameData.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(attrition));
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).filteredOn(Permanent::isTapped).hasSize(3);
     }
 
     @Test

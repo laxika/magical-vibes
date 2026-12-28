@@ -2457,7 +2457,7 @@ public class CastingCostService {
         }
         return !helpers.isEmpty()
                 && payableCosts.stream().anyMatch(each ->
-                ConvokePaymentSupport.choose(each, payingPool, context, afterDelve, helpers) != null);
+                ConvokePaymentSupport.chooseOfAny(each, payingPool, context, afterDelve, helpers) != null);
     }
 
     /** Whether {@code playerId}'s cast of {@code spell} from {@code sourceZone} has {@code keyword}, its own or granted. */

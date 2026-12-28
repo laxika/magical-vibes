@@ -24,21 +24,43 @@ public final class ConvokePaymentSupport {
      */
     public static List<ManaColor> choose(ManaCost cost, ManaPool pool, ManaSpendContext context,
                                         int additionalGenericCost, List<Set<ManaColor>> creatureColors) {
+        return choose(cost, pool, context, additionalGenericCost, creatureColors, false);
+    }
+
+    /**
+     * As {@link #choose(ManaCost, ManaPool, ManaSpendContext, int, List)} for permanents that could be tapped, not ones
+     * that are: those the cost has no mana for are left untapped (CR 702.51a, 702.126a), and their contributions
+     * pay nothing.
+     */
+    public static List<ManaColor> chooseOfAny(ManaCost cost, ManaPool pool, ManaSpendContext context,
+                                              int additionalGenericCost, List<Set<ManaColor>> permanentColors) {
+        return choose(cost, pool, context, additionalGenericCost, permanentColors, true);
+    }
+
+    private static List<ManaColor> choose(ManaCost cost, ManaPool pool, ManaSpendContext context,
+                                          int additionalGenericCost, List<Set<ManaColor>> creatureColors,
+                                          boolean mayLeaveOut) {
         List<ManaColor> optimistic = new ArrayList<>();
         for (Set<ManaColor> colors : creatureColors) {
             if (colors.isEmpty()) optimistic.add(null);
             else optimistic.addAll(colors);
         }
-        if (!cost.canPayWithConvoke(pool, context, additionalGenericCost, optimistic)) return null;
+        if (!canPay(cost, pool, context, additionalGenericCost, optimistic, mayLeaveOut)) return null;
         return choose(cost, pool, context, additionalGenericCost, creatureColors, 0,
-                new ArrayList<>(), new EnumMap<>(ManaColor.class), new HashSet<>());
+                new ArrayList<>(), new EnumMap<>(ManaColor.class), new HashSet<>(), mayLeaveOut);
+    }
+
+    private static boolean canPay(ManaCost cost, ManaPool pool, ManaSpendContext context, int additionalGenericCost,
+                                  List<ManaColor> contributions, boolean mayLeaveOut) {
+        return mayLeaveOut ? cost.canPayWithConvokeOfAny(pool, context, additionalGenericCost, contributions)
+                : cost.canPayWithConvoke(pool, context, additionalGenericCost, contributions);
     }
 
     private static List<ManaColor> choose(ManaCost cost, ManaPool pool, ManaSpendContext context,
                                           int additionalGenericCost, List<Set<ManaColor>> colors, int index,
                                           List<ManaColor> contributions, Map<ManaColor, Integer> counts,
-                                          Set<String> failed) {
-        if (cost.canPayWithConvoke(pool, context, additionalGenericCost, contributions)) {
+                                          Set<String> failed, boolean mayLeaveOut) {
+        if (canPay(cost, pool, context, additionalGenericCost, contributions, mayLeaveOut)) {
             List<ManaColor> chosen = new ArrayList<>(contributions);
             while (chosen.size() < colors.size()) chosen.add(null);
             return chosen;
@@ -57,7 +79,7 @@ public final class ConvokePaymentSupport {
             contributions.add(color);
             if (color != null) counts.merge(color, 1, Integer::sum);
             List<ManaColor> chosen = choose(cost, pool, context, additionalGenericCost, colors, index + 1,
-                    contributions, counts, failed);
+                    contributions, counts, failed, mayLeaveOut);
             contributions.removeLast();
             if (color != null) {
                 counts.compute(color, (ignored, count) -> count == 1 ? null : count - 1);

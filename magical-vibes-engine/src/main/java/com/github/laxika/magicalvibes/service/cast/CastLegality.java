@@ -984,7 +984,7 @@ public class CastLegality {
         if (card.getKeywords().contains(Keyword.CONVOKE)
                 || hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.CONVOKE, candidate.zone())) {
             List<Set<ManaColor>> convokeColors = castingCostService.convokeColors(gameData, ctx.battlefield());
-            if (payableCosts.stream().anyMatch(payable -> ConvokePaymentSupport.choose(payable, paymentPool,
+            if (payableCosts.stream().anyMatch(payable -> ConvokePaymentSupport.chooseOfAny(payable, paymentPool,
                     spendContext, effectiveAdditionalCost, convokeColors) != null)) {
                 return true;
             }
@@ -1003,7 +1003,7 @@ public class CastLegality {
             }
             int improviseArtifacts = extraConvokeMana > 0 ? extraConvokeMana : untappedArtifactCount;
             List<ManaColor> contributions = Collections.nCopies(improviseArtifacts, null);
-            if (payableCosts.stream().anyMatch(payable -> payable.canPayWithConvoke(paymentPool, spendContext,
+            if (payableCosts.stream().anyMatch(payable -> payable.canPayWithConvokeOfAny(paymentPool, spendContext,
                     effectiveAdditionalCost, contributions))) {
                 return true;
             }
@@ -2021,7 +2021,7 @@ public class CastLegality {
                 gameData, playerId, face, pool, additionalCost, Zone.EXILE)
                 || (face.getKeywords().contains(Keyword.CONVOKE)
                 || hasSpellCastingAbilityGrant(gameData, playerId, face, Keyword.CONVOKE, Zone.EXILE))
-                && payableCosts.stream().anyMatch(payable -> ConvokePaymentSupport.choose(payable, pool, context,
+                && payableCosts.stream().anyMatch(payable -> ConvokePaymentSupport.chooseOfAny(payable, pool, context,
                 additionalCost, castingCostService.convokeColors(gameData, ctx.battlefield())) != null)) {
             return true;
         }
@@ -2246,7 +2246,7 @@ public class CastLegality {
                 gameData, playerId, face, pool, additionalCost, Zone.LIBRARY)
                 || (face.getKeywords().contains(Keyword.CONVOKE)
                 || hasSpellCastingAbilityGrant(gameData, playerId, face, Keyword.CONVOKE, Zone.LIBRARY))
-                && payableCosts.stream().anyMatch(payable -> ConvokePaymentSupport.choose(payable, pool, context,
+                && payableCosts.stream().anyMatch(payable -> ConvokePaymentSupport.chooseOfAny(payable, pool, context,
                 additionalCost, castingCostService.convokeColors(gameData, ctx.battlefield())) != null)
                 || (castingCostService.hasTargetBasedCastCostReduction(face)
                 || castingCostService.hasTargetingSpellCostReduction(gameData, playerId))

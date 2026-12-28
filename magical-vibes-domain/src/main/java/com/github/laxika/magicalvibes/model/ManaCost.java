@@ -1656,6 +1656,21 @@ public class ManaCost {
     /** {@link #canPayWithConvoke(ManaPool, int, List)} for the payment {@code context} describes. */
     public boolean canPayWithConvoke(ManaPool pool, ManaSpendContext context, int additionalGenericCost,
                                      List<ManaColor> convokeContributions) {
+        return canPayWithConvoke(pool, context, additionalGenericCost, convokeContributions, false);
+    }
+
+    /**
+     * Whether {@code pool} and as many of {@code contributions} as the cost has mana for pay it, for the payment
+     * {@code context} describes: a player taps no more creatures or artifacts than there is mana for them to pay
+     * (CR 702.51a, 702.126a), so having more of them never makes a cost unpayable.
+     */
+    public boolean canPayWithConvokeOfAny(ManaPool pool, ManaSpendContext context, int additionalGenericCost,
+                                          List<ManaColor> contributions) {
+        return canPayWithConvoke(pool, context, additionalGenericCost, contributions, true);
+    }
+
+    private boolean canPayWithConvoke(ManaPool pool, ManaSpendContext context, int additionalGenericCost,
+                                      List<ManaColor> convokeContributions, boolean mayLeaveOut) {
         if (canTreatConvokeAsRegularMana(pool, context)
                 && hybridCosts.stream().allMatch(hybrid -> hybrid.genericAlternative() < 0)) {
             ManaPool augmentedPool = pool.copy();
@@ -1671,7 +1686,7 @@ public class ManaCost {
             return remainingConvokeCost(additionalGenericCost, genericOnlyContributions)
                     .canPay(augmentedPool, context, 0);
         }
-        return findConvokePaymentPlan(pool, context, additionalGenericCost, convokeContributions) != null;
+        return findConvokePaymentPlan(pool, context, additionalGenericCost, convokeContributions, mayLeaveOut) != null;
     }
 
     /**
@@ -1680,15 +1695,17 @@ public class ManaCost {
      */
     public void payWithConvoke(ManaPool pool, ManaSpendContext context, int additionalGenericCost,
                                List<ManaColor> convokeContributions) {
-        ManaCost remainingCost = findConvokePaymentPlan(pool, context, additionalGenericCost, convokeContributions);
+        ManaCost remainingCost = findConvokePaymentPlan(pool, context, additionalGenericCost, convokeContributions,
+                false);
         if (remainingCost == null) {
             throw new IllegalStateException("Mana cost cannot be paid with convoke");
         }
         remainingCost.pay(pool, context, 0, 0);
     }
 
+    /** @param mayLeaveOut whether contributions the cost has no mana for are left out instead of making it unpayable */
     private ManaCost findConvokePaymentPlan(ManaPool pool, ManaSpendContext context, int additionalGenericCost,
-                                             List<ManaColor> convokeContributions) {
+                                             List<ManaColor> convokeContributions, boolean mayLeaveOut) {
         Map<ManaColor, Integer> remainingColored = new EnumMap<>(coloredCosts);
         List<HybridSymbol> remainingHybrids = new ArrayList<>(hybridCosts);
         int remainingGeneric = Math.max(0, netGeneric() + additionalGenericCost);
@@ -1696,7 +1713,7 @@ public class ManaCost {
                 ? convokeContributions : List.of();
         Set<ConvokePaymentState> failedStates = new HashSet<>();
         return findConvokePaymentPlan(pool, context, contributions, 0, remainingGeneric,
-                remainingColored, remainingHybrids, failedStates);
+                remainingColored, remainingHybrids, failedStates, mayLeaveOut);
     }
 
     private ManaCost remainingConvokeCost(int additionalGenericCost, int genericOnlyContributions) {
@@ -1718,7 +1735,8 @@ public class ManaCost {
                                              int remainingGeneric,
                                              Map<ManaColor, Integer> remainingColored,
                                              List<HybridSymbol> remainingHybrids,
-                                             Set<ConvokePaymentState> failedStates) {
+                                             Set<ConvokePaymentState> failedStates,
+                                             boolean mayLeaveOut) {
         List<HybridSymbol> canonicalHybrids = canonicalHybridCosts(remainingHybrids);
         if (index == contributions.size()) {
             EnumMap<ManaColor, Integer> noPhyrexianCosts = new EnumMap<>(ManaColor.class);
@@ -1746,7 +1764,7 @@ public class ManaCost {
                 Map<ManaColor, Integer> nextColored = new EnumMap<>(remainingColored);
                 nextColored.put(contribution, coloredRemaining - 1);
                 plan = findConvokePaymentPlan(pool, context, contributions, index + 1,
-                        remainingGeneric, nextColored, canonicalHybrids, failedStates);
+                        remainingGeneric, nextColored, canonicalHybrids, failedStates, mayLeaveOut);
                 if (plan != null) {
                     return plan;
                 }
@@ -1760,7 +1778,7 @@ public class ManaCost {
                 List<HybridSymbol> nextHybrids = new ArrayList<>(canonicalHybrids);
                 nextHybrids.remove(i);
                 plan = findConvokePaymentPlan(pool, context, contributions, index + 1,
-                        remainingGeneric, remainingColored, nextHybrids, failedStates);
+                        remainingGeneric, remainingColored, nextHybrids, failedStates, mayLeaveOut);
                 if (plan != null) {
                     return plan;
                 }
@@ -1769,7 +1787,7 @@ public class ManaCost {
 
         if (remainingGeneric > 0) {
             plan = findConvokePaymentPlan(pool, context, contributions, index + 1,
-                    remainingGeneric - 1, remainingColored, canonicalHybrids, failedStates);
+                    remainingGeneric - 1, remainingColored, canonicalHybrids, failedStates, mayLeaveOut);
             if (plan != null) {
                 return plan;
             }
@@ -1784,7 +1802,15 @@ public class ManaCost {
             nextHybrids.set(i, new HybridSymbol(
                     hybrid.colors(), hybrid.genericAlternative() - 1, hybrid.phyrexianAlternative()));
             plan = findConvokePaymentPlan(pool, context, contributions, index + 1,
-                    remainingGeneric, remainingColored, nextHybrids, failedStates);
+                    remainingGeneric, remainingColored, nextHybrids, failedStates, mayLeaveOut);
+            if (plan != null) {
+                return plan;
+            }
+        }
+
+        if (mayLeaveOut) {
+            plan = findConvokePaymentPlan(pool, context, contributions, index + 1,
+                    remainingGeneric, remainingColored, canonicalHybrids, failedStates, true);
             if (plan != null) {
                 return plan;
             }

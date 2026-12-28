@@ -1,6 +1,11 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.g.GruulSignet;
+import com.github.laxika.magicalvibes.cards.h.HypnoticSpecter;
+import com.github.laxika.magicalvibes.cards.i.InspiringStatuary;
+import com.github.laxika.magicalvibes.cards.m.MageTowerReferee;
 import com.github.laxika.magicalvibes.cards.m.Manalith;
+import com.github.laxika.magicalvibes.cards.r.RakdosSignet;
 import com.github.laxika.magicalvibes.cards.s.SoulBurn;
 import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
 import com.github.laxika.magicalvibes.cards.p.PreyUpon;
@@ -1117,6 +1122,53 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(hauler);
             assertThat(obelisk.isTapped()).isFalse();
             assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).noneMatch(Permanent::isTapped);
+        }
+
+        @Test
+        @CardUsed({HypnoticSpecter.class, InspiringStatuary.class, MageTowerReferee.class, GruulSignet.class,
+                RakdosSignet.class, Swamp.class})
+        @DisplayName("Easy AI does not begin an improvise spell whose colored mana would take a Signet's price twice")
+        void skipsImproviseThatSpendsASignetsPriceTwice() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 1);
+            testHarness.addToBattlefield(aiTestPlayer, new GruulSignet());
+            testHarness.addToBattlefield(aiTestPlayer, new MageTowerReferee());
+            testHarness.addToBattlefield(aiTestPlayer, new RakdosSignet());
+            testHarness.addToBattlefield(aiTestPlayer, new InspiringStatuary());
+            HypnoticSpecter specter = new HypnoticSpecter();
+            testHarness.setHand(aiTestPlayer, List.of(specter));
+
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(specter);
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).noneMatch(Permanent::isTapped);
+        }
+
+        @Test
+        @CardUsed({HypnoticSpecter.class, InspiringStatuary.class, MageTowerReferee.class, GruulSignet.class,
+                Swamp.class})
+        @DisplayName("Easy AI casts an improvise spell with more artifacts than it has generic mana, tapping only one of them")
+        void castsImproviseWithMoreArtifactsThanGenericMana() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 2);
+            testHarness.addToBattlefield(aiTestPlayer, new GruulSignet());
+            testHarness.addToBattlefield(aiTestPlayer, new MageTowerReferee());
+            testHarness.addToBattlefield(aiTestPlayer, new InspiringStatuary());
+            HypnoticSpecter specter = new HypnoticSpecter();
+            testHarness.setHand(aiTestPlayer, List.of(specter));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(specter));
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).filteredOn(Permanent::isTapped).hasSize(3);
         }
 
         @Test
