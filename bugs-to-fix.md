@@ -445,3 +445,35 @@ the mana made so far stays in the pool and the spell isn't cast. A cost can't be
 
 **Likely fix:** `Search.take` keeps the energy (and other resources its uses share: cards in hand, counters of one permanent
 taken by two abilities) spent so far, as it does life, and refuses a use there is none left for.
+
+---
+
+## 719. An AI that casts Guff Rewrites History for free answers its targets illegally, and stops
+
+**Found:** 2026-12-28, AI games of R82s6 (game 29 of 80, the same on main without R82s6).
+
+"For each player, choose target nonenchantment, nonland permanent that player controls" allows one target for each player
+(`MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE`). When discover, cascade or another free cast during a resolution asks for the
+targets in one list (`MultiPermanentChoiceContext.FreeCastTargetGroup`), `MultiPermanentChoiceAiStrategy` takes as many of the
+offered permanents as the maximum allows, here all 15. The engine refuses: "Those targets can't be chosen together"
+(`CastTargetSupport`), nothing asks the AI again and the game stands still.
+
+Reproduction: a discover 3 (Geological Appraiser) that finds Guff Rewrites History, with two or more nonland permanents under one
+player's control, the caster an AI.
+
+**Likely fix:** the strategy already keeps one graveyard card for each owner under this constraint (`onePerGraveyardIfLimited`); keep
+one permanent for each controller the same way, its best choice of them. Better still for every constraint: add the targets one at a
+time and leave out each that can't be chosen with those before it.
+
+---
+
+## 720. Discover doesn't count a land exiled last as the discovered card
+
+**Found:** 2026-12-28, review of R82s6 (the same before it).
+
+"If the final card exiled during the process described in rule 701.57a has mana value N or less, it is the 'discovered card'"
+(CR 701.57c). When the library runs out without a card to cast, the final card can be a land, whose mana value is 0.
+`DiscoverEffectHandler.discoveredManaValue` leaves lands out, so there is no discovered card and Hit the Mother Lode makes no
+Treasures, where the rule read literally gives ten. The card's rulings (LCI 153) don't mention the case.
+
+**Likely fix:** drop the land check there, after looking for a newer ruling; the land still goes on the bottom, not to the hand.
