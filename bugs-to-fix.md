@@ -323,19 +323,6 @@ Broker: pay 3 life for three counters, or Aradesh, the Founder's "if its power i
 
 ---
 
-## 708. Hard activates Illusionary Mask for X = 0 without end
-
-**Found:** 2026-12-26, seeded AI games (R103); seen on main f20ff408fd3 and before stage 2 of refactors entry 103.
-
-In seeded game G0002 (`scratch/R103/onegamezero.sh <worktree> 2`) Hard activates Illusionary Mask ({X}: cast a creature card from your hand face down), the
-ability resolves with no creature card cast, and its next main-phase decision activates it again: the turn never ends. With X = 0 the ability costs nothing, and
-nothing stops the AI from repeating an activation that changed nothing (casts have `wasGivenUp`; abilities have no such memory).
-
-**Direction.** In `HardAiDecisionEngine`'s ability search, don't offer an ability again in a step when its last activation left hand, battlefields and mana as they
-were; or at least don't offer an {X} ability whose affordable X is 0.
-
----
-
 ## 711. An AI that chooses the attackers of its opponent's creatures plans with its own
 
 **Found:** 2026-12-27, attack requirements get one judge (refactors entry 113); read from the code, not run.
@@ -388,39 +375,6 @@ count takes the defending player for the only target then, so that such a board 
 A player with two such effects chooses one of them for the damage dealt at once (Saving Grace ruling of 2017-07-14: all of it goes to one chosen creature). The engine runs one replacement event for each recipient and asks for each, so for damage dealt at once to the player and to a permanent of theirs, different creatures can be chosen.
 
 Likely fix: remember the gathering effect chosen in the open damage event (as `GameData.nextDamageShieldsUsedInOpenEvent` does for "the next time") and offer only that one for the event's other recipients.
-
----
-
-## 715. The AI exiles its whole library with Dance with Calamity
-
-**Found:** 2026-12-27, reviewing the free casts (refactors entry 125); read from the code, and older than that change.
-
-"As many times as you choose, you may exile the top card of your library" asks "Exile the top card of your library?" again and again, and `MayAbilityChoiceAiStrategy` says yes to every such question. So the Easy and Medium AI go on until their library is empty: the total mana value is far over 13, nothing is cast, and they lose with their next draw. How the Hard AI values the question wasn't checked.
-
-**Likely fix.** Let the AI stop once the total mana value of the cards exiled this way is close to the 13 that `AmountComparison` allows (a push-your-luck rule such as: stop at 8 or more), and never answer yes when it would leave the library almost empty.
-
----
-
-## 716. A simulated game puts its triggered abilities through the live game's engine, which throws in the middle of the event
-
-**Found:** 2026-12-27, while testing the simulated payment of a mana ability that sacrifices a creature. AI search quality; no
-rule of the live game is broken.
-
-`GameData.simulationCopy()` copies `rulesEventListener` and `heldTriggerDoor`, which `GameSetupService` binds to the trigger
-pipeline of the engine that made the game. Hard's simulator is another Spring context (`HeadlessSimulationContext`) with its own
-`GameMutationCoordinator`, so `TriggeredAbilityStackService.triggerOnce` ends in the live `GameLogService.record`, which finds the
-copy in no action of its own coordinator and throws `IllegalStateException: Game logs may only be appended inside their game's
-mutation scope`. The first ability is on the stack by then; the others never trigger, the rest of the action is lost, and
-`GameSimulator` logs the exception at trace. Abilities that watch a permanent enter aren't hit, those that watch one die or be
-sacrificed are.
-
-Reproduction: two Blood Artists and a Grizzly Bears of player 1 on the battlefield, Pyroclasm in hand with {1}{R} floating.
-Simulated on a copy through `HeadlessSimulationContext.getSimulator()` (begin the cast, pass), one ability is on the stack once
-the three creatures have died. With `copy.setRulesEventListener(<the headless context's RulesEventPipeline>::process)` before it,
-all six are (CR 603.2, 603.10a: each Blood Artist sees both others and itself die).
-
-**Likely fix:** the simulator binds both to its own pipeline on every copy it is handed (at `MCTSEngine`'s copies, or as
-`GameSimulator` begins an action on a game not yet bound). It makes simulated games do more, so measure the search again.
 
 ---
 
@@ -540,20 +494,6 @@ found so that boards without the card pay nothing; test in `LandEquilibriumTest`
 
 ---
 
-## 729. The simulator answers "within a total mana value" and "with different powers" picks with cards the engine refuses
-
-**Found:** 2026-12-28, reading who answers `PendingInteraction.LibraryRevealChoice` (R134s2). From the code, not from a game. AI search
-quality; no rule of the live game is broken.
-
-`GameSimulator`'s automatic answer to a `LibraryRevealChoice` picks the first `maxCount` of `validCardIds`. Where the prompt also has a
-`totalManaValueBound` (Ao, the Dawn Sky; Michelangelo's Technique) or `requireDistinctPowers` (Rip, Spawn Hunter), those cards can be over
-the bound or share a power, and `LibraryChoiceHandlerService.handleLibraryRevealChoice` throws and leaves the prompt open, so the
-simulated game stops there.
-
-**Likely fix:** pick as the live AI does: `LibraryRevealChoiceAiStrategy.chooseWithinLimits` keeps to both bounds, so share it.
-
----
-
 ## 730. Manifesting several cards from the top of a library loses one when the first one's entry asks a question
 
 `ManifestTopCardEffectHandler` manifests its cards in a loop (`ManifestService.manifestTopCard`) without waiting for an
@@ -658,19 +598,6 @@ targets. It costs the search a plan per value, so measure it (`cpucost`).
 
 ---
 
-## 740. A refused combat damage assignment of the AI is asked again without end
-
-**Found:** 2026-12-28, from reading only, no game that does it is known.
-
-`GameService.actInCombat` asks for the decision again when the engine refuses it, and the AI gives the same answer to the
-same question (`AiChoiceHandler.handleCombatDamageAssignment`). Other prompts have a last resort
-(`AiDecisionEngine.answerAsLastResort`); this one, answered through its own `AiDecisionKind`, does not.
-
-**Likely fix:** after a refusal assign the damage in the plainest legal way (lethal damage to each blocker in order, the
-rest to the last), with the same warning.
-
----
-
 ## 741. A granted "that many plus one counters are put on it instead" ability does nothing to counters put on a permanent
 
 **Found:** 2026-12-28, methods only tests call; run in a test.
@@ -682,3 +609,16 @@ So Grizzly Bears given Hardened Scales' ability until end of turn gets one +1/+1
 printed card that grants such an ability, so it may take a copy or text-changing effect to see it.
 
 **Fix.** Read each source's abilities in `collectCounterReplacements` as the entering path does, without counting an ability twice.
+
+---
+
+## 742. The AI can put its whole library onto the battlefield with Primal Surge and lose with its next draw
+
+**Found:** 2026-12-28, from reading only, while fixing the same with Dance with Calamity.
+
+"Put the exiled card onto the battlefield and repeat this process?" is a plain "may" for `MayAbilityChoiceAiStrategy`, which
+says yes, so the process goes on until an instant or sorcery is exiled. In a deck with few or none of them that empties the
+library, and the AI loses with its next draw unless it wins first. What Hard answers wasn't checked.
+
+**Likely fix:** decline once the library is about to run out (`PushYourLuck` keeps ten cards for the bounded form), unless
+what is on the battlefield by then wins this turn.
