@@ -1768,8 +1768,6 @@ public class LayerSystemService {
      * admitted in layer 4 when its branches are purely type-changing (Aerial Modification's "as long
      * as enchanted permanent is a Vehicle, it's a creature"), and in layer 6 when one of them is a
      * "loses all abilities" effect.
-     *
-     * <p>agent-docs/STATIC_EVALUATION_MIGRATION.md stage C0 records the tradeoff this resolves.
      */
     private static boolean admitsConditionalWrapper(CardEffect effect, Layer layer) {
         if (effect instanceof EnchantedPermanentConditionalEffect enchantedConditional) {

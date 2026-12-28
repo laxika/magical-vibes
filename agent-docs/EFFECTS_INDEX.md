@@ -993,7 +993,7 @@ three readers and each answers a different question:
 `admits(PLAYER) && admits(PERMANENT)` is **not** a test for "any target": `playerOrPermanent()`
 answers it too, and the two mean very different things. That lossy inference is the defect the
 targeting model was rebuilt to remove — use `declares(TargetPredicates.anyTarget())`.
-`PREDICATES_REFERENCE.md` documents the type; `agent-docs/TARGET_PREDICATE_PLAN.md` has the history.
+`PREDICATES_REFERENCE.md` documents the type.
 
 ### Worked example — a new "deal N damage to target creature" effect
 

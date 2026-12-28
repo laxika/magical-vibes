@@ -139,7 +139,8 @@ the discards happen at once. With one opponent nothing differs.
 
 **Needs.** Let `eachUnless` take `.payingTogether()` with a `DiscardCardTypeCost` ransom (each payer picks as they answer, every
 chosen card is discarded together with the unpaid branch's discards), and use it on Bandit's Talent. Test: in a three-player
-game, the second opponent sees the first opponent's chosen card still in hand when answering.
+game, the second opponent sees the first opponent's chosen card still in hand when answering. Zoyowa Lava-Tongue, Osseous Sticktwister,
+Rishadan Cutpurse, Rishadan Brigand and Rishadan Footpad ask each opponent without `.payingTogether()` too; look at each card's text and rulings.
 
 ## 11. Substitutes for "for each opponent" token copies all follow the first opponent's instruction
 

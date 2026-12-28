@@ -27,7 +27,8 @@ import java.util.Optional;
  * @param harmful          {@code true} when the effect deals damage / destroys / exiles /
  *                         sacrifices / fights its target: the AI's prior on which side it aims at.
  *                         It does not decide protection, which stops every target of a source
- *                         with the stated quality, a beneficial one too (CR 702.16b)
+ *                         with the stated quality, a beneficial one too (CR 702.16b). A redirection
+ *                         harms a targeted destination, not a target it spares
  * @param predicate        an optional narrowing predicate over a permanent target (artifact-only,
  *                         nonland, a subtype, …); {@code null} when the declared target alone
  *                         suffices. Kept as its own component because readers such as

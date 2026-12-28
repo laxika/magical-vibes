@@ -48,8 +48,7 @@ import java.util.List;
  * <p><strong>Default-deny.</strong> An unlisted condition keeps the pre-existing legacy-additive
  * behavior, so introducing a condition can never silently make the board cache stale; the cost of
  * forgetting to list one is a missed optimization, not a wrong answer. Only conditions that can
- * currently reach the admission path are listed — widening the set is tracked in
- * agent-docs/STATIC_EVALUATION_MIGRATION.md (stage C).
+ * currently reach the admission path are listed.
  */
 public final class ConditionBoardStability {
 

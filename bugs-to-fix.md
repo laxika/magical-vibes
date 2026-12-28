@@ -696,4 +696,19 @@ state-based check, the game can't go on:
   sacrifices while the land is being placed, both when it is played and when it enters with other cards.
 
 Not tried, same shape by reading: `TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffectHandler` (Speedbrood Stalker) and the
-life losses with Lich's Duel Mastery that leave-battlefield-redesign.md lists in its later findings.
+life losses with Lich's Duel Mastery that ask nothing ahead: "if you do, lose N life" when no resolution is parked
+(`LifeSupport.loseLifeAsStepOfParkedResolution`), The Doctor's Tomb's loss inside another permanent's departure, a second life payment of one
+cast after the last shield, and Phyrexian mana in a graveyard cast's cost. They need the Mastery to be a permanent whose own sacrifice has two
+possible replacements.
+
+---
+
+## 736. Karn's Temporal Sundering offers creatures for its "target player"
+**Found:** 2026-12-28, closing the plan document of the target predicate work
+
+The spell's first target is a player (CR 601.2c), and its slot carries no filter. `ValidTargetService.isValidPermanentTarget` judges an unfiltered slot by all of
+the spell's effects instead of the ones bound to that slot, so "return up to one target nonland permanent" keeps permanents in play there, and an
+older default for such slots narrows them to creatures. The client highlights every creature; choosing one is refused.
+
+Fix: judge each slot by its own effects. `Card.getEffectTargetIndex` binds effects to target groups, and `doesPositionAllowPlayerTargets` already asks
+it for the players. Then see what else the creature default served.

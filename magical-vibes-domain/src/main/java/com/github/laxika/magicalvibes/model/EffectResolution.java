@@ -363,8 +363,7 @@ public final class EffectResolution {
      * permanent-targeting effect also accepting players; that test could not tell "any target"
      * apart from "a player or any permanent", so the effects that declared the latter as an
      * unchecked escape hatch silently received the former's creature/planeswalker narrowing while
-     * their real restriction ("among any number of target creatures") went unexpressed. See
-     * {@code agent-docs/TARGET_PREDICATE_PLAN.md}, Step 2b.</p>
+     * their real restriction ("among any number of target creatures") went unexpressed.</p>
      */
     public static Optional<PermanentPredicate> declaredPermanentRestriction(List<CardEffect> effects) {
         List<PermanentPredicate> declared = new ArrayList<>();

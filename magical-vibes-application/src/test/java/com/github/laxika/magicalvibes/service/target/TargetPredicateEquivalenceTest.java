@@ -40,8 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * The safety net for the {@link TargetPredicate} targeting model (see
- * {@code agent-docs/TARGET_PREDICATE_PLAN.md}). It guards two things a single service test cannot:
+ * The safety net for the {@link TargetPredicate} targeting model. It guards two things a single service test cannot:
  *
  * <ul>
  *   <li><b>The two evaluation paths agree.</b> A declared target is evaluated by

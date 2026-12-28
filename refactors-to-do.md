@@ -233,7 +233,9 @@ after. Don't commit.
 **Problem.** `LayerSystemService` runs the layers and records a `CharacteristicState` for each permanent, but
 `GameQueryService.assembleStaticBonusUnguarded` then goes over every static source again for the permanent asked about. It replays effects
 the pass already decided, switches their output off (`setLayeredOutputsSuppressed`), guards against its own recursion, and adds what the
-pass doesn't cover. `STATIC_EVALUATION_MIGRATION.md` moved conditions and predicates onto layered reads, and left this method in place.
+pass doesn't cover. Conditions and predicates already read the layered board; this method was left in place. The gates before it,
+`StaticEffectSupport.hasAnimateArtifactEffect` and `matchesAnimateLand`, still read the abilities a source prints: an "all lands are
+creatures" ability a permanent gained isn't seen there, nor one it lost (found by reading, not tried in a game).
 
 **Why it matters.** Every new static effect has to be right in the pass and in the replay. Each permanent goes over all sources, so the
 cost grows with the square of the board, and this is the hot path of the AI search.
@@ -427,9 +429,6 @@ them, then convert the fields in groups. Don't commit.
   no user. The count is by name, so check each for reflection, `@ValidatesTarget` and Spring setters.
 - `LegacyDepartureFallback` always throws since the leave-the-battlefield redesign finished. Its `watch`, `unwatch` and `Hit`, and
   `@FailOnLegacyDepartureFallback` on 59 test files, record something that now fails by itself. A plain exception is enough.
-- Plan documents of finished work: `TARGET_PREDICATE_PLAN.md` (`TargetCategory` is gone from the main sources; row 5 of its review
-  needs a last look), `STATIC_EVALUATION_MIGRATION.md` (two boxes unticked) and `leave-battlefield-redesign.md` (only its repeatable step
-  14 is open). Rules worth keeping go to the owner's Javadoc. A few source comments and documents link to them.
 - 138 lines in 55 Java files with text saved in the wrong encoding (`â€”` for a dash).
 
 **Why it matters.** Dead methods are read, updated and mocked in tests, and finished plans describe an engine that no longer exists.
@@ -440,7 +439,7 @@ them, then convert the fields in groups. Don't commit.
 Do refactors-to-do.md entry 150. Read AGENTS.md first. List again the methods in main code that nothing calls, excluding overrides,
 Spring setters, @ValidatesTarget and reflection, and delete them; repeat until none are left. For methods only tests use, propose which
 to delete with their test and which to move to test fixtures. Replace LegacyDepartureFallback with a plain exception and remove its
-annotation. Fix the wrongly encoded lines. For each plan document, show me what is still open before deleting it. Compile every module
+annotation. Fix the wrongly encoded lines. Compile every module
 and run the tests of the classes you touched. Don't commit.
 ```
 
@@ -577,6 +576,60 @@ Do refactors-to-do.md entry 153: replace the D20RollService and DiceRollService 
 AGENTS.md and the random results recipe in agent-docs/TEST_RECIPES.md. A fixed fake answers every roll, a forced result only one, so give one
 per die. Convert in batches by letter, run each converted class with scripts/run-card-test.sh, then make the roll methods the fakes overrode
 private. Don't commit.
+```
+
+---
+
+## 154. Fifty-one files still stop an effect in the middle and run it again from the start
+
+**Status:** open · **Found:** 2026-12-28, the open step of the finished leave-the-battlefield redesign
+
+**Problem.** An effect that needs an answer can set `GameData.rerunCurrentEffectAfterInteraction`; the handler ends and is run again with the
+answer at hand. 51 main files name the flag and 29 lines set it (182 files did when the redesign began). The largest groups: choices made
+at resolution (colour, number, card type, subtype, mana value parity), draws and discards, damage (`DamageJournalService`), and casts made
+while resolving. Removals already work the other way: the effect ends its step, the answer is stored, and the rest is a step of its own
+(`StepDepartureSupport`).
+
+**Why it matters.** A handler that is run again repeats every change it made before the question, so each one has to know what it must not
+do first, and a random pick or a coin flip may not come before the question at all.
+
+**Proposed direction.** One family at a time: the question is a step, and what follows is the next step, reading the answer from the
+resolution's scratchpad. Start with the choices made at resolution, end with `DamageJournalService`. Then delete the flag.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 154: move effects off GameData.rerunCurrentEffectAfterInteraction. Read AGENTS.md, agent-docs/ARCHITECTURE.md,
+architecture/resolution.md and architecture/replacement-damage.md first. List the files that set or read the flag by family, and what each
+changes before it asks. Show me the families and the step that replaces the rerun. Move one family per session, with the card tests of its
+effects, and a test that the question's effect isn't done twice. Don't commit.
+```
+
+---
+
+## 155. Leftovers of the target predicate and static filter work
+
+**Status:** open · **Found:** 2026-12-28, closing the plan documents of both
+
+**Problem.**
+
+- `EffectResolution.targetsSpellOnStack` has one special case left: `ChangeColorTextEffect` answers with `canTargetSpell()` because its
+  `targetSpec()` declares only a permanent. Declaring spell or permanent makes the case go; `ActivatedAbility.isSpellOnlyTarget` already
+  copes with it.
+- Spells on the stack are matched by two evaluators: `TargetLegalityService.matchesStackEntryPredicate`, an `instanceof` chain where a new
+  predicate is forgotten without a compile error, and the one behind `PredicateEvaluationService.matchesStackEntryPredicate`.
+- `isCreatureSubtype` exists in `StaticEffectSupport` and in `GameQueryService`; both only ask `CardSubtype.isCreatureType()`.
+- A target's restriction has two homes, the card's `TargetFilter` and the effect's `TargetSpec`, and `ValidTargetService` checks both.
+  Merging them is a larger job; say first what it would save.
+
+**Why it matters.** Two answers to one question drift apart, and a spell filter missing from one evaluator offers a target the other refuses.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 155, all but its last point. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Compare the two stack entry
+evaluators predicate by predicate, settle each difference with the rules, and keep one. Run the tests of the classes you touch and the card
+tests of every card that targets a spell with a filter. For the last point, only write down what merging would save. Don't commit.
 ```
 
 ---

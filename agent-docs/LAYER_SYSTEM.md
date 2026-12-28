@@ -28,8 +28,7 @@ characteristics via `GameQueryService` with a `GameData` (never `Permanent` fiel
 every effect a resolution makes is a floating effect with a `Duration` (§6) and nothing else — no
 `Permanent` or `GameData` field mirrors it. The regression spec
 is `SevenLayerTest` (100/100, never weaken) plus `LayerDependencyTest`; open limitations are
-listed in §9 and the current state in §11. The plan for the remaining printed-only static-filter
-matchers is `STATIC_EVALUATION_MIGRATION.md`.
+listed in §9 and the current state in §11.
 
 Canonical reference for continuous-effect handling under the CR 613 layer system (it replaced
 the single-pass accumulator, `GameQueryService.computeStaticBonus` + `StaticBonusAccumulator`).
@@ -941,6 +940,14 @@ where the code stands. Open limitations:
 - **L3 transformer coverage**: the readers listed under "Known gaps" in the layer-3 status note (§5) don't see
   rewritten text yet; a text-changed filter shared across an ability's parts misses the CR 613.6
   verdict memo in the legacy funnel (acceptable drift, no current card hits it).
+- **Predicates without a static answer**: a static ability's filter may use only the permanent predicates that can be answered
+  while the layers are computed (`StaticFilterEvaluator`, about half of them); any other throws an
+  `IllegalArgumentException`. When a card needs one, work out its recursion-safe answer and add it there. Never let it
+  fall through to the read without a game: that answers "false" for "controlled by" or "is blocked", which a test for a
+  missing bonus doesn't notice.
+- **Conditions in a dependency loop** (CR 613.8b) may be judged twice with different answers; no pair of cards does it.
+- **Printed animation gates**: `StaticEffectSupport.hasAnimateArtifactEffect` and `matchesAnimateLand` read the abilities a
+  source prints, not the ones it gained or lost (refactors-to-do.md entry 143).
 - **Ad-hoc characteristic reads outside the layered funnel**: `BoostBySharedCreatureTypeEffectHandler`
   (Coat of Arms) compares the permanents' own subtypes and intrinsic changeling, so it never sees statically or
   floating-granted subtypes (e.g. Arcane Adaptation).

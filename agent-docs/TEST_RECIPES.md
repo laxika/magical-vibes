@@ -446,6 +446,11 @@ result unused, and a forced result that can't happen (a pick that is no candidat
 - Use `handleMayAbilityChosen`, `handleCardChosen`, `handlePermanentChosen`, `handleListChoice`, or graveyard/library helpers depending on awaiting input.
 - After each choice, call `harness.passBothPriorities()` only if the stack is still pending.
 
+## Pitfall: a mocked `PredicateEvaluationService` rejects every target
+
+A target's restriction is a real predicate evaluation, so in a service test a mocked evaluator answers `false` and no target is legal. Build a real
+one over the mocked `GameQueryService`, or delegate `matchesPermanentPredicate` to it as `TargetLegalityServiceTest` does.
+
 ## High-value regression checks per new card
 
 1. Resolves with legal target(s).

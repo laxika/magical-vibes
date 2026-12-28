@@ -44,6 +44,9 @@ import java.util.UUID;
  * {@link ValidatesTarget} for the effect's class, when one is registered, runs after it and holds only the rules a
  * spec cannot express (an opponent relation, a controller or owner comparison, a chosen source, tolerance of a
  * missing target); such an effect still declares its spec.
+ *
+ * <p>It interprets the spec itself instead of asking {@code TargetPredicateEvaluationService}, since injecting that
+ * service here would close a constructor cycle; {@code TargetPredicateEquivalenceTest} holds the two to the same answers.
  */
 @Service
 public class TargetValidationService {

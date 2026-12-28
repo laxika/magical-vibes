@@ -125,7 +125,7 @@ before applying the second.
 Emit cues from `PermanentRemovalService` (`destroyPermanentToGraveyard`,
 `destroyPermanentByStateBasedAction`, `removePermanentToGraveyard`, `removePermanentToHand`, the
 exile paths, and sacrifice). The cue must be emitted only when the permanent actually left. When a
-replacement choice is pending (see `leave-battlefield-redesign.md`), emit nothing until the move
+replacement choice is pending (see `agent-docs/architecture/replacement-damage.md`), emit nothing until the move
 really happens. The source is the resolving spell or ability where one exists (Doom Blade);
 state-based deaths have no source. Tests: Doom Blade → `DESTROYED` with Doom Blade as the source;
 lethal damage → `DIED`; Unsummon → `RETURNED_TO_HAND`; a regenerated or indestructible creature

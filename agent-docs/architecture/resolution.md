@@ -146,6 +146,11 @@ Why: a later step would run before the earlier one finished, or read half its re
 Owner: the two registering handlers, `EventAbilitySupport.DelayedRecord`, `StackEntry.readStepResults`, `SubjectResolutionService`.
 Why: a bespoke exile-and-register handler forgot the stay and returned a card that had left and come back (CR 400.7).
 
+### A resolution pauses only at the end of a step, and what waits is data
+A handler never waits inside itself for an answer, and no thread blocks on one: what is left to do is state on `GameData` or the entry, copied for simulations. A removed permanent is never put back to restore an earlier state; replay a snapshot, as the entry batch does.
+Owner: `EffectResolutionService`, `StepDepartureSupport`.
+Why: the simulator copies a game at an open prompt and answers it on each copy, and the order of the permanents on a battlefield matters.
+
 ### A removal step asks before anything leaves (CR 616.1)
 A step removes through `DepartureService.departAsStep`; on `Pending` the handler returns and is not run again, so what follows goes through `StepDepartureSupport`. `DestructionSupport.tryDestroyAndLog` / `sacrificeAndLog` never end a step. A step departure leaves an Aura it unattached on the battlefield until the next state-based check (CR 704.5m), so a later step of the resolution can attach it elsewhere.
 Owner: `DepartureService`, `StepDepartureSupport`.
