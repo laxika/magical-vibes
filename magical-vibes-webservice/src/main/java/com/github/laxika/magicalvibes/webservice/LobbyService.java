@@ -28,15 +28,6 @@ public class LobbyService {
     private final GameResyncProjectionService gameResyncProjectionService;
     private final GameSetupService gameSetupService;
 
-    public GameResult createGame(String gameName, Player player, String deckId, boolean allRandom, String randomSetCode) {
-        return createGame(gameName, player, deckId, allRandom, randomSetCode, false);
-    }
-
-    public GameResult createGame(String gameName, Player player, String deckId, boolean allRandom,
-                                 String randomSetCode, boolean planechase) {
-        return createGame(gameName, player, deckId, allRandom, randomSetCode, planechase, com.github.laxika.magicalvibes.model.DeckFormat.CASUAL);
-    }
-
     public GameResult createGame(String gameName, Player player, String deckId, boolean allRandom, String randomSetCode, boolean planechase, com.github.laxika.magicalvibes.model.DeckFormat format) {
         GameData gameData = gameSetupService.createGame(gameName, player, deckId, allRandom, randomSetCode, planechase, format);
         return new GameResult(gameResyncProjectionService.currentState(gameData, null), toLobbyGame(gameData));

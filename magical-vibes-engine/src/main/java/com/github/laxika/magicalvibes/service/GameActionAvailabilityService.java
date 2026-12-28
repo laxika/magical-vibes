@@ -42,7 +42,6 @@ public class GameActionAvailabilityService {
     private final GameQueryService gameQueryService;
     private final CastingCostService castingCostService;
     private final PotentialManaService potentialManaService;
-    private final AdditionalSpellCostService additionalSpellCostService;
     private final ManaSpendRules manaSpendRules;
     private final CastLegality castLegality;
     private final LandPlayLegality landPlayLegality;
@@ -72,14 +71,12 @@ public class GameActionAvailabilityService {
     public GameActionAvailabilityService(GameQueryService gameQueryService,
                                          CastingCostService castingCostService,
                                          PotentialManaService potentialManaService,
-                                         AdditionalSpellCostService additionalSpellCostService,
                                          ManaSpendRules manaSpendRules,
                                          CastLegality castLegality,
                                          LandPlayLegality landPlayLegality) {
         this.gameQueryService = gameQueryService;
         this.castingCostService = castingCostService;
         this.potentialManaService = potentialManaService;
-        this.additionalSpellCostService = additionalSpellCostService;
         this.manaSpendRules = manaSpendRules;
         this.castLegality = castLegality;
         this.landPlayLegality = landPlayLegality;
@@ -97,8 +94,7 @@ public class GameActionAvailabilityService {
                                          PredicateEvaluationService predicateEvaluationService,
                                          CostHandlerRegistry costHandlerRegistry) {
         this(gameQueryService, castingCostService,
-                potentialManaService, new AdditionalSpellCostService(gameQueryService, predicateEvaluationService,
-                        costHandlerRegistry),
+                potentialManaService,
                 new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService),
                 compatibilityCastLegality(gameQueryService, validTargetService, castingCostService,
                         castingPermissionService, predicateEvaluationService, costHandlerRegistry),
@@ -127,11 +123,6 @@ public class GameActionAvailabilityService {
                 new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService));
     }
 
-    /** The additional spell cost rules the availability checks use. */
-    public AdditionalSpellCostService additionalSpellCostService() {
-        return additionalSpellCostService;
-    }
-
     /**
      * The potential-mana model this service answers playability with. Exposed so AI planning shares
      * the one instance rather than building a second: a planner that disagrees with this service
@@ -139,11 +130,6 @@ public class GameActionAvailabilityService {
      */
     public PotentialManaService potentialManaService() {
         return potentialManaService;
-    }
-
-    /** Whether a land may be played now, which the views of lands in other zones ask as this service does. */
-    public LandPlayLegality landPlayLegality() {
-        return landPlayLegality;
     }
 
     /** Whether a card may be cast or a land played now, which this service's hand and command zone queries ask. */
@@ -620,29 +606,6 @@ public class GameActionAvailabilityService {
                                            ManaPool pool, int additionalGenericCost) {
         return castLegality.availableAsPrinted(gameData, currentCandidate(gameData, playerId, card), pool,
                 additionalGenericCost);
-    }
-
-    /** {@code playerId}'s payment from {@code pool} for casting {@code card}: the restricted mana units it meets. */
-    public ManaSpendContext spellContext(GameData gameData, UUID playerId, ManaPool pool, Card card) {
-        return spellContext(gameData, playerId, pool, new ManaPaidFor.Spell(card));
-    }
-
-    /**
-     * As {@link #spellContext(GameData, UUID, ManaPool, ManaPaidFor.Spell)}, with the spending permissions
-     * {@code extra} the permission to cast {@code spell} gives as well (CR 609.4b).
-     */
-    public ManaSpendContext spellContext(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor.Spell spell,
-                                         ManaSpendPermissions extra) {
-        return manaSpendRules.contextFor(gameData, playerId, pool, spell, extra);
-    }
-
-    /**
-     * {@code playerId}'s payment from {@code pool} for {@code spell}: it may spend the restricted mana units that
-     * spell meets, a face-down spell by its face-down characteristics (CR 708.4), a kicked spell as kicked, and spend
-     * mana as the permissions that apply to it let it be (CR 609.4b).
-     */
-    public ManaSpendContext spellContext(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor.Spell spell) {
-        return spellContext(gameData, playerId, pool, spell, ManaSpendPermissions.NONE);
     }
 
     /**

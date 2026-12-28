@@ -72,11 +72,6 @@ public record ManaUnit(ManaColor color, ManaRestriction restriction, Set<ManaRid
         return new ManaUnit(newColor, restriction, riders, provenance, expiry);
     }
 
-    /** This unit with its provenance replaced. */
-    public ManaUnit withProvenance(ManaProvenance newProvenance) {
-        return new ManaUnit(color, restriction, riders, newProvenance, expiry);
-    }
-
     /** This unit with its restriction replaced; {@code null} makes it unrestricted. */
     public ManaUnit withRestriction(ManaRestriction newRestriction) {
         return new ManaUnit(color, newRestriction, riders, provenance, expiry);

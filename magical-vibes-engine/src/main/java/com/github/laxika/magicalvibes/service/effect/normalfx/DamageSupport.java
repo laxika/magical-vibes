@@ -25,8 +25,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.outcome.LossOutcome;
 import com.github.laxika.magicalvibes.service.outcome.LossReason;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
-import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingLifelinkGain;
 import com.github.laxika.magicalvibes.model.ResolutionDamageEvent;
@@ -116,12 +114,6 @@ public class DamageSupport {
         return damageComesFromOtherObject(entry, sourcePermanent)
                 ? gameQueryService.findPermanentByCardId(gameData, entry.getDamageSourceCard().getId())
                 : sourcePermanent;
-    }
-
-    /** Colours of a non-permanent damage source (spell/ability card), for colour-based prevention. */
-    private static Set<CardColor> sourceCardColors(GameData gameData, Card card) {
-        if (card == null) return Set.of();
-        return gameData.colorsOf(card);
     }
 
     /**
@@ -1161,64 +1153,8 @@ public class DamageSupport {
         return lethalNeeded == Integer.MAX_VALUE ? 0 : Math.max(0, damageDealt - lethalNeeded);
     }
 
-    public void damageAllCreaturesOnBattlefield(GameData gameData, StackEntry entry, int damage, Predicate<Permanent> filter) {
-        damageAllCreaturesOnBattlefield(gameData, entry, damage, filter, false);
-    }
-
-    /**
-     * Variant that marks every creature actually dealt damage so that if it would die this turn it
-     * is exiled instead (Yamabushi's Storm). Creatures the damage never reaches — protection,
-     * prevention — are left unmarked, as they were not "dealt damage this way".
-     */
-    public void damageAllCreaturesOnBattlefield(GameData gameData, StackEntry entry, int damage,
-                                                Predicate<Permanent> filter, boolean exileInsteadOfDie) {
-        damageAllCreaturesOnBattlefield(gameData, entry, damage, filter, exileInsteadOfDie, false);
-    }
-
-    public void damageAllCreaturesOnBattlefield(GameData gameData, StackEntry entry, int damage,
-                                                Predicate<Permanent> filter, boolean exileInsteadOfDie,
-                                                boolean cantRegenerate) {
-        damageAllCreaturesOnBattlefield(gameData, entry, damage, filter, exileInsteadOfDie,
-                cantRegenerate, false);
-    }
-
-    public void damageAllCreaturesOnBattlefield(GameData gameData, StackEntry entry, int damage,
-                                                Predicate<Permanent> filter, boolean exileInsteadOfDie,
-                                                boolean cantRegenerate, boolean tapDamagedCreatures) {
-        gameData.forEachBattlefield((playerId, battlefield) ->
-                damageFilteredCreatures(gameData, entry, p -> damage, battlefield, filter,
-                        exileInsteadOfDie, cantRegenerate, tapDamagedCreatures)
-        );
-    }
-
     public void damageFilteredCreatures(GameData gameData, StackEntry entry, int damage, Collection<Permanent> permanents, Predicate<Permanent> filter) {
         damageFilteredCreatures(gameData, entry, p -> damage, permanents, filter);
-    }
-
-    /**
-     * Variant whose damage is computed per creature, for amounts that describe the creature being
-     * damaged (Baki's Curse: 2 damage per Aura attached to that creature).
-     */
-    public void damageAllCreaturesOnBattlefield(GameData gameData, StackEntry entry, ToIntFunction<Permanent> damage, Predicate<Permanent> filter) {
-        gameData.forEachBattlefield((playerId, battlefield) ->
-                damageFilteredCreatures(gameData, entry, damage, battlefield, filter)
-        );
-    }
-
-    public void damageAllCreaturesOnBattlefield(GameData gameData, StackEntry entry, ToIntFunction<Permanent> damage,
-                                                Predicate<Permanent> filter, boolean exileInsteadOfDie,
-                                                boolean cantRegenerate) {
-        damageAllCreaturesOnBattlefield(gameData, entry, damage, filter, exileInsteadOfDie,
-                cantRegenerate, false);
-    }
-
-    public void damageAllCreaturesOnBattlefield(GameData gameData, StackEntry entry, ToIntFunction<Permanent> damage,
-                                                Predicate<Permanent> filter, boolean exileInsteadOfDie,
-                                                boolean cantRegenerate, boolean tapDamagedCreatures) {
-        gameData.forEachBattlefield((playerId, battlefield) ->
-                damageFilteredCreatures(gameData, entry, damage, battlefield, filter,
-                        exileInsteadOfDie, cantRegenerate, tapDamagedCreatures)
-        );
     }
 
     public void damageFilteredCreatures(GameData gameData, StackEntry entry, ToIntFunction<Permanent> damage, Collection<Permanent> permanents, Predicate<Permanent> filter) {
@@ -2068,19 +2004,6 @@ public class DamageSupport {
                         + (removed == 1 ? "" : "s") + " from ", soulEcho.getCard(),
                 " instead of taking " + damage + " damage."));
         return damage;
-    }
-
-    /**
-     * Replaces damage to a controller with counters on a permanent they control. This is a
-     * replacement, not prevention, so it still applies when damage cannot be prevented and still
-     * replaces the damage if a counter-placement restriction means no counters can actually be
-     * added.
-     */
-    public int applyDamageToControllerCounterReplacement(GameData gameData, UUID playerId, int damage) {
-        if (damage <= 0) return 0;
-        List<Permanent> sources = damageToControllerCounterReplacementSources(gameData, playerId);
-        return sources.isEmpty() ? 0
-                : applyDamageToControllerCounterReplacement(gameData, playerId, sources.getFirst(), damage);
     }
 
     /** The permanents {@code playerId} controls that turn damage to them into counters on themselves. */

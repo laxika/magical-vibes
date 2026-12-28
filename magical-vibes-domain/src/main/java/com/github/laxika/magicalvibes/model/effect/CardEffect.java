@@ -48,16 +48,10 @@ public interface CardEffect {
      * keep it on a dedicated record component instead: {@code ChangeColorTextEffect.canTargetSpell}
      * (spell OR permanent) and {@code PutCountersEffect.targetPredicate} (a targeting
      * restriction with no cast-time gate). Read those through
-     * {@code EffectResolution.targetsSpellOnStack(effect)} / {@code EffectResolution.targetPredicateOf(effect)}
+     * {@code EffectResolution.targetsSpellOnStack} / {@code EffectResolution.declaredPermanentRestriction}
      * so the component is honoured.</p>
      */
     default TargetSpec targetSpec() { return TargetSpec.NONE; }
-
-    /**
-     * Returns the positional target-group index used by effects that resolve against a declared
-     * group rather than the entry's ordinary target. A negative value means no explicit group.
-     */
-    default int targetGroup() { return -1; }
 
     /**
      * Returns whether an upkeep trigger using this effect has its permanent target chosen by the
@@ -147,12 +141,6 @@ public interface CardEffect {
      * targets have become illegal, so its handler can apply a separate resolution clause.
      */
     default boolean resolvesWhenTargetIllegal() { return false; }
-
-    /**
-     * Returns whether a hand-choice follow-up reads the permanent just put onto the battlefield.
-     * The hand-choice completion code binds that permanent as the follow-up's chosen reference.
-     */
-    default boolean usesChosenPermanentReference() { return false; }
 
     /**
      * Returns whether this effect or one of its nested effects branches on the source ability's

@@ -192,13 +192,6 @@ final class RecordingCharacteristicState extends CharacteristicState {
     }
 
     @Override
-    public void overrideSubtypes(Collection<CardSubtype> replacement) {
-        log("overrideSubtypes:" + sorted(replacement));
-        write(Characteristic.TYPES);
-        super.overrideSubtypes(replacement);
-    }
-
-    @Override
     public void removeSubtypesIf(Predicate<CardSubtype> filter) {
         // Opaque by design: the removal is "what the effect attempts", independent of which
         // subtypes are concretely present.
@@ -653,12 +646,6 @@ final class RecordingCharacteristicState extends CharacteristicState {
     }
 
     @Override
-    public int getEffectiveToughness() {
-        read(Characteristic.POWER_TOUGHNESS);
-        return super.getEffectiveToughness();
-    }
-
-    @Override
     public boolean isSwitched() {
         read(Characteristic.POWER_TOUGHNESS);
         return super.isSwitched();
@@ -686,20 +673,6 @@ final class RecordingCharacteristicState extends CharacteristicState {
     public void setToughnessDelta(int toughnessDelta) {
         write(Characteristic.POWER_TOUGHNESS);
         super.setToughnessDelta(toughnessDelta);
-    }
-
-    @Override
-    public void addPowerToughnessDelta(int power, int toughness) {
-        log("addPowerToughnessDelta:" + power + "/" + toughness);
-        write(Characteristic.POWER_TOUGHNESS);
-        super.addPowerToughnessDelta(power, toughness);
-    }
-
-    @Override
-    public void switchPowerToughness() {
-        log("switchPowerToughness");
-        write(Characteristic.POWER_TOUGHNESS);
-        super.switchPowerToughness();
     }
 
     @Override

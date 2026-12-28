@@ -92,11 +92,6 @@ public record SpliceEffect(SpliceHost host, List<CastingCost> costs,
                 List.of(new ExileTopCardsFromGraveyardCastingCost(null, "a card", count)), List.of());
     }
 
-    /** The subtype required by a subtype-based splice ability, or {@code null} otherwise. */
-    public CardSubtype ontoSubtype() {
-        return host.ontoSubtype();
-    }
-
     /** Whether this splice ability can be used with the supplied host spell. */
     public boolean appliesTo(Card hostSpell) {
         return host.appliesTo(hostSpell);
@@ -109,32 +104,6 @@ public record SpliceEffect(SpliceHost host, List<CastingCost> costs,
                 .map(ManaCastingCost.class::cast)
                 .map(ManaCastingCost::manaCost)
                 .collect(Collectors.joining());
-    }
-
-    /** The tap filter, or null when this splice cost does not tap a permanent. */
-    public PermanentPredicate tapCost() {
-        return costs.stream()
-                .filter(TapUntappedPermanentsCost.class::isInstance)
-                .map(TapUntappedPermanentsCost.class::cast)
-                .map(TapUntappedPermanentsCost::filter)
-                .findFirst()
-                .orElse(null);
-    }
-
-    /** The return filter, or null when this splice cost does not return a permanent. */
-    public PermanentPredicate returnCost() {
-        return costs.stream()
-                .filter(ReturnPermanentsCost.class::isInstance)
-                .map(ReturnPermanentsCost.class::cast)
-                .map(ReturnPermanentsCost::filter)
-                .findFirst()
-                .orElse(null);
-    }
-
-    /** The permanent-choice component of this splice cost, or null when it has none. */
-    public PermanentPredicate permanentCost() {
-        PermanentPredicate tap = tapCost();
-        return tap != null ? tap : returnCost();
     }
 
     /** The number of cards exiled from the graveyard by this splice cost. */

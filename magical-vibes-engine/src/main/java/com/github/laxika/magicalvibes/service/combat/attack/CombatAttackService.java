@@ -2068,11 +2068,6 @@ public class CombatAttackService {
         return new AttackEvent.AttackedPermanent(gameQueryService.findPermanentController(gameData, targetId),
                 gameQueryService.isPlaneswalker(gameData, target), gameQueryService.isBattle(gameData, target));
     }
-
-    private static String formatBoostPair(int power, int toughness) {
-        String sign = (power < 0 || toughness < 0) ? "-" : "+";
-        return sign + Math.abs(power) + "/" + sign + Math.abs(toughness);
-    }
     /**
      * Double team's duplicate is a fresh card of the attacker's printing, without double team. A
      * card that carries no printing of its own (built straight from its class) is found by name.

@@ -95,15 +95,15 @@ public class CastPayability {
         if (!foodCandidates(gameData, playerId, forage).isEmpty()) {
             ways.add(new CostWay(forage, FORAGE_FOOD));
         }
-        if (graveyardCandidates(gameData, playerId, card).size() >= forage.consumedGraveyardCardCount()) {
-            ways.add(new CostWay(forage, forageGraveyardLabel(forage)));
+        if (graveyardCandidates(gameData, playerId, card).size() >= ForageCost.GRAVEYARD_CARD_COUNT) {
+            ways.add(new CostWay(forage, forageGraveyardLabel()));
         }
         return ways;
     }
 
     /** The label of the forage way that exiles graveyard cards. */
-    public static String forageGraveyardLabel(ForageCost forage) {
-        return "Forage: exile " + forage.consumedGraveyardCardCount() + " cards from your graveyard";
+    public static String forageGraveyardLabel() {
+        return "Forage: exile " + ForageCost.GRAVEYARD_CARD_COUNT + " cards from your graveyard";
     }
 
     /** The Foods {@code playerId} could sacrifice to forage. */

@@ -76,20 +76,6 @@ public class CopySupport {
                 .orElse(snapshot);
     }
 
-    /** The one object or player every target of {@code spell} names, or {@code null} when it names none or several. */
-    public static UUID soleTargetId(StackEntry spell) {
-        if (spell == null) {
-            return null;
-        }
-        Set<UUID> targets = new java.util.LinkedHashSet<>();
-        if (spell.getTargetId() != null) {
-            targets.add(spell.getTargetId());
-        }
-        targets.addAll(spell.getDeclaredTargetIds());
-        targets.addAll(spell.getTargetCardIds());
-        return targets.size() == 1 ? targets.iterator().next() : null;
-    }
-
     public CopySupport() {
         this.targetTriggers = null;
         this.gameQueryService = null;
@@ -641,26 +627,8 @@ public class CopySupport {
         return copy;
     }
 
-    public Card createTokenCopyCard(Card original) {
-        Card copy = createCopyCard(original, false);
-        copy.setToken(true);
-        if (copy.isFlipCard()) {
-            copy.getBackFaceCard().setToken(true);
-        }
-        return copy;
-    }
-
     public Card createCopyCardWithoutEpic(Card original) {
         return createCopyCard(original, true);
-    }
-
-    public void checkSpellCopyTriggers(GameData gameData, StackEntry copyEntry) {
-        if (targetTriggers == null || copyEntry == null || !copyEntry.isCopy()) return;
-        if (copyEntry.getEntryType() != StackEntryType.INSTANT_SPELL
-                && copyEntry.getEntryType() != StackEntryType.SORCERY_SPELL) {
-            return;
-        }
-        gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(new SpellEvent.Copied(copyEntry, copyEntry.getControllerId())));
     }
 
     /**

@@ -275,16 +275,4 @@ public record AmountContext(
                 sacrificedToughness, targetCardIds, madness, convokeCreatureCount, targetIds,
                 triggeringPermanentId, gainLink, triggeringSpell, attackedTargetId, treasureManaSpentToActivate);
     }
-
-    /** This context of {@code entry}, whose step results "that many" and "the exiled creature's power" read. */
-    public AmountContext withStackEntry(StackEntry entry) {
-        return new AmountContext(controllerId, sourcePermanent, targetPermanentId, xValue, eventValue,
-                staticEvaluation, chosenPermanentId, repeatedAdditionalCosts, sourceCard, entry,
-                chosenPermanentPowerAtTrigger, triggeringPermanentPowerAtTrigger, sacrificedPower,
-                sacrificedToughness, targetCardIds, madness, convokeCreatureCount, targetIds,
-                entry == null ? null : entry.getTriggeringPermanentId(), entry == null ? null : entry.getGainLink(),
-                entry == null ? null : entry.getTriggeringSpellSnapshot(),
-                entry == null ? null : entry.getAttackedTargetId(),
-                entry == null ? 0 : entry.getActivationTreasureManaSpent());
-    }
 }

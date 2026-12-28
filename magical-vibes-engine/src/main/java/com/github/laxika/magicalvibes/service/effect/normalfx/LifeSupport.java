@@ -51,7 +51,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -503,31 +502,6 @@ public class LifeSupport {
         return departureService.askBeforeEvent(gameData, DepartureBatch.of(List.of(sacrifice)));
     }
 
-    /**
-     * {@link #askBeforeLifeLosses} for a resolving effect that makes {@code playerId} gain {@code gain} life and then
-     * lose {@code loss} life (Sapling of Colfenor). A gain a replacement turns into a loss puts a Lich's Duel Mastery
-     * shield into its controller's hand first, so the loss that follows can be the one the Mastery's sacrifice
-     * replaces ({@link #successiveLifeLossSacrifices}). Does nothing outside the window.
-     */
-    public void askBeforeLifeGainThenLoss(GameData gameData, UUID playerId, int gain, int loss) {
-        if (!gameData.deathReplacementsCanRerunEffect || !gameQueryService.canPlayerLoseLife(gameData, playerId)) {
-            return;
-        }
-        int gainAsLoss = gain > 0 ? lifeLossOfSettingLifeTotal(gameData, playerId,
-                SaturatingMath.add(gameData.getLife(playerId), gain)) : 0;
-        int losses = (gainAsLoss > 0 ? 1 : 0) + (loss > 0 ? 1 : 0);
-        if (losses == 0) {
-            return;
-        }
-        List<Permanent> masteries = successiveLifeLossSacrifices(gameData, playerId, losses).stream()
-                .map(sacrifice -> gameQueryService.findPermanentById(gameData, sacrifice.permanentId()))
-                .filter(Objects::nonNull)
-                .toList();
-        if (!masteries.isEmpty()) {
-            permanentRemovalService.askDeathReplacementsBeforeRemoval(gameData, masteries);
-        }
-    }
-
     /** The life {@link #applySetLifeTotal} would make {@code playerId} lose now on its way to {@code newLife}. */
     private int lifeLossOfSettingLifeTotal(GameData gameData, UUID playerId, int newLife) {
         if (!gameQueryService.canPlayerLifeChange(gameData, playerId)) {
@@ -731,10 +705,6 @@ public class LifeSupport {
         return true;
     }
 
-    public void applyPoisonCounters(GameData gameData, UUID playerId, int amount, String sourceName) {
-        applyPoisonCounters(gameData, playerId, amount, sourceName, gameData.currentlyResolvingControllerId);
-    }
-
     public void applyPoisonCounters(GameData gameData, UUID playerId, int amount, String sourceName,
                                     UUID placingPlayerId) {
         applyPoisonCounters(gameData, playerId, amount, GameText.plain(String.valueOf(sourceName)), placingPlayerId);
@@ -755,47 +725,6 @@ public class LifeSupport {
         putPlayerCounters(gameData, playerId, PlayerCounterType.POISON, amount, source);
         gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
                 placingPlayerId, amount));
-    }
-
-    /**
-     * {@code placingPlayerId} gives {@code playerId} {@code amount} counters of {@code kind} (CR 122.1): none if that
-     * player can't get counters (Solemnity, Suncleanser), else after the counter-placement replacements that apply to
-     * that placer (Vorinclex, Halving Season), logged with the "you put counters on a player" event. Poison goes through
-     * {@link #applyPoisonCounters}, rad through {@code replaceRadCounters} and {@link #applyRadCounters}. Returns how
-     * many were put.
-     */
-    public int givePlayerCounters(GameData gameData, UUID playerId, PlayerCounterType kind, int amount,
-                                  String sourceName, UUID placingPlayerId) {
-        return givePlayerCounters(gameData, playerId, kind, amount, GameText.plain(String.valueOf(sourceName)),
-                placingPlayerId);
-    }
-
-    /**
-     * As {@link #givePlayerCounters(GameData, UUID, PlayerCounterType, int, String, UUID)}, with a source the log
-     * names by reference, so a face-down source is named only to the players who may look at it (CR 708.5).
-     */
-    public int givePlayerCounters(GameData gameData, UUID playerId, PlayerCounterType kind, int amount,
-                                  GameText source, UUID placingPlayerId) {
-        if (amount <= 0 || playerId == null) {
-            return 0;
-        }
-        int before = gameData.playerCounterCount(playerId, kind);
-        switch (kind) {
-            case POISON -> applyPoisonCounters(gameData, playerId, amount, source, placingPlayerId);
-            case RAD -> applyRadCounters(gameData, playerId,
-                    gameQueryService.replaceRadCounters(gameData, playerId, amount, placingPlayerId), source,
-                    placingPlayerId);
-            case ENERGY, EXPERIENCE, SPARK -> {
-                int placed = gameQueryService.replacePlayerCounters(gameData, playerId, kind, amount, placingPlayerId);
-                if (placed <= 0) {
-                    return 0;
-                }
-                putPlayerCounters(gameData, playerId, kind, placed, source);
-                gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
-                        placingPlayerId, placed));
-            }
-        }
-        return gameData.playerCounterCount(playerId, kind) - before;
     }
 
     /**
@@ -849,11 +778,6 @@ public class LifeSupport {
         if (kind == PlayerCounterType.ENERGY) {
             gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.ENERGY, playerId, count));
         }
-    }
-
-    public void applyRadCounters(GameData gameData, UUID playerId, int amount, String sourceName,
-                                 UUID placingPlayerId) {
-        applyRadCounters(gameData, playerId, amount, GameText.plain(String.valueOf(sourceName)), placingPlayerId);
     }
 
     /**

@@ -32,11 +32,6 @@ public class GameActionException extends IllegalStateException {
         });
     }
 
-    /** The reason, with its references. */
-    public GameText text() {
-        return text;
-    }
-
     /** The reason as {@code viewerId}, the player who sent the failed action, reads it. */
     public String messageFor(UUID viewerId) {
         return text.renderFor(viewerId);

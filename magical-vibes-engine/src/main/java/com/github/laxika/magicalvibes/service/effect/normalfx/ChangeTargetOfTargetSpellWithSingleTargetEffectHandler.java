@@ -40,10 +40,6 @@ public class ChangeTargetOfTargetSpellWithSingleTargetEffectHandler implements N
                 entry.getSourcePermanentId(), effect);
     }
 
-    public void resolve(GameData gameData, UUID controllerId, UUID targetCardId, Card sourceCard, CardEffect effect) {
-        resolve(gameData, controllerId, targetCardId, sourceCard, null, effect);
-    }
-
     private void resolve(GameData gameData, UUID controllerId, UUID targetCardId, Card sourceCard,
                          UUID sourcePermanentId, CardEffect effect) {
         StackEntry targetSpell = gameQueryService.findStackEntryByCardId(gameData, targetCardId);

@@ -9,11 +9,6 @@ public record ChooseUpToTwoColorsFromHandOnEnterEffect() implements ChooseColorE
     }
 
     @Override
-    public int choicesMax() {
-        return 2;
-    }
-
-    @Override
     public boolean colorsFromControllerHand() {
         return true;
     }

@@ -1517,15 +1517,6 @@ public class MayCastHandlerService {
         return back == null ? List.of(card) : List.of(card, back);
     }
 
-    /**
-     * The faces of a cast of {@code card} as itself ({@link #asTheCard}) whose additional costs {@code payable} finds
-     * can be paid, each judged by its own characteristics (CR 709.3a, 712.8c).
-     */
-    private static java.util.Set<SpellFace> facesWhoseAdditionalCostsArePaid(Card card,
-                                                                           java.util.function.Predicate<Card> payable) {
-        return facesWhoseAdditionalCostsArePaid(asTheCard(card), card, payable);
-    }
-
     /** As above, of {@code faces}. */
     private static java.util.Set<SpellFace> facesWhoseAdditionalCostsArePaid(java.util.Set<SpellFace> faces, Card card,
                                                                            java.util.function.Predicate<Card> payable) {

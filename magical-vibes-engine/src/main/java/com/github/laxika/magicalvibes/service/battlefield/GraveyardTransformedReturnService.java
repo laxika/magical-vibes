@@ -34,17 +34,6 @@ public class GraveyardTransformedReturnService {
     private final GameLogService gameLogService;
 
     /**
-     * Moves {@code cardId} from {@code ownerId}'s graveyard onto the battlefield transformed
-     * under {@code controllerId}'s control, put there by the effect of {@code puttingPlayerId}.
-     *
-     * @return true when the card actually entered the battlefield
-     */
-    public boolean returnTransformed(GameData gameData, UUID cardId, UUID ownerId, UUID controllerId,
-                                     UUID puttingPlayerId) {
-        return returnTransformed(gameData, cardId, ownerId, controllerId, puttingPlayerId, null);
-    }
-
-    /**
      * Moves {@code cardId} from the graveyard onto the battlefield transformed and, when supplied,
      * attaches the resulting permanent to the target identified by {@code attachmentTargetId}.
      */

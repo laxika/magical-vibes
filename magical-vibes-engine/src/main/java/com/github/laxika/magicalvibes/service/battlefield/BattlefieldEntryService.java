@@ -133,19 +133,6 @@ public class BattlefieldEntryService {
     }
 
     public void putPermanentOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent,
-                                            int xValue, boolean kicked, List<String> repeatedAdditionalCosts) {
-        place(gameData, controllerId, permanent, placementService.snapshotEnterTappedTypes(gameData),
-                List.of(), xValue, kicked, repeatedAdditionalCosts, 0);
-    }
-
-    public void putPermanentOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent,
-                                            int xValue, boolean kicked, List<String> repeatedAdditionalCosts,
-                                            int convokeCreatureCount) {
-        place(gameData, controllerId, permanent, placementService.snapshotEnterTappedTypes(gameData),
-                List.of(), xValue, kicked, repeatedAdditionalCosts, convokeCreatureCount);
-    }
-
-    public void putPermanentOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent,
                                             int xValue, boolean kicked, List<String> repeatedAdditionalCosts,
                                             int convokeCreatureCount, StackEntry sourceStackEntry) {
         place(gameData, controllerId, permanent, placementService.snapshotEnterTappedTypes(gameData),
@@ -157,13 +144,6 @@ public class BattlefieldEntryService {
                                             int xValue, boolean kicked) {
         place(gameData, controllerId, permanent, enterTappedTypes, simultaneouslyEntered,
                 xValue, kicked, List.of());
-    }
-
-    public void putPermanentOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent,
-                                            Set<CardType> enterTappedTypes, List<Permanent> simultaneouslyEntered,
-                                            int xValue, boolean kicked, List<String> repeatedAdditionalCosts) {
-        place(gameData, controllerId, permanent, enterTappedTypes, simultaneouslyEntered,
-                xValue, kicked, repeatedAdditionalCosts);
     }
 
     public void putPermanentOntoBattlefieldFromOpponentDiscard(GameData gameData, UUID controllerId,
@@ -182,14 +162,6 @@ public class BattlefieldEntryService {
                        int xValue, boolean kicked, List<String> repeatedAdditionalCosts) {
         place(gameData, controllerId, permanent, enterTappedTypes, simultaneouslyEntered,
                 xValue, kicked, repeatedAdditionalCosts, 0, null);
-    }
-
-    private void place(GameData gameData, UUID controllerId, Permanent permanent,
-                       Set<CardType> enterTappedTypes, List<Permanent> simultaneouslyEntered,
-                       int xValue, boolean kicked, List<String> repeatedAdditionalCosts,
-                       int convokeCreatureCount) {
-        place(gameData, controllerId, permanent, enterTappedTypes, simultaneouslyEntered, xValue, kicked,
-                repeatedAdditionalCosts, convokeCreatureCount, null);
     }
 
     private void place(GameData gameData, UUID controllerId, Permanent permanent,
@@ -245,20 +217,6 @@ public class BattlefieldEntryService {
 
     public void handleCreatureEnteredBattlefield(
             GameData gameData, UUID controllerId, Card card, UUID targetId,
-            boolean wasCastFromHand, int etbMode) {
-        interactionService.handleCreatureEnteredBattlefield(
-                gameData, controllerId, card, targetId, wasCastFromHand, etbMode);
-    }
-
-    public void handleCreatureEnteredBattlefield(
-            GameData gameData, UUID controllerId, Card card, UUID targetId,
-            boolean wasCastFromHand, int etbMode, boolean kicked) {
-        interactionService.handleCreatureEnteredBattlefield(
-                gameData, controllerId, card, targetId, wasCastFromHand, etbMode, kicked);
-    }
-
-    public void handleCreatureEnteredBattlefield(
-            GameData gameData, UUID controllerId, Card card, UUID targetId,
             boolean wasCastFromHand, int etbMode, boolean kicked, List<UUID> targetIds) {
         interactionService.handleCreatureEnteredBattlefield(
                 gameData, controllerId, card, targetId, wasCastFromHand, etbMode, kicked, targetIds);
@@ -270,15 +228,6 @@ public class BattlefieldEntryService {
         interactionService.handleCreatureEnteredBattlefield(
                 gameData, controllerId, card, targetId, wasCastFromHand,
                 etbMode, xValue, kicked, targetIds);
-    }
-
-    public void handleCreatureEnteredBattlefield(
-            GameData gameData, UUID controllerId, Card card, UUID targetId, boolean wasCastFromHand,
-            int etbMode, int xValue, boolean kicked, List<UUID> targetIds,
-            List<String> repeatedAdditionalCosts) {
-        interactionService.handleCreatureEnteredBattlefield(
-                gameData, controllerId, card, targetId, wasCastFromHand,
-                etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts);
     }
 
     public void handleCreatureEnteredBattlefield(
@@ -300,13 +249,6 @@ public class BattlefieldEntryService {
             boolean wasCastFromHand, List<UUID> targetIds) {
         triggerService.processCreatureETBEffects(
                 gameData, controllerId, card, targetId, wasCastFromHand, targetIds);
-    }
-
-    public void processCreatureETBEffects(
-            GameData gameData, UUID controllerId, Card card, UUID targetId,
-            boolean wasCastFromHand, int etbMode) {
-        triggerService.processCreatureETBEffects(
-                gameData, controllerId, card, targetId, wasCastFromHand, etbMode);
     }
 
     public void processCreatureETBEffects(
@@ -347,15 +289,6 @@ public class BattlefieldEntryService {
         triggerService.processCreatureETBEffects(
                 gameData, controllerId, card, targetId, wasCastFromHand,
                 etbMode, xValue, kicked, targetIds);
-    }
-
-    public void processCreatureETBEffects(
-            GameData gameData, UUID controllerId, Card card, UUID targetId, boolean wasCastFromHand,
-            int etbMode, int xValue, boolean kicked, List<UUID> targetIds,
-            List<String> repeatedAdditionalCosts) {
-        triggerService.processCreatureETBEffects(
-                gameData, controllerId, card, targetId, wasCastFromHand,
-                etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts);
     }
 
     public void processCreatureETBEffects(

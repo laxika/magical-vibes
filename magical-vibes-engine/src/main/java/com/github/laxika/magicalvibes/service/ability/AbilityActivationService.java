@@ -2771,10 +2771,6 @@ public class AbilityActivationService {
         gameData.abilityActivationTreasureManaSpent.put(permanent.getCard().getId(), treasureManaSpent);
     }
 
-    private static CostContext activationCostContext(GameData gameData, UUID playerId, Card source) {
-        return activationCostContext(gameData, playerId, source, null);
-    }
-
     private static CostContext activationCostContext(GameData gameData, UUID playerId, Card source,
                                                      UUID sourcePermanentId) {
         return CostContext.activation(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)), source,
@@ -3160,14 +3156,6 @@ public class AbilityActivationService {
             permanent.getChosenModeLabels().add(modal.options().get(modeIndex).label());
         }
         return resolutionCountKey;
-    }
-
-    /**
-     * Returns the mana color that a land should produce if its type has been overridden
-     * by an aura (e.g. Evil Presence making it a Swamp), or {@code null} if no override applies.
-     */
-    private ManaColor getOverriddenLandManaColor(GameData gameData, Permanent permanent) {
-        return gameQueryService.getOverriddenLandManaColor(gameData, permanent);
     }
 
     /**

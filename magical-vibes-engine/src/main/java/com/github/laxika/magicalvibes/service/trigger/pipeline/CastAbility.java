@@ -67,9 +67,4 @@ public record CastAbility(SpellFilter filter, List<CardEffect> effects, Conditio
                 ability.options().interveningIf(), ability.targetFilter(), ability.options().eventCondition(),
                 ability);
     }
-
-    /** This ability with {@code filter} in place of its spell filter (a text change, CR 612). */
-    public CastAbility withFilter(SpellFilter filter) {
-        return new CastAbility(filter, effects, interveningIf, targetFilter, eventCondition, ability);
-    }
 }

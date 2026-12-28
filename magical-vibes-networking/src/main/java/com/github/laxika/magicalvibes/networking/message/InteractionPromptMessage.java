@@ -140,12 +140,6 @@ public record InteractionPromptMessage(
                 null, maxCount, null, null, null, null, null, null);
     }
 
-    public static InteractionPromptMessage multiCardPick(List<UUID> cardIds, List<CardView> cards,
-                                                         int minCount, int maxCount, String prompt) {
-        return of(InteractionShape.MULTI_CARD_PICK, prompt, null, cards, cardIds, null, null,
-                null, maxCount, null, null, null, null, null, null, minCount, null);
-    }
-
     /** This card pick with the bounds its answer is checked against; a minimum of none is left out. */
     public InteractionPromptMessage withPickBounds(int min, int max) {
         return new InteractionPromptMessage(type, shape, prompt, cardIndices, cards, cardIds, permanentIds, playerIds,
@@ -167,18 +161,6 @@ public record InteractionPromptMessage(
                 minCount, manaPayment, scrycastCardIndices, inProgress);
     }
 
-    public static InteractionPromptMessage multiPermanentPick(List<UUID> permanentIds, int maxCount,
-                                                              String prompt) {
-        return multiPermanentPick(permanentIds, null, maxCount, prompt);
-    }
-
-    public static InteractionPromptMessage multiPermanentPick(List<UUID> permanentIds,
-                                                              List<UUID> playerIds, int maxCount,
-                                                              String prompt) {
-        return of(InteractionShape.MULTI_PERMANENT_PICK, prompt, null, null, null, permanentIds,
-                playerIds, null, maxCount, null, null, null, null, null, null);
-    }
-
     public static InteractionPromptMessage multiPermanentPick(List<UUID> permanentIds,
                                                               List<UUID> playerIds,
                                                               List<UUID> cardIds,
@@ -186,11 +168,6 @@ public record InteractionPromptMessage(
                                                               int maxCount, String prompt) {
         return of(InteractionShape.MULTI_PERMANENT_PICK, prompt, null, cards, cardIds,
                 permanentIds, playerIds, null, maxCount, null, null, null, null, null, null);
-    }
-
-    public static InteractionPromptMessage listPick(List<String> options, String prompt,
-                                                    boolean searchable) {
-        return listPick(options, prompt, searchable, null);
     }
 
     /**
@@ -226,20 +203,6 @@ public record InteractionPromptMessage(
                                                       String cardName, boolean manaPayment) {
         return of(InteractionShape.NUMBER_PICK, prompt, null, null, null, null, null, null,
                 maxValue, null, null, null, cardName, null, null, minValue, manaPayment);
-    }
-
-    public static InteractionPromptMessage scryOrder(List<CardView> cards, String prompt) {
-        return scryOrder(cards, prompt, false);
-    }
-
-    /**
-     * Scry / surveil order prompt. {@code toGraveyard} (carried in the {@code allGraveyards}
-     * field) tells the client the reject pile is the graveyard (surveil) rather than the bottom
-     * of the library (scry), so it can label the second pile accordingly.
-     */
-    public static InteractionPromptMessage scryOrder(List<CardView> cards, String prompt,
-                                                     boolean toGraveyard) {
-        return scryOrder(cards, prompt, toGraveyard, null);
     }
 
     /** Scry order prompt with the indices of cards that may be cast via Scrycast. */

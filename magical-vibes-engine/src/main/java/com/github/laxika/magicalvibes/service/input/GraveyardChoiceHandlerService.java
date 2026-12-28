@@ -190,7 +190,6 @@ public class GraveyardChoiceHandlerService {
         UUID grantSourceHasteSourcePermanentId = graveyardChoice.grantSourceHasteSourcePermanentId();
         boolean enterTapped = graveyardChoice.enterTapped();
         CardEffect grantOnDeathEffect = graveyardChoice.grantOnDeathEffect();
-        boolean exileIfLeavesBattlefield = graveyardChoice.exileIfLeavesBattlefield();
         UUID destinationControllerId = graveyardChoice.destinationControllerId();
         // May ability graveyard targeting context
         Card mayAbilitySourceCard = graveyardChoice.mayAbilitySourceCard();
@@ -317,7 +316,6 @@ public class GraveyardChoiceHandlerService {
                     }
                     Permanent perm = new Permanent(card);
                     perm.setEnteredFromGraveyardOwnerId(cardGraveyardOwnerId);
-                    perm.setExileIfLeavesBattlefield(exileIfLeavesBattlefield);
                     if (grantColor != null) {
                         gameData.addEffectOnPermanent(card.getName(), perm.getId(), playerId,
                                 new GrantColorEffect(grantColor, Subjects.target()), perm.getId(), Duration.PERMANENT);

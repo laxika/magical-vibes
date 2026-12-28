@@ -17,10 +17,6 @@ public final class GameLog {
         return builder().card(card).text(" enters the battlefield under " + controllerName + "'s control.").build();
     }
 
-    public static GameLogEntry entersBattlefieldTappedUnder(Card card, String controllerName) {
-        return builder().card(card).text(" enters the battlefield tapped under " + controllerName + "'s control.").build();
-    }
-
     public static GameLogEntry entersBattlefieldWithUnder(Card card, String withPhrase, String controllerName) {
         return builder().card(card).text(" enters the battlefield with " + withPhrase + " under " + controllerName + "'s control.").build();
     }

@@ -93,12 +93,6 @@ public interface CardCatalog {
     String getName(CardSet set);
 
     /**
-     * How many cards the set actually contains per the loaded oracle data — the denominator of
-     * {@link #getImplementedFraction}. Returns 0 when the oracle data has not been loaded.
-     */
-    int getSetCardTotal(CardSet set);
-
-    /**
      * Fraction (0..1) of the set's real card pool that is implemented: implemented printings over
      * the set's total card count. Returns 0 when the total is unknown.
      */

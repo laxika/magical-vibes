@@ -1525,21 +1525,12 @@ public class Permanent {
         return ownChoices().colorTimestamp();
     }
 
-    public void setChosenColorTimestamp(long timestamp) {
-        updateOwnChoices(choices -> choices.withColorTimestamp(timestamp));
-    }
-
     public String getChosenName() {
         return ownChoices().name();
     }
 
     public void setChosenName(String chosenName) {
         updateOwnChoices(choices -> choices.withName(chosenName));
-    }
-
-    /** Names chosen by resolving abilities of this permanent during its current battlefield visit. Unmodifiable. */
-    public Set<String> getChosenNamesAtResolution() {
-        return ownChoices().namesAtResolution();
     }
 
     public String getSecondChosenName() {

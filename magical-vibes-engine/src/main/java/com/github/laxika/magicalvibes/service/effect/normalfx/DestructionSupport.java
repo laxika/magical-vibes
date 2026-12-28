@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.DepartureResult;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -20,8 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
@@ -60,22 +57,7 @@ public class DestructionSupport {
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService predicateEvaluationService;
-    private final ObjectProvider<DamageSupport> damageSupportProvider;
     private final ObjectProvider<PermanentControlSupport> permanentControlSupportProvider;
-
-    public void beginNextDestroyRestChoice(GameData gameData, List<PendingForcedSacrifice> choosers,
-                                           List<UUID> protectedIds, String sourceName) {
-        beginNextDestroyRestChoice(gameData, choosers, protectedIds, sourceName,
-                new PermanentIsCreaturePredicate(), "Choose a creature to keep.", false);
-    }
-
-    public void beginNextDestroyRestChoice(GameData gameData, List<PendingForcedSacrifice> choosers,
-                                           List<UUID> protectedIds, String sourceName,
-                                           PermanentPredicate destructionFilter, String choicePrompt,
-                                           boolean requiresChoice) {
-        beginNextDestroyRestChoice(gameData, choosers, protectedIds, sourceName,
-                destructionFilter, choicePrompt, requiresChoice, requiresChoice ? 1 : 0);
-    }
 
     public void beginNextDestroyRestChoice(GameData gameData, List<PendingForcedSacrifice> choosers,
                                            List<UUID> protectedIds, String sourceName,
@@ -180,34 +162,11 @@ public class DestructionSupport {
     /**
      * Same batch destruction as {@link #destroyBatch}, but returns the permanents that actually died
      * (were put into a graveyard), for "died this way" and "put into a graveyard this way" riders. A
-     * "destroyed this way" rider counts {@link #destroyBatchDestroyed} instead.
+     * "destroyed this way" rider counts {@link BatchOutcome#destroyed} of {@link #destroyBatchWithOutcome} instead.
      */
     public List<Permanent> destroyBatchCollecting(GameData gameData, List<Permanent> toDestroy, String sourceName,
                               boolean cannotBeRegenerated) {
         return destroyBatchWithOutcome(gameData, toDestroy, sourceName, cannotBeRegenerated).died();
-    }
-
-    /**
-     * Same batch destruction as {@link #destroyBatch}, but returns every permanent that was destroyed,
-     * whether it then went to a graveyard or a replacement such as Rest in Peace moved it elsewhere.
-     * Indestructible, shield-countered and regenerated permanents are not included.
-     */
-    public List<Permanent> destroyBatchDestroyed(GameData gameData, List<Permanent> toDestroy, String sourceName,
-                                                 boolean cannotBeRegenerated) {
-        return destroyBatchWithOutcome(gameData, toDestroy, sourceName, cannotBeRegenerated).destroyed();
-    }
-
-    /**
-     * Same batch destruction as {@link #destroyBatch}, but runs {@code beforeDestruction} once the batch's
-     * death replacements have been asked (CR 616.1) and before the first permanent is destroyed. Lets an
-     * effect whose resolution would otherwise change the game between choosing the batch and destroying it
-     * (Voter's Dilemma finishing its vote) be stopped and resolved again for a death replacement choice;
-     * {@code beforeDestruction} runs with that window already closed.
-     */
-    public int destroyBatch(GameData gameData, List<Permanent> toDestroy, String sourceName,
-                            boolean cannotBeRegenerated, Runnable beforeDestruction) {
-        return destroyBatchWithOutcome(gameData, toDestroy, sourceName, cannotBeRegenerated, beforeDestruction)
-                .died().size();
     }
 
     /**
@@ -449,11 +408,6 @@ public class DestructionSupport {
         return true;
     }
 
-    /** Deals {@code damage} from {@code entry}'s source to a player through the damage pipeline. */
-    public void dealNoncombatDamageToPlayer(GameData gameData, StackEntry entry, UUID playerId, int damage) {
-        damageSupportProvider.getObject().dealDamageToPlayer(gameData, entry, playerId, damage);
-    }
-
     public List<UUID> collectCreatureIds(GameData gameData, UUID playerId, Predicate<Permanent> additionalFilter) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         List<UUID> ids = new ArrayList<>();
@@ -492,44 +446,6 @@ public class DestructionSupport {
             }
         });
         return ids;
-    }
-
-    /**
-     * Permanents the player controls that carry at least one counter of any kind — the legal
-     * choices for {@link com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost}.
-     */
-    public List<UUID> collectPermanentIdsWithAnyCounter(GameData gameData, UUID playerId) {
-        return collectPermanentIds(gameData, playerId,
-                p -> p.getCounters().values().stream().anyMatch(count -> count > 0));
-    }
-
-    /**
-     * Removes one counter from {@code permanent}, asking the player to choose its kind when
-     * several kinds are present. Returns false when the permanent has no counter that can be removed.
-     */
-    public boolean removeOneCounterAndLog(GameData gameData, Permanent permanent, UUID playerId) {
-        List<CounterType> kinds = permanent.getCounters().entrySet().stream()
-                .filter(e -> e.getValue() > 0)
-                .map(java.util.Map.Entry::getKey)
-                .filter(kind -> kind != CounterType.STUN || !gameQueryService.stunCountersLocked(gameData, permanent))
-                .toList();
-        if (kinds.isEmpty()) {
-            return false;
-        }
-        if (kinds.size() > 1) {
-            playerInputService.beginRemoveOneCounterChoice(gameData, playerId, permanent.getId(),
-                    GameText.of(FaceDownVisibility.ref(gameData, permanent)), kinds, true);
-            return true;
-        }
-        CounterType kind = kinds.getFirst();
-        permanent.setCounterCount(kind, permanent.getCounterCount(kind) - 1);
-        gameData.reportCountersRemoved(permanent);
-        String playerName = gameData.playerIdToName.get(playerId);
-        gameLogService.append(gameData, GameLog.textCardText(
-                playerName + " removes a counter from ", permanent.getCard(), "."));
-        log.info("Game {} - {} removes a {} counter from {}", gameData.id, playerName, kind,
-                permanent.getCard().getName());
-        return true;
     }
 
     /**

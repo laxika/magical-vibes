@@ -56,8 +56,7 @@ playability previews and actual payment; ordinary hand casts are unaffected.
    - `CostModificationContext.paidManaCost` is the mana of the cost the cast pays rather than its
      mana cost ("" for a free cast or a cost without mana; null for the mana cost), read by a
      modifier that depends on the cost the total starts from (a minimum total cost).
-   - Constructor-inject `CostModificationSupport`, `GameQueryService`, and/or
-     `PredicateEvaluationService` as needed.
+   - Constructor-inject `GameQueryService` and/or `PredicateEvaluationService` as needed.
 4. **Scoping is the handler's responsibility.** Cast the `CardEffect` to its concrete type, then
    use `CostModificationSource` to decide whether it applies:
    - `source.controlledBy(context.castingPlayerId())` — is the source permanent controlled by
@@ -243,9 +242,6 @@ another player's dash costs.
   zone so modifiers can distinguish hand plots, graveyard casts, and face-down creature spells.
 - `cast/CostModificationSource.java` — `record(Permanent sourcePermanent, UUID controllerId)`
   with `SPELL_ITSELF` constant and `controlledBy(UUID)`.
-- `cast/CostModificationSupport.java` — `@Component`, shared queries (`sharesCardType`,
-  `anyOpponentControlsAtLeastNMoreCreatures`, `countCreaturesControlled`,
-  `countCreaturesOnAllBattlefields`, `countCreatureCardsInGraveyard`).
 - `cast/CastingCostService.java` — `@Component`, the query facade. Builds a
   `CostModifierSnapshot` (a single pass over battlefield permanents' cost modifiers) and computes
   `getCastCostModifier`, `getBuybackCostModifier`, targeting taxes/reductions, alternative-cost

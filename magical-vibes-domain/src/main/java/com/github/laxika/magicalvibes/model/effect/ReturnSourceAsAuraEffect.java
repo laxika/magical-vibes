@@ -32,10 +32,6 @@ public record ReturnSourceAsAuraEffect(TargetFilter enchantFilter, ActivatedAbil
         this(enchantFilter, retainedAbility, losesOtherAbilities, null);
     }
 
-    public static ReturnSourceAsAuraEffect losingOtherAbilities(TargetFilter enchantFilter) {
-        return new ReturnSourceAsAuraEffect(enchantFilter, null, true, null);
-    }
-
     /** The Aura loses all other abilities and has only {@code auraStaticEffect}. */
     public static ReturnSourceAsAuraEffect losingOtherAbilities(TargetFilter enchantFilter,
                                                                 CardEffect auraStaticEffect) {

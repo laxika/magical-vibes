@@ -637,10 +637,6 @@ public class CastingPermissionService {
         return false;
     }
 
-    public boolean isNoncreatureSpellCastRestricted(GameData gameData, Card card) {
-        return isNoncreatureSpellCastRestricted(gameData, null, card);
-    }
-
     /**
      * Whether a resolved restriction with a spell filter stops {@code card} for {@code playerId} (Living
      * Breakthrough's "your opponents can't cast spells with the same mana value as that spell until your next turn").

@@ -220,11 +220,6 @@ class CardBrowserServiceTest {
             }
 
             @Override
-            public int getSetCardTotal(CardSet set) {
-                return 0;
-            }
-
-            @Override
             public double getImplementedFraction(CardSet set) {
                 return 0;
             }

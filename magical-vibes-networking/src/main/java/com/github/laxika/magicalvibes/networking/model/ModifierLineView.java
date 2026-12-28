@@ -23,11 +23,4 @@ public record ModifierLineView(String source, int power, int toughness,
                 line.basePower(), line.baseToughness(), line.gainedKeywords(), line.removedKeywords(),
                 line.losesAllAbilities(), line.switchesPt());
     }
-
-    /** True when the line carries nothing displayable, as {@link ModifierLine#isEmpty()}. */
-    public boolean isEmpty() {
-        return power == 0 && toughness == 0 && basePower == null && baseToughness == null
-                && gainedKeywords.isEmpty() && removedKeywords.isEmpty()
-                && !losesAllAbilities && !switchesPt;
-    }
 }

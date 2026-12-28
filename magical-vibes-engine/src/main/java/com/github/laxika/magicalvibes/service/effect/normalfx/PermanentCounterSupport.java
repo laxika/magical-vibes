@@ -131,57 +131,6 @@ public class PermanentCounterSupport {
         log.info("Game {} - {} gets {} +1/+1 counter(s)", gameData.id, target.getCard().getName(), counters);
     }
 
-    public void placeCountersOnPermanents(GameData gameData, StackEntry entry, List<UUID> permanentIds, CounterType counterType) {
-        List<Card> affectedCards = new ArrayList<>();
-        for (UUID permId : permanentIds) {
-            Permanent perm = gameQueryService.findPermanentById(gameData, permId);
-            if (perm != null && !gameQueryService.cantHaveCounters(gameData, perm)) {
-                UUID placingPlayerId = placingPlayerId(gameData, entry, perm);
-                int placed = gameQueryService.replaceCounters(gameData, perm, counterType, 1,
-                        placingPlayerId);
-                if (placed <= 0) {
-                    continue;
-                }
-                switch (counterType) {
-                    case AIM -> perm.setCounterCount(CounterType.AIM, perm.getCounterCount(CounterType.AIM) + placed);
-                    case CHARGE -> perm.setCounterCount(CounterType.CHARGE, perm.getCounterCount(CounterType.CHARGE) + placed);
-                    case EGG -> perm.setCounterCount(CounterType.EGG, perm.getCounterCount(CounterType.EGG) + placed);
-                    case HOUR -> perm.setCounterCount(CounterType.HOUR, perm.getCounterCount(CounterType.HOUR) + placed);
-                    case HONE -> perm.setCounterCount(CounterType.HONE, perm.getCounterCount(CounterType.HONE) + placed);
-                    case LEVEL -> perm.setCounterCount(CounterType.LEVEL, perm.getCounterCount(CounterType.LEVEL) + placed);
-                    case RITUAL -> perm.setCounterCount(CounterType.RITUAL, perm.getCounterCount(CounterType.RITUAL) + placed);
-                    case EVERYTHING -> perm.setCounterCount(CounterType.EVERYTHING,
-                            perm.getCounterCount(CounterType.EVERYTHING) + placed);
-                    case HASTE, DEATHTOUCH, DECAYED, FLYING, FIRST_STRIKE, DOUBLE_STRIKE, HEXPROOF,
-                         INDESTRUCTIBLE, LIFELINK, REACH, TRAMPLE, MENACE, VIGILANCE, PRIMEVAL -> {
-                        perm.setCounterCount(counterType, perm.getCounterCount(counterType) + placed);
-                        perm.setCounterTimestamp(counterType, gameData.nextTimestamp());
-                    }
-                    default -> throw new IllegalArgumentException("Unsupported counter type for placement: " + counterType);
-                }
-                announceCountersPut(gameData, perm, Map.of(counterType, placed), placingPlayerId);
-                affectedCards.add(perm.getCard());
-            }
-        }
-
-        if (!affectedCards.isEmpty()) {
-            String counterName = counterType.name().toLowerCase();
-            GameLog.Builder builder = GameLog.builder()
-                    .card(entry.getCard())
-                    .text(" puts an " + counterName + " counter on ");
-            for (int i = 0; i < affectedCards.size(); i++) {
-                if (i > 0) {
-                    builder.text(", ");
-                }
-                builder.card(affectedCards.get(i));
-            }
-            builder.text(".");
-            gameLogService.append(gameData, builder.build());
-            log.info("Game {} - {} places {} counters on {} permanents", gameData.id,
-                    entry.getCard().getName(), counterName, affectedCards.size());
-        }
-    }
-
     public void resolveCounterOnOwnPermanent(GameData gameData, StackEntry entry,
                                             CounterType counterType, int count, PermanentPredicate predicate) {
         UUID controllerId = entry.getControllerId();
@@ -227,11 +176,6 @@ public class PermanentCounterSupport {
         return placeCounterOnPermanent(gameData, entry, target, counterType, count, CounterCause.EFFECT, null);
     }
 
-    public int placeCounterOnPermanent(GameData gameData, StackEntry entry, Permanent target,
-                                       CounterType counterType, int count, CounterCause cause) {
-        return placeCounterOnPermanent(gameData, entry, target, counterType, count, cause, null);
-    }
-
     public int placeCounterOnPermanentForPlayer(GameData gameData, StackEntry entry, Permanent target,
                                                 CounterType counterType, int count, UUID placingPlayerId) {
         return placeCounterOnPermanent(gameData, entry, target, counterType, count, CounterCause.EFFECT,
@@ -243,19 +187,6 @@ public class PermanentCounterSupport {
                                         UUID placingPlayerIdOverride) {
         return placeCounterOnPermanent(gameData, entry, target, counterType, count, cause,
                 placingPlayerIdOverride, false);
-    }
-
-    /** Applies the chosen replacement result without applying those replacements a second time. */
-    public int placeCounterOnPermanentAfterReplacements(GameData gameData, StackEntry entry, Permanent target,
-                                                        CounterType counterType, int count) {
-        return placeCounterOnPermanent(gameData, entry, target, counterType, count, CounterCause.EFFECT, null, true);
-    }
-
-    /** {@link #placeCounterOnPermanentAfterReplacements} for counters {@code placingPlayerId} puts. */
-    public int placeCounterOnPermanentAfterReplacements(GameData gameData, StackEntry entry, Permanent target,
-                                                        CounterType counterType, int count, UUID placingPlayerId) {
-        return placeCounterOnPermanent(gameData, entry, target, counterType, count, CounterCause.EFFECT,
-                placingPlayerId, true);
     }
 
     private int placeCounterOnPermanent(GameData gameData, StackEntry entry, Permanent target,
@@ -1070,31 +1001,10 @@ public class PermanentCounterSupport {
         return null;
     }
 
-    /**
-     * Emits the placement of {@code amount} counters on {@code target} by the controller of {@code entry} (or the
-     * resolving controller, or {@code target}'s), whose kind the caller doesn't say.
-     */
-    public void notifyCountersPlaced(GameData gameData, StackEntry entry, Permanent target, int amount) {
-        notifyCountersPlaced(gameData, entry, target, null, amount, target == null ? null
-                : placingPlayerId(gameData, entry, target));
-    }
-
-    /** Emits the placement of {@code amount} counters of {@code counterType} on {@code target}. */
-    public void notifyCountersPlaced(GameData gameData, StackEntry entry, Permanent target,
-                                     CounterType counterType, int amount) {
-        notifyCountersPlaced(gameData, entry, target, counterType, amount,
-                target == null ? null : placingPlayerId(gameData, entry, target));
-    }
-
     private void notifyCountersPlaced(GameData gameData, StackEntry entry, Permanent target,
                                       CounterType counterType, int amount, UUID placingPlayerId) {
         if (target == null || amount <= 0) return;
         gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.PLACED, target, placingPlayerId, counterType, amount));
-    }
-
-    public void notifyCountersPlaced(GameData gameData, StackEntry entry, Permanent target,
-                                     int amount, CounterType counterType) {
-        notifyCountersPlaced(gameData, entry, target, counterType, amount);
     }
 
     /** Emits that {@code removingPlayerId} removed {@code removed} counters of {@code counterType} from it. */
@@ -1160,27 +1070,6 @@ public class PermanentCounterSupport {
                 CounterType.PLUS_ONE_PLUS_ONE, count));
     }
 
-    /**
-     * Convenience overload that infers the placing player from
-     * {@link GameData#currentlyResolvingControllerId} — correct for every counter placed while a spell
-     * or ability resolves (target/mass/source counter effects). Combat callers that place counters
-     * outside stack resolution (wither/infect damage, end-of-combat self counters) must use the
-     * {@code placingPlayerId} overload so the controller-restricted watcher fires correctly.
-     */
-    public void fireMinusOneMinusOneCounterPutOnCreatureTriggers(GameData gameData, Permanent creature, int count) {
-        fireMinusOneMinusOneCounterPutOnCreatureTriggers(gameData, creature, count, gameData.currentlyResolvingControllerId);
-    }
-
-    /** Records and emits {@code count} -1/-1 counters put on {@code creature} by {@code placingPlayerId}. */
-    public void fireMinusOneMinusOneCounterPutOnCreatureTriggers(GameData gameData, Permanent creature, int count,
-                                                                 UUID placingPlayerId) {
-        if (count <= 0 || creature == null || !gameQueryService.isCreature(gameData, creature)) {
-            return;
-        }
-        emitMinusOnePlaced(gameData, creature, count, placingPlayerId);
-        fireCounterPutOnControlledCreatureTriggers(gameData, creature, count, placingPlayerId);
-    }
-
     private void emitMinusOnePlaced(GameData gameData, Permanent creature, int count, UUID placingPlayerId) {
         if (!gameQueryService.isCreature(gameData, creature)) {
             return;
@@ -1190,18 +1079,9 @@ public class PermanentCounterSupport {
                 CounterType.MINUS_ONE_MINUS_ONE, count));
     }
 
-    public void firePlusOnePlusOneCounterTriggers(GameData gameData, Permanent target) {
-        firePlusOnePlusOneCounterTriggers(gameData, target, placingPlayerId(gameData, null, target), List.of());
-    }
-
     public void firePlusOnePlusOneCounterTriggers(GameData gameData, Permanent target,
                                                    UUID placingPlayerId) {
         firePlusOnePlusOneCounterTriggers(gameData, target, placingPlayerId, List.of());
-    }
-
-    public void firePlusOnePlusOneCounterTriggers(GameData gameData, Permanent target,
-                                                   List<Permanent> excludedSources) {
-        firePlusOnePlusOneCounterTriggers(gameData, target, placingPlayerId(gameData, null, target), excludedSources);
     }
 
     public void firePlusOnePlusOneCounterTriggers(GameData gameData, Permanent target,
@@ -1315,16 +1195,6 @@ public class PermanentCounterSupport {
     }
 
     public void recordPlusOnePlusOneCountersPutOnControlledCreaturesThisTurn(
-            GameData gameData, Permanent target, int count, UUID placingPlayerId) {
-        if (target == null) {
-            return;
-        }
-        UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        recordPlusOnePlusOneCountersPutOnControlledCreaturesThisTurn(
-                gameData, target, controllerId, count, placingPlayerId);
-    }
-
-    public void recordPlusOnePlusOneCountersPutOnControlledCreaturesThisTurn(
             GameData gameData, Permanent target, UUID controllerId, int count, UUID placingPlayerId) {
         if (count <= 0 || target == null || controllerId == null
                 || !gameQueryService.isCreature(gameData, target)) {
@@ -1340,22 +1210,6 @@ public class PermanentCounterSupport {
         recordCountersPut(gameData, target, CounterType.PLUS_ONE_PLUS_ONE, placingPlayerId);
     }
 
-    public void recordPlusOnePlusOneCounterPlacedOnControlledPermanent(GameData gameData, Permanent target) {
-        recordPlusOnePlusOneCounterPlacedOnControlledPermanent(gameData, target, 1);
-    }
-
-    public void recordPlusOnePlusOneCounterPlacedOnControlledPermanent(GameData gameData, Permanent target,
-                                                                       int count) {
-        if (target == null) {
-            return;
-        }
-        UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                gameData, target, controllerId, count,
-                gameData.currentlyResolvingControllerId != null
-                        ? gameData.currentlyResolvingControllerId : controllerId);
-    }
-
     public void recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
             GameData gameData, Permanent target, int count, UUID placingPlayerId) {
         if (target == null) {
@@ -1364,16 +1218,6 @@ public class PermanentCounterSupport {
         UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
         recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
                 gameData, target, controllerId, count, placingPlayerId);
-    }
-
-    public void recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-            GameData gameData, Permanent target, UUID controllerId) {
-        recordPlusOnePlusOneCounterPlacedOnControlledPermanent(gameData, target, controllerId, 1);
-    }
-
-    public void recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-            GameData gameData, Permanent target, UUID controllerId, int count) {
-        recordPlusOnePlusOneCounterPlacedOnControlledPermanent(gameData, target, controllerId, count, controllerId);
     }
 
     /**

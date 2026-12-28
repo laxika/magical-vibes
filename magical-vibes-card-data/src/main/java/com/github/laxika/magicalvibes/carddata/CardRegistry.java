@@ -495,7 +495,6 @@ public class CardRegistry implements CardCatalog {
         return setNames.getOrDefault(set.getCode(), set.getCode());
     }
 
-    @Override
     public int getSetCardTotal(CardSet set) {
         ensureSetLoaded(set);
         return setCardTotals.getOrDefault(set.getCode(), 0);

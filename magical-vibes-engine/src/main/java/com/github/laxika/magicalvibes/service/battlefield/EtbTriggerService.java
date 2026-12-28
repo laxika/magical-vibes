@@ -104,10 +104,6 @@ public class EtbTriggerService {
         processCreatureETBEffects(gameData, controllerId, card, targetId, wasCastFromHand, 0, false, targetIds);
     }
 
-    public void processCreatureETBEffects(GameData gameData, UUID controllerId, Card card, UUID targetId, boolean wasCastFromHand, int etbMode) {
-        processCreatureETBEffects(gameData, controllerId, card, targetId, wasCastFromHand, etbMode, false, List.of());
-    }
-
     public void processCreatureETBEffects(GameData gameData, UUID controllerId, Card card, UUID targetId, boolean wasCastFromHand, int etbMode, boolean kicked) {
         processCreatureETBEffects(gameData, controllerId, card, targetId, wasCastFromHand, etbMode, kicked, List.of());
     }
@@ -559,17 +555,6 @@ public class EtbTriggerService {
             triggeredAbilityStackService.putDelayed(gameData, voyage);
             gameLogService.append(gameData, GameLog.abilityTriggers(exiled.card()));
         }
-    }
-
-    /** The permanent whose card is {@code card} itself, or {@code null}. */
-    private static Permanent findPermanentByCard(GameData gameData, Card card) {
-        Permanent[] found = new Permanent[1];
-        gameData.forEachPermanent((playerId, permanent) -> {
-            if (found[0] == null && permanent.getCard() == card) {
-                found[0] = permanent;
-            }
-        });
-        return found[0];
     }
 
     /**

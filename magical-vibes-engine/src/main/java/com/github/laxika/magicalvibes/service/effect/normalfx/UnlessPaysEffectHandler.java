@@ -1290,11 +1290,6 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         return AmountContext.forStackEntry(entry, source != null ? source : entry.getSourcePermanentSnapshot());
     }
 
-    /** Whether {@code playerId} could pay {@code amount} life (CR 119.4, 119.8): {@link ResolutionCostPaymentService#canPayLife}. */
-    public boolean canPayLife(GameData gameData, UUID playerId, int amount) {
-        return costPayment.canPayLife(gameData, playerId, amount);
-    }
-
     /**
      * {@code player}'s answer to {@code ability}, the question {@link #resolve} asked (or that of the alternative chosen
      * from its list, the first of {@link UnlessAnswer#alternatives}) for the resolution waiting in

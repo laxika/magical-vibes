@@ -32,11 +32,6 @@ public record ConditionalReplacementEffect(
         this(condition, null, upgradedEffect);
     }
 
-    /** Human-readable condition name for log messages (e.g. "metalcraft"). */
-    public String conditionName() {
-        return condition.conditionName();
-    }
-
     @Override
     public TargetSpec targetSpec() {
         // Overload is the one condition whose branches differ in target shape (CR 702.96b: an

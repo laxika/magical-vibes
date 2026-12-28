@@ -21,9 +21,4 @@ public record ForageCost() implements CostEffect {
     public PermanentPredicate consumedPermanentFilter() {
         return FOOD_FILTER;
     }
-
-    @Override
-    public int consumedGraveyardCardCount() {
-        return GRAVEYARD_CARD_COUNT;
-    }
 }

@@ -248,48 +248,12 @@ public class ConditionEvaluationService {
     }
 
     /**
-     * Whether a triggered ability with {@code options} triggers as its trigger event occurs: its intervening "if" holds
-     * (CR 603.4; it is checked again as the ability resolves) and its event condition holds (CR 603.2: an event that
-     * doesn't meet it isn't the ability's trigger event).
-     */
-    public boolean triggerConditionsMet(GameData gameData, TriggerOptions options, ConditionContext ctx) {
-        return triggerConditionsMet(gameData, options, ctx, null);
-    }
-
-    /** {@link #triggerConditionsMet(GameData, TriggerOptions, ConditionContext)} with the event's value. */
-    public boolean triggerConditionsMet(GameData gameData, TriggerOptions options, ConditionContext ctx,
-                                        int eventValue) {
-        return triggerConditionsMet(gameData, options, ctx, Integer.valueOf(eventValue));
-    }
-
-    /**
-     * {@link #triggerConditionsMet(GameData, TriggerOptions, ConditionContext)} for {@code ability}, judged under the
-     * gain it came through, so a gained ability reads only the choices made for it (CR 607.5a).
-     */
-    public boolean triggerConditionsMet(GameData gameData, TriggeredAbility ability, ConditionContext ctx) {
-        return triggerConditionsMet(gameData, ability.options(), ctx.withGainLink(ability.gainLink()), null);
-    }
-
-    /** {@link #triggerConditionsMet(GameData, TriggeredAbility, ConditionContext)} with the event's value. */
-    public boolean triggerConditionsMet(GameData gameData, TriggeredAbility ability, ConditionContext ctx,
-                                        int eventValue) {
-        return triggerConditionsMet(gameData, ability.options(), ctx.withGainLink(ability.gainLink()),
-                Integer.valueOf(eventValue));
-    }
-
-    /**
      * A {@link TriggerJudge} of the abilities a collector reads against {@code ctx}: whether each one's intervening "if"
-     * and event condition hold ({@link #triggerConditionsMet(GameData, TriggeredAbility, ConditionContext)}), each
-     * judged under the gain it came through.
+     * and event condition hold, each judged under the gain it came through, so a gained ability reads only the choices
+     * made for it (CR 607.5a).
      */
     public TriggerJudge judge(GameData gameData, ConditionContext ctx) {
         return ability -> triggerConditionsMet(gameData, ability.options(), ctx.withGainLink(ability.gainLink()), null);
-    }
-
-    /** {@link #judge(GameData, ConditionContext)} with the event's value. */
-    public TriggerJudge judge(GameData gameData, ConditionContext ctx, int eventValue) {
-        return ability -> triggerConditionsMet(gameData, ability.options(), ctx.withGainLink(ability.gainLink()),
-                eventValue);
     }
 
     private boolean triggerConditionsMet(GameData gameData, TriggerOptions options, ConditionContext ctx,

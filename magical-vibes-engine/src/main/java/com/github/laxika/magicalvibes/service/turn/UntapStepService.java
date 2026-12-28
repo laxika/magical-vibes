@@ -139,19 +139,6 @@ public class UntapStepService {
         untapPermanents(gameData, activePlayerId, restrictPredicate, skipUntapStep, null, null);
     }
 
-    /**
-     * Performs the untap step, restricting the active player's untaps under a Static-Orb-style lock:
-     * of the permanents matching {@code staticOrbFilter}, only the explicitly chosen
-     * {@code chosenUntapIds} untap (Static Orb: the player picked up to two; Stoic Angel: up to one
-     * creature). A {@code null} filter means every permanent counts against the cap (Static Orb);
-     * permanents the filter excludes untap normally. All other untap-step bookkeeping (summoning
-     * sickness, skip counters, Seedborn Muse) proceeds normally.
-     */
-    public void untapChosenPermanents(GameData gameData, UUID activePlayerId, Set<UUID> chosenUntapIds,
-                                      PermanentPredicate staticOrbFilter) {
-        untapPermanents(gameData, activePlayerId, null, false, chosenUntapIds, staticOrbFilter);
-    }
-
     private void untapPermanents(GameData gameData, UUID activePlayerId, PermanentPredicate restrictPredicate,
                                  boolean skipUntapStep, Set<UUID> chosenUntapIds, PermanentPredicate staticOrbFilter) {
         if (!gameData.turnRecords.additionalBeginningPhaseUntapInProgress) {
@@ -453,14 +440,6 @@ public class UntapStepService {
             return activePlayerId.equals(sourceControllerId);
         }
         return !effect.opponentsOnly() || !activePlayerId.equals(sourceControllerId);
-    }
-
-    /**
-     * Returns {@code true} if a Static-Orb-style untap restriction is currently in force for the
-     * given active player (see {@link #bindingUntapRestriction}).
-     */
-    public boolean staticOrbRestrictionApplies(GameData gameData, UUID activePlayerId) {
-        return bindingUntapRestriction(gameData, activePlayerId).isPresent();
     }
 
     /**

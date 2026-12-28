@@ -313,14 +313,6 @@ public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step,
                 ? TargetSpec.harmful(TargetPredicates.permanent()) : TargetSpec.NONE;
     }
 
-    @Override
-    public int targetGroup() {
-        if (player instanceof PlayerSubject.TargetPlayer target && target.declared()) {
-            return target.group() != null ? target.group() : -1;
-        }
-        return permanent instanceof PermanentSubject.Target target && target.group() != null ? target.group() : -1;
-    }
-
     /**
      * This ability about exiled cards with the stated duration "for as long as any of those cards remain exiled"
      * ("exile all permanents. For as long as any of those cards remain exiled, at the beginning of each player's

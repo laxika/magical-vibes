@@ -383,45 +383,6 @@ public class PlayerInteractionSupport {
         return true;
     }
 
-    public void resolveHandRevealAndChoose(GameData gameData, StackEntry entry,
-                                             int count, List<CardType> excludedTypes, List<CardType> includedTypes,
-                                             CardPredicate filter, boolean discardMode, boolean exileMode, UUID sourcePermanentId) {
-        resolveHandRevealAndChoose(gameData, entry, count, excludedTypes, includedTypes, filter,
-                discardMode, exileMode, sourcePermanentId, false, 0);
-    }
-
-    /**
-     * Same flow, but with {@code declineFallbackDiscardCount > 0} the pick is optional and the
-     * target player discards that many cards of their own choice when the caster declines or when
-     * their hand offers no legal choice (Nightsnare).
-     */
-    public void resolveHandRevealAndChoose(GameData gameData, StackEntry entry,
-                                             int count, List<CardType> excludedTypes, List<CardType> includedTypes,
-                                             CardPredicate filter, boolean discardMode, boolean exileMode,
-                                             UUID sourcePermanentId, int declineFallbackDiscardCount) {
-        resolveHandRevealAndChoose(gameData, entry, count, excludedTypes, includedTypes, filter,
-                discardMode, exileMode, sourcePermanentId, false, declineFallbackDiscardCount);
-    }
-
-    public void resolveHandRevealAndChoose(GameData gameData, StackEntry entry,
-                                             int count, List<CardType> excludedTypes, List<CardType> includedTypes,
-                                             CardPredicate filter, boolean discardMode, boolean exileMode,
-                                             UUID sourcePermanentId, boolean optional) {
-        resolveHandRevealAndChoose(gameData, entry, count, excludedTypes, includedTypes, filter,
-                discardMode, exileMode, sourcePermanentId, optional,
-                0, false);
-    }
-
-    public void resolveHandRevealAndChoose(GameData gameData, StackEntry entry,
-                                             int count, List<CardType> excludedTypes, List<CardType> includedTypes,
-                                             CardPredicate filter, boolean discardMode, boolean exileMode,
-                                             UUID sourcePermanentId, boolean optional,
-                                             boolean imprintOnSource) {
-        resolveHandRevealAndChoose(gameData, entry, count, excludedTypes, includedTypes, filter,
-                discardMode, exileMode, sourcePermanentId, optional,
-                0, imprintOnSource);
-    }
-
     /**
      * {@code optional} lets the caster stop early ("choose up to X cards", Reap Intellect).
      */
@@ -442,31 +403,6 @@ public class PlayerInteractionSupport {
         resolveHandRevealAndChoose(gameData, entry, count, excludedTypes, includedTypes, filter,
                 discardMode, exileMode, sourcePermanentId, optional,
                 declineFallbackDiscardCount, imprintOnSource, true);
-    }
-
-    public void resolveHandRevealAndChoose(GameData gameData, StackEntry entry,
-                                             int count, List<CardType> excludedTypes, List<CardType> includedTypes,
-                                             CardPredicate filter, boolean discardMode, boolean exileMode, UUID sourcePermanentId,
-                                             boolean optional, int declineFallbackDiscardCount,
-                                             boolean imprintOnSource,
-                                             boolean grantPlayPermission, boolean returnAtNextEndStep) {
-        resolveHandRevealAndChoose(gameData, entry, count, excludedTypes, includedTypes, filter,
-                discardMode, exileMode, sourcePermanentId, optional,
-                declineFallbackDiscardCount, imprintOnSource, true, false,
-                grantPlayPermission, returnAtNextEndStep);
-    }
-
-    public void resolveHandRevealAndChoose(GameData gameData, StackEntry entry,
-                                             int count, List<CardType> excludedTypes, List<CardType> includedTypes,
-                                             CardPredicate filter, boolean discardMode, boolean exileMode,
-                                             UUID sourcePermanentId, boolean optional,
-                                             int declineFallbackDiscardCount, boolean imprintOnSource,
-                                             boolean grantPlayPermission, boolean returnAtNextEndStep,
-                                             int exilePlayOpponentTax) {
-        resolveHandRevealAndChoose(gameData, entry, count, excludedTypes, includedTypes, filter,
-                discardMode, exileMode, sourcePermanentId, optional,
-                declineFallbackDiscardCount, imprintOnSource, true, false,
-                grantPlayPermission, returnAtNextEndStep, exilePlayOpponentTax);
     }
 
     /**
@@ -549,14 +485,6 @@ public class PlayerInteractionSupport {
         resolveHandRevealAndChoose(gameData, entry, count, excludedTypes, includedTypes, filter,
                 true, false, null, true, 0, false, true, false,
                 false, false, 0, null, null, elseEffect, currentEffect);
-    }
-
-    public void resolveHandLookAndChoose(GameData gameData, StackEntry entry,
-            int count, List<CardType> excludedTypes, List<CardType> includedTypes,
-            CardPredicate filter, boolean discardMode, boolean exileMode,
-            UUID sourcePermanentId, int declineFallbackDiscardCount) {
-        resolveHandLookAndChoose(gameData, entry, count, excludedTypes, includedTypes, filter,
-                discardMode, exileMode, sourcePermanentId, false, declineFallbackDiscardCount);
     }
 
     public void resolveHandLookAndChoose(GameData gameData, StackEntry entry,

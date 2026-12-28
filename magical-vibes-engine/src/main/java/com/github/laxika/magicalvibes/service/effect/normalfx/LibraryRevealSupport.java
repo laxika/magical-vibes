@@ -143,11 +143,6 @@ public class LibraryRevealSupport {
         return topCards;
     }
 
-    public static boolean matchesCardTypes(Card card, Set<CardType> cardTypes) {
-        return cardTypes.contains(card.getType())
-                || card.getAdditionalTypes().stream().anyMatch(cardTypes::contains);
-    }
-
     public static String pluralCards(int count) {
         return count + " card" + (count != 1 ? "s" : "");
     }

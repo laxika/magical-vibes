@@ -74,10 +74,6 @@ public class AiPlayerService {
         this.mctsParallelism = mctsParallelism;
     }
 
-    public void joinAsAi(GameData gameData, String aiDeckId, AiDifficulty aiDifficulty) {
-        joinAsAi(gameData, aiDeckId, aiDifficulty, null);
-    }
-
     public void joinAsAi(GameData gameData, String aiDeckId, AiDifficulty aiDifficulty,
                          com.github.laxika.magicalvibes.model.DeckDefinition acceptedDeck) {
         if (aiDifficulty == null) {

@@ -1810,20 +1810,6 @@ public class StackEntry {
                 0, targetId, sourcePermanentId, null, null, null, null, true));
     }
 
-    public static StackEntry carrier(Card card, UUID controllerId, String description, List<CardEffect> effects,
-                                     UUID sourcePermanentId, List<UUID> targetIds) {
-        return asCarrier(new StackEntry(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects,
-                0, null, sourcePermanentId, null, null, null, targetIds, true));
-    }
-
-    public static StackEntry carrier(Card card, UUID controllerId, String description, List<CardEffect> effects,
-                                     int xValue, UUID targetId, UUID sourcePermanentId,
-                                     Map<UUID, Integer> damageAssignments, Zone targetZone, List<UUID> targetCardIds,
-                                     List<UUID> targetIds) {
-        return asCarrier(new StackEntry(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects,
-                xValue, targetId, sourcePermanentId, damageAssignments, targetZone, targetCardIds, targetIds, true));
-    }
-
     /**
      * An entry made from {@code source}, a stack object or the record of one, of its type and as released to the stack
      * as it is (a copy of a spell or ability, CR 707.10; the record of a resolving spell or ability another effect's
@@ -2621,17 +2607,6 @@ public class StackEntry {
             }
         }
         return targetCardIds == null ? List.of() : targetCardIds;
-    }
-
-    private static Map<CardEffect, List<UUID>> copyTargetCardIdsByEffect(
-            Map<CardEffect, List<UUID>> source) {
-        if (source.isEmpty()) {
-            return Map.of();
-        }
-        IdentityHashMap<CardEffect, List<UUID>> copy = new IdentityHashMap<>();
-        source.forEach((effect, cardIds) -> copy.put(effect,
-                cardIds == null ? List.of() : List.copyOf(cardIds)));
-        return Collections.unmodifiableMap(copy);
     }
 
     public void setSacrificedCard(Card sacrificedCard) {

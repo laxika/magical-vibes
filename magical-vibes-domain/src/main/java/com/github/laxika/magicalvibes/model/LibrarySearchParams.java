@@ -91,11 +91,6 @@ public record LibrarySearchParams(
         return toBuilder().cards(newCards).build();
     }
 
-    /** The same search, which may or may not end with no card found. */
-    public LibrarySearchParams withCanFailToFind(boolean mayFindNothing) {
-        return toBuilder().canFailToFind(mayFindNothing).build();
-    }
-
     /** Marks cards offered only to be cast during the search; choosing one casts it instead of finding it. */
     public LibrarySearchParams withCastOnlyCardIds(Set<UUID> ids) {
         return toBuilder().castOnlyCardIds(ids).build();

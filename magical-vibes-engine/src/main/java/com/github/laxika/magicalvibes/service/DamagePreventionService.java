@@ -95,17 +95,6 @@ public class DamagePreventionService {
         }
     }
 
-    /** Replaces effect-based destruction by removing one shield counter. */
-    public boolean replaceDestructionWithShieldCounter(GameData gameData, Permanent permanent) {
-        if (permanent == null || permanent.getCounterCount(CounterType.SHIELD) <= 0) {
-            return false;
-        }
-        permanent.setCounterCount(CounterType.SHIELD,
-                permanent.getCounterCount(CounterType.SHIELD) - 1);
-        gameData.reportCountersRemoved(permanent);
-        return true;
-    }
-
     /**
      * The replacement and prevention effects that can apply to damage dealt to a permanent; the CR 616.1 ordering
      * offers each one that applies to the permanent's controller as an option. A replacement applies even to damage
@@ -393,13 +382,6 @@ public class DamagePreventionService {
         return false;
     }
 
-    /** Fixed per-source prevention covering a player and their creatures, for damage to the player. */
-    public int applyControllerAndCreaturesFixedPerSourceDamagePrevention(GameData gameData, UUID playerId,
-                                                                          int damage) {
-        return applyControllerAndCreaturesFixedPerSourceDamagePrevention(
-                gameData, playerId, damage, false, null, null);
-    }
-
     /**
      * Whether damage can still be redirected to {@code destinationId}: a player in the game, or a
      * permanent on the battlefield that is still a battle, creature or planeswalker. Otherwise the
@@ -493,14 +475,6 @@ public class DamagePreventionService {
         return target != null && gameQueryService.isCreature(gameData, target)
                 && gameQueryService.hasAuraWithEffect(gameData, target, RedirectAllDamageToEnchantedCreatureControllerEffect.class)
                 && gameQueryService.findPermanentController(gameData, target.getId()) != null;
-    }
-
-    /** Fixed per-source prevention covering a player and their creatures, for damage from {@code damageSource}. */
-    public int applyControllerAndCreaturesFixedPerSourceDamagePrevention(GameData gameData, UUID playerId,
-                                                                          int damage, boolean combatDamage,
-                                                                          Permanent damageSource) {
-        return applyControllerAndCreaturesFixedPerSourceDamagePrevention(
-                gameData, playerId, damage, combatDamage, damageSource, null);
     }
 
     /**

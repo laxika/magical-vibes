@@ -294,25 +294,6 @@ public record PendingMayAbility(
                 lifeCost, additionalLifeCost, null, null);
     }
 
-    /** Retains the triggering context when a cast choice delegates to another existing effect. */
-    public PendingMayAbility withEffects(List<CardEffect> updatedEffects) {
-        return new PendingMayAbility(sourceCard, controllerId, List.copyOf(updatedEffects), description,
-                targetCardId, manaCost, sourcePermanentId, lifeCost, additionalLifeCost,
-                attackedTargetId, activePlayerId, choicePlayerId, sourcePermanentSnapshot,
-                sourceControllerId, triggeringCardId, eventValue, triggeringPermanentId,
-                sourcePowerAtTrigger, xValue, triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion,
-                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
-    }
-
-    public PendingMayAbility withSourceControllerId(UUID updatedSourceControllerId) {
-        return new PendingMayAbility(sourceCard, controllerId, effects, description, targetCardId, manaCost,
-                sourcePermanentId, lifeCost, additionalLifeCost, attackedTargetId,
-                activePlayerId, choicePlayerId, sourcePermanentSnapshot, updatedSourceControllerId, triggeringCardId,
-                eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
-                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion,
-                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
-    }
-
     /**
      * This ability with {@code cardId} as the card the trigger event was about ("that card") and the graveyard
      * incarnation it had ({@code -1}: none), carried from the stack entry that asked the question.
@@ -337,16 +318,6 @@ public record PendingMayAbility(
                 eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
                 triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion, heldCard,
                 grantingPermanentId, triggeringSpellSnapshot, version, gainLink);
-    }
-
-    /** This ability holding {@code card}, which the resolving ability held out of its destination. */
-    public PendingMayAbility withHeldCard(Card card) {
-        return new PendingMayAbility(sourceCard, controllerId, effects, description, targetCardId, manaCost,
-                sourcePermanentId, lifeCost, additionalLifeCost, attackedTargetId,
-                activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId,
-                eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
-                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion, card,
-                grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
     }
 
     /** This ability as asked by an ability whose trigger event was about {@code spell}, which it keeps a copy of. */
@@ -388,15 +359,6 @@ public record PendingMayAbility(
                 heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
     }
 
-    public PendingMayAbility withXValue(Integer updatedXValue) {
-        return new PendingMayAbility(sourceCard, controllerId, effects, description, targetCardId, manaCost,
-                sourcePermanentId, lifeCost, additionalLifeCost, attackedTargetId,
-                activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId,
-                eventValue, triggeringPermanentId, sourcePowerAtTrigger, updatedXValue,
-                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion,
-                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
-    }
-
     /**
      * Whether this question offers a cast that belongs to the choice group {@code groupId}: a graveyard, exiled or hand
      * card's offer made with the others of one round of a "cast up to N spells" effect, of which accepting one
@@ -409,15 +371,5 @@ public record PendingMayAbility(
             case MayCastFromHandWithoutPayingManaCostEffect offer -> groupId.equals(offer.choiceGroupId());
             default -> false;
         });
-    }
-
-    /** This question asked about {@code card} in place of its source card (a copy that changed to the face cast). */
-    public PendingMayAbility withSourceCard(Card card) {
-        return new PendingMayAbility(card, controllerId, effects, description, targetCardId, manaCost,
-                sourcePermanentId, lifeCost, additionalLifeCost, attackedTargetId, activePlayerId, choicePlayerId,
-                sourcePermanentSnapshot, sourceControllerId, triggeringCardId, eventValue, triggeringPermanentId,
-                sourcePowerAtTrigger, xValue, triggeringPermanentToughnessAtTrigger,
-                triggeringCardGraveyardEntryVersion, heldCard, grantingPermanentId, triggeringSpellSnapshot,
-                sourceGraveyardEntryVersion, gainLink);
     }
 }

@@ -220,11 +220,6 @@ public record ResolutionResults(List<DepartureResult> departures, List<UUID> pic
         return outcomes.getOrDefault(kind, StepOutcome.NONE);
     }
 
-    /** Whether a permanent was sacrificed this way, wherever it ended up. */
-    public boolean anySacrificed() {
-        return departures.stream().anyMatch(DepartureResult::sacrificed);
-    }
-
     private static StepOutcome departed(List<DepartureResult> results, boolean destroyed) {
         List<UUID> permanents = new ArrayList<>();
         List<UUID> controllers = new ArrayList<>();
@@ -242,9 +237,5 @@ public record ResolutionResults(List<DepartureResult> departures, List<UUID> pic
             }
         }
         return StepOutcome.ofObjects(permanents, controllers, moved);
-    }
-
-    private static int nonNegative(Integer value) {
-        return value == null ? 0 : Math.max(0, value);
     }
 }

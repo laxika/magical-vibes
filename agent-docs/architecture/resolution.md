@@ -152,7 +152,7 @@ Owner: `DepartureService`, `StepDepartureSupport`.
 Why: replacements are chosen with everything still on the battlefield; nothing is done twice.
 
 ### A removal after a change is its own step
-A handler or completion that already changed the game inserts the removal as a step (`departAsNextStep`, `departAfterChoice`), unless it is the handler's last action (`destroy` / `depart`).
+A handler or completion that already changed the game inserts the removal as a step (`departAsStepAt`, `departAfterChoice`), unless it is the handler's last action (`destroy` / `depart`).
 Owner: `StepDepartureSupport`.
 Why: earlier changes and random picks are never redone.
 

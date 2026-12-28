@@ -5,18 +5,12 @@ import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ContinueAfterDepartureEffect;
 import com.github.laxika.magicalvibes.model.effect.DepartPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.effect.ContinuesAfterDeparture;
-import com.github.laxika.magicalvibes.service.effect.EffectHandler;
-import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -30,13 +24,11 @@ import java.util.UUID;
  * question ended the step. Logs, "whenever you sacrifice" triggers and orphaned Auras are handled by the departure
  * itself.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class StepDepartureSupport {
 
     private final DepartureService departureService;
-    private final EffectHandlerRegistry effectHandlerRegistry;
 
     /** Sacrifices {@code permanentId} as {@code step}; nothing follows it. */
     public void sacrifice(GameData gameData, StackEntry entry, CardEffect step, UUID permanentId) {
@@ -77,17 +69,6 @@ public class StepDepartureSupport {
     }
 
     /**
-     * Destroys {@code permanentId} as {@code step} ({@code cantBeRegenerated} as the effect says), then runs
-     * {@code continuation}'s {@link ContinuesAfterDeparture#continueAfterDeparture} for it, whether or not it was
-     * destroyed.
-     */
-    public void destroyThenContinue(GameData gameData, StackEntry entry, CardEffect step, UUID permanentId,
-                                    boolean cantBeRegenerated, ContinuesAfterDeparture continuation) {
-        departThenContinue(gameData, entry, step,
-                DepartureBatch.of(List.of(DepartureIntent.destroy(permanentId, cantBeRegenerated))), continuation);
-    }
-
-    /**
      * Departs {@code batch} as {@code step}, then runs {@code continuation}'s
      * {@link ContinuesAfterDeparture#continueAfterDeparture}, which reads the departure from the scratchpad.
      */
@@ -98,25 +79,6 @@ public class StepDepartureSupport {
         } else {
             insertAfterResolvingStep(entry, new ContinueAfterDepartureEffect(step));
         }
-    }
-
-    /**
-     * Departs {@code batch} as {@code step} for a handler that keeps its own progress in game state and goes on
-     * after the departure (a "sacrifice, then the next player chooses" loop). When {@code step} is the resolution step
-     * itself, the departure ends it, {@code step} is inserted again as the next step and {@code false} is returned:
-     * the handler must return, and it is resolved again, from its saved progress, once the departure is done, so a
-     * later removal of the loop is a step of its own too. Otherwise (a nested dispatch) the departure is performed at
-     * once and {@code true} is returned, and the handler goes on.
-     */
-    public boolean departOrResolveAgain(GameData gameData, StackEntry entry, CardEffect step, DepartureBatch batch) {
-        boolean resolutionStep = step != null && gameData.stepDepartureEffect == step;
-        departureService.departAsStep(gameData, entry, step, batch);
-        if (!resolutionStep) {
-            return true;
-        }
-        gameData.rerunCurrentEffectAfterInteraction = false;
-        insertAfterResolvingStep(entry, step);
-        return false;
     }
 
     /**
@@ -135,13 +97,6 @@ public class StepDepartureSupport {
         if (!steps.isEmpty()) {
             entry.insertEffectsToResolve(index, steps);
         }
-    }
-
-    /**
-     * {@link #departAsStepAt} as the next step of the resolution being resolved ({@code entry}'s resolving step).
-     */
-    public void departAsNextStep(StackEntry entry, List<DepartureIntent> intents, List<CardEffect> followUps) {
-        departAsStepAt(entry, entry.getResolvingEffectIndex() + 1, intents, followUps);
     }
 
     /**
@@ -166,44 +121,6 @@ public class StepDepartureSupport {
     public static List<DepartureIntent> destructions(List<UUID> permanentIds, boolean cantBeRegenerated) {
         return permanentIds.stream().distinct()
                 .map(permanentId -> DepartureIntent.destroy(permanentId, cantBeRegenerated)).toList();
-    }
-
-    /**
-     * "Sacrifice it. If you do, {@code payload}": sacrifices {@code permanentId} as {@code step} and resolves
-     * {@code payload} against the same entry only if it was sacrificed. When {@code step} is the resolution step
-     * itself, {@code payload} is always the next step, so a removal in it is its own step and can ask its CR 616.1
-     * questions first (Blind Zealot's destroy); a nested dispatch resolves it at once.
-     */
-    public void sacrificeThenIfSacrificed(GameData gameData, StackEntry entry, CardEffect step, UUID permanentId,
-                                          CardEffect payload) {
-        boolean resolutionStep = step != null && gameData.stepDepartureEffect == step;
-        if (departureService.departAsStep(gameData, entry, step, sacrificeBatch(permanentId))
-                instanceof DepartureService.Outcome.Done && !resolutionStep) {
-            if (entry.getResolutionResults().anySacrificed()) {
-                dispatch(gameData, entry, payload);
-            }
-        } else {
-            insertAfterResolvingStep(entry, new ConditionalEffect(HappenedThisWay.sacrificed(), payload));
-        }
-    }
-
-    /**
-     * Resolves {@code payload} through its own handler against {@code entry}. {@link SequenceEffect} has no handler
-     * of its own, so a multi-step payload is expanded here; dispatch is synchronous, so its steps must be too.
-     */
-    public void dispatch(GameData gameData, StackEntry entry, CardEffect payload) {
-        if (payload instanceof SequenceEffect sequence) {
-            for (CardEffect step : sequence.steps()) {
-                dispatch(gameData, entry, step);
-            }
-            return;
-        }
-        EffectHandler handler = effectHandlerRegistry.getHandler(payload);
-        if (handler != null) {
-            handler.resolve(gameData, entry, payload);
-        } else {
-            log.warn("No handler for the effect after a sacrifice: {}", payload.getClass().getSimpleName());
-        }
     }
 
     private static DepartureBatch sacrificeBatch(UUID permanentId) {

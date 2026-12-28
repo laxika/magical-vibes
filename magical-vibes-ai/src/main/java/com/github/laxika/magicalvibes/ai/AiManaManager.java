@@ -144,16 +144,6 @@ public class AiManaManager {
     }
 
     /**
-     * Returns true if {@code ability} is a mana ability the AI could tap {@code permanent} for right
-     * now — the shared gate behind both the virtual pool and every payment path, so planned mana is
-     * always mana the engine will actually let us produce.
-     */
-    public boolean canTapForManaNow(ActivatedAbility ability, int abilityIndex, Permanent permanent,
-                                    GameData gameData, UUID playerId) {
-        return potentialManaService.canTapForManaNow(ability, abilityIndex, permanent, gameData, playerId);
-    }
-
-    /**
      * The permanent's abilities in the order the engine indexes them, so an {@code abilityIndex}
      * the AI plans with is the one {@code activateAbility} resolves.
      */

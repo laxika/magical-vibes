@@ -25,12 +25,6 @@ public class SchemeAbandonSupport {
     private final PermanentRemovalService permanentRemovalService;
     private final GameLogService gameLogService;
 
-    /** Whether the scheme is still face up in the command zone, or still on the battlefield. */
-    public boolean isSchemeInPlay(GameData gameData, Card scheme, UUID sourcePermanentId) {
-        return gameQueryService.findPermanentById(gameData, sourcePermanentId) != null
-                || gameData.isFaceUpScheme(scheme);
-    }
-
     /** Abandons the scheme, returning false when it is no longer face up or on the battlefield. */
     public boolean abandon(GameData gameData, Card scheme, UUID sourcePermanentId) {
         Permanent permanent = gameQueryService.findPermanentById(gameData, sourcePermanentId);

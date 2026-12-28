@@ -274,8 +274,7 @@ import com.github.laxika.magicalvibes.model.text.GameText;
  * the death replacement questions (CR 616.1) of the permanents it sacrifices once its costs are validated and
  * before any is paid, and only while its mana, life, log and stack are as they were when the cast started
  * ({@code CastStartState}). The cast stops, its request is stored as a {@code GameData} replay record, and it is
- * made again once every answer is in. A prepared free cast is made while something resolves, so it is paused
- * instead ({@link #askFreeCastSacrificeAllFirst}).
+ * made again once every answer is in.
  *
  * <p><b>Source zones.</b> The hand cast and land-play paths read their card through
  * {@link GameData#castingSourceCards}, which the commander cast points at the command zone and
@@ -1196,10 +1195,6 @@ public class SpellCastingService {
         ManaCost cost = gameData.manaCostOf(card);
         return cost != null && cost.hasX() && distribution != null && !(distribution.total() instanceof Fixed)
                 ? distribution.total() : null;
-    }
-
-    private void validateXValueCap(GameData gameData, Card card, UUID controllerId, int xValue) {
-        validateXValueCap(gameData, card, controllerId, xValue, true);
     }
 
     /**
@@ -6698,44 +6693,6 @@ public class SpellCastingService {
     }
 
     /**
-     * CR 616.1: before a prepared free cast pays its "sacrifice all [permanents] you control" cost, asks the death
-     * replacement questions of those permanents. The cast is made while something resolves, so it is paused, not
-     * stopped and made again; nothing is asked inside a rerun window, whose completion asks as the permanents leave.
-     *
-     * @return whether a question was asked
-     */
-    public boolean askFreeCastSacrificeAllFirst(GameData gameData, StackEntry entry) {
-        if (gameData.deathReplacementsCanRerunEffect) {
-            return false;
-        }
-        SacrificePermanentCost cost = entry.getEffectsToResolve().stream()
-                .filter(SacrificePermanentCost.class::isInstance)
-                .map(SacrificePermanentCost.class::cast)
-                .filter(SacrificePermanentCost::allForm)
-                .findFirst()
-                .orElse(null);
-        if (cost == null) {
-            return false;
-        }
-        List<DepartureIntent> intents = gameData.playerBattlefields
-                .getOrDefault(entry.getControllerId(), List.of()).stream()
-                .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, permanent, cost.filter()))
-                .map(permanent -> DepartureIntent.sacrifice(permanent.getId()))
-                .toList();
-        if (intents.isEmpty()) {
-            return false;
-        }
-        UUID previousCauseControllerId = gameData.currentlyResolvingControllerId;
-        try {
-            gameData.currentlyResolvingControllerId = entry.getControllerId();
-            return departureService.askBeforePayment(gameData, DepartureBatch.of(intents));
-        } finally {
-            gameData.currentlyResolvingControllerId = previousCauseControllerId;
-        }
-    }
-
-    /**
      * Records each convoking creature's card on the spell so that effects resolving after a
      * convoker has left the battlefield can still read its creature types (last-known information).
      */
@@ -8265,18 +8222,9 @@ public class SpellCastingService {
      * its sacrifices then consume the answers. The caller catches the stop and stores the replay for its cast path
      * (a cast from hand or the command zone, from a graveyard, from the top of a library). Nothing is asked for a
      * cast that has already paid or logged something (a commander's tax paid with life, for instance), as it can't be
-     * stopped and made again.
-     */
-    private void askCastCostSacrificesFirst(GameData gameData, Player player, CastStartState castStart,
-                                            Set<UUID> sacrificeIds) {
-        askCastCostSacrificesFirst(gameData, player, castStart, sacrificeIds, 0);
-    }
-
-    /**
-     * {@link #askCastCostSacrificesFirst(GameData, Player, CastStartState, Set)} for a cast that also makes
-     * {@code lifePayments} separate life payments: paying life is losing it (CR 119.4), so the Lich's Duel Masteries
-     * those payments would sacrifice instead ({@link #withLifePaymentSacrifice}) are asked about with the cost's
-     * sacrifices.
+     * stopped and made again. The cast also makes {@code lifePayments} separate life payments: paying life is losing it
+     * (CR 119.4), so the Lich's Duel Masteries those payments would sacrifice instead ({@link
+     * #withLifePaymentSacrifice}) are asked about with the cost's sacrifices.
      */
     private void askCastCostSacrificesFirst(GameData gameData, Player player, CastStartState castStart,
                                             Set<UUID> sacrificeIds, int lifePayments) {
@@ -10284,11 +10232,6 @@ public class SpellCastingService {
                         .ref(FaceDownVisibility.ref(gameData, permanent)).build());
             }
         }
-    }
-
-    private void payExileCounterCost(GameData gameData, Player player, Card card, int count,
-                                     List<UUID> selectedPermanentIds) {
-        payExileCounterCost(gameData, player, card, count, selectedPermanentIds, List.of());
     }
 
     private void payExileCounterCost(GameData gameData, Player player, Card card, int count,

@@ -786,18 +786,9 @@ public record ConditionContext(
         return forCasting(castingPlayerId, false, false);
     }
 
-    public static ConditionContext forCasting(UUID castingPlayerId, boolean collectEvidenceCostPaid) {
-        return forCasting(castingPlayerId, false, null, collectEvidenceCostPaid);
-    }
-
     public static ConditionContext forCasting(UUID castingPlayerId, boolean kicked,
                                                boolean collectEvidenceCostPaid) {
         return forCasting(castingPlayerId, kicked, null, collectEvidenceCostPaid);
-    }
-
-    public static ConditionContext forCasting(UUID castingPlayerId, Zone sourceZone,
-                                               boolean collectEvidenceCostPaid) {
-        return forCasting(castingPlayerId, false, sourceZone, collectEvidenceCostPaid);
     }
 
     public static ConditionContext forCasting(UUID castingPlayerId, boolean kicked, Zone sourceZone,

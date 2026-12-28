@@ -71,10 +71,6 @@ public class CombatService {
         return attackLegalityService.buildAvailableTargets(gameData, activePlayerId);
     }
 
-    public boolean isOpponentForcedToAttack(GameData gameData, UUID playerId) {
-        return combatAttackService.isOpponentForcedToAttack(gameData, playerId);
-    }
-
     public void handleDeclareAttackersStep(GameData gameData) {
         combatAttackService.handleDeclareAttackersStep(gameData);
     }
@@ -95,10 +91,6 @@ public class CombatService {
 
     public List<Integer> getBlockableCreatureIndices(GameData gameData, UUID playerId) {
         return combatBlockService.getBlockableCreatureIndices(gameData, playerId);
-    }
-
-    public List<Integer> getBlockableAttackerIndices(GameData gameData, UUID activeId, UUID defenderId) {
-        return combatBlockService.getBlockableAttackerIndices(gameData, activeId, defenderId);
     }
 
     public Map<Integer, List<Integer>> computeLegalBlockPairs(GameData gameData,

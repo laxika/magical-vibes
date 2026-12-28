@@ -137,9 +137,8 @@ class CastingCostServiceTest {
         org.mockito.Mockito.lenient().when(gameQueryService.asTextChanged(org.mockito.ArgumentMatchers.any(),
                         org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.<List<CardEffect>>any()))
                 .thenAnswer(invocation -> invocation.getArgument(2));
-        CostModificationSupport support = new CostModificationSupport(gameQueryService);
         svc = new CastingCostService(
-                CostModificationTestRegistry.build(gameQueryService, predicateEvaluationService, support),
+                CostModificationTestRegistry.build(gameQueryService, predicateEvaluationService),
                 gameQueryService, predicateEvaluationService, conditionEvaluationService,
                 new com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService(
                         gameQueryService, predicateEvaluationService,

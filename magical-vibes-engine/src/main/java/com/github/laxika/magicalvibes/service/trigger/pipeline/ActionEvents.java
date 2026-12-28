@@ -109,11 +109,6 @@ public final class ActionEvents {
         gameData.rulesEvents.occur(new ActionEvent.Investigated(investigatingPlayerId, firstThisTurn));
     }
 
-    /** {@code rollingPlayerId} rolled the planar die. */
-    public static void planarDieRolled(GameData gameData, UUID rollingPlayerId) {
-        planarDieRolled(gameData, rollingPlayerId, 0);
-    }
-
     /** {@code rollingPlayerId} rolled the planar die, its result {@code result}. */
     public static void planarDieRolled(GameData gameData, UUID rollingPlayerId, int result) {
         gameData.rulesEvents.occur(new ActionEvent.DiceRolled(rollingPlayerId, 1, result, true));

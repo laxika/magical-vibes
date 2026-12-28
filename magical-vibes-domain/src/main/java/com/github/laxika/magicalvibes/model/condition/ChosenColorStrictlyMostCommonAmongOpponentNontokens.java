@@ -26,15 +26,6 @@ public record ChosenColorStrictlyMostCommonAmongOpponentNontokens() implements P
         return "chosen color is not strictly most common among opponent nontoken permanents";
     }
 
-    /**
-     * Shared by {@link com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService}
-     * and Call to Arms's state-triggered sacrifice (inverted). Returns {@code false} when no color
-     * has been chosen yet.
-     */
-    public static boolean isStrictlyMostCommon(GameData gameData, Permanent source, UUID controllerId) {
-        return isStrictlyMostCommon(gameData, source, controllerId, Permanent::getEffectiveColors);
-    }
-
     public static boolean isStrictlyMostCommon(GameData gameData, Permanent source, UUID controllerId,
             java.util.function.Function<Permanent, ? extends java.util.Collection<CardColor>> colors) {
         CardColor chosen = source.getChosenColor();

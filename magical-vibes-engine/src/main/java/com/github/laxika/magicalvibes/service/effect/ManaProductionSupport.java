@@ -57,11 +57,6 @@ public final class ManaProductionSupport {
         pool.add(effectiveColor(gameData, sourceControllerId, color), amount);
     }
 
-    public static void add(GameData gameData, UUID sourceControllerId, Permanent source,
-                           ManaPool pool, ManaColor color, int amount) {
-        pool.add(effectiveColor(gameData, sourceControllerId, source, color), amount);
-    }
-
     /** Returns the five colors present in the activating player's commander color identity. */
     public static List<ManaColor> commanderColorIdentity(GameData gameData, UUID playerId) {
         List<Card> commandZone = gameData.playerCommanders.get(playerId);

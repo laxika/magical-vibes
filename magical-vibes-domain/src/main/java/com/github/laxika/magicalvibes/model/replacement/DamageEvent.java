@@ -270,11 +270,6 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
         return with(0, updated, recipientPlayerId, recipientPermanentId, appliedKeys);
     }
 
-    /** The same damage dealt to another player instead (CR 614.9). */
-    public DamageEvent withRecipient(UUID newRecipientPlayerId) {
-        return with(amount, portions, newRecipientPlayerId, null, appliedKeys);
-    }
-
     /**
      * {@code redirectedAmount} of this noncombat damage dealt to another player or permanent instead
      * (CR 614.9), as an event of its own for the new recipient's effects. It keeps the source and

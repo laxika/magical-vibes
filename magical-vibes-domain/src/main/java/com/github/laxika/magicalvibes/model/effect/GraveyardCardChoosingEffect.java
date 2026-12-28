@@ -26,11 +26,6 @@ public interface GraveyardCardChoosingEffect extends CardEffect {
         return null;
     }
 
-    /** Whether all selected cards must come from one graveyard. */
-    default boolean singleGraveyard() {
-        return false;
-    }
-
     /** Whether the controller must choose exactly the maximum number of graveyard cards. */
     default boolean graveyardChoiceExactTargets() {
         return false;
@@ -42,11 +37,6 @@ public interface GraveyardCardChoosingEffect extends CardEffect {
      * the graveyards the effect's scope names.
      */
     default boolean choosesFromEventPlayersGraveyard() {
-        return false;
-    }
-
-    /** Whether the cards are chosen from the controller's graveyard only ("from your graveyard"). */
-    default boolean choosesFromControllersGraveyardOnly() {
         return false;
     }
 

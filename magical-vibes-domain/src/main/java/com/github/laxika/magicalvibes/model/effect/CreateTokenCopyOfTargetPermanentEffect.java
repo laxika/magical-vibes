@@ -1077,15 +1077,6 @@ public record CreateTokenCopyOfTargetPermanentEffect(
                 new Fixed(1), false, additionalSupertypes, false);
     }
 
-    /** Creates a copy that enters tapped and attacking after its attack target is chosen. */
-    public static CreateTokenCopyOfTargetPermanentEffect tappedAttackingWithAttackTargetChoice(
-            boolean nonlegendary, boolean exileAtEndOfCombat) {
-        return new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(), Set.of(), null, null, Map.of(), true, false, false, true,
-                false, false, null, Set.of(), false, List.of(), List.of(), false, nonlegendary,
-                new Fixed(1), exileAtEndOfCombat, Set.of(), true);
-    }
-
     /**
      * A copy of the effect's own source is made by its own ability (offspring's separate "when this creature enters"
      * trigger), so it still happens when a target of another effect sharing its stack entry has become illegal; one

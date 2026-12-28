@@ -31,7 +31,7 @@ import java.util.Optional;
  * @param predicate        an optional narrowing predicate over a permanent target (artifact-only,
  *                         nonland, a subtype, …); {@code null} when the declared target alone
  *                         suffices. Kept as its own component because readers such as
- *                         {@code EffectResolution.targetPredicateOf} need the narrowing on its
+ *                         {@code TargetConditionEvaluator} need the narrowing on its
  *                         own, not conjoined with the declared type restriction.
  * @param selfTargeting    {@code true} when the effect implicitly targets its own source
  *                         permanent (boost-self, regenerate-self, …)

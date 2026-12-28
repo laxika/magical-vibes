@@ -468,11 +468,6 @@ public class AdditionalSpellCostService {
                     sacrificePermanentIds, beholdPermanentId, beholdHandCardIndex, List.of(), List.of());
         }
 
-        public static CostSelection none() {
-            return new CostSelection(null, null, null, null, 0, -1, List.of(), null, null,
-                    List.of(), List.of());
-        }
-
         /** Convenience for the common single-discard / no-escalate case. */
         public CostSelection(UUID sacrificePermanentId,
                              List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
@@ -1232,39 +1227,6 @@ public class AdditionalSpellCostService {
     }
 
     /**
-     * Validates every extracted cost against the caster's selection, in canonical payment order,
-     * throwing {@link IllegalStateException} on the first unpayable one. Mutates nothing — call
-     * before any cost (mana included) is paid.
-     */
-    public void validateAll(GameData gameData, Player player, Card card,
-                            ExtractedCosts costs, CostSelection selection) {
-        validateAll(gameData, player, card, costs, selection, null, null);
-    }
-
-    /**
-     * Validates additional costs while retaining the announced X value for costs whose amount
-     * must match the spell's mana-cost X.
-     */
-    public void validateAll(GameData gameData, Player player, Card card,
-                            ExtractedCosts costs, CostSelection selection, Integer announcedXValue) {
-        validateAll(gameData, player, card, costs, selection, announcedXValue, true);
-    }
-
-    /** Validates additional costs while recording whether an optional waterbend cost was chosen. */
-    public void validateAll(GameData gameData, Player player, Card card,
-                            ExtractedCosts costs, CostSelection selection, Integer announcedXValue,
-                            boolean waterbendPaid) {
-        validateAll(gameData, player, card, costs, selection, announcedXValue, waterbendPaid, null);
-    }
-
-    public void validateAll(GameData gameData, Player player, Card card,
-                            ExtractedCosts costs, CostSelection selection, Integer announcedXValue,
-                            Integer resolvedCollectEvidenceMinimumManaValue) {
-        validateAll(gameData, player, card, costs, selection, announcedXValue, true,
-                resolvedCollectEvidenceMinimumManaValue);
-    }
-
-    /**
      * Validates additional costs using both the optional waterbend choice and any target-based
      * evidence threshold locked in when the spell's targets were chosen.
      */
@@ -1673,12 +1635,6 @@ public class AdditionalSpellCostService {
         if (!gameQueryService.canSacrificeCreaturesForCosts(gameData)) {
             throw new IllegalStateException("Players can't sacrifice creatures to cast " + card.getName());
         }
-    }
-
-    /** Validates the optional casualty sacrifice when the caster chose to pay it. */
-    public void validateCasualtyCost(GameData gameData, Player player, Card card,
-                                     CasualtyCost cost, UUID sacrificePermanentId) {
-        validateCasualtyCost(gameData, player, card, cost, sacrificePermanentId, null);
     }
 
     /** Validates an optional casualty sacrifice, including a power-equals-X casualty cost, through its handler. */
@@ -2181,13 +2137,6 @@ public class AdditionalSpellCostService {
         return validateTapThroughHandler(gameData, player, card, new TapCreaturesForManaCost(), 0, tapPermanentIds);
     }
 
-    /** Validates a spell cost that taps untapped permanents the caster controls. */
-    public List<Permanent> validateTapMultiplePermanentsCost(GameData gameData, Player player, Card card,
-                                                             TapMultiplePermanentsCost cost,
-                                                             List<UUID> tapPermanentIds) {
-        return validateTapMultiplePermanentsCost(gameData, player, card, cost, tapPermanentIds, 0);
-    }
-
     public List<Permanent> validateTapMultiplePermanentsCost(GameData gameData, Player player, Card card,
                                                              TapMultiplePermanentsCost cost,
                                                              List<UUID> tapPermanentIds,
@@ -2365,10 +2314,6 @@ public class AdditionalSpellCostService {
         List<UUID> candidates = costHandlers().handlerFor(cost).candidates(castContext(gameData, playerId, null),
                 cost, 0).permanentIds();
         return permanent -> candidates.contains(permanent.getId());
-    }
-
-    private int fixedTapCount(TapMultiplePermanentsCost cost) {
-        return fixedTapCount(cost, 0);
     }
 
     private int fixedTapCount(TapMultiplePermanentsCost cost, int announcedXValue) {
@@ -2838,19 +2783,6 @@ public class AdditionalSpellCostService {
     /** Validates a random-discard additional cast cost without mutating the hand. */
     public void validateRandomDiscardCost(GameData gameData, Player player, Card card, DiscardRandomCardCost cost) {
         validateHandCards(gameData, player, card, cost, 0, List.of());
-    }
-
-    /**
-     * Validates the "discard X cards" additional cast cost (Abandon Hope) against the announced X,
-     * without mutating anything. Returns the post-spell-removal hand indices that would be
-     * discarded. Kept out of {@link #validateAll} because only the cast path knows the announced X.
-     * When the cost carries a predicate ("discard X land cards" — Scorched Earth), every chosen
-     * card must match it.
-     */
-    public List<Integer> validateDiscardXCardsCost(GameData gameData, Player player, Card card, int announcedX,
-                                                   List<Integer> discardHandCardIndices, int spellCardIndex) {
-        return validateDiscardXCardsCost(gameData, player, card, peek(card).discardXCardsCost(), announcedX,
-                discardHandCardIndices, spellCardIndex);
     }
 
     /** As {@link #validateDiscardXCardsCost}, for callers that already extracted the cost. */

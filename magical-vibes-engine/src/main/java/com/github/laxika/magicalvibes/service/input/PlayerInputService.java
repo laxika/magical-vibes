@@ -505,13 +505,6 @@ public class PlayerInputService {
                 playerId, new ArrayList<>(cards), maxCount, prompt));
     }
 
-    public void beginMultiGraveyardChoice(GameData gameData, UUID playerId, List<Card> cards,
-                                          int maxCount, int minCount, Integer maxTotalManaValue,
-                                          String prompt) {
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(
-                playerId, new ArrayList<>(cards), maxCount, prompt, minCount, maxTotalManaValue));
-    }
-
     public void beginMultiGraveyardChoiceWithMinimumManaValue(GameData gameData, UUID playerId,
                                                                List<Card> cards, int maxCount,
                                                                int minimumTotalManaValue, String prompt) {
@@ -814,12 +807,6 @@ public class PlayerInputService {
 
     public void beginChooseModeChoice(GameData gameData, UUID controllerId, Card sourceCard,
             com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, UUID sourcePermanentId,
-            boolean consumeMode) {
-        beginChooseModeChoice(gameData, controllerId, sourceCard, effect, sourcePermanentId, consumeMode, List.of());
-    }
-
-    public void beginChooseModeChoice(GameData gameData, UUID controllerId, Card sourceCard,
-            com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, UUID sourcePermanentId,
             List<String> chosenLabels) {
         beginChooseModeChoice(gameData, controllerId, sourceCard, effect, sourcePermanentId, false, chosenLabels);
     }
@@ -1076,17 +1063,6 @@ public class PlayerInputService {
                 "Choose a creature type.");
     }
 
-    public void beginSubtypeChoice(GameData gameData, UUID controllerId, UUID permanentId,
-                                   List<CardSubtype> allowedSubtypes, boolean landPlay,
-                                   boolean opponentChooses) {
-        if (opponentChooses) {
-            beginSubtypeChoiceByOpponent(gameData, controllerId, permanentId, allowedSubtypes, landPlay);
-            return;
-        }
-        beginSubtypeChoice(gameData, controllerId, permanentId, allowedSubtypes, landPlay,
-                "Choose a creature type.");
-    }
-
     public void beginSubtypeChoice(GameData gameData, UUID playerId, UUID permanentId,
                                    SubtypeChoiceOnEnterEffect choiceEffect) {
         if (choiceEffect instanceof ChooseSubtypeForSourceEffect chooseSubtype) {
@@ -1196,11 +1172,6 @@ public class PlayerInputService {
 
         String playerName = gameData.playerIdToName.get(playerId);
         log.info("Game {} - Awaiting {}: {}", gameData.id, playerName, prompt);
-    }
-
-    public void beginSubtypeChoiceForSource(GameData gameData, UUID playerId, UUID permanentId,
-                                            List<CardSubtype> allowedSubtypes) {
-        beginSubtypeChoiceForSource(gameData, playerId, permanentId, allowedSubtypes, "Choose a creature type.");
     }
 
     public void beginSubtypeChoiceForSource(GameData gameData, UUID playerId, UUID permanentId,
@@ -1362,10 +1333,6 @@ public class PlayerInputService {
 
         String playerName = gameData.playerIdToName.get(playerId);
         log.info("Game {} - Awaiting {} to choose a color for a spell", gameData.id, playerName);
-    }
-
-    public void beginSpellNumberChoice(GameData gameData, UUID playerId, int maxNumber) {
-        beginSpellNumberChoice(gameData, playerId, 0, maxNumber);
     }
 
     public void beginSpellNumberChoice(GameData gameData, UUID playerId, List<Integer> choices) {
@@ -1724,14 +1691,6 @@ public class PlayerInputService {
 
         String playerName = gameData.playerIdToName.get(playerId);
         log.info("Game {} - Awaiting {} to choose a basic land type (second={})", gameData.id, playerName, isSecondChoice);
-    }
-
-    public void beginAddBasicLandTypeChoice(GameData gameData, UUID playerId, UUID targetLandId, Duration duration) {
-        beginAddBasicLandTypeChoice(gameData, playerId, targetLandId, duration, false);
-    }
-
-    public void beginAddBasicLandTypeChoice(GameData gameData, UUID playerId, UUID targetLandId, Duration duration, boolean replacing) {
-        beginAddBasicLandTypeChoice(gameData, playerId, targetLandId, duration, replacing, List.of());
     }
 
     /**
@@ -2282,24 +2241,10 @@ public class PlayerInputService {
         beginExileFromHandChoice(gameData, playerId, sourcePermanentId, null, remainingCount);
     }
 
-    public void beginExileFromHandChoice(GameData gameData, UUID playerId,
-                                         CardEffect chosenCardThenEffect) {
-        beginExileFromHandChoice(gameData, playerId, null, null, 1,
-                List.of(), 0, false, false, false, null, 0, false,
-                chosenCardThenEffect);
-    }
-
     public void beginExileFromHandChoice(GameData gameData, UUID playerId, UUID sourcePermanentId,
                                          UUID playPermissionControllerId, int remainingCount) {
         beginExileFromHandChoice(gameData, playerId, sourcePermanentId, playPermissionControllerId,
                 remainingCount, List.of(), 0, false);
-    }
-
-    public void beginExileFromHandChoice(GameData gameData, UUID playerId, UUID sourcePermanentId,
-                                         UUID playPermissionControllerId, int remainingCount,
-                                         List<UUID> remainingChoosers, int cardsPerPlayer) {
-        beginExileFromHandChoice(gameData, playerId, sourcePermanentId, playPermissionControllerId,
-                remainingCount, remainingChoosers, cardsPerPlayer, false, false);
     }
 
     public void beginExileFromHandChoice(GameData gameData, UUID playerId, UUID sourcePermanentId,

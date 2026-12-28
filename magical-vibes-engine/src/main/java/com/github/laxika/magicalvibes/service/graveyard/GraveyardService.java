@@ -1189,10 +1189,6 @@ public class GraveyardService {
         notifyCardsLeftGraveyard(gameData, ownerId, 1, List.of());
     }
 
-    private void notifyCardsLeftGraveyard(GameData gameData, UUID ownerId, int count) {
-        notifyCardsLeftGraveyard(gameData, ownerId, count, List.of());
-    }
-
     private void notifyCardsLeftGraveyard(GameData gameData, UUID ownerId, int count, List<Card> cards) {
         // A card that left the graveyard is a new object (CR 400.7): what a resolution granted it ends.
         cards.forEach(card -> gameData.endFloatingEffectsOnCard(card.getId(), Zone.GRAVEYARD));

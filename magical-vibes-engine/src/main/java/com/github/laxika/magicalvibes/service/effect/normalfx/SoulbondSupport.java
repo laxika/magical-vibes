@@ -49,13 +49,6 @@ public class SoulbondSupport {
         }
     }
 
-    /**
-     * Clears pairing on leave-the-battlefield / control-change. Safe to call when unpaired.
-     */
-    public void onPermanentLeavesOrChangesControl(GameData gameData, Permanent permanent) {
-        clearPairing(gameData, permanent);
-    }
-
     public boolean isUnpairedCreature(GameData gameData, Permanent permanent) {
         return permanent != null
                 && permanent.getPairedWithId() == null

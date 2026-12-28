@@ -188,11 +188,6 @@ public class GraveyardReturnSupport {
         log.info("Game {} - {} exiles {} from graveyard", gameData.id, playerName, sourceCard.getName());
     }
 
-    public void resolvePreTargeted(GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
-                                    UUID controllerId, UUID sourceCardId) {
-        resolvePreTargetedById(gameData, entry, effect, controllerId, sourceCardId, entry.getTargetId());
-    }
-
     public void resolvePreTargetedById(GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
                                         UUID controllerId, UUID sourceCardId, UUID targetCardId) {
         // "Exile it, then return another target creature card …" (Sylvan Hierophant): the self-exile
@@ -1944,17 +1939,6 @@ public class GraveyardReturnSupport {
                 enterWithCounter == null ? 0 : 1, false, false);
     }
 
-    /** Puts a searched card onto the battlefield with a counted as-enters counter and optional haste. */
-    public Permanent putCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
-                                         CardColor grantColor, CardSubtype grantSubtype,
-                                         boolean enterTapped, boolean enterAttacking,
-                                         CounterType enterWithCounter, int enterWithCounterCount,
-                                         boolean grantHaste) {
-        return putCardOntoBattlefield(gameData, controllerId, card, grantColor, grantSubtype,
-                enterTapped, enterAttacking, enterWithCounter, enterWithCounterCount,
-                grantHaste, false);
-    }
-
     /**
      * Puts a card from a graveyard onto the battlefield with the durable grants required by a
      * targeted reanimation effect.
@@ -2180,63 +2164,6 @@ public class GraveyardReturnSupport {
                     new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), returnedPermanent.getId(),
                     Duration.UNTIL_END_OF_TURN);
         }
-    }
-
-    public Permanent putCardOntoBattlefieldWithHasteAndExile(GameData gameData, UUID controllerId, Card card,
-                                                              boolean grantHaste, boolean exileAtEndStep,
-                                                              boolean sacrificeAtEndStep,
-                                                              boolean exileIfLeavesBattlefield) {
-        return putCardOntoBattlefieldWithHasteAndExile(gameData, controllerId, card, grantHaste, exileAtEndStep,
-                sacrificeAtEndStep, exileIfLeavesBattlefield, false, false);
-    }
-
-    public Permanent putCardOntoBattlefieldWithHasteAndExile(GameData gameData, UUID controllerId, Card card,
-                                                              boolean grantHaste, boolean exileAtEndStep,
-                                                              boolean sacrificeAtEndStep,
-                                                              boolean exileIfLeavesBattlefield,
-                                                              boolean enterTapped, boolean enterAttacking) {
-        return putCardOntoBattlefieldWithHasteAndExile(gameData, controllerId, card, grantHaste, exileAtEndStep,
-                sacrificeAtEndStep, exileIfLeavesBattlefield, enterTapped, enterAttacking, false);
-    }
-
-    public Permanent putCardOntoBattlefieldWithHasteAndExile(GameData gameData, UUID controllerId, Card card,
-                                                              boolean grantHaste, boolean exileAtEndStep,
-                                                              boolean sacrificeAtEndStep,
-                                                              boolean exileIfLeavesBattlefield,
-                                                              boolean enterTapped, boolean enterAttacking,
-                                                              boolean exileAtYourNextEndStep) {
-        return putCardOntoBattlefieldWithHasteAndExile(gameData, controllerId, card, grantHaste, exileAtEndStep,
-                sacrificeAtEndStep, exileIfLeavesBattlefield, enterTapped, enterAttacking,
-                exileAtYourNextEndStep, false);
-    }
-
-    public Permanent putCardOntoBattlefieldWithHasteAndExile(GameData gameData, UUID controllerId, Card card,
-                                                              boolean grantHaste, boolean exileAtEndStep,
-                                                              boolean sacrificeAtEndStep,
-                                                              boolean exileIfLeavesBattlefield,
-                                                              boolean enterTapped, boolean enterAttacking,
-                                                              boolean exileAtYourNextEndStep,
-                                                              boolean losesAllAbilities) {
-        return putCardOntoBattlefieldWithHasteAndExile(gameData, controllerId, card, grantHaste, exileAtEndStep,
-                sacrificeAtEndStep, exileIfLeavesBattlefield, enterTapped, enterAttacking,
-                exileAtYourNextEndStep, losesAllAbilities, null);
-    }
-
-    /**
-     * {@code delayedTriggerSource} is the spell or ability whose delayed "sacrifice it at the beginning of
-     * the next end step" trigger this is; when null the returned permanent's own card is the source.
-     */
-    public Permanent putCardOntoBattlefieldWithHasteAndExile(GameData gameData, UUID controllerId, Card card,
-                                                              boolean grantHaste, boolean exileAtEndStep,
-                                                              boolean sacrificeAtEndStep,
-                                                              boolean exileIfLeavesBattlefield,
-                                                              boolean enterTapped, boolean enterAttacking,
-                                                              boolean exileAtYourNextEndStep,
-                                                              boolean losesAllAbilities,
-                                                              Card delayedTriggerSource) {
-        return putCardOntoBattlefieldWithHasteAndExile(gameData, controllerId, card, grantHaste, exileAtEndStep,
-                sacrificeAtEndStep, exileIfLeavesBattlefield, enterTapped, enterAttacking,
-                exileAtYourNextEndStep, losesAllAbilities, delayedTriggerSource, false, permanent -> { });
     }
 
     /**
@@ -2984,32 +2911,10 @@ public class GraveyardReturnSupport {
                 "Put these cards on the bottom of your library in any order (first chosen will be closest to the top)."));
     }
 
-    private Card findCard(List<Card> cards, UUID cardId) {
-        return cards.stream().filter(card -> card.getId().equals(cardId)).findFirst().orElse(null);
-    }
-
     public Permanent putCardOntoBattlefieldFromExile(GameData gameData, UUID controllerId, Card card) {
         Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
         Permanent permanent = new Permanent(card);
         permanent.setEnteredFromExile(true);
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent, enterTappedTypes);
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        gameLogService.append(gameData, GameLog.textCardText(playerName + " puts " , card, " onto the battlefield."));
-
-        handleCreatureEtbAndLegendRule(gameData, controllerId, permanent, card);
-        return permanent;
-    }
-
-    /** Puts a card that was removed from exile onto the battlefield with {@code amount} counters of one kind. */
-    public Permanent putCardOntoBattlefieldFromExileWithCounters(GameData gameData, UUID controllerId, Card card,
-                                                                 CounterType counterType, int amount) {
-        Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
-        Permanent permanent = new Permanent(card);
-        permanent.setEnteredFromExile(true);
-        if (counterType != null && amount > 0) {
-            permanent.enterWithCounters(counterType, amount);
-        }
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent, enterTappedTypes);
 
         String playerName = gameData.playerIdToName.get(controllerId);

@@ -331,11 +331,6 @@ public class CastingCostService {
                         && modifier.source().controlledBy(playerId));
     }
 
-    /** Returns the net generic-mana delta applied to the foretell special action. */
-    public int getForetellCostModifier(GameData gameData, UUID playerId) {
-        return getForetellCostModifier(gameData, playerId, buildCostModifierSnapshot(gameData, playerId));
-    }
-
     private int getForetellCostModifier(GameData gameData, UUID playerId, CostModifierSnapshot snapshot) {
         int modifier = 0;
         for (CollectedCostModifier costModifier : snapshot.modifiers()) {
@@ -419,11 +414,6 @@ public class CastingCostService {
                 .sum();
     }
 
-    public int getCastCostModifier(GameData gameData, UUID playerId, Card card, int xValue) {
-        return getCastCostModifier(gameData, playerId, card, buildCostModifierSnapshot(gameData, playerId), false,
-                xValue);
-    }
-
     /** Returns the generic cast-cost adjustment for a face-down creature spell when requested. */
     public int getCastCostModifier(GameData gameData, UUID playerId, Card card, int xValue,
                                    boolean castingFaceDown) {
@@ -438,13 +428,6 @@ public class CastingCostService {
     }
 
     public int getCastCostModifier(GameData gameData, UUID playerId, Card card, int xValue,
-                                   Zone sourceZone, boolean collectEvidenceCostPaid) {
-        return getCastCostModifier(gameData, playerId, card,
-                buildCostModifierSnapshot(gameData, playerId), false, xValue, false, sourceZone, false,
-                collectEvidenceCostPaid);
-    }
-
-    public int getCastCostModifier(GameData gameData, UUID playerId, Card card, int xValue,
                                    Zone sourceZone, boolean kicked, boolean collectEvidenceCostPaid) {
         return getCastCostModifier(gameData, playerId, card,
                 buildCostModifierSnapshot(gameData, playerId), false, xValue, false, sourceZone, false,
@@ -456,33 +439,6 @@ public class CastingCostService {
     }
 
     public int getCastCostModifier(GameData gameData, UUID playerId, Card card,
-                                   CostModifierSnapshot snapshot, int xValue) {
-        return getCastCostModifier(gameData, playerId, card, snapshot, false, xValue);
-    }
-
-    public int getCastCostModifier(GameData gameData, UUID playerId, Card card, boolean flashbackCost) {
-        return getCastCostModifier(gameData, playerId, card, buildCostModifierSnapshot(gameData, playerId), flashbackCost);
-    }
-
-    public int getCastCostModifier(GameData gameData, UUID playerId, Card card,
-                                   boolean flashbackCost, boolean fromGraveyard) {
-        return getCastCostModifier(gameData, playerId, card,
-                buildCostModifierSnapshot(gameData, playerId), flashbackCost, fromGraveyard, 0);
-    }
-
-    public int getCastCostModifier(GameData gameData, UUID playerId, Card card,
-                                   boolean flashbackCost, int xValue) {
-        return getCastCostModifier(gameData, playerId, card, buildCostModifierSnapshot(gameData, playerId),
-                flashbackCost, xValue);
-    }
-
-    public int getCastCostModifier(GameData gameData, UUID playerId, Card card,
-                                   boolean flashbackCost, boolean fromGraveyard, int xValue) {
-        return getCastCostModifier(gameData, playerId, card,
-                buildCostModifierSnapshot(gameData, playerId), flashbackCost, fromGraveyard, xValue);
-    }
-
-    public int getCastCostModifier(GameData gameData, UUID playerId, Card card,
                                    CostModifierSnapshot snapshot, boolean flashbackCost) {
         return getCastCostModifier(gameData, playerId, card, snapshot, flashbackCost, 0);
     }
@@ -490,20 +446,6 @@ public class CastingCostService {
     public int getCastCostModifier(GameData gameData, UUID playerId, Card card,
                                    CostModifierSnapshot snapshot, boolean flashbackCost, int xValue) {
         return getCastCostModifier(gameData, playerId, card, snapshot, flashbackCost, xValue, false);
-    }
-
-    public int getCastCostModifier(GameData gameData, UUID playerId, Card card,
-                                   CostModifierSnapshot snapshot, int xValue,
-                                   boolean collectEvidenceCostPaid) {
-        return getCastCostModifier(gameData, playerId, card, snapshot, false, xValue,
-                false, null, false, collectEvidenceCostPaid);
-    }
-
-    public int getCastCostModifier(GameData gameData, UUID playerId, Card card,
-                                   CostModifierSnapshot snapshot, boolean flashbackCost,
-                                   boolean fromGraveyard, int xValue) {
-        return getCastCostModifier(gameData, playerId, card, snapshot, flashbackCost, xValue,
-                false, fromGraveyard ? Zone.GRAVEYARD : null, false, false);
     }
 
     public int getCastCostModifier(GameData gameData, UUID playerId, Card card,
@@ -802,11 +744,6 @@ public class CastingCostService {
     }
 
     public ManaCost applyColoredManaCostReductions(GameData gameData, UUID playerId, Card card,
-                                                   ManaCost cost, CostModifierSnapshot snapshot) {
-        return applyColoredManaCostReductions(gameData, playerId, card, cost, snapshot, false);
-    }
-
-    public ManaCost applyColoredManaCostReductions(GameData gameData, UUID playerId, Card card,
                                                    ManaCost cost, CostModifierSnapshot snapshot,
                                                    boolean flashbackCost) {
         return applyColoredManaCostReductions(gameData, playerId, card, cost, snapshot,
@@ -925,42 +862,6 @@ public class CastingCostService {
                     context, modifier.effect(), modifier.source(), effectiveCost);
         }
         return effectiveCost;
-    }
-
-    /**
-     * Applies spell-self and battlefield reductions that remove colored mana symbols from a spell's
-     * cost. Generic-only modifiers remain represented by {@link #getCastCostModifier}.
-     */
-    public ManaCost applyCastCostReductions(GameData gameData, UUID playerId, Card card,
-                                            ManaCost cost) {
-        return applyCastCostReductions(gameData, playerId, card, cost,
-                buildCostModifierSnapshot(gameData, playerId), false);
-    }
-
-    public ManaCost applyCastCostReductions(GameData gameData, UUID playerId, Card card,
-                                            ManaCost cost, CostModifierSnapshot snapshot,
-                                            boolean flashbackCost) {
-        if (cost == null) {
-            return null;
-        }
-        CostModificationContext context = new CostModificationContext(gameData, playerId, card, flashbackCost);
-        ManaCost reduced = cost;
-        for (CardEffect effect : card.getStaticEffects()) {
-            CostModificationHandlerBean handler = costModificationHandlerRegistry.getSpellSelfHandler(effect);
-            if (handler != null) {
-                ManaCost reduction = handler.coloredManaCostReduction(context, effect, CostModificationSource.SPELL_ITSELF);
-                if (reduction != null) {
-                    reduced = reduced.reducedBy(reduction);
-                }
-            }
-        }
-        for (CollectedCostModifier modifier : snapshot.modifiers()) {
-            ManaCost reduction = modifier.handler().coloredManaCostReduction(context, modifier.effect(), modifier.source());
-            if (reduction != null) {
-                reduced = reduced.reducedBy(reduction);
-            }
-        }
-        return reduced;
     }
 
     /**
@@ -1108,15 +1009,6 @@ public class CastingCostService {
             }
         }
         return tax;
-    }
-
-    /**
-     * Net generic-mana adjustment for a spell's chosen targets: the targeting taxes, the
-     * {@link ModifyCostForTargetingEffect} modifiers on the battlefield, and the spell's own surcharge.
-     */
-    public int getTargetingSpellCostModifier(GameData gameData, UUID casterId, UUID targetId,
-                                             List<UUID> targetIds) {
-        return getTargetingSpellCostModifier(gameData, casterId, null, targetId, targetIds);
     }
 
     /**
@@ -1396,17 +1288,6 @@ public class CastingCostService {
         StackEntry spell = gameQueryService.findStackEntryByCardId(gameData, targetId);
         return spell != null
                 && targetPredicateEvaluationService.matchesSpell(filter, spell, casterId, null, context);
-    }
-
-    /**
-     * Extra generic mana required to activate an activated ability of {@code sourcePermanent},
-     * summed over every {@link ActivatedAbilityCostIncreasingEffect} on any battlefield whose
-     * predicate matches the source (e.g. Gloom taxes white enchantments' abilities {3} more).
-     * Symmetric — applies regardless of who controls the source or the taxing permanent. Suspend is a
-     * special action (CR 116.2f), not an activated ability, so suspending a card is never taxed.
-     */
-    public int getActivatedAbilityActivationTax(GameData gameData, Permanent sourcePermanent) {
-        return getActivatedAbilityActivationTax(gameData, null, sourcePermanent, null, false);
     }
 
     public int getActivatedAbilityActivationTax(GameData gameData, UUID activatingPlayerId,
@@ -2113,26 +1994,6 @@ public class CastingCostService {
                 candidate, discard.predicate(), candidate.getId(), gameData);
     }
 
-    /**
-     * Applies a battlefield "you may pay {0}" alternative cost to the card being cast and, for a
-     * once-each-turn source (As Foretold), records that the source has been used this turn so it
-     * offers no further free cast until the next turn. Returns whether a free cast applied.
-     * Non-mutating callers (playability previews, validation) must use
-     * {@link #hasAlternativeZeroCostFromBattlefield} instead.
-     */
-    public boolean consumeFreeCastFromBattlefield(GameData gameData, UUID playerId, Card card) {
-        return consumeFreeCastFromBattlefield(gameData, playerId, card, true);
-    }
-
-    /**
-     * Legacy boolean overload of {@link #consumeFreeCastFromBattlefield(GameData, UUID, Card, Zone)}.
-     * {@code false} represents an exile cast; use the {@link Zone} overload for other source zones.
-     */
-    public boolean consumeFreeCastFromBattlefield(GameData gameData, UUID playerId, Card card, boolean fromHand) {
-        return consumeFreeCastFromBattlefield(gameData, playerId, card,
-                fromHand ? Zone.HAND : Zone.EXILE);
-    }
-
     public boolean consumeFreeCastFromBattlefield(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
         FreeCastSource source = findFreeCastSource(gameData, playerId, card, sourceZone);
         if (source == null) return false;
@@ -2347,33 +2208,10 @@ public class CastingCostService {
                 : perm.getCounterCount(altCost.manaValueCapCounter());
     }
 
-    /**
-     * Returns true if any permanent the player controls provides a non-zero alternative mana cost
-     * for the given card AND the player's mana pool can pay that alternative cost (plus any modifiers).
-     */
-    public boolean canAffordAlternativeCostFromBattlefield(GameData gameData, UUID playerId, Card card, ManaPool pool, int additionalCost) {
-        return canAffordAlternativeCostFromBattlefield(gameData, playerId, card, pool, additionalCost, Zone.HAND);
-    }
-
     public boolean canAffordAlternativeCostFromBattlefield(GameData gameData, UUID playerId, Card card,
                                                             ManaPool pool, int additionalCost, Zone sourceZone) {
         return findAffordableAlternativeCostSelection(gameData, playerId, card, pool, additionalCost,
                 sourceZone) != null;
-    }
-
-    /**
-     * Returns the mana cost string of an affordable non-zero alternative cost from the battlefield,
-     * or null if none exists or none is affordable.
-     */
-    public String findAffordableAlternativeCostFromBattlefield(GameData gameData, UUID playerId, Card card, ManaPool pool, int additionalCost) {
-        return findAffordableAlternativeCostFromBattlefield(gameData, playerId, card, pool, additionalCost, Zone.HAND);
-    }
-
-    public String findAffordableAlternativeCostFromBattlefield(GameData gameData, UUID playerId, Card card,
-                                                                ManaPool pool, int additionalCost, Zone sourceZone) {
-        AlternativeCostSelection selection = findAffordableAlternativeCostSelection(
-                gameData, playerId, card, pool, additionalCost, sourceZone);
-        return selection == null ? null : selection.manaCost();
     }
 
     /**
@@ -2423,18 +2261,9 @@ public class CastingCostService {
     /**
      * The alternative cost the cast in progress names ({@link GameData#announcedAlternativeCostId}) when it is a
      * permanent's or a "next spell" permission's ({@link HandAlternativeCost#paidAsManaPayment}), if {@code pool} can
-     * pay it with {@code additionalCost} more generic mana; null when the cast names another one or none, or can't pay
+     * pay it with the more generic mana {@code additionalCostFor} prices from the
+     * {@link AlternativeCostSelection#paidManaCost} it pays; null when the cast names another one or none, or can't pay
      * the one it names. A cast pays only the alternative cost it names (CR 601.2b, 118.9a).
-     */
-    public AlternativeCostSelection namedAlternativeCostSelection(GameData gameData, UUID playerId, Card card,
-                                                                  ManaPool pool, int additionalCost,
-                                                                  Zone sourceZone) {
-        return namedAlternativeCostSelection(gameData, playerId, card, pool, paid -> additionalCost, sourceZone);
-    }
-
-    /**
-     * {@link #namedAlternativeCostSelection(GameData, UUID, Card, ManaPool, int, Zone)} with the generic mana the named
-     * cost adds priced by {@code additionalCostFor} from the {@link AlternativeCostSelection#paidManaCost} it pays.
      * With a null {@code pool} its mana isn't checked: creatures or artifacts tapped for convoke or improvise pay a part
      * of it (CR 702.51a), so its payment checks it.
      */
@@ -3775,19 +3604,6 @@ public class CastingCostService {
             candidates.addAll(castCostQuestions.costChoices(gameData, playerId, cast));
             return List.copyOf(candidates);
         });
-    }
-
-    /**
-     * What {@code part}, one cost of {@code playerId}'s cast of the card {@code castCardId} made with {@code choices}
-     * and X {@code xValue}, may take or choose ({@link #costCandidates(GameData, UUID, UUID, CastCosts.CastChoices,
-     * int)}), or {@code null} when it takes no object a player names. A pure read.
-     *
-     * @throws IllegalArgumentException when the card is in none of the zones a cast is judged from
-     */
-    public CostCandidates costCandidates(GameData gameData, UUID playerId, UUID castCardId,
-                                         CastCosts.PayableCost part, CastCosts.CastChoices choices, int xValue) {
-        return gameQueryService.withQueryScope(gameData, () -> castCostQuestions.candidates(gameData, playerId,
-                costingCast(gameData, playerId, castCardId, choices, xValue), part));
     }
 
     /**

@@ -670,10 +670,6 @@ public class GameViewProjectionFactory {
         return routes;
     }
 
-    List<List<CardView>> getGraveyardViews(GameData data) {
-        return getGraveyardViews(data, null);
-    }
-
     List<List<CardView>> getGraveyardViews(GameData data, UUID viewerId) {
         List<List<CardView>> graveyards = new ArrayList<>();
         Map<UUID, Map<CastOption.Face, Set<String>>> availableRoutes = viewerId != null

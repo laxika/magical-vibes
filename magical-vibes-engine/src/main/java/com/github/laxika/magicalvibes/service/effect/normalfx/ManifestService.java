@@ -28,10 +28,6 @@ public class ManifestService {
     private final GameLogService gameLogService;
     private final ObjectProvider<GraveyardReturnSupport> graveyardReturnSupport;
 
-    public Permanent manifestTopCard(GameData gameData, UUID playerId, Card sourceCard) {
-        return manifestTopCard(gameData, playerId, playerId, sourceCard);
-    }
-
     /**
      * {@code controllerId} manifests the top card of {@code libraryOwnerId}'s library (CR 701.40a): it enters face
      * down as a 2/2 under the manifesting player's control, which holds as a control effect when the card came from
@@ -66,29 +62,6 @@ public class ManifestService {
 
         gameLogService.append(gameData, GameLog.cardThen(sourceCard, " manifests the top card of " + libraryName + "."));
         return manifested;
-    }
-
-    /** Manifests the exiled cards that can be (CR 701.40f); the rest stay in exile. */
-    public void manifestExiledCards(GameData gameData, UUID playerId, Card sourceCard, List<Card> cards) {
-        List<Card> cardsToManifest = cards.stream()
-                .filter(card -> !gameQueryService.isManifestBlockedFromZone(gameData, card, Zone.EXILE))
-                .filter(card -> gameData.removeFromExile(card.getId()))
-                .toList();
-        if (cardsToManifest.isEmpty()) {
-            return;
-        }
-
-        List<Permanent> simultaneouslyEntered = new ArrayList<>();
-        var enterTappedTypesSnapshot = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
-        for (Card card : cardsToManifest) {
-            putManifestedCard(gameData, playerId, card, Zone.EXILE, simultaneouslyEntered, enterTappedTypesSnapshot);
-        }
-        for (Card card : cardsToManifest) {
-            battlefieldEntryService.processFaceDownCreatureETBTriggers(gameData, playerId, card);
-        }
-
-        gameLogService.append(gameData, GameLog.cardThen(sourceCard,
-                " manifests the exiled cards."));
     }
 
     private Permanent putManifestedCard(GameData gameData, UUID playerId, Card card, Zone origin,

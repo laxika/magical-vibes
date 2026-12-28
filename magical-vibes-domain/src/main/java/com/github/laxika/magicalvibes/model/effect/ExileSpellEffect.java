@@ -40,10 +40,6 @@ public record ExileSpellEffect(int suspendTimeCounters, int screamCounterCount,
         return new ExileSpellEffect(0, screamCounterCount, null);
     }
 
-    public static ExileSpellEffect withSource(UUID sourcePermanentId) {
-        return new ExileSpellEffect(0, 0, sourcePermanentId);
-    }
-
     public ExileSpellEffect {
         if (suspendTimeCounters < 0) {
             throw new IllegalArgumentException("suspendTimeCounters cannot be negative");

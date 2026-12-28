@@ -240,17 +240,6 @@ public class TargetLegalityService {
         return checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, source, null, null);
     }
 
-    /**
-     * Same as above but with the casting spell's chosen X, which X-relative predicates
-     * (e.g. "counter target spell with mana value X" — Spell Blast) require. A {@code null}
-     * {@code xValue} means X is not yet known (target enumeration) and such predicates match
-     * permissively.
-     */
-    public Optional<GameText> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
-                                                    UUID controllerId, Permanent source, Integer xValue) {
-        return checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, source, xValue, null);
-    }
-
     public Optional<GameText> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
                                                     UUID controllerId, Permanent source, Integer xValue, Boolean kicked) {
         return checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, source, xValue, kicked, null);
@@ -338,25 +327,6 @@ public class TargetLegalityService {
                                            boolean giftPromised) {
         return checkSpellTargetOnStack(gameData, targetId, targetFilterForCast(targetFilter, kicked, giftPromised),
                 controllerId, null, xValue, false);
-    }
-
-    /**
-     * Validates a spell that targets multiple distinct spells on the stack, each with its own
-     * per-position filter (e.g. Choreographed Sparks' "both" mode: one instant/sorcery spell and
-     * one creature spell). Targets must be distinct and each must satisfy its position's filter.
-     *
-     * <p>The chosen count must fall within {@code [card.getMinTargets(), perPositionFilters.size()]}.
-     * A modal "both" mode (two required 1..1 groups) has {@code min == max}, so it still demands exactly
-     * that many; a non-modal "counter up to N target spells" (Double Negative: one 0..N group) has
-     * {@code min == 0}, so 0..N targets are legal.</p>
-     */
-    public Optional<GameText> checkMultiSpellTargetsOnStack(GameData gameData, Card card, List<UUID> targetIds, UUID controllerId) {
-        return checkMultiSpellTargetsOnStack(gameData, card, targetIds, controllerId, false);
-    }
-
-    public Optional<GameText> checkMultiSpellTargetsOnStack(GameData gameData, Card card, List<UUID> targetIds,
-                                                            UUID controllerId, boolean kicked) {
-        return checkMultiSpellTargetsOnStack(gameData, card, targetIds, controllerId, kicked, false);
     }
 
     public Optional<GameText> checkMultiSpellTargetsOnStack(GameData gameData, Card card, List<UUID> targetIds,
@@ -1591,10 +1561,6 @@ public class TargetLegalityService {
                 || targetFilter instanceof PermanentPredicateTargetFilter;
     }
 
-    private static boolean targetFilterAllowsHand(TargetFilter targetFilter) {
-        return targetFilter instanceof HandCardPredicateTargetFilter;
-    }
-
     public Optional<GameText> checkFlagbearerTargetChoiceForSpellCast(GameData gameData, Card card,
                                                                        List<CardEffect> spellEffects,
                                                                        UUID targetId, List<UUID> targetIds,
@@ -2030,38 +1996,8 @@ public class TargetLegalityService {
                 new TargetValidationContext(gameData, targetId, targetZone, card));
     }
 
-    public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, UUID targetId, Zone targetZone,
-                                                      UUID sourceControllerId) {
-        return targetValidationService.checkEffectTargets(card.getCastingCostsAndSpellEffects(),
-                new TargetValidationContext(gameData, targetId, targetZone, card, 0, sourceControllerId, null));
-    }
-
     public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, UUID targetId, Zone targetZone, int xValue) {
         return targetValidationService.checkEffectTargets(card.getCastingCostsAndSpellEffects(),
-                new TargetValidationContext(gameData, targetId, targetZone, card, xValue));
-    }
-
-    public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, UUID targetId, Zone targetZone,
-                                                      int xValue, UUID sourceControllerId) {
-        return targetValidationService.checkEffectTargets(card.getCastingCostsAndSpellEffects(),
-                new TargetValidationContext(gameData, targetId, targetZone, card, xValue,
-                        sourceControllerId, null));
-    }
-
-    /**
-     * Validates a graveyard/exile target against an explicit effect list rather than the card's raw
-     * SPELL slot. Used by modal spells, whose raw SPELL slot holds only the {@code ChooseOneEffect};
-     * the chosen mode's unwrapped effects (and their target filters) must be validated instead.
-     */
-    public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, List<CardEffect> effects,
-                                                      UUID targetId, Zone targetZone) {
-        return targetValidationService.checkEffectTargets(effects,
-                new TargetValidationContext(gameData, targetId, targetZone, card));
-    }
-
-    public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, List<CardEffect> effects,
-                                                      UUID targetId, Zone targetZone, int xValue) {
-        return targetValidationService.checkEffectTargets(effects,
                 new TargetValidationContext(gameData, targetId, targetZone, card, xValue));
     }
 
@@ -2071,24 +2007,6 @@ public class TargetLegalityService {
         return targetValidationService.checkEffectTargets(effects,
                 new TargetValidationContext(gameData, targetId, targetZone, card, xValue,
                         sourceControllerId, null));
-    }
-
-    /**
-     * Validates only the graveyard-targeting effects of a spell, ignoring permanent-targeting effects.
-     * Used for spells with mixed graveyard + permanent targets (e.g. Yawgmoth's Vile Offering)
-     * where each target type is validated separately.
-     */
-    public Optional<GameText> checkGraveyardEffectTargetOnly(GameData gameData, Card card, UUID targetId) {
-        return checkGraveyardEffectTargetOnly(gameData, card, card.getCastingCostsAndSpellEffects(), targetId, 0);
-    }
-
-    /**
-     * Mixed graveyard + permanent validation against an explicit effect list (modal unwrap) and
-     * the announced X (Profane Command's MV ≤ X reanimate mode).
-     */
-    public Optional<GameText> checkGraveyardEffectTargetOnly(GameData gameData, Card card, List<CardEffect> effects,
-                                                             UUID targetId, int xValue) {
-        return checkGraveyardEffectTargetOnly(gameData, card, effects, targetId, xValue, null);
     }
 
     public Optional<GameText> checkGraveyardEffectTargetOnly(GameData gameData, Card card, List<CardEffect> effects,
@@ -2108,21 +2026,10 @@ public class TargetLegalityService {
         return checkMultiSpellTargets(gameData, card, targetIds, controllerId, 0, false);
     }
 
-    public Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds, UUID controllerId, int xValue) {
-        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, false);
-    }
-
     public Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
                                                      UUID controllerId, int xValue, boolean kicked) {
         return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 0,
                 card.getCastingCostsAndSpellEffects());
-    }
-
-    public Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                                     UUID controllerId, int xValue, boolean kicked,
-                                                     List<CardEffect> selectedEffects) {
-        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 0,
-                selectedEffects, null, false);
     }
 
     public Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
@@ -2254,20 +2161,6 @@ public class TargetLegalityService {
         });
     }
 
-    /** Validates the permanent target groups that follow a separately stored primary target. */
-    public Optional<GameText> checkMixedSpellAndPermanentTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                                                  UUID controllerId, int xValue) {
-        return checkMixedSpellAndPermanentTargets(
-                gameData, card, targetIds, controllerId, xValue, card.getCastingCostsAndSpellEffects());
-    }
-
-    public Optional<GameText> checkMixedSpellAndPermanentTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                                                  UUID controllerId, int xValue,
-                                                                  List<CardEffect> selectedEffects) {
-        return checkMixedSpellAndPermanentTargets(
-                gameData, card, targetIds, controllerId, xValue, false, selectedEffects);
-    }
-
     public Optional<GameText> checkMixedSpellAndPermanentTargets(GameData gameData, Card card, List<UUID> targetIds,
                                                                   UUID controllerId, int xValue, boolean giftPromised,
                                                                   List<CardEffect> selectedEffects) {
@@ -2296,13 +2189,6 @@ public class TargetLegalityService {
                                                       List<CardEffect> selectedEffects) {
         return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked,
                 firstGroupIndex, selectedEffects, null, false);
-    }
-
-    private Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                                      UUID controllerId, int xValue, boolean kicked, int firstGroupIndex,
-                                                      List<CardEffect> selectedEffects, boolean giftPromised) {
-        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked,
-                firstGroupIndex, selectedEffects, null, giftPromised);
     }
 
     private Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
@@ -3419,42 +3305,9 @@ public class TargetLegalityService {
                         || effect.targetSpec().declares(TargetPredicates.playerOrPlaneswalker()));
     }
 
-    /**
-     * Returns the effective target cap after applying X-scaled and dynamic target-group limits.
-     * A source permanent is supplied for deferred triggered-ability target selection; a null
-     * source models cast-time targeting.
-     */
-    public int getEffectiveMaxTargets(GameData gameData, Card card, UUID controllerId, int xValue) {
-        return getEffectiveMaxTargets(gameData, card, controllerId, null, xValue, false);
-    }
-
     public int getEffectiveMaxTargets(GameData gameData, Card card, UUID controllerId,
                                       int xValue, boolean kicked) {
         return getEffectiveMaxTargets(gameData, card, controllerId, null, xValue, kicked);
-    }
-
-    public int getEffectiveMaxTargets(GameData gameData, Card card, UUID controllerId,
-                                      int xValue, boolean kicked, boolean giftPromised) {
-        return getEffectiveMaxTargets(
-                gameData, card, controllerId, null, xValue, kicked, giftPromised);
-    }
-
-    public int getEffectiveMaxTargets(GameData gameData, Card card, UUID controllerId,
-                                      Permanent sourcePermanent) {
-        return getEffectiveMaxTargets(gameData, card, controllerId, sourcePermanent, 0, false);
-    }
-
-    public int getEffectiveMaxTargetsForGroup(GameData gameData, Card card, UUID controllerId,
-                                              Permanent sourcePermanent, TargetGroup group) {
-        return getEffectiveMaxTargetsForGroup(
-                gameData, card, controllerId, sourcePermanent, group, false);
-    }
-
-    public int getEffectiveMaxTargetsForGroup(GameData gameData, Card card, UUID controllerId,
-                                              Permanent sourcePermanent, TargetGroup group,
-                                              boolean giftPromised) {
-        return getEffectiveMaxTargetsForGroup(
-                gameData, card, controllerId, sourcePermanent, group, false, giftPromised);
     }
 
     public int getEffectiveMaxTargetsForGroup(GameData gameData, Card card, UUID controllerId,

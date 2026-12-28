@@ -818,8 +818,7 @@ Matchers record the event whatever the effects are; effects read it as they reso
 - **Event value**: "that much / that many", read by `EventValue` and the event-value predicates.
 - **Linked exiled card** (`linkedExiledCardId`, Hoarding Dragon, CR 607.2a): set from the imprint as it triggers.
 - **Choice results.** A chosen card (`setChosenObjectCard`, set before the follow-up is inserted unchanged; effects that
-  ask then act insert their own step; a later step reads `StepKind.CHOOSE`; a held card rides
-  `PendingMayAbility.withHeldCard`), accepted players (`setAcceptedPlayerIds`, `Subjects.acceptedPlayers()`), produced
+  ask then act insert their own step; a later step reads `StepKind.CHOOSE`), accepted players (`setAcceptedPlayerIds`, `Subjects.acceptedPlayers()`), produced
   mana (`setProducedManaColors`), picks (`StackEntry.recordPicks`, `ResolutionResults.pickedIds`, taken one by one by
   `QueueReflexiveAbilityEffect.aboutPickedPermanent`), a question's card (`PendingMayAbility.targetCardId`), votes (`triggeringVotingResult`). A handler may rebuild its own
   effect with its progress but never puts an effect with a chosen object bound in on the stack.
@@ -1060,7 +1059,7 @@ or one limited to once each turn.
 ## Last-known information and look-back
 
 - Leaves-the-battlefield, sacrifice and to-hand/library abilities look back (CR 603.10a): departure snapshots,
-  `observerCandidates` before the event, `departedFilterMatches`, `lastKnownMatches`; phasing out too (CR 603.10b).
+  `observerCandidates` before the event, `TriggerMatcher.departedMatches`, `lastKnownMatches`; phasing out too (CR 603.10b).
 - "If that land is a Forest" / "that creature's types" read the triggering permanent on resolution; once it left,
   `PermanentRemovalService` has recorded its layered types, subtypes and colors on every entry it triggered
   (`StackEntry.triggeringPermanentLastKnownCard`, CR 608.2h), which `EffectResolutionService` gives a

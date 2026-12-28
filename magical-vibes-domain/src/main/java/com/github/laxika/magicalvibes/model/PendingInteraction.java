@@ -1141,7 +1141,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                            UUID mayAbilitySourcePermanentId,
                            CardSubtype grantSourceHasteIfSubtype, UUID grantSourceHasteSourcePermanentId,
                            boolean enterTapped, CounterType enterWithCounter, int enterWithCounterCount,
-                           Set<CounterType> enterWithCounters, boolean exileIfLeavesBattlefield,
+                           Set<CounterType> enterWithCounters,
                            UUID destinationControllerId, boolean mandatory, String prompt, CardEffect grantOnDeathEffect,
                            com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect returnEffect,
                            PermanentChoiceContext auraHostContext, DrawEvent draw)
@@ -1190,7 +1190,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             private CounterType enterWithCounter;
             private int enterWithCounterCount;
             private Set<CounterType> enterWithCounters = Set.of();
-            private boolean exileIfLeavesBattlefield;
             private UUID destinationControllerId;
             private boolean mandatory;
             private CardEffect grantOnDeathEffect;
@@ -1289,11 +1288,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 return this;
             }
 
-            public Builder exileIfLeavesBattlefield(boolean exileIfLeavesBattlefield) {
-                this.exileIfLeavesBattlefield = exileIfLeavesBattlefield;
-                return this;
-            }
-
             public Builder destinationControllerId(UUID destinationControllerId) {
                 this.destinationControllerId = destinationControllerId;
                 return this;
@@ -1316,7 +1310,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                         mayAbilityEffects, mayAbilitySourcePermanentId,
                         grantSourceHasteIfSubtype, grantSourceHasteSourcePermanentId,
                         enterTapped, enterWithCounter, enterWithCounterCount, enterWithCounters,
-                        exileIfLeavesBattlefield, destinationControllerId, mandatory, prompt, grantOnDeathEffect, returnEffect,
+                        destinationControllerId, mandatory, prompt, grantOnDeathEffect, returnEffect,
                         auraHostContext, draw);
             }
         }

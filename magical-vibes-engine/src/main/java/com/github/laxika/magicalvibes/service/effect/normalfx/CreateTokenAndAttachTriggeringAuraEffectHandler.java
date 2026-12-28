@@ -74,12 +74,4 @@ public class CreateTokenAndAttachTriggeringAuraEffectHandler implements NormalEf
         log.info("Game {} - {} offers to move {} onto its token", gameData.id,
                 entry.getCard().getName(), aura.getCard().getName());
     }
-
-    private Permanent findAuraByCardId(GameData gameData, UUID cardId) {
-        return gameData.playerBattlefields.values().stream()
-                .flatMap(List::stream)
-                .filter(permanent -> permanent.getCard().getId().equals(cardId))
-                .findFirst()
-                .orElse(null);
-    }
 }

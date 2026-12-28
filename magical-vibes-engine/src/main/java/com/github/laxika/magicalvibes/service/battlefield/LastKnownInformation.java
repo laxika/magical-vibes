@@ -46,13 +46,6 @@ public final class LastKnownInformation {
     }
 
     /**
-     * Records on {@code lastKnown}, {@code permanent} itself or a copy of it, its {@link #combatOpponents}.
-     */
-    public static void recordCombatOpponents(GameData gameData, Permanent lastKnown, Permanent permanent) {
-        lastKnown.setLastKnownCombatOpponentIds(combatOpponents(gameData, permanent));
-    }
-
-    /**
      * The creatures blocking or blocked by {@code permanent} right now (CR 608.2h): none unless it is attacking or
      * blocking.
      */

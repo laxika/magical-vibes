@@ -19,7 +19,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Predicate;
 
 /**
  * Prevention effects (CR 615) for damage to a player that aren't {@code PreventDamageEffect}s (whose options
@@ -110,11 +109,6 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
 
     private boolean preventable(PlayerDamageContext ctx) {
         return gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat());
-    }
-
-    private Rule<PlayerDamageContext> preventAll(String family, String label, Predicate<PlayerDamageContext> applies) {
-        return pure(family, PREVENTION, applies, ctx -> GameText.plain(label), PlayerDamageCandidateSource::prevented,
-                this::logPrevented);
     }
 
     /** The Eyes for an Eye waiting for damage this source would deal this player. */

@@ -1014,11 +1014,6 @@ public class LayerSystemService {
      * cached (Cryptoplasm/Evil Twin exception baking happens inside the same resolution as the
      * copy swap, so no query can intervene today).
      */
-    public static long boardFingerprint(GameData gameData) {
-        return computeBoardFingerprint(gameData);
-    }
-
-    /** {@link #boardFingerprint}. */
     private static long computeBoardFingerprint(GameData gameData) {
         long h = 0x9E3779B97F4A7C15L;
         for (StackEntry spell : stackStaticSources(gameData)) {
@@ -2999,32 +2994,6 @@ public class LayerSystemService {
             return targets;
         }
         return List.of();
-    }
-
-    /**
-     * Evaluates a layer-4 scope filter against the in-progress characteristic states. Uses a
-     * {@code null} FilterContext so non-type leaf predicates fall back to intrinsic values —
-     * the pass must never recurse into {@code computeStaticBonus}. The verdict is memoized on
-     * the board keyed by the filter <em>instance</em>: sibling effect parts of the same printed
-     * ability share the filter object, and per CR 613.6 every part applies to the set of
-     * objects determined when the first (layer 4) part applied — the legacy layer 5-7 handlers
-     * pick these verdicts up via {@link #activeL4FilterVerdict}.
-     */
-    private boolean matchesL4Filter(PermanentSlot slot, PermanentPredicate filter,
-                                    LayeredBoardState board) {
-        return matchesL4Filter(slot, filter, board, null, null, null, null);
-    }
-
-    private boolean matchesL4Filter(PermanentSlot slot, PermanentPredicate filter,
-                                    LayeredBoardState board, Permanent sourcePermanent) {
-        return matchesL4Filter(slot, filter, board, sourcePermanent, null, null);
-    }
-
-    private boolean matchesL4Filter(PermanentSlot slot, PermanentPredicate filter,
-                                    LayeredBoardState board, Permanent sourcePermanent,
-                                    UUID sourceControllerId, UUID sourcePermanentId) {
-        return matchesL4Filter(slot, filter, board, null, sourcePermanent,
-                sourceControllerId, sourcePermanentId);
     }
 
     private boolean matchesL4Filter(PermanentSlot slot, PermanentPredicate filter,

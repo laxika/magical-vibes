@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -93,17 +92,5 @@ public record AnyOfCost(List<CostEffect> alternatives) implements CostEffect {
     public DynamicAmount tappedPermanentCount() {
         return alternatives.stream().map(CostEffect::tappedPermanentCount).filter(Objects::nonNull)
                 .findFirst().orElse(null);
-    }
-
-    @Override
-    public int consumedGraveyardCardCount() {
-        return alternatives.stream().mapToInt(CostEffect::consumedGraveyardCardCount).filter(count -> count > 0)
-                .findFirst().orElse(0);
-    }
-
-    @Override
-    public CardType consumedGraveyardCardType() {
-        return alternatives.stream().filter(alternative -> alternative.consumedGraveyardCardCount() > 0)
-                .map(CostEffect::consumedGraveyardCardType).findFirst().orElse(null);
     }
 }

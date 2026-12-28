@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.AddOneOfEachManaTypeProducedB
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TriggeredManaAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -417,10 +416,6 @@ public class TapTriggers {
      */
     record Source(Permanent permanent, UUID controllerId, List<CardEffect> effects, Card sourceCard,
                           PlanarObject planarObject, TargetFilter targetFilter) {
-
-        boolean admits(TargetPredicate.Kind kind) {
-            return effects.stream().anyMatch(effect -> effect.targetSpec().admits(kind));
-        }
     }
 
     /** The source of the ability {@code reads} are the effects of. */

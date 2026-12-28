@@ -944,8 +944,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `AddAnotherCounterOfChosenTypeToTargetEffect`, `AdjustChosenCounterOnTargetEffect`.
 - Stores: `GameData.exiledCardCounters` (every kind but time is forgotten as the card leaves exile; `GameData.isSuspended`, CR 702.62b),
   `PlayerCounterType` + `GameData.playerCounterCount` / `removePlayerCounters`; `CantGetCountersEffect`, `CantHaveCountersEffect`.
-- Giving a player counters: `LifeSupport.givePlayerCounters(gameData, player, kind, amount, sourceName, placer)`, inline
-  (the player lock, the replacements for that placer, the log, the "you put counters" event); an effect that resolves calls
+- Giving a player counters: an effect that resolves calls
   `SimultaneousCounterSupport.put` (`putOn` for one kind on one permanent, `putOnThen` when a keyword action such as evolve
   happens only if any were put), which also lets the affected player order the replacements: the counters may be put only with
   the answer, so nothing after the call in the handler may read them. An effect that goes on with the counters put calls

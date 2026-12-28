@@ -148,14 +148,6 @@ public class ExileSupport {
         gameData.grantExilePlayPermission(cardId, ownerId, Duration.UNTIL_END_OF_YOUR_NEXT_TURN);
     }
 
-    /**
-     * Grants {@code ownerId} permission to play the exiled card only during their next turn ("during your next
-     * turn" wording), so the permission is unusable on the current turn and the turns between.
-     */
-    public void grantPlayDuringOwnersNextTurn(GameData gameData, UUID cardId, UUID ownerId) {
-        gameData.grantExilePlayPermission(cardId, ownerId, Duration.DURING_YOUR_NEXT_TURN);
-    }
-
     /** Grants an owner permission to play a card from exile for as long as it remains exiled. */
     public void grantPlayWhileExiled(GameData gameData, UUID cardId, UUID ownerId) {
         gameData.grantExilePlayPermission(cardId, ownerId, Duration.PERMANENT);

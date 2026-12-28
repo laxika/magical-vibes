@@ -39,11 +39,6 @@ public final class SpellTarget {
         return index;
     }
 
-    /** The group this builder binds effects to, as the card holds it now. */
-    public TargetGroup group() {
-        return card.getTargetGroups().get(index);
-    }
-
     /** Marks this group as part of the mode {@code scope}, whose targets must all be different objects. */
     public SpellTarget inDistinctScope(int scope) {
         card.setTargetGroupDistinctScope(index, scope);

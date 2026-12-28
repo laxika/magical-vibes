@@ -53,17 +53,6 @@ record Watcher(Card card, Permanent permanent, UUID controllerId, Emblem emblem,
         return permanent != null ? permanent.getOriginalCard().getId() : card.getId();
     }
 
-    /**
-     * The permanent a filter names as "this": the permanent itself, for a delayed ability the permanent whose ability
-     * created it (its source, CR 603.7e: "a card exiled with this", Apple of Eden, Isu Relic), or {@code null}.
-     */
-    UUID sourcePermanentId() {
-        if (permanent != null) {
-            return permanent.getId();
-        }
-        return delayed != null ? delayed.sourcePermanentId() : null;
-    }
-
     /** The watcher as the permanent a filter reads it as; an emblem or delayed ability as a stand-in of its card. */
     Permanent asPermanent() {
         return permanent != null ? permanent : new Permanent(card);

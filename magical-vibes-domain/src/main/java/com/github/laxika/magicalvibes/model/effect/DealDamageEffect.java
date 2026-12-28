@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.condition.Condition;
-import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -15,8 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTargetCardPredicat
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
-import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
-import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 
 import java.util.List;
 import java.util.Objects;
@@ -38,7 +35,7 @@ import java.util.Objects;
  * player factories ({@link #to(PlayerSubject, int)}, {@link #eachEvaluatedFor}, {@link #toPlayerOrTheirPlaneswalker}
  * and the rider {@link #byEventDamageSource}), the set factories ({@link #toEach(PermanentSubject, int)},
  * {@link #toEachCreatureOfTargetedPlayer}, {@link #toEachControlledByTargetedPlayer(int, PermanentPredicate)},
- * {@link #toCreaturesOfTargetedPlayer}, {@link #toEachTarget(int)}, {@link #toEachTargetCreature},
+ * {@link #toCreaturesOfTargetedPlayer}, {@link #toEachTarget(DynamicAmount)}, {@link #toEachTargetCreature},
  * {@link #toEachTargetCreatureOrPlaneswalker}, the mass factories {@link #toEachCreature(int)},
  * {@link #toEachCreature(int, PermanentPredicate)}, {@link #toEachCreatureAndPlaneswalker(int)},
  * {@link #toEachCreatureAndPlaneswalker(int, PermanentPredicate)}, {@link #eachEvaluatedFor(DynamicAmount,
@@ -914,12 +911,10 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
                 new PermanentIsCreaturePredicate(), new PermanentNotPredicate(new PermanentIsTargetCardPredicate()))));
     }
 
-    /** "Deals N damage to each of [up to] N targets" (any target, CR 115.4), the full amount to each. */
-    public static DealDamageEffect toEachTarget(int damage) {
-        return toEachTarget(new Fixed(damage));
-    }
-
-    /** {@link #toEachTarget(int)} of an amount evaluated once as it resolves. */
+    /**
+     * "Deals [amount] damage to each of [up to] N targets" (any target, CR 115.4), the full amount to each, evaluated
+     * once as it resolves.
+     */
     public static DealDamageEffect toEachTarget(DynamicAmount damage) {
         return of(damage, Recipient.EACH_TARGET);
     }
@@ -1152,16 +1147,6 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
     @Override
     public PlayerRelation targetPlayerRelation() {
         return playerRelation;
-    }
-
-    /** Target filter for an any-target effect that excludes its source permanent. */
-    public static TargetFilter anyOtherTargetFilter() {
-        return new AnyTargetPredicateTargetFilter(
-                new PermanentAllOfPredicate(List.of(
-                        TargetPredicates.anyTarget().permanentRestriction().orElseThrow(),
-                        new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate()))),
-                new PlayerRelationPredicate(PlayerRelation.ANY),
-                "Target must be another target");
     }
 
     @Override

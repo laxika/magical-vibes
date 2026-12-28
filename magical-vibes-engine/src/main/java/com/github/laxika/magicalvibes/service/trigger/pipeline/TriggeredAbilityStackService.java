@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
 import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
@@ -687,13 +686,6 @@ public class TriggeredAbilityStackService extends StackDoor {
                 new ArrayList<>(effects), 0, null, null, null, null, null);
     }
 
-    /** {@link #madeAbility(Card, UUID, String, List, int, UUID)} with no source permanent. */
-    public static StackEntry madeAbility(Card sourceCard, UUID controllerId, String description,
-                                         List<CardEffect> effects, int xValue) {
-        return newTriggeredEntry(sourceCard, controllerId, description,
-                new ArrayList<>(effects), xValue, null, null, null, null, null);
-    }
-
     /**
      * {@link #madeAbility(Card, UUID, String, List, int, UUID)} about {@code targetId}: the object or player the
      * resolution that made it named, or {@code null}.
@@ -702,38 +694,6 @@ public class TriggeredAbilityStackService extends StackDoor {
                                          List<CardEffect> effects, UUID targetId, UUID sourcePermanentId) {
         return newTriggeredEntry(sourceCard, controllerId, description,
                 new ArrayList<>(effects), 0, targetId, sourcePermanentId, null, null, null);
-    }
-
-    /** {@link #madeAbility(Card, UUID, String, List, UUID, UUID)} about an object in {@code targetZone}. */
-    public static StackEntry madeAbility(Card sourceCard, UUID controllerId, String description,
-                                         List<CardEffect> effects, UUID targetId, Zone targetZone) {
-        return newTriggeredEntry(sourceCard, controllerId, description,
-                new ArrayList<>(effects), 0, targetId, null, targetZone, null, null);
-    }
-
-    /** {@link #madeAbility(Card, UUID, String, List, UUID, Zone)} with a source permanent. */
-    public static StackEntry madeAbility(Card sourceCard, UUID controllerId, String description,
-                                         List<CardEffect> effects, UUID targetId, Zone targetZone,
-                                         UUID sourcePermanentId) {
-        return newTriggeredEntry(sourceCard, controllerId, description,
-                new ArrayList<>(effects), 0, targetId, sourcePermanentId, targetZone, null, null);
-    }
-
-    /**
-     * {@link #madeAbility(Card, UUID, String, List, int, UUID)} about the objects {@code targetIds} (the creatures a
-     * delayed ability was made about), with {@code sourcePermanentId} as its source.
-     */
-    public static StackEntry madeAbility(Card sourceCard, UUID controllerId, String description,
-                                         List<CardEffect> effects, UUID sourcePermanentId, List<UUID> targetIds) {
-        return newTriggeredEntry(sourceCard, controllerId, description,
-                new ArrayList<>(effects), 0, null, sourcePermanentId, null, null, targetIds);
-    }
-
-    /** {@link #madeAbility(Card, UUID, String, List)} about the cards {@code targetCardIds}. */
-    public static StackEntry madeAbility(Card sourceCard, UUID controllerId, String description,
-                                         List<CardEffect> effects, List<UUID> targetCardIds) {
-        return newTriggeredEntry(sourceCard, controllerId, description,
-                new ArrayList<>(effects), 0, null, null, null, targetCardIds, null);
     }
 
     /**
@@ -1321,17 +1281,6 @@ public class TriggeredAbilityStackService extends StackDoor {
                 : gameQueryService.ownPower(gameData, moved);
         return context.withTriggeringPermanentId(moved.getId())
                 .withTriggeringPermanentPowerAtTrigger(Math.max(0, power));
-    }
-
-    /**
-     * Whether {@code departed}, a permanent's last-known copy, passes {@code filter} as it last existed on the
-     * battlefield (CR 603.10a), as the pipeline judges a departure: for the readers outside it (a face-up plane's
-     * "whenever a white creature dies", Agyrem).
-     */
-    public static boolean departedFilterMatches(PredicateEvaluationService predicates, PermanentPredicate filter,
-                                                Permanent departed, DepartedAttachments attachments,
-                                                FilterContext context) {
-        return TriggerMatcher.departedFilterMatches(predicates, filter, departed, attachments, context);
     }
 
     /**

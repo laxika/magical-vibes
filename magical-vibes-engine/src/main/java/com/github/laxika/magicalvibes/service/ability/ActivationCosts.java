@@ -848,7 +848,7 @@ public class ActivationCosts {
         CostObjects objects = sacrificeFood
                 ? choosePermanents(context, chosenPermanentsHandler(ForageCostHandler.foodSacrifice(forage)),
                 ForageCostHandler.foodSacrifice(forage), forage, foodSide, request, 0, counterKinds, true)
-                : chooseSeveralGraveyardCards(context, ForageCostHandler.graveyardExile(forage), graveyardSide,
+                : chooseSeveralGraveyardCards(context, ForageCostHandler.graveyardExile(), graveyardSide,
                 request, 0);
         return objects == null ? null : validated(context, forage, 0, objects);
     }
@@ -1338,7 +1338,7 @@ public class ActivationCosts {
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("The activation no longer has that cost"));
         if (cost instanceof ForageCost forage && key.choosesAlternative()) {
-            cost = key.alternative() == FORAGE_GRAVEYARD_SIDE ? ForageCostHandler.graveyardExile(forage)
+            cost = key.alternative() == FORAGE_GRAVEYARD_SIDE ? ForageCostHandler.graveyardExile()
                     : ForageCostHandler.foodSacrifice(forage);
         }
         CostObjects objects = switch (cost) {

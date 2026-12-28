@@ -106,20 +106,6 @@ public class MayMiscHandlerService {
     @Autowired @Lazy
     private PermanentChoiceHandlerService permanentChoiceHandlerService;
 
-    /** Setter for manual (non-Spring) construction (tests, AI simulator). */
-
-    public void setGraveyardService(GraveyardService graveyardService) {
-        this.graveyardService = graveyardService;
-    }
-
-    public void setStepTriggerService(StepTriggerService stepTriggerService) {
-        this.stepTriggerService = stepTriggerService;
-    }
-
-    public void setUntapStepService(com.github.laxika.magicalvibes.service.turn.UntapStepService untapStepService) {
-        this.untapStepService = untapStepService;
-    }
-
     public void handleEquipmentAttachChoice(GameData gameData, Player player, boolean accepted,
                                              UUID equipId, UUID targetId) {
         gameData.interaction.clearPendingEquipmentAttach();

@@ -4108,21 +4108,6 @@ public class GameData {
     }
 
     /**
-     * The static abilities resolved effects granted the permanent {@code permanentId} (the effects of the
-     * {@link com.github.laxika.magicalvibes.model.effect.GrantEffectEffect}s on it), oldest first, read from the
-     * effects themselves: for a reader that can't ask the layered pass, which alone knows which of them a later
-     * "loses all abilities" removed.
-     */
-    public List<CardEffect> staticAbilitiesGrantedByEffects(UUID permanentId) {
-        List<CardEffect> effects = new ArrayList<>();
-        for (FloatingContinuousEffect fe : floatingEffectsOnPermanent(permanentId,
-                com.github.laxika.magicalvibes.model.effect.GrantEffectEffect.class)) {
-            effects.add(((com.github.laxika.magicalvibes.model.effect.GrantEffectEffect) fe.effect()).effect());
-        }
-        return effects;
-    }
-
-    /**
      * Whether an effect made the permanent {@code permanentId} lose exactly this printed activated ability ("then this
      * creature loses this ability"): the ability object, so the abilities of another card the permanent comes to show
      * are not lost.
@@ -4613,12 +4598,6 @@ public class GameData {
     /** Whether a play grant on the card {@code cardId} makes the permanent it becomes enter tapped. */
     public final boolean graveyardPlayEntersTapped(UUID cardId) {
         return cardEffects(cardId, GraveyardCardPlayGrant.class).stream().anyMatch(GraveyardCardPlayGrant::entersTapped);
-    }
-
-    /** Whether some card has a play grant for {@code playerId}. */
-    public final boolean hasGraveyardCardPlayGrantFor(UUID playerId) {
-        return floatingEffectsOfTypes(GraveyardCardPlayGrant.class).stream()
-                .anyMatch(fe -> playerId.equals(((GraveyardCardPlayGrant) fe.effect()).playerId()));
     }
 
     /** The newest permission to cast the card {@code cardId} from a graveyard that {@code playerId} holds. */
@@ -6604,24 +6583,6 @@ public class GameData {
         return CastHistory.countCastFromOutsideHand(turnHistory(), playerId);
     }
 
-    /** Whether mana a Treasure produced was spent to cast the spell {@code cardId} this turn. */
-    public boolean wasSpellCastUsingTreasureManaThisTurn(UUID cardId) {
-        return CastHistory.castUsingTreasureMana(turnHistory(), cardId);
-    }
-
-    /**
-     * Prevents {@code playerId} from casting any further spells this turn ("you can't cast additional spells this
-     * turn"): a floating "can't cast spells" restriction (CR 611.2a), made by the spell or ability named
-     * {@code sourceName}. It stops every casting path, suspend and casts during a resolution included.
-     */
-    public void preventAdditionalSpellCastsThisTurn(String sourceName, UUID playerId) {
-        if (playerId == null) return;
-
-        addFloatingEffect(FloatingContinuousEffect.onPlayer(sourceName, null, playerId,
-                PlayerRestrictionEffect.thisTurn(Subjects.you(), PlayerRestriction.castingSpells()),
-                playerId, Duration.UNTIL_END_OF_TURN));
-    }
-
     /**
      * Reports the counters removed from {@code permanent} since their last report as one {@link CounterChangeEvent}
      * naming the permanent and how many of each kind came off: called by each removal once it is complete, so the
@@ -6746,13 +6707,6 @@ public class GameData {
     /** The colors the spell {@code cardId} had as it was cast this turn, if its cast was recorded. */
     public Optional<Set<CardColor>> getSpellColorsWhenCast(UUID cardId) {
         return Optional.ofNullable(CastHistory.colorsWhenCast(turnHistory(), cardId));
-    }
-
-    /** The mana value {@code spell} had when cast this turn, or its printed mana value when none was recorded. */
-    public int getSpellManaValueWhenCast(Card spell) {
-        SpellEvent.Cast cast = CastHistory.latestCastOf(turnHistory(), spell.getId());
-        Integer recorded = cast == null ? null : cast.asCast().manaValue();
-        return recorded != null ? recorded : manaValueOf(spell);
     }
 
     /** Whether {@code playerId} cast a spell this turn that targeted a creature as it became cast. */
@@ -9347,11 +9301,6 @@ public class GameData {
     /** Records one damage bonus grant under {@code key} in a grant map such as {@link #perpetualNoncombatDamageBonuses}. */
     public static void addDamageBonusGrant(Map<UUID, List<DamageBonusGrant>> grants, UUID key, DamageBonusGrant grant) {
         grants.computeIfAbsent(key, k -> new CopyOnWriteArrayList<>()).add(grant);
-    }
-
-    private static void copyDamageBonusGrants(Map<UUID, List<DamageBonusGrant>> from,
-                                              Map<UUID, List<DamageBonusGrant>> to) {
-        from.forEach((key, grants) -> to.put(key, new CopyOnWriteArrayList<>(grants)));
     }
 
     /** Perpetually grants the card {@code cardId} {@code keywords}, beside the keywords it has gained already. */

@@ -674,19 +674,6 @@ public class TurnProgressionService {
         }
     }
 
-    /**
-     * Resumes the paused untap step after the active player picks which capped permanents untap
-     * under an untap-cap restriction (Static Orb / Smoke). Only the chosen permanents untap among
-     * those matching {@code capFilter}; permanents outside the cap filter untap normally. The
-     * remaining untap-step bookkeeping and turn advance then proceed exactly as {@link #advanceTurn}
-     * would have.
-     */
-    public void resumeStaticOrbUntap(GameData gameData, UUID activePlayerId,
-                                     java.util.Set<UUID> chosenUntapIds,
-                                     com.github.laxika.magicalvibes.model.filter.PermanentPredicate staticOrbFilter) {
-        resumeStaticOrbUntap(gameData, activePlayerId, chosenUntapIds, staticOrbFilter, List.of(), List.of());
-    }
-
     public void resumeStaticOrbUntap(GameData gameData, UUID activePlayerId,
             java.util.Set<UUID> chosenUntapIds,
             com.github.laxika.magicalvibes.model.filter.PermanentPredicate staticOrbFilter,
@@ -761,19 +748,6 @@ public class TurnProgressionService {
         untapStepService.finishUntapStep(gameData, gameData.activePlayerId);
         advanceStep(gameData);
         gameData.turnRecords.additionalBeginningPhaseUntapInProgress = false;
-    }
-
-    private Permanent findPermanent(GameData gameData, UUID permanentId) {
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent p : bf) {
-                if (p.getId().equals(permanentId)) {
-                    return p;
-                }
-            }
-        }
-        return null;
     }
 
     /**

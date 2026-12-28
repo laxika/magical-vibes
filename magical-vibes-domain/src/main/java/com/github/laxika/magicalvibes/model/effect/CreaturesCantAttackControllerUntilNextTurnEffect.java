@@ -18,10 +18,10 @@ import java.util.Objects;
  * player this turn" (Call for Aid); {@code (triggeringPlayer(), you(), true, UNTIL_END_OF_TURN)} "they can't attack you
  * or planeswalkers you control this turn" (Sandswirl Wanderglyph); {@link #duringTheirNextTurn} "[they] can't attack you
  * or permanents you control during their next turn" (The Second Doctor); {@link #exceptBy} "until your next turn, you
- * can't be attacked except by creatures with flying and/or islandwalk" (Island Sanctuary); {@link #creatures} "each of
- * those creatures can't attack you", the ban on each permanent named as it resolves rather than on a player's creatures,
- * and {@link #creaturesWhileTheyHave} "each of those creatures can't attack you or planeswalkers you control for as long
- * as it has a vow counter on it" (Promise of Loyalty).
+ * can't be attacked except by creatures with flying and/or islandwalk" (Island Sanctuary); and
+ * {@link #creaturesWhileTheyHave} "each of those creatures can't attack you or planeswalkers you control for as long
+ * as it has a vow counter on it" (Promise of Loyalty), the ban on each permanent named as it resolves rather
+ * than on a player's creatures.
  *
  * @param attackers             whose creatures can't attack; {@code null} for every player's
  * @param protectedPlayers      who can't be attacked
@@ -70,21 +70,9 @@ public record CreaturesCantAttackControllerUntilNextTurnEffect(PlayerSubject att
     }
 
     /**
-     * "Each of those creatures can't attack [protected players] (or planeswalkers they control) [duration]": each
-     * permanent {@code creatures} names as it resolves, whoever controls it later.
-     */
-    public static CreaturesCantAttackControllerUntilNextTurnEffect creatures(PermanentSubject creatures,
-                                                                             PlayerSubject protectedPlayers,
-                                                                             boolean protectsPlaneswalkers,
-                                                                             Duration duration) {
-        return new CreaturesCantAttackControllerUntilNextTurnEffect(null, protectedPlayers, protectsPlaneswalkers,
-                duration, false, null, Objects.requireNonNull(creatures, "creatures"), null);
-    }
-
-    /**
      * "Each of those creatures can't attack [protected players] (or planeswalkers they control) for as long as it has a
-     * [kind] counter on it" (Promise of Loyalty): {@link #creatures}, each banned while it has a counter of
-     * {@code kind}.
+     * [kind] counter on it" (Promise of Loyalty): each of {@code creatures} is named as it resolves and banned
+     * while it has a counter of {@code kind}.
      */
     public static CreaturesCantAttackControllerUntilNextTurnEffect creaturesWhileTheyHave(PermanentSubject creatures,
                                                                                           PlayerSubject protectedPlayers,

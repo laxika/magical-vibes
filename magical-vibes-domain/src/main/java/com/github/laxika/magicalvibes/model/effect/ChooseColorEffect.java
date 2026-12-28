@@ -12,11 +12,6 @@ public interface ChooseColorEffect extends CardEffect {
         return 1;
     }
 
-    /** Maximum number of distinct colors this choice may collect. */
-    default int choicesMax() {
-        return choicesRequired();
-    }
-
     /** Whether the color options are limited to colors represented by cards in the controller's hand. */
     default boolean colorsFromControllerHand() {
         return false;

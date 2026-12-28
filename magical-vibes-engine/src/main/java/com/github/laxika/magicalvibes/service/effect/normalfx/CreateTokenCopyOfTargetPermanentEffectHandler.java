@@ -48,10 +48,6 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
     private final SubjectResolutionService subjectResolutionService;
     private final com.github.laxika.magicalvibes.service.input.PlayerInputService playerInputService;
 
-    static Card buildTokenCopyCard(Card sourceCard, CreateTokenCopyOfTargetPermanentEffect effect) {
-        return TokenCopySupport.buildTokenCopyCard(sourceCard, effect);
-    }
-
     @Override
     public Class<? extends CardEffect> handledEffect() {
         return CreateTokenCopyOfTargetPermanentEffect.class;
@@ -396,31 +392,15 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
 
     /**
      * The "first time you would create one or more tokens" replacements (Esix, Mirrormind Crown, Moonlit Meditation)
-     * for a creation of {@code amount} tokens by {@code entry}'s controller, a token copy of any kind (Esix's ruling:
-     * "This effect can apply to any token"). On the re-run after the answer: accepted, the substitutes are created and
-     * {@code true} returned; declined, {@code false}, and the caller creates its tokens without a second offer.
-     * Otherwise one available replacement is offered, the creation parked in {@code pendingTokenCreationReplacement}
-     * for the re-run of the resolving effect, and {@code true} returned.
+     * for a creation of {@code amount} tokens by {@code creatorId}, a token copy of any kind (Esix's ruling: "This
+     * effect can apply to any token"): the replacements are that player's, offered to them (CR 111.2), and that player
+     * creates the substitutes. On the re-run after the answer: accepted, the substitutes are created and {@code true}
+     * returned; declined, {@code false}, and the caller creates its tokens without a second offer. Otherwise one
+     * available replacement is offered, the creation parked in {@code pendingTokenCreationReplacement} for the re-run
+     * of the resolving effect, and {@code true} returned. The substitutes keep the creation's {@code instructions}: the
+     * replacement changes which tokens are created, not what the creating effect does with them.
      *
      * @return {@code true} when the creation was replaced or waits for the answer
-     */
-    public boolean replaceFirstTokenCreation(GameData gameData, StackEntry entry, int amount) {
-        return replaceFirstTokenCreation(gameData, entry, amount, entry.getControllerId());
-    }
-
-    /**
-     * {@link #replaceFirstTokenCreation(GameData, StackEntry, int)} for {@code amount} tokens {@code creatorId} would
-     * create ("target opponent creates a token that's a copy of it"): the replacements are that player's, offered to
-     * them (CR 111.2), and that player creates the substitutes.
-     */
-    public boolean replaceFirstTokenCreation(GameData gameData, StackEntry entry, int amount, UUID creatorId) {
-        return replaceFirstTokenCreation(gameData, entry, amount, creatorId, SubstituteTokenInstructions.NONE);
-    }
-
-    /**
-     * {@link #replaceFirstTokenCreation(GameData, StackEntry, int, UUID)} for a creation whose {@code instructions}
-     * the substitutes keep: the replacement changes which tokens are created, not what the creating effect does with
-     * them.
      */
     public boolean replaceFirstTokenCreation(GameData gameData, StackEntry entry, int amount, UUID creatorId,
                                              SubstituteTokenInstructions instructions) {
@@ -455,11 +435,6 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
                 && targetPermanent.getOriginalCard().getBackFaceCard() != null
                 && targetPermanent.getOriginalCard().hasKeyword(com.github.laxika.magicalvibes.model.Keyword.DAYBOUND)
                 ? targetPermanent.getOriginalCard() : permanentCopierService.copiableCard(targetPermanent);
-    }
-
-    void resolveForTarget(GameData gameData, StackEntry entry,
-                          CreateTokenCopyOfTargetPermanentEffect effect, UUID targetId) {
-        resolveForTarget(gameData, entry, effect, targetId, 1);
     }
 
     void resolveForTarget(GameData gameData, StackEntry entry,

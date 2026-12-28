@@ -51,15 +51,6 @@ public final class CastOfferRounds {
         }
     }
 
-    /**
-     * The pending offers the cast proposed for the card with id {@code cardId} withdraws once its spell is cast, or
-     * {@code null} for none: what a paused cast proposes again as it goes on.
-     */
-    public static Predicate<PendingMayAbility> withdrawnOffers(GameData gameData, UUID cardId) {
-        GameData.ProposedCastOfferRound round = gameData.proposedCastOfferRounds.get(cardId);
-        return round == null ? null : round.withdrawnOffers();
-    }
-
     /** Forgets any cast offer proposed for the card with id {@code cardId}, for a cast made another way. */
     public static void forget(GameData gameData, UUID cardId) {
         gameData.proposedCastOfferRounds.remove(cardId);

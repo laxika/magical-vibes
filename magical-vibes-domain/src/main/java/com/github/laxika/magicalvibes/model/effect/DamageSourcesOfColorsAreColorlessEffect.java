@@ -12,7 +12,7 @@ import java.util.Set;
  * blocking, targeting, and enchanting), and colour-based damage prevention (Circle of Protection,
  * Prismatic Ward, "prevent all damage from red sources") no longer applies to it.
  *
- * <p>Queried through {@code GameQueryService.getDamageSourceColor} /
+ * <p>Queried through {@code GameQueryService.getDamageSourceColors} /
  * {@code hasProtectionFromDamageSource} from the damage paths.
  */
 public record DamageSourcesOfColorsAreColorlessEffect(Set<CardColor> colors) implements CardEffect {

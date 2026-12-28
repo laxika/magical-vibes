@@ -96,20 +96,6 @@ public class GainActivatedAbilitiesOfExiledCardsSelfEffectHandler implements Sta
         }
     }
 
-    /**
-     * {@code ability} of a card the borrower doesn't have the other abilities of, as the borrower has it. A pair of
-     * linked abilities gained together stays linked on the borrower, to each other only (CR 607.5): their exile tracks
-     * under {@code link}. An imprint exile in it is not the borrower's imprint, so the borrower's own "cards exiled
-     * with it" don't count what it exiles (CR 607.2a). "The exiled card" of the lender's imprint, without an exile
-     * cost in the same ability to link it to, refers to no card on the borrower (CR 607.1): with "X is the mana value
-     * of that card" X is undefined, so the ability can't be activated (Prototype Portal's ruling); otherwise that part
-     * does nothing (Mimic Vat, Isochron Scepter), unless {@code linkedExileGained}: the lender's imprint exile was gained
-     * with it, so "the exiled card" is the card that gained exile exiled (CR 607.5; Mimic Vat's token copy).
-     */
-    static ActivatedAbility borrowedAbility(ActivatedAbility ability, String link) {
-        return borrowedAbility(ability, link, false);
-    }
-
     static ActivatedAbility borrowedAbility(ActivatedAbility ability, String link, boolean linkedExileGained) {
         boolean linkedToOwnExileCost = ability.getEffects().stream().anyMatch(effect ->
                 effect instanceof ExileCardsFromGraveyardCost cost && cost.imprintOnSource());

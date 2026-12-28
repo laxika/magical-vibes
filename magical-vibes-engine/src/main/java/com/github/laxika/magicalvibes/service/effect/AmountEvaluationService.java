@@ -2059,10 +2059,6 @@ public class AmountEvaluationService {
         return target == null ? 0 : gameQueryService.getEffectiveColors(gameData, target).size();
     }
 
-    private int targetEffectivePower(GameData gameData, AmountContext ctx) {
-        return targetEffectivePower(gameData, ctx, false);
-    }
-
     private int targetEffectivePower(GameData gameData, AmountContext ctx, boolean allowNegative) {
         if (ctx.targetPermanentId() == null) return 0;
         Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetPermanentId());
@@ -2353,22 +2349,6 @@ public class AmountEvaluationService {
             case Sum s -> s.amounts().stream().anyMatch(this::referencesEventValue);
             case Min m -> m.amounts().stream().anyMatch(this::referencesEventValue);
             case Max m -> m.amounts().stream().anyMatch(this::referencesEventValue);
-            default -> false;
-        };
-    }
-
-    /** Whether the amount reads the mana value of the spell that caused a trigger. */
-    public boolean referencesTargetSpellManaValue(DynamicAmount amount) {
-        return switch (amount) {
-            case null -> false;
-            case TargetSpellManaValue ignored -> true;
-            case DeterminedOnce once -> referencesTargetSpellManaValue(once.amount());
-            case Scaled scaled -> referencesTargetSpellManaValue(scaled.amount());
-            case Divided divided -> referencesTargetSpellManaValue(divided.amount());
-            case HalvedRoundedUp halved -> referencesTargetSpellManaValue(halved.amount());
-            case Sum sum -> sum.amounts().stream().anyMatch(this::referencesTargetSpellManaValue);
-            case Min min -> min.amounts().stream().anyMatch(this::referencesTargetSpellManaValue);
-            case Max max -> max.amounts().stream().anyMatch(this::referencesTargetSpellManaValue);
             default -> false;
         };
     }
@@ -3074,15 +3054,7 @@ public class AmountEvaluationService {
      * from {@code entry}'s triggering spell as the ability resolves: the live spell while it is on the stack, else the
      * entry's snapshot of it (CR 608.2h), as effects see it ({@code CastingPermissionService.spellAsEffectsSeeIt}). No
      * triggering spell matches no card. A filter without the predicate is returned as it is. Baral and Kari Zev's
-     * "a spell with lesser mana value that shares a card type with it".
-     */
-    public static CardPredicate bindTriggeringSpellCardTypes(GameData gameData, CardPredicate filter,
-                                                             StackEntry entry) {
-        return bindTriggeringSpellCardTypes(gameData, filter, entry, null);
-    }
-
-    /**
-     * {@link #bindTriggeringSpellCardTypes(GameData, CardPredicate, StackEntry)} with the spell's card types read by
+     * "a spell with lesser mana value that shares a card type with it". The spell's card types are read by
      * {@code gameQueryService} for its controller ({@code GameQueryService.cardHasType}: perpetual types and "the same
      * is true for permanent spells you control", Encroaching Mycosynth), or its card's own types when {@code null}.
      */

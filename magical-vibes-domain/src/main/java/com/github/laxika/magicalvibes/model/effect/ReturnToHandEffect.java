@@ -256,19 +256,6 @@ public record ReturnToHandEffect(PermanentSubject subject, PermanentPredicate ta
         };
     }
 
-    /** A copy of this bounce with its {@link #filter()} replaced and every other parameter kept. */
-    public ReturnToHandEffect withFilter(PermanentPredicate updatedFilter) {
-        return switch (subject) {
-            case PermanentSubject.ControlledBy controlledBy ->
-                    withSubject(Subjects.controlledBy(controlledBy.players(), orAny(updatedFilter)));
-            case PermanentSubject.OwnedBy ownedBy -> withSubject(Subjects.ownedBy(ownedBy.players(),
-                    orAny(updatedFilter)));
-            case null, default -> new ReturnToHandEffect(subject, updatedFilter, orSuspendedCard,
-                    ofChosenCreatureType, lifeLoss, drawCount, castTimeXValue, thenEffect,
-                    minimumControlledNontokenCount, spellFilter);
-        };
-    }
-
     /** Whether the set is every matching permanent some players control (the board-sweep shape). */
     private boolean isSweep() {
         return subject instanceof PermanentSubject.ControlledBy controlledBy

@@ -1350,11 +1350,6 @@ public class Card {
         return targetGroups.stream().anyMatch(TargetGroup::isXScaled);
     }
 
-    public boolean hasDynamicTargetCount() {
-        return targetGroups.stream().anyMatch(st -> st.getDynamicMinTargets() != null
-                || st.getDynamicMaxTargets() != null);
-    }
-
     /**
      * Returns the minimum total number of targets required for the given X value.
      * X-scaled groups contribute {@code min(xValue, minTargets)}; others contribute their static minimum.
@@ -1560,17 +1555,6 @@ public class Card {
                     .anyMatch(step -> makesReflexiveAbilityOfTargetGroup(step, groupIndex));
             default -> false;
         };
-    }
-
-    /**
-     * Returns true if the target group at the given expanded position allows player targets.
-     * Used by the valid target service to determine per-position player targeting in multi-target spells.
-     *
-     * <p>An explicit group filter defines the legal target kind. Only an unfiltered group inherits
-     * player targeting from the effects bound to it.
-     */
-    public boolean doesPositionAllowPlayerTargets(int expandedPosition) {
-        return doesPositionAllowPlayerTargets(expandedPosition, false);
     }
 
     /** Returns whether a target position allows players for the selected kicker branch. */

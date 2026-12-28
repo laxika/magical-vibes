@@ -31,8 +31,7 @@ public final class CostModificationTestRegistry {
     }
 
     public static CostModificationHandlerRegistry build(GameQueryService gameQueryService,
-                                                        PredicateEvaluationService predicateEvaluationService,
-                                                        CostModificationSupport support) {
+                                                        PredicateEvaluationService predicateEvaluationService) {
         AmountEvaluationService amountEvaluationService =
                 new AmountEvaluationService(predicateEvaluationService, gameQueryService);
         ConditionEvaluationService conditionEvaluationService =

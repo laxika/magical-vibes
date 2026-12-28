@@ -375,9 +375,6 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
     /** The permanent with {@code permanentId} while it is on the battlefield. */
     protected abstract Permanent findPermanent(GameData gameData, UUID permanentId);
 
-    /** The controller of the permanent with {@code permanentId}, or {@code null}. */
-    protected abstract UUID controllerOf(GameData gameData, UUID permanentId);
-
     @Override
     public Class<DamageEvent> eventType() {
         return DamageEvent.class;

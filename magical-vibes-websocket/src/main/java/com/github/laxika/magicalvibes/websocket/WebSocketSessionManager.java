@@ -78,18 +78,4 @@ public class WebSocketSessionManager implements SessionManager {
             }
         }
     }
-
-    @Override
-    public void sendToPlayers(Collection<UUID> playerIds, Object message) {
-        for (UUID playerId : playerIds) {
-            Connection connection = getConnectionByUserId(playerId);
-            if (connection != null && connection.isOpen()) {
-                try {
-                    connection.sendMessage(message);
-                } catch (Exception e) {
-                    log.error("Error sending message to player {}", playerId, e);
-                }
-            }
-        }
-    }
 }

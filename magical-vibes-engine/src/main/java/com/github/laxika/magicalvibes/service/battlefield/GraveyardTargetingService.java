@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -65,21 +64,6 @@ public class GraveyardTargetingService {
         return graveyard.stream()
                 .filter(card -> !gameQueryService.isLandCardTargetRestricted(gameData, card, sourceControllerId))
                 .toList();
-    }
-
-    public void handleGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,
-                                               StackEntryType entryType, int xValue) {
-        handleExactNGraveyardSpellTargeting(gameData, controllerId, card, entryType, xValue,
-                new com.github.laxika.magicalvibes.model.filter.CardTypePredicate(CardType.CREATURE),
-                "to exile", card.getCastingCostsAndSpellEffects(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
-    }
-
-    public void handleGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,
-                                               StackEntryType entryType, int xValue,
-                                               List<CardEffect> spellEffects, GraveyardSearchScope scope) {
-        handleExactNGraveyardSpellTargeting(gameData, controllerId, card, entryType, xValue,
-                new com.github.laxika.magicalvibes.model.filter.CardTypePredicate(CardType.CREATURE),
-                "to exile", spellEffects, scope);
     }
 
     public void handleExactNGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,
@@ -181,13 +165,6 @@ public class GraveyardTargetingService {
         handleUpToNGraveyardSpellTargeting(gameData, controllerId, card, entryType, filter, maxTargetsCap,
                 spellEffects, 0, false, false, GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
                 false, null, null);
-    }
-
-    public void handleUpToNGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,
-                                                    StackEntryType entryType, CardPredicate filter, int maxTargetsCap,
-                                                    List<CardEffect> spellEffects, GraveyardSearchScope source) {
-        handleUpToNGraveyardSpellTargeting(gameData, controllerId, card, entryType, filter, maxTargetsCap,
-                spellEffects, 0, false, false, source, false, null, null);
     }
 
     public void handleUpToNGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,
@@ -331,14 +308,6 @@ public class GraveyardTargetingService {
             }
         }
         return matchingCards;
-    }
-
-    public void handleUpToNGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,
-                                                    StackEntryType entryType, CardPredicate filter, int maxTargetsCap,
-                                                    List<CardEffect> spellEffects, boolean fromBattlefieldThisTurn) {
-        handleUpToNGraveyardSpellTargeting(gameData, controllerId, card, entryType, filter, maxTargetsCap,
-                spellEffects, 0, false, fromBattlefieldThisTurn,
-                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, false, null, null);
     }
 
     public void handleUpToNGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,

@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyar
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -29,7 +28,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -537,20 +535,10 @@ public class CastTargetSupport {
     }
 
     /**
-     * Every object that is a legal target for the prepared spell's effects, ignoring per-slot target
-     * filters — for a single target, or a target group declared without a filter (Fire's "any
-     * target").
-     */
-    public List<UUID> effectTargetCandidates(GameData gameData, Card card, List<CardEffect> spellEffects,
-                                             UUID controllerId) {
-        return effectTargetCandidates(gameData, card, spellEffects, controllerId, 0);
-    }
-
-    /**
-     * Every legal target of the prepared spell's effects, as
-     * {@link #effectTargetCandidates(GameData, Card, List, UUID)} gives them, each judged with {@code xValue}, the X
-     * its cast announced (CR 601.2b). A target only a teamwork cost paid would make legal is among them when its caster
-     * could pay that cost, which the cast then asks for ({@link #needsTeamwork}).
+     * Every object that is a legal target for the prepared spell's effects, ignoring per-slot target filters, for a
+     * single target or a target group declared without a filter (Fire's "any target"), each judged with {@code xValue},
+     * the X its cast announced (CR 601.2b). A target only a teamwork cost paid would make legal is among them when its
+     * caster could pay that cost, which the cast then asks for ({@link #needsTeamwork}).
      */
     public List<UUID> effectTargetCandidates(GameData gameData, Card card, List<CardEffect> spellEffects,
                                              UUID controllerId, int xValue) {

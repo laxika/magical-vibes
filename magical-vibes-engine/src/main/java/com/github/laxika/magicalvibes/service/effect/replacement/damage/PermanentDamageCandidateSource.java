@@ -50,11 +50,6 @@ abstract class PermanentDamageCandidateSource extends DamageCandidateSource<Perm
     }
 
     @Override
-    protected UUID controllerOf(GameData gameData, UUID permanentId) {
-        return gameQueryService.findPermanentController(gameData, permanentId);
-    }
-
-    @Override
     protected boolean handles(DamageEvent event) {
         return event.toPermanent();
     }

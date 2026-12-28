@@ -18,10 +18,6 @@ public record CostModificationSource(Permanent sourcePermanent, UUID controllerI
 
     public static final CostModificationSource SPELL_ITSELF = new CostModificationSource(null, null, null);
 
-    public UUID sourceCardId() {
-        return sourceCard == null ? null : sourceCard.getId();
-    }
-
     public boolean controlledBy(UUID playerId) {
         return playerId != null && playerId.equals(controllerId);
     }

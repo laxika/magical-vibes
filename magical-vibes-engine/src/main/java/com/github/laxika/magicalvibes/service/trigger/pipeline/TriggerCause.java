@@ -89,21 +89,6 @@ public sealed interface TriggerCause {
         public static Damage toPlayer(CombatDamageToPlayer toPlayer) {
             return new Damage(List.of(toPlayer), List.of());
         }
-
-        /** Damage dealt to {@code permanent}, judged as it is now; its controller is looked up as it's counted. */
-        public static Damage toPermanent(Permanent permanent) {
-            return new Damage(List.of(), List.of(new DamagedPermanent(permanent, null, null)));
-        }
-
-        /** Damage dealt to {@code permanent}, which {@code controllerId} controlled as it was dealt the damage. */
-        public static Damage toPermanent(Permanent permanent, UUID controllerId) {
-            return new Damage(List.of(), List.of(new DamagedPermanent(permanent, null, controllerId)));
-        }
-
-        /** Damage dealt to the permanent {@code permanentId}, looked up as it's counted. */
-        public static Damage toPermanentId(UUID permanentId) {
-            return new Damage(List.of(), List.of(new DamagedPermanent(null, permanentId, null)));
-        }
     }
 
     /**

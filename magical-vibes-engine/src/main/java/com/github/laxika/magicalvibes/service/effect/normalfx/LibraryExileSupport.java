@@ -24,30 +24,6 @@ public class LibraryExileSupport {
     private final ExileService exileService;
     private final GameLogService gameLogService;
 
-    /** True when {@code playerId}'s library holds at least {@code count} cards. */
-    public boolean hasAtLeast(GameData gameData, UUID playerId, int count) {
-        List<Card> deck = gameData.playerDecks.get(playerId);
-        return deck != null && deck.size() >= count;
-    }
-
-    /** Exiles the top {@code count} cards of {@code playerId}'s library, stopping if it empties. */
-    public void exileTopCards(GameData gameData, UUID playerId, int count) {
-        List<Card> deck = gameData.playerDecks.get(playerId);
-        String playerName = gameData.playerIdToName.get(playerId);
-        for (int i = 0; i < count && deck != null && !deck.isEmpty(); i++) {
-            Card topCard = deck.removeFirst();
-            exileService.exileCard(gameData, playerId, topCard);
-            gameLogService.append(gameData, GameLog.textCardText(
-                    playerName + " exiles ", topCard, " from the top of their library."));
-        }
-        log.info("Game {} - {} exiles up to {} cards from their library top", gameData.id, playerName, count);
-    }
-
-    /** Exiles every card in {@code playerId}'s library (Thought Lash). */
-    public void exileEntireLibrary(GameData gameData, UUID playerId) {
-        exileEntireLibrary(gameData, playerId, false);
-    }
-
     /** Exiles every card in {@code playerId}'s library, optionally face down. */
     public void exileEntireLibrary(GameData gameData, UUID playerId, boolean faceDown) {
         List<Card> deck = gameData.playerDecks.get(playerId);

@@ -129,13 +129,6 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
         resolve(gameData, entry, typedEffect, shuffleLibrary, null, null);
     }
 
-    void collectIntoBattlefieldBatch(GameData gameData, StackEntry entry,
-                                     RevealUntilCardPredicateRestOnBottomRandomEffect effect,
-                                     List<BattlefieldEntryCard> cards,
-                                     List<BattlefieldEntryLibraryRemainder> remainders) {
-        resolve(gameData, entry, effect, false, cards, remainders);
-    }
-
     private void resolve(GameData gameData, StackEntry entry,
                          RevealUntilCardPredicateRestOnBottomRandomEffect typedEffect, boolean shuffleLibrary,
                          List<BattlefieldEntryCard> batchCards,

@@ -37,7 +37,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -634,25 +633,8 @@ class GameEventProjectionSubscriberTest {
         private UUID failingPlayerId;
 
         @Override
-        public void registerPlayer(Connection connection, UUID userId, String username) {
-        }
-
-        @Override
-        public void unregisterSession(String connectionId) {
-        }
-
-        @Override
-        public Player getPlayer(String connectionId) {
-            return null;
-        }
-
-        @Override
         public Connection getConnectionByUserId(UUID userId) {
             return null;
-        }
-
-        @Override
-        public void setInGame(String connectionId) {
         }
 
         @Override
@@ -661,25 +643,11 @@ class GameEventProjectionSubscriberTest {
         }
 
         @Override
-        public void clearInGame(String connectionId) {
-        }
-
-        @Override
-        public Collection<Player> getLobbyPlayers() {
-            return List.of();
-        }
-
-        @Override
         public void sendToPlayer(UUID playerId, Object message) {
             if (playerId.equals(failingPlayerId)) {
                 throw new IllegalStateException("simulated connection failure");
             }
             deliveries.add(new Delivery(playerId, message));
-        }
-
-        @Override
-        public void sendToPlayers(Collection<UUID> playerIds, Object message) {
-            playerIds.forEach(playerId -> sendToPlayer(playerId, message));
         }
     }
 }

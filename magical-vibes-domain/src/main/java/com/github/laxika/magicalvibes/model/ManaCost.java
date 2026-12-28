@@ -547,7 +547,7 @@ public class ManaCost {
     }
 
     /**
-     * Removes {@code count} Phyrexian symbols, in the order {@link #payPhyrexianMana(ManaPool, Integer)}
+     * Removes {@code count} Phyrexian symbols, in the order {@link #payPhyrexianMana}
      * assigns life payments, for symbols the player has already chosen to pay with life (CR 601.2b).
      * Cost reductions applied afterwards can then only reduce the mana-paid part of the cost.
      */
@@ -704,11 +704,6 @@ public class ManaCost {
     /** Checks payment with a chosen X value and an independent generic-cost modifier. */
     public boolean canPayWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost) {
         return payable(pool, ManaSpendContext.NONE, xDemand(xValue) + additionalGenericCost);
-    }
-
-    /** Pays with a chosen X value and an independent generic-cost modifier. */
-    public void payWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost) {
-        spend(pool, ManaSpendContext.NONE, xDemand(xValue) + additionalGenericCost);
     }
 
     /**
@@ -987,18 +982,12 @@ public class ManaCost {
     }
 
     /**
-     * Pays Phyrexian mana costs with player choice.
-     * If requestedLifeCount is null, auto-pays (prefers mana, falls back to life).
-     * If requestedLifeCount is specified, pays exactly that many symbols with life (2 each)
-     * and the rest with colored mana.
+     * Pays the Phyrexian symbols for the payment {@code context} describes. With a null {@code requestedLifeCount} each
+     * is paid with mana where it can be and with life otherwise; else exactly that many are paid with 2 life each and
+     * the rest with coloured mana.
      *
      * @return the total life that must be paid
      */
-    public int payPhyrexianMana(ManaPool pool, Integer requestedLifeCount) {
-        return payPhyrexianMana(pool, ManaSpendContext.NONE, requestedLifeCount);
-    }
-
-    /** {@link #payPhyrexianMana(ManaPool, Integer)} for the payment {@code context} describes. */
     public int payPhyrexianMana(ManaPool pool, ManaSpendContext context, Integer requestedLifeCount) {
         boolean autoMode = requestedLifeCount == null;
         int lifeSymbolsRemaining = autoMode ? 0
@@ -1119,22 +1108,9 @@ public class ManaCost {
     }
 
     /**
-     * Pays the full mana value using any mana from the pool, ignoring color requirements
-     * (mana of any type can be spent to cast the spell).
+     * Pays the full mana value, X and {@code additionalGenericCost} included, for the payment {@code context} describes,
+     * with mana of any colour (mana of any type can be spent to cast the spell).
      */
-    public void payAsGeneric(ManaPool pool) {
-        payAsGeneric(pool, 0, 0);
-    }
-
-    /**
-     * {@link #payAsGeneric(ManaPool)} including the chosen X (times the {X} multiplier) and an
-     * additional generic cost modifier (positive taxes, negative reductions).
-     */
-    public void payAsGeneric(ManaPool pool, int xValue, int additionalGenericCost) {
-        payAsGeneric(pool, ManaSpendContext.NONE, xValue, additionalGenericCost);
-    }
-
-    /** {@link #payAsGeneric(ManaPool, int, int)} for the payment {@code context} describes. */
     public void payAsGeneric(ManaPool pool, ManaSpendContext context, int xValue, int additionalGenericCost) {
         ManaCost allGeneric = new ManaCost(totalAsGeneric(xValue, additionalGenericCost), Map.of(), Map.of(),
                 List.of(), 0, 0, 0, false);

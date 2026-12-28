@@ -285,17 +285,14 @@ public record ExileCardsFromGraveyardCost(int count, CardType requiredType, Card
         return count;
     }
 
-    @Override
     public int consumedGraveyardCardCount() {
         return form == Form.EXACTLY ? count : 0;
     }
 
-    @Override
     public CardType consumedGraveyardCardType() {
         return form == Form.EXACTLY || form == Form.X ? requiredType : null;
     }
 
-    @Override
     public boolean tracksExiledCards() {
         return trackExiledCards;
     }

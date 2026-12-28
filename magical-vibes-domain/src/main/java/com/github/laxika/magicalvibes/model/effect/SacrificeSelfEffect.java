@@ -152,11 +152,6 @@ public record SacrificeSelfEffect(PermanentSubject subject,
     }
 
     @Override
-    public int targetGroup() {
-        return subject instanceof PermanentSubject.Target target && target.group() != null ? target.group() : -1;
-    }
-
-    @Override
     public boolean resolvesAgainstAttachedPermanent() {
         return subject instanceof PermanentSubject.Attached;
     }

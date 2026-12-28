@@ -191,21 +191,6 @@ public final class DamageHistory {
         return totals.values().stream().mapToInt(Integer::intValue).max().orElse(0);
     }
 
-    /** The damage each permanent was dealt, by permanent. */
-    public static Map<UUID, Integer> damageToPermanents(TurnHistory history) {
-        Map<UUID, Integer> totals = new LinkedHashMap<>();
-        damage(history, toAnyPermanent()).forEach(damage ->
-                totals.merge(damage.recipient().permanentId(), damage.amount(), SaturatingMath::add));
-        return totals;
-    }
-
-    /** The permanents dealt the damage in {@code records}, as creatures, in the order they were first dealt it. */
-    public static Set<UUID> creaturesDealtDamage(List<DamageRecord> records) {
-        return records.stream().filter(damage -> damage.recipient().creature())
-                .map(damage -> damage.recipient().permanentId())
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-    }
-
     /** The permanents dealt the damage in {@code records}, in the order they were first dealt it. */
     public static Set<UUID> permanentsDealtDamage(List<DamageRecord> records) {
         return records.stream().filter(toAnyPermanent()).map(damage -> damage.recipient().permanentId())

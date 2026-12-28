@@ -353,20 +353,6 @@ public final class EffectResolution {
     }
 
     /**
-     * The permanent-target predicate for the effect — the successor to the deleted
-     * {@code CardEffect.targetPredicate()}. Almost every effect carries it on its
-     * {@link CardEffect#targetSpec()} predicate. {@link PutCountersEffect} is the one
-     * case that keeps its targeting restriction on a dedicated {@code targetPredicate} record
-     * component (its spec predicate stays {@code null} to avoid a cast-time gate); the saga-chapter
-     * and end-step targeting pipelines read the restriction through this component.
-     */
-    public static PermanentPredicate targetPredicateOf(CardEffect e) {
-        return e instanceof PutCountersEffect p
-                ? p.targetPredicate()
-                : e.targetSpec().predicate();
-    }
-
-    /**
      * The restriction a target slot that carries no {@code TargetFilter} of its own inherits from
      * the effects that will use it: every permanent restriction those effects declare, conjoined.
      * Empty when none of them declares one — a bare {@code PERMANENT} spec, and one that accepts
@@ -622,10 +608,6 @@ public final class EffectResolution {
                 || hasConvergeEffect(card.getCastingCostsAndSpellEffects());
     }
 
-    public static boolean hasManaSpentToCastDamageEffect(List<CardEffect> effects) {
-        return hasManaSpentToCastAmount(effects);
-    }
-
     public static boolean hasManaSpentToCastDamageEffect(Card card) {
         return hasManaSpentToCastAmount(card);
     }
@@ -640,10 +622,6 @@ public final class EffectResolution {
                         card.getStaticEffects())
                 .flatMap(List::stream)
                 .anyMatch(EffectResolution::effectUsesManaSpentToCast);
-    }
-
-    public static boolean hasManaSpentToCastAmount(List<CardEffect> effects) {
-        return effects.stream().anyMatch(EffectResolution::effectUsesManaSpentToCast);
     }
 
     private static boolean effectUsesManaSpentToCast(CardEffect e) {

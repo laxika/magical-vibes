@@ -125,21 +125,6 @@ public class TokenCopySupport {
     }
 
     /**
-     * Creates token copies with a copy exception, also setting up each copy's permanent with {@code copyRider}
-     * before it enters, for state that belongs to the created tokens but isn't part of their copiable values (so a
-     * copy of one of the tokens doesn't get it). Added tokens such as Queen Allenal's Soldier don't get it.
-     */
-    public List<UUID> createTokenCopiesWithCopyException(GameData gameData, StackEntry entry, List<Card> sourceCards,
-                                                         Permanent sourcePermanent, UUID tokenControllerId,
-                                                         CreateTokenCopyOfTargetPermanentEffect effect,
-                                                         Consumer<Card> copyException,
-                                                         Consumer<Permanent> copyRider) {
-        return createTokenCopies(gameData, entry, sourceCards, sourcePermanent, tokenControllerId,
-                effect, null, copyException,
-                copyRider == null ? null : (copiedCard, copy) -> copyRider.accept(copy));
-    }
-
-    /**
      * Creates a copy of each of {@code sourceCards} as one ordered token creation event (CR 616.1), setting up every
      * token the event creates with {@code tokenRider} before it enters: the copies and the tokens a replacement adds
      * or substitutes (Queen Allenal's Soldier, Jinnie Fay's Cats or Dogs) alike, since the creating effect's
@@ -1059,20 +1044,6 @@ public class TokenCopySupport {
         context.tokens().get(context.choosingIndex()).setAttachedTo(attachmentId);
         putPreparedTokenCopiesOntoBattlefield(gameData, context.entry(), context.tokens(),
                 context.controllerId(), context.copyEffect(), context.afterEntry());
-    }
-
-    static Card buildTokenCopyCard(Card sourceCard, CreateTokenCopyOfTargetPermanentEffect effect) {
-        return buildTokenCopyCard(sourceCard, effect, null);
-    }
-
-    private static Card buildTokenCopyCard(Card sourceCard, CreateTokenCopyOfTargetPermanentEffect effect,
-                                           Predicate<CardSubtype> isCreatureSubtype) {
-        return buildTokenCopyCard(sourceCard, effect, isCreatureSubtype, null);
-    }
-
-    private static Card buildTokenCopyCard(Card sourceCard, CreateTokenCopyOfTargetPermanentEffect effect,
-                                           Predicate<CardSubtype> isCreatureSubtype, Card targetingSourceCard) {
-        return buildTokenCopyCard(sourceCard, effect, isCreatureSubtype, targetingSourceCard, false);
     }
 
     /**

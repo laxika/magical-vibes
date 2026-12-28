@@ -174,11 +174,6 @@ public record ExileCardsFromGraveyardEffect(int maxTargets, int lifeGain, boolea
         return allGraveyardsForSpell ? GraveyardSearchScope.ALL_GRAVEYARDS : null;
     }
 
-    @Override
-    public boolean choosesFromControllersGraveyardOnly() {
-        return ownGraveyardOnly;
-    }
-
     /** Whether the maximum target count is supplied by the ability's X value. */
     public boolean xScaled() {
         return maxTargets == 0;

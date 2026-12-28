@@ -229,19 +229,6 @@ public class TurnCleanupService {
                 : gameQueryService.isCreature(gameData, permanent);
     }
 
-    private Permanent findPermanent(GameData gameData, UUID permanentId) {
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent p : bf) {
-                if (p.getId().equals(permanentId)) {
-                    return p;
-                }
-            }
-        }
-        return null;
-    }
-
     /**
      * Drains each player's mana pool, applying global and controller-scoped prevention effects.
      * A controller's mana is converted to the replacement color instead when that controller has a

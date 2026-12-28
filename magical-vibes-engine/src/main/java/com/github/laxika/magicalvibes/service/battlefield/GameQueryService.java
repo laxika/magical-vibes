@@ -254,10 +254,8 @@ import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffe
 import com.github.laxika.magicalvibes.model.effect.SourceDamageMultiplyingEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetColorMode;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPermanentsMatchingEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetingSourceKind;
 import com.github.laxika.magicalvibes.model.effect.TokenCreationReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.TwistBasicLandManaColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.AlternativeCostForSpellsEffect;
@@ -2721,16 +2719,6 @@ public class GameQueryService {
                 : canChooseToSacrificeForCosts(gameData, permanent);
     }
 
-    /**
-     * Returns whether {@code permanent} may be sacrificed to a resolving spell or ability's
-     * "sacrifice unless" or upkeep sacrifice. The sacrifice restrictions of
-     * {@link #canSacrificePermanentForCosts} only govern costs of casting spells and activating
-     * abilities, so they do not apply here; "can't be sacrificed" effects still do.
-     */
-    public boolean canSacrificePermanentForEffect(GameData gameData, Permanent permanent) {
-        return permanent != null && !cantBeSacrificed(gameData, permanent);
-    }
-
     /** Returns whether the player controls a static effect that replaces life payments. */
     public boolean hasLifePaymentReplacement(GameData gameData, UUID playerId) {
         return playerBattlefieldHasStaticEffect(gameData, playerId, LifePaymentReplacementEffect.class);
@@ -3373,19 +3361,6 @@ public class GameQueryService {
     }
 
     /**
-     * The effects of a graveyard card's triggered abilities with {@code trigger} that function from the graveyard,
-     * its perpetual grants included, respecting global ability loss.
-     */
-    public List<CardEffect> getEffectiveGraveyardTriggerEffects(GameData gameData, Card card, Trigger trigger) {
-        if (graveyardCardsHaveLostAllAbilities(gameData)) {
-            return List.of();
-        }
-        List<CardEffect> effects = new ArrayList<>(card.getTriggerEffects(trigger, Zone.GRAVEYARD));
-        effects.addAll(gameData.perpetualTriggerEffects(card.getId(), trigger, Zone.GRAVEYARD));
-        return List.copyOf(effects);
-    }
-
-    /**
      * The triggered abilities of a card in a graveyard, its own and those perpetually granted to it, in that order,
      * or none while cards in graveyards have lost all abilities: for a reader that reads abilities themselves.
      */
@@ -3587,11 +3562,6 @@ public class GameQueryService {
             }
         }
         return false;
-    }
-
-    /** Returns whether the source has an activated-ability color permission. */
-    public boolean canSpendManaAsAnyColorForActivatedAbilities(GameData gameData, Permanent source) {
-        return canSpendManaAsAnyColorForActivatedAbilities(gameData, source, null);
     }
 
     /** Checks color permission for the particular ability being activated. */
@@ -4223,21 +4193,6 @@ public class GameQueryService {
             if (!isCreature(gameData, permanent)) continue;
             distinctPowers.add(getEffectivePower(gameData, permanent));
             if (distinctPowers.size() >= 3) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Returns {@code true} if any opponent controls strictly more lands than the given player
-     * (e.g. Gift of Estates, Weathered Wayfarer's "an opponent controls more lands than you").
-     */
-    public boolean anyOpponentControlsMoreLands(GameData gameData, UUID controllerId) {
-        if (controllerId == null) return false;
-        for (UUID candidateOpponentId : gameData.orderedPlayerIds) {
-            if (candidateOpponentId.equals(controllerId)) continue;
-            if (controlsMoreLandsThan(gameData, candidateOpponentId, controllerId)) {
                 return true;
             }
         }
@@ -5109,10 +5064,6 @@ public class GameQueryService {
         return null;
     }
 
-    private Integer characteristicPowerToughness(GameData gameData, Card card, boolean power) {
-        return characteristicPowerToughness(gameData, card, power, null);
-    }
-
     private Integer characteristicPowerToughness(GameData gameData, Card card, boolean power, UUID holderId) {
         return characteristicPowerToughness(gameData, card, power, holderId, true);
     }
@@ -5664,23 +5615,6 @@ public class GameQueryService {
     }
 
     /**
-     * Applies Vizier of Remedies-style replacement effects (CR 616) that reduce the number of -1/-1
-     * counters put on a creature its controller controls. A {@code count} of zero or fewer is
-     * returned unchanged â€” no counters "would be put", so the replacement never applies.
-     */
-    public int reduceMinusOneMinusOneCounters(GameData gameData, UUID controllerId, int count) {
-        return replaceCounters(gameData, controllerId, CounterType.MINUS_ONE_MINUS_ONE, count, true);
-    }
-
-    /**
-     * Convenience overload of {@link #reduceMinusOneMinusOneCounters(GameData, UUID, int)} that
-     * resolves the affected creature's controller from a permanent already on the battlefield.
-     */
-    public int reduceMinusOneMinusOneCounters(GameData gameData, Permanent permanent, int count) {
-        return reduceMinusOneMinusOneCounters(gameData, findPermanentController(gameData, permanent.getId()), count);
-    }
-
-    /**
      * Applies replacement effects that modify +1/+1 counters put on a creature its controller
      * controls. Replacements are applied in battlefield order, so multiple copies of the same
      * effect stack and mixed replacement effects have a deterministic order. A {@code count} of
@@ -5947,12 +5881,6 @@ public class GameQueryService {
             }
         }
         return own;
-    }
-
-    private int replacePlusOnePlusOneCounters(
-            GameData gameData, UUID controllerId, int count, boolean affectedPermanentIsNonCreatureVehicle) {
-        return replacePlusOnePlusOneCounters(gameData, controllerId, count,
-                affectedPermanentIsNonCreatureVehicle, null);
     }
 
     private int replacePlusOnePlusOneCounters(
@@ -6602,30 +6530,6 @@ public class GameQueryService {
     }
 
     /**
-     * Controller-aware permanent overload for +1/+1 counter placement during battlefield entry.
-     */
-    public int doublePlusOnePlusOneCounters(
-            GameData gameData, Permanent permanent, UUID controllerId, int count) {
-        if (permanent == null) {
-            return count;
-        }
-        boolean affectedPermanentIsCreature = isCreature(gameData, permanent);
-        boolean affectedPermanentIsNonCreatureVehicle = !affectedPermanentIsCreature
-                && hasEffectiveSubtype(gameData, permanent, CardSubtype.VEHICLE);
-        if (cantHavePlusOnePlusOneCountersForController(gameData, permanent, controllerId)) {
-            return 0;
-        }
-        if (!affectedPermanentIsCreature && !affectedPermanentIsNonCreatureVehicle) {
-            return recordEntryCounterPlacement(gameData, permanent, controllerId, CounterType.PLUS_ONE_PLUS_ONE,
-                    count, replaceCounters(gameData, controllerId, CounterType.PLUS_ONE_PLUS_ONE, count,
-                            false, isArtifact(gameData, permanent), permanent, true), controllerId, CounterCause.EFFECT);
-        }
-        return recordEntryCounterPlacement(gameData, permanent, controllerId, CounterType.PLUS_ONE_PLUS_ONE,
-                count, replacePlusOnePlusOneCounters(gameData, controllerId, count,
-                        affectedPermanentIsNonCreatureVehicle, permanent, true), controllerId, CounterCause.EFFECT);
-    }
-
-    /**
      * Returns {@code true} if the player cannot get poison counters,
      * because they control a permanent with {@link PlayerCantGetPoisonCountersEffect}.
      */
@@ -6822,16 +6726,6 @@ public class GameQueryService {
     public int getEffectiveBasePower(GameData gameData, Permanent permanent) {
         StaticBonus bonus = computeStaticBonus(gameData, permanent);
         return bonus.basePTOverridden() ? bonus.basePowerOverride() : permanent.getBasePower();
-    }
-
-    /**
-     * Returns the power used when {@code permanent} pays a crew or saddle cost for
-     * {@code sourcePermanent}. Pilot-style bonuses affect only those costs, not the permanent's
-     * ordinary effective power.
-     */
-    public int getEffectivePowerForCrewOrSaddle(GameData gameData, Permanent sourcePermanent,
-                                                Permanent permanent) {
-        return getEffectivePowerForCrewOrSaddle(gameData, sourcePermanent, permanent, true);
     }
 
     public int getEffectivePowerForCrewOrSaddle(GameData gameData, Permanent sourcePermanent,
@@ -7733,18 +7627,6 @@ public class GameQueryService {
         entries.sort(Comparator.comparingLong(StaticSourceEntry::timestamp)
                 .thenComparingInt(StaticSourceEntry::position));
         return new StaticSources(List.copyOf(entries), selfStaticGrantSourceIds);
-    }
-
-    /**
-     * Legacy layer 7 accumulator assembly for one permanent, running against the layered board
-     * state: sources apply in timestamp order (battlefield position for equal timestamps),
-     * subtype/type filters are answered from the L4-corrected {@code CharacteristicState}s via
-     * the active pass, and the sublayer-7b base P/T (every setter â€” static, floating one-shot,
-     * animation, exchange, March MV â€” resolved in timestamp order by
-     * {@code LayerSystemService.applyLayer7b}) is merged over the 7a CDA / intrinsic base.
-     */
-    private StaticBonus assembleStaticBonus(GameData gameData, LayerSystemService.LayeredBoardState board, Permanent target) {
-        return assembleStaticBonusInternal(gameData, board, target, null, null, null);
     }
 
     private StaticBonus assembleStaticBonusForController(
@@ -9136,35 +9018,6 @@ public class GameQueryService {
     }
 
     /**
-     * Returns {@code true} if the target permanent has protection from any of the source
-     * card's subtypes. This overload is used for spells on the stack.
-     */
-    public boolean hasProtectionFromSourceSubtypes(Permanent target, Card sourceCard) {
-        if (target == null) {
-            return false;
-        }
-        Set<CardSubtype> protectedSubtypes = EnumSet.noneOf(CardSubtype.class);
-        Set<CardSubtype> creatureOnlySubtypes = EnumSet.noneOf(CardSubtype.class);
-        for (CardEffect effect : target.getCard().getStaticEffects()) {
-            collectProtectedSubtypes(effect, protectedSubtypes, creatureOnlySubtypes);
-        }
-        if (!creatureOnlySubtypes.isEmpty()
-                && (sourceCard.getType() == CardType.CREATURE
-                || sourceCard.getAdditionalTypes().contains(CardType.CREATURE))) {
-            protectedSubtypes.addAll(creatureOnlySubtypes);
-        }
-        if (protectedSubtypes.isEmpty()) return false;
-        for (CardSubtype subtype : sourceCard.getSubtypes()) {
-            if (protectedSubtypes.contains(subtype)) return true;
-        }
-        if (sourceCard.hasKeyword(Keyword.CHANGELING)
-                && protectedSubtypes.stream().anyMatch(this::isCreatureSubtype)) {
-            return true;
-        }
-        return false;
-    }
-
-    /**
      * Returns {@code true} if the target permanent has protection from any of the source card's
      * subtypes. Used for sources with no battlefield permanent (a dead Zombie's death trigger, a spell
      * on the stack). Unlike the card-only overload, this also sees subtype protection granted by
@@ -9479,7 +9332,7 @@ public class GameQueryService {
      */
     /**
      * Damage-path variant of {@link #hasProtectionFromSource(GameData, Permanent, Permanent)}: the
-     * source's colours are first passed through {@link #getDamageSourceColor} so a Ghostly Flame
+     * source's colours are first passed through {@link #getDamageSourceColors} so a Ghostly Flame
      * effect can make it a colourless source of damage. Non-colour protection is unaffected.
      */
     public boolean hasProtectionFromDamageSource(GameData gameData, Permanent target, Permanent source) {
@@ -9553,18 +9406,6 @@ public class GameQueryService {
         return hasProtectionFromColoredSpells(gameData, target);
     }
 
-    /**
-     * Returns whether a colored spell that is resolving (and therefore no longer on the stack) is a source
-     * that the target has protection from as a colored spell. Its damage is prevented per CR 702.16e.
-     */
-    public boolean hasProtectionFromResolvingColoredSpell(GameData gameData, Permanent target, Card spellCard) {
-        if (target == null || spellCard == null || getEffectiveCardColors(gameData, spellCard).stream()
-                .noneMatch(color -> getDamageSourceColor(gameData, color) != null)) {
-            return false;
-        }
-        return hasProtectionFromColoredSpells(gameData, target);
-    }
-
     public boolean hasProtectionFromColoredSpells(GameData gameData, Permanent target) {
         if (target == null) {
             return false;
@@ -9610,24 +9451,6 @@ public class GameQueryService {
             source = findPermanentById(gameData, entry.getSourcePermanentId());
         }
         return source != null && isCreature(gameData, source);
-    }
-
-    /**
-     * Returns {@code true} when the source of a damage event is currently an artifact. A source
-     * permanent uses its effective types; a spell source falls back to the artifact type of its card.
-     */
-    public boolean isDamageSourceArtifact(GameData gameData, StackEntry entry, Permanent explicitSource) {
-        if (entry != null && entry.getDamageSourceCard() != null) {
-            return cardHasType(entry.getDamageSourceCard(), CardType.ARTIFACT, gameData);
-        }
-        Permanent source = explicitSource;
-        if (source == null && entry != null && entry.getSourcePermanentId() != null) {
-            source = findPermanentById(gameData, entry.getSourcePermanentId());
-        }
-        if (source != null) return isArtifact(gameData, source);
-        return entry != null
-                && entry.getEffectiveDamageSourceCard() != null
-                && cardHasType(entry.getEffectiveDamageSourceCard(), CardType.ARTIFACT, gameData);
     }
 
     /**
@@ -9860,26 +9683,6 @@ public class GameQueryService {
     public int countAdditionalVotes(GameData gameData, UUID voterId) {
         return voterId == null ? 0
                 : countPlayerControlledStaticEffects(gameData, voterId, MayVoteAdditionalTimeEffect.class);
-    }
-
-    private boolean isActiveAnySpellRestriction(GameData gameData, Permanent target, CardEffect effect) {
-        if (effect instanceof ConditionalEffect conditional) {
-            UUID controllerId = findPermanentController(gameData, target.getId());
-            return controllerId != null
-                    && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                    ConditionContext.forStaticEffect(target, controllerId))
-                    && isActiveAnySpellRestriction(gameData, target, conditional.wrapped());
-        }
-        return isAnySpellRestriction(effect);
-    }
-
-    private static boolean isAnySpellRestriction(CardEffect effect) {
-        return effect instanceof TargetingRestrictionEffect r
-                && (r.kind() == TargetingSourceKind.SPELLS
-                || r.kind() == TargetingSourceKind.SPELLS_AND_ABILITIES)
-                && !r.opponentOnly()
-                && r.sourceCardTypes().isEmpty()
-                && r.mode() == TargetColorMode.ANY;
     }
 
     /**
@@ -10794,31 +10597,10 @@ public class GameQueryService {
         return count;
     }
 
-    public int countETBExtraTriggers(GameData gameData, UUID controllerId, Card enteringPermanent) {
-        return countETBExtraTriggers(gameData, controllerId, controllerId, enteringPermanent);
-    }
-
-    public int countETBExtraTriggersForAnyPermanent(GameData gameData, UUID sourceControllerId) {
-        return (int) activeStaticEffects(gameData, sourceControllerId, ETBDoubleTriggerEffect.class).stream()
-                .filter(active -> !active.effect().requiresEnteringControllerMatch())
-                .count();
-    }
-
     /** Returns conditional additional land plays from static abilities, capped to avoid overflow. */
     public int getConditionalAdditionalLandPlays(GameData gameData, UUID playerId) {
         return landPlayPermissionService.getMaxLandsThisTurn(gameData, playerId)
                 - gameData.getMaxLandsThisTurn(playerId);
-    }
-
-    /**
-     * Returns the number of additional copies for a triggered ability sourced by a permanent.
-     * Each matching static effect contributes one copy. By default, a static effect does not apply
-     * to the permanent carrying that effect and only static effects controlled by the triggering
-     * ability's controller are considered; an effect can opt into either exception explicitly.
-     */
-    public int countAdditionalTriggeredAbilityTriggers(GameData gameData, UUID controllerId,
-                                                        Permanent triggeringPermanent) {
-        return countAdditionalTriggeredAbilityTriggers(gameData, controllerId, triggeringPermanent, false);
     }
 
     /**
@@ -10838,17 +10620,6 @@ public class GameQueryService {
             }
         }
         return count;
-    }
-
-    /**
-     * Returns the number of additional copies for a triggered ability sourced by a permanent,
-     * optionally restricting matching static effects to triggers directly caused by an attack.
-     */
-    public int countAdditionalTriggeredAbilityTriggers(GameData gameData, UUID controllerId,
-                                                        Permanent triggeringPermanent,
-                                                        boolean attackTrigger) {
-        return countAdditionalTriggeredAbilityTriggers(
-                gameData, controllerId, triggeringPermanent, attackTrigger, null);
     }
 
     /**
@@ -11933,15 +11704,10 @@ public class GameQueryService {
     }
 
     /**
-     * Returns whether a permanent is modified: it has a counter, is equipped, or is enchanted by
-     * an Aura controlled by its controller. Last-known permanents in a simultaneous death batch
-     * are included so death conditions can inspect the state immediately before the batch moved.
+     * Whether a permanent is modified: it has a counter, is equipped, or is enchanted by an Aura controlled by its
+     * controller, {@code controllerFallbackId} for a removed permanent. Last-known permanents in a simultaneous death
+     * batch are included, so death conditions can inspect the state immediately before the batch moved.
      */
-    public boolean isModified(GameData gameData, Permanent permanent) {
-        return isModified(gameData, permanent, null);
-    }
-
-    /** Same as {@link #isModified(GameData, Permanent)}, with a controller fallback for a removed permanent. */
     public boolean isModified(GameData gameData, Permanent permanent, UUID controllerFallbackId) {
         if (permanent == null) {
             return false;
@@ -12029,26 +11795,6 @@ public class GameQueryService {
             }
         }
         return enchanted;
-    }
-
-    /**
-     * Finds the creature that is enchanted by an aura with the given static effect type,
-     * searching only the specified player's battlefield. Returns the enchanted creature,
-     * or {@code null} if no matching aura is found.
-     */
-    public Permanent findEnchantedCreatureByAuraEffect(GameData gameData, UUID playerId, Class<? extends CardEffect> effectClass) {
-        List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-        if (bf == null) return null;
-        for (Permanent p : bf) {
-            if (p.isAttached()) {
-                for (CardEffect effect : p.getCard().getStaticEffects()) {
-                    if (effectClass.isInstance(effect)) {
-                        return findPermanentById(gameData, p.getAttachedTo());
-                    }
-                }
-            }
-        }
-        return null;
     }
 
     /**
@@ -12681,18 +12427,11 @@ public class GameQueryService {
     }
 
     /**
-     * The multipliers for noncombat damage that {@code explicitSource} deals while {@code entry} is
-     * the stack entry causing it (a fight, where the other creature deals the damage back): the
-     * explicit source's controller's doublings and its own. The entry's source does not deal this
-     * damage, so its doublings are not applied.
-     */
-    public int getExplicitSourceDamageMultiplier(GameData gameData, StackEntry entry, Permanent explicitSource) {
-        return product(getExplicitSourceDamageMultipliers(gameData, entry, explicitSource, null, null));
-    }
-
-    /**
-     * {@link #getExplicitSourceDamageMultiplier}, one entry per effect, for damage dealt to {@code recipientPermanent},
-     * or to the player {@code recipientPlayerId} when that is null.
+     * The multipliers for noncombat damage that {@code explicitSource} deals while {@code entry} is the stack entry
+     * causing it (a fight, where the other creature deals the damage back), one per effect: the explicit source's
+     * controller's doublings and its own. The entry's source does not deal this damage, so its doublings are not
+     * applied. The damage is dealt to {@code recipientPermanent}, or to the player {@code recipientPlayerId} when that
+     * is null.
      */
     public List<DamageMultiplier> getExplicitSourceDamageMultipliers(GameData gameData, StackEntry entry,
                                                                      Permanent explicitSource,
@@ -13064,12 +12803,7 @@ public class GameQueryService {
         return multipliers;
     }
 
-    /** The multipliers for combat damage dealt to the creature {@code target} itself: its Equipment's doublings. */
-    public int getCombatDamageToCreatureMultiplier(GameData gameData, Permanent target) {
-        return product(getCombatDamageToCreatureMultipliers(gameData, target));
-    }
-
-    /** {@link #getCombatDamageToCreatureMultiplier}, one entry per effect. */
+    /** The multipliers for combat damage dealt to the creature {@code target} itself, its Equipment's, one per effect. */
     public List<DamageMultiplier> getCombatDamageToCreatureMultipliers(GameData gameData, Permanent target) {
         return equippedCreatureCombatDamageMultipliers(gameData, target);
     }
@@ -13326,17 +13060,10 @@ public class GameQueryService {
     }
 
     /**
-     * Ghostly Flame: returns the colour a damage source is treated as having <em>for damage
-     * purposes</em>. Yields {@code null} (colourless) when a {@link DamageSourcesOfColorsAreColorlessEffect}
-     * on the battlefield covers {@code sourceColor}; otherwise returns {@code sourceColor} unchanged.
-     * Only damage paths may use this â€” the source keeps its real colour for blocking, targeting,
-     * and enchanting.
+     * Ghostly Flame: the colours a damage source with {@code sourceColors} has <em>for damage purposes</em>: none when a
+     * {@link DamageSourcesOfColorsAreColorlessEffect} on the battlefield covers one of them. Only damage paths may use
+     * this: the source keeps its colours for blocking, targeting and enchanting.
      */
-    public CardColor getDamageSourceColor(GameData gameData, CardColor sourceColor) {
-        return isDamageSourceColorNullified(gameData, sourceColor) ? null : sourceColor;
-    }
-
-    /** Damage-purposes colour set: {@link #getDamageSourceColor} applied to every colour. */
     public Set<CardColor> getDamageSourceColors(GameData gameData, Set<CardColor> sourceColors) {
         if (sourceColors == null || sourceColors.isEmpty()) return Set.of();
         if (sourceColors.stream().anyMatch(color -> isDamageSourceColorNullified(gameData, color))) {

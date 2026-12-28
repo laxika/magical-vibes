@@ -41,11 +41,6 @@ public final class UpcomingPhases {
         return List.copyOf(phases);
     }
 
-    /** Whether the rest of the turn is listed, because an effect added a phase or made the phases sequential. */
-    public boolean isPlanned() {
-        return planned;
-    }
-
     /** Whether the players take their phases sequentially. */
     public boolean isSequential() {
         return sequential;

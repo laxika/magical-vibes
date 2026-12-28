@@ -355,15 +355,6 @@ public class CharacteristicState {
         }
     }
 
-    /** "Becomes a [subtype]" override: replaces the existing subtypes (e.g. Lignify). */
-    public void overrideSubtypes(Collection<CardSubtype> replacement) {
-        subtypes.clear();
-        subtypesOfLostCardTypes.clear();
-        for (CardSubtype subtype : replacement) {
-            addSubtype(subtype);
-        }
-    }
-
     /**
      * Removes every subtype matching the filter. Type-setting effects use this to clear one
      * type class (creature types, land types) before adding the new type — the classification
@@ -791,16 +782,6 @@ public class CharacteristicState {
 
     // --- Layer 7 ---
 
-    public void addPowerToughnessDelta(int power, int toughness) {
-        this.powerDelta = SaturatingMath.add(this.powerDelta, power);
-        this.toughnessDelta = SaturatingMath.add(this.toughnessDelta, toughness);
-    }
-
-    /** Layer 7d: each switch is its own step; an even total cancels out. */
-    public void switchPowerToughness() {
-        this.switchCount++;
-    }
-
     // --- Read accessors for the query layer ---
 
     public boolean hasCardType(CardType type) {
@@ -822,11 +803,6 @@ public class CharacteristicState {
     /** Final power after all applied layers, honoring an odd number of 7d switches. */
     public int getEffectivePower() {
         return isSwitched() ? SaturatingMath.add(baseToughness, toughnessDelta) : SaturatingMath.add(basePower, powerDelta);
-    }
-
-    /** Final toughness after all applied layers, honoring an odd number of 7d switches. */
-    public int getEffectiveToughness() {
-        return isSwitched() ? SaturatingMath.add(basePower, powerDelta) : SaturatingMath.add(baseToughness, toughnessDelta);
     }
 
     public boolean isSwitched() {

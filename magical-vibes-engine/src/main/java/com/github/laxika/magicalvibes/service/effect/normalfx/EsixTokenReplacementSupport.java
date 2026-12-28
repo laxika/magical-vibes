@@ -32,10 +32,6 @@ public class EsixTokenReplacementSupport {
 
     private final GameQueryService gameQueryService;
 
-    public boolean isAvailable(GameData gameData, UUID controllerId) {
-        return availableEsix(gameData, controllerId) != null;
-    }
-
     /**
      * Offers the replacement for {@code amount} tokens if an unused Esix is available, parking the
      * original creation in {@code pendingTokenCreationReplacement} for the re-run of the resolving effect.
@@ -52,14 +48,6 @@ public class EsixTokenReplacementSupport {
         gameData.resolvingMayEffectFromStack = true;
         gameData.pendingMayAbilities.addFirst(esixQuestion(gameData, esix, controllerId, amount));
         return true;
-    }
-
-    /**
-     * Whether an Aura or Equipment of {@code controllerId}'s with {@link FirstTokenCreationCopiesAttachedPermanentEffect}
-     * could replace their next token creation (Mirrormind Crown, Moonlit Meditation).
-     */
-    public boolean isAttachedCopyAvailable(GameData gameData, UUID controllerId) {
-        return availableAttachedCopy(gameData, controllerId) != null;
     }
 
     /**

@@ -308,24 +308,6 @@ public class ManaPool {
     }
 
     /**
-     * Inflation of {@link #getTotal()} from sources whose mana abilities are mutually
-     * exclusive (only one ability activates per tap). Always 0 for a plain pool;
-     * overridden by {@link VirtualManaPool}.
-     */
-    public int getFlexibleOvercount() {
-        return 0;
-    }
-
-    /**
-     * Inflation of {@link #get(ManaColor)} for the given color from a single source
-     * with multiple abilities producing that color. Always 0 for a plain pool;
-     * overridden by {@link VirtualManaPool}.
-     */
-    public int getPerColorOvercount(ManaColor color) {
-        return 0;
-    }
-
-    /**
      * Inflation of the mana with {@code restriction} from sources that make only one of several outputs of it at a
      * time. Always 0 for a plain pool; overridden by {@link VirtualManaPool}.
      */

@@ -55,10 +55,6 @@ public record AwardAnyColorManaEffect(DynamicAmount amount,
                 ? ManaColor.COLORS : List.copyOf(allowedColors);
     }
 
-    public boolean usesCommanderColorIdentity() {
-        return restriction == ManaSpendRestriction.COMMANDER_COLOR_IDENTITY;
-    }
-
     /** Preserves the pre-recipient-choice constructor shape for existing effects. */
     public AwardAnyColorManaEffect(DynamicAmount amount, ManaSpendRestriction restriction,
                                    CardSubtype subtype, boolean sourceBecomesProducedColorUntilEndOfTurn,

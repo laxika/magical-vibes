@@ -34,13 +34,4 @@ public record CreatureDeath(Permanent permanent, Card card, UUID ownerId, UUID c
         return new CreatureDeath(lastKnown, event.card(), event.ownerId(), event.controllerId(), power, toughness,
                 event.attachments());
     }
-
-    /** The card it died as: for a copy, the card it copied, with the types it had. */
-    public Card dyingCard() {
-        return permanent.getCard();
-    }
-
-    public UUID permanentId() {
-        return permanent.getId();
-    }
 }

@@ -1211,29 +1211,6 @@ public class TargetTriggers {
                     || event == TargetTrigger.TargetEvent.BECOMES_TARGET_OF_YOUR_SPELL_OR_ABILITY
                     || event == TargetTrigger.TargetEvent.PLAYER_OR_PERMANENT_BECOMES_TARGET_OF_YOUR_ABILITY;
         }
-
-        /**
-         * Whether the ability's limit keeps it from triggering for {@code sourceId} now: "triggers only once each
-         * turn" ("for the first time each turn" included) and "this ability triggers only once", as
-         * {@link TriggeredAbility#limitKey()} marked them.
-         */
-        public boolean limitReached(GameData gameData, UUID sourceId) {
-            return TriggeredAbilityStackService.limitReached(gameData, limit(), sourceId, ability.limitKey());
-        }
-
-        /** Marks the ability's limit as used by {@code sourceId}. */
-        public void markLimit(GameData gameData, UUID sourceId) {
-            TriggeredAbilityStackService.markLimit(gameData, limit(), sourceId, ability.limitKey());
-        }
-    }
-
-    /** Every effect of {@code abilities}, as their collector reads them for the condition watched as {@code watched}. */
-    private static List<TargetEffect> read(List<TriggeredAbility> abilities, Trigger watched) {
-        List<TargetEffect> effects = new ArrayList<>();
-        for (TriggeredAbility ability : abilities) {
-            effects.addAll(read(ability, watched));
-        }
-        return effects;
     }
 
     /**
@@ -1288,21 +1265,6 @@ public class TargetTriggers {
                     condition.event(), registration.simultaneousWithPrevious(), condition.source()));
         }
         return effects;
-    }
-
-    /**
-     * The effects of {@code abilities} for the condition watched as {@code watched}, for a collector that reads no
-     * filter, narrower event or limit: none of its abilities is written with one, and this throws on one.
-     */
-    private static List<CardEffect> effects(List<TriggeredAbility> abilities, Trigger watched) {
-        List<TargetEffect> effects = read(abilities, watched);
-        effects.forEach(effect -> requireNothingToJudge(effect, watched));
-        return effectsOf(effects);
-    }
-
-    /** The effects of {@code effects}, in order. */
-    private static List<CardEffect> effectsOf(List<TargetEffect> effects) {
-        return effects.stream().map(TargetEffect::effect).toList();
     }
 
     /**

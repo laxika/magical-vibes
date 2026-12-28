@@ -1522,10 +1522,6 @@ public sealed interface ChoiceContext {
                                             Map<String, CounterSelection> permanentOptions) {
             this(payerId, cost, sourcePermanentId, remaining, permanentOptions, List.of());
         }
-
-        public List<String> options() {
-            return List.copyOf(permanentOptions.keySet());
-        }
     }
 
     record RemoveOneCounterChoice(UUID targetId, UUID controllerId, String sourceCardName,

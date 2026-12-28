@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
@@ -20,22 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * allocation-free on the hot path, so they are safe inside MCTS rollouts.
  */
 public interface CostEffect extends CardEffect {
-
-    /**
-     * True when paying this cost puts one card an opponent owns from exile into that player's
-     * graveyard.
-     */
-    default boolean putsOpponentOwnedExiledCardIntoGraveyard() {
-        return false;
-    }
-
-    /**
-     * True when paying this cost taps the permanent that granted the activated ability rather
-     * than the permanent activating it.
-     */
-    default boolean tapsGrantingEquipment() {
-        return false;
-    }
 
     /**
      * True when paying this cost derives the ability's X value from the selected permanent.
@@ -127,14 +110,6 @@ public interface CostEffect extends CardEffect {
     }
 
     /**
-     * True when cards exiled to pay this cost must be retained on the activated ability's stack
-     * entry for a later effect in that ability.
-     */
-    default boolean tracksExiledCards() {
-        return false;
-    }
-
-    /**
      * True when paying this cost must preserve the sacrificed permanent's last-known
      * characteristics for a later effect in the same ability.
      */
@@ -157,23 +132,6 @@ public interface CostEffect extends CardEffect {
      */
     default int sourceCountersRemoved() {
         return 0;
-    }
-
-    /**
-     * The exact number of cards this cost exiles from the payer's graveyard, or {@code 0} when
-     * this cost consumes no graveyard cards. When positive, {@link #consumedGraveyardCardType()}
-     * gives the type those cards must have.
-     */
-    default int consumedGraveyardCardCount() {
-        return 0;
-    }
-
-    /**
-     * The card type the graveyard cards consumed by this cost must have, or {@code null} for any
-     * type (only meaningful when {@link #consumedGraveyardCardCount()} is positive).
-     */
-    default CardType consumedGraveyardCardType() {
-        return null;
     }
 
 }

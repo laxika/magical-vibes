@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.AssignNoCombatDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -35,14 +34,5 @@ public final class PreventionSupport {
         gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(sourceCardName, sourcePermanentId,
                 controllerId, combatDamage.inForceAs(combatDamage.damage().withDealerNamed(permanentId)),
                 permanentId, duration));
-    }
-
-    /**
-     * "All combat damage that would be dealt to {@code permanentId} is prevented" for {@code duration} (CR 615).
-     */
-    public static void preventCombatDamageDealtTo(GameData gameData, String sourceCardName, UUID sourcePermanentId,
-                                                  UUID controllerId, UUID permanentId, Duration duration) {
-        gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(sourceCardName, sourcePermanentId,
-                controllerId, PreventDamageEffect.to(Subjects.named(permanentId)).combatOnly(), permanentId, duration));
     }
 }

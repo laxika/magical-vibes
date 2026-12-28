@@ -7,9 +7,4 @@ package com.github.laxika.magicalvibes.model.effect;
  * creature while this cost uses the ability's granting-permanent link to tap the Equipment.</p>
  */
 public record TapGrantingEquipmentCost() implements CostEffect {
-
-    @Override
-    public boolean tapsGrantingEquipment() {
-        return true;
-    }
 }

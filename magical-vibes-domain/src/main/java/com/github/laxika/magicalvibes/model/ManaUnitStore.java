@@ -98,11 +98,6 @@ final class ManaUnitStore {
         }
     }
 
-    /** Adds or withdraws mana of {@code color} until exactly {@code amount} of it remains. */
-    void setCount(ManaColor color, int amount) {
-        adjust(color, amount - count(color));
-    }
-
     /**
      * Takes back {@code amount} unrestricted mana of {@code color} that was put in as plain units, such as
      * restricted mana lent to a payment: plain units of the color go first, then the rest in

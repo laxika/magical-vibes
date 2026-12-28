@@ -58,7 +58,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastCandidate;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
-import com.github.laxika.magicalvibes.service.cast.CostModificationSupport;
 import com.github.laxika.magicalvibes.service.cast.CostModificationTestRegistry;
 import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -137,7 +136,6 @@ class GameActionAvailabilityServiceTest {
 
         // Real casting services (with the real handler registry) over the mocked collaborators,
         // so the playable-index computation exercises the same cost/permission code paths as production.
-        CostModificationSupport support = new CostModificationSupport(gameQueryService);
         com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry costHandlerRegistry =
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null,
                         predicateEvaluationService, gameQueryService);
@@ -145,7 +143,7 @@ class GameActionAvailabilityServiceTest {
                 new com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService(
                         gameQueryService, predicateEvaluationService, costHandlerRegistry);
         CastingCostService castingCostService = new CastingCostService(
-                CostModificationTestRegistry.build(gameQueryService, predicateEvaluationService, support),
+                CostModificationTestRegistry.build(gameQueryService, predicateEvaluationService),
                 gameQueryService, predicateEvaluationService, conditionEvaluationService,
                 additionalSpellCostService,
                 new com.github.laxika.magicalvibes.service.effect.AmountEvaluationService(

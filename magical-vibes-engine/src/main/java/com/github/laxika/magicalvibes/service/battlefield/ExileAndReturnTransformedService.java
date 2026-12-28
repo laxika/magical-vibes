@@ -43,18 +43,6 @@ public class ExileAndReturnTransformedService {
     private final PlayerInputService playerInputService;
 
     /**
-     * Exiles the given permanent and immediately returns it transformed, each double-faced card of a melded or merged
-     * one. A single-faced card stays in exile. No-op when the permanent has already left the battlefield.
-     *
-     * @return {@code true} when a card was exiled that could return — the "if you do" condition
-     *         callers such as Liliana, Heretical Healer hang their rider on. A replacement effect
-     *         may keep the physical card in exile instead of allowing it to return.
-     */
-    public boolean exileAndReturnTransformed(GameData gameData, UUID permanentId) {
-        return exileAndReturn(gameData, permanentId, true, false);
-    }
-
-    /**
      * Exiles the permanent and returns it transformed, optionally under its current controller's
      * control instead of its owner's control.
      */

@@ -27,11 +27,6 @@ public record MoveOutcome(String key, GameText label, Destination destination, L
         riders = List.copyOf(riders);
     }
 
-    /** Whether {@code other} does the same thing, however it is offered. */
-    public boolean sameAs(MoveOutcome other) {
-        return destination.equals(other.destination) && riders.equals(other.riders);
-    }
-
     /** Its option in the replacement prompt. */
     public ChoiceOption option() {
         return new ChoiceOption(key, label);

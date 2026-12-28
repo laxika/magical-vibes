@@ -44,11 +44,6 @@ public class BounceSupport {
     private final DepartureService departureService;
     private final StateTriggerService stateTriggerService;
 
-    public void applyReturnSelfToHand(GameData gameData, StackEntry entry) {
-        applyReturnSelfToHand(gameData, entry,
-                gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()));
-    }
-
     /**
      * Returns the resolving ability's source permanent, {@code toReturn}, to its owner's hand; {@code null} when it is
      * no longer on the battlefield.

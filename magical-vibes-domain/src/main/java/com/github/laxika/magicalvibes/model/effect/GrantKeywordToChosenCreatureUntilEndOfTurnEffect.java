@@ -16,9 +16,4 @@ import java.util.UUID;
  */
 public record GrantKeywordToChosenCreatureUntilEndOfTurnEffect(Keyword keyword, UUID chosenCreatureId)
         implements CardEffect {
-
-    @Override
-    public boolean usesChosenPermanentReference() {
-        return chosenCreatureId == null;
-    }
 }

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventBatch;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
@@ -30,7 +29,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -310,25 +308,8 @@ class CardRevealEventVisibilityTest {
         private final List<Delivery> deliveries = new ArrayList<>();
 
         @Override
-        public void registerPlayer(Connection connection, UUID userId, String username) {
-        }
-
-        @Override
-        public void unregisterSession(String connectionId) {
-        }
-
-        @Override
-        public Player getPlayer(String connectionId) {
-            return null;
-        }
-
-        @Override
         public Connection getConnectionByUserId(UUID userId) {
             return null;
-        }
-
-        @Override
-        public void setInGame(String connectionId) {
         }
 
         @Override
@@ -337,22 +318,8 @@ class CardRevealEventVisibilityTest {
         }
 
         @Override
-        public void clearInGame(String connectionId) {
-        }
-
-        @Override
-        public Collection<Player> getLobbyPlayers() {
-            return List.of();
-        }
-
-        @Override
         public void sendToPlayer(UUID playerId, Object message) {
             deliveries.add(new Delivery(playerId, message));
-        }
-
-        @Override
-        public void sendToPlayers(Collection<UUID> playerIds, Object message) {
-            playerIds.forEach(playerId -> sendToPlayer(playerId, message));
         }
     }
 }

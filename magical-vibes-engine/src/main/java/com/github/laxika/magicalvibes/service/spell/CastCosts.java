@@ -458,15 +458,6 @@ public class CastCosts {
                 List.copyOf(beholdPermanents), List.copyOf(beholdHandCards), sides);
     }
 
-    /**
-     * The key of the part among {@code parts} whose cost is {@code cost} itself, such as one side of an "[A] or [B]"
-     * cost of the card, or {@code null} when none is: how a caller holding a cost of the card names the part that
-     * pays it, a cost a permanent adds to the spell being another object.
-     */
-    public static CostKey keyOf(List<PayableCost> parts, Object cost) {
-        return parts.stream().filter(part -> part.cost() == cost).map(PayableCost::key).findFirst().orElse(null);
-    }
-
     private static <T> T single(T named, T added) {
         if (named != null) {
             throw new IllegalStateException("The spell's additional costs take only one such object");
@@ -482,20 +473,6 @@ public class CastCosts {
     public static CostKey additionalKey(List<PayableCost> parts, AdditionalSlot slot) {
         return parts.stream().filter(part -> part.key().group() == CostKey.Group.ADDITIONAL && fills(part, slot))
                 .map(PayableCost::key).findFirst().orElse(null);
-    }
-
-    /**
-     * The payment of {@code permanentIds}, {@code handCardIndices} and {@code graveyardCardIndices}, objects picked
-     * for {@code slot} of a spell's own additional costs, keyed to the part {@link #additionalKey} finds;
-     * {@code null} when it names nothing or no part reads the slot. A {@code null} list names nothing.
-     */
-    public static CostPayment additionalPayment(List<PayableCost> parts, AdditionalSlot slot,
-                                                List<UUID> permanentIds, List<Integer> handCardIndices,
-                                                List<Integer> graveyardCardIndices) {
-        CostKey key = additionalKey(parts, slot);
-        CostPayment payment = key == null ? null
-                : CostPayment.of(key, permanentIds, handCardIndices, graveyardCardIndices);
-        return payment == null || payment.isEmpty() ? null : payment;
     }
 
     /**

@@ -466,10 +466,6 @@ public class CloneService {
         completeCloneEntry(gameData, null, graveyardCard, false);
     }
 
-    public void completeCloneEntryFromGraveyard(GameData gameData, Card graveyardCard) {
-        completeCloneEntry(gameData, null, graveyardCard, true);
-    }
-
     public void completeCloneEntryFromCard(GameData gameData, Card targetCard) {
         completeCloneEntry(gameData, null, targetCard, false);
     }

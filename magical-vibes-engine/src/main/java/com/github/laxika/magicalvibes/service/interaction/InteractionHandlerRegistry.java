@@ -35,10 +35,6 @@ public class InteractionHandlerRegistry {
         handlers.put(handler.handledType(), handler);
     }
 
-    public int size() {
-        return handlers.size();
-    }
-
     @SuppressWarnings("unchecked")
     private InteractionHandler<PendingInteraction> handlerFor(PendingInteraction interaction) {
         return (InteractionHandler<PendingInteraction>) handlers.get(interaction.getClass());
@@ -74,7 +70,6 @@ public class InteractionHandlerRegistry {
     /**
      * Marks the interaction active without prompting, for begin sites that must interleave
      * other sends (e.g. a game-state broadcast) between the state change and the prompt.
-     * Follow with {@link #promptActive}.
      */
     public void beginWithoutPrompt(GameData gameData, PendingInteraction interaction) {
         InteractionHandler<PendingInteraction> handler = handlerFor(interaction);
@@ -82,19 +77,6 @@ public class InteractionHandlerRegistry {
             throw new IllegalArgumentException("No interaction handler registered for " + interaction.getClass().getName());
         }
         gameData.interaction.beginInteraction(interaction);
-    }
-
-    /** Prompts the active interaction's deciding player (mind-control recipient resolved). */
-    public void promptActive(GameData gameData) {
-        PendingInteraction active = gameData.interaction.activeInteraction();
-        if (active == null) {
-            return;
-        }
-        InteractionHandler<PendingInteraction> handler = handlerFor(active);
-        if (handler == null) {
-            return;
-        }
-        emitActiveDecision(gameData);
     }
 
     /**
@@ -182,10 +164,5 @@ public class InteractionHandlerRegistry {
         }
         handler.handleAnswer(gameData, player, active, answer);
         return true;
-    }
-
-    /** Exact interaction classes registered for answer handling. */
-    public java.util.Set<Class<? extends PendingInteraction>> registeredTypes() {
-        return java.util.Set.copyOf(handlers.keySet());
     }
 }

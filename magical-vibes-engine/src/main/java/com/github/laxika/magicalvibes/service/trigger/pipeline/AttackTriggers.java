@@ -1026,10 +1026,6 @@ public class AttackTriggers {
         }
     }
 
-    private static String emblemName(Emblem emblem) {
-        return (emblem.sourceCard() != null ? emblem.sourceCard().getName() : "Emblem") + "'s emblem";
-    }
-
     /**
      * "Whenever a creature attacks" of every permanent, for {@code attacker}, whoever controls it and whomever it
      * attacks (Caltrops): its filter ("an equipped creature you control", Nahiri, Forged in Fury) is judged from the

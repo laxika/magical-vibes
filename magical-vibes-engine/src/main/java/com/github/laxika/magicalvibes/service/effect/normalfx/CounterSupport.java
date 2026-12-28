@@ -361,17 +361,6 @@ public class CounterSupport {
                 exileOwnerId);
     }
 
-    /**
-     * Counters {@code target} and exiles it for a countering spell or ability controlled by
-     * {@code counterControllerId} whose own stack entry is not at hand: a declined "counter unless pays …
-     * If that spell is countered this way, exile it instead" ransom answered at its prompt. Returns false when
-     * nothing was exiled this way (a copy, a flashforward spell, Guile's replacement).
-     */
-    public boolean counterSpellAndExile(GameData gameData, UUID counterControllerId, String counterDescription,
-                                        StackEntry target) {
-        return counterSpellAndExile(gameData, counterControllerId, counterDescription, target, target.getOwnerId());
-    }
-
     private boolean counterSpellAndExile(GameData gameData, UUID counterControllerId, String counterDescription,
                                          StackEntry target, UUID exileOwnerId) {
         if (target.isCastWithFlashforward()) {
