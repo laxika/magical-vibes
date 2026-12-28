@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -77,12 +78,14 @@ import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -1198,17 +1201,61 @@ class AiTargetSelector {
         UUID preferredBoard = beneficial ? aiPlayerId : opponentId;
         UUID fallbackBoard = beneficial ? opponentId : aiPlayerId;
 
+        Predicate<Permanent> allowed = choosesCreatureType(groupEffects)
+                ? bestCreatureTypeForGroup(gameData, card, aiPlayerId, opponentId, groupFilter, preferredBoard,
+                        fallbackBoard, maxTargets, alreadyChosen)
+                : permanent -> true;
         List<UUID> chosen = new ArrayList<>();
         takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, preferredBoard,
-                maxTargets, alreadyChosen, chosen);
+                maxTargets, alreadyChosen, chosen, allowed);
         if (requiresTargetFromEachBoard(card.getMultiTargetConstraint())) {
             takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, fallbackBoard,
-                    maxTargets, alreadyChosen, chosen);
+                    maxTargets, alreadyChosen, chosen, allowed);
         } else if (chosen.size() < st.getMinTargets()) {
             takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, fallbackBoard,
-                    Math.min(st.getMinTargets(), maxTargets), alreadyChosen, chosen);
+                    Math.min(st.getMinTargets(), maxTargets), alreadyChosen, chosen, allowed);
         }
         return chosen;
+    }
+
+    /**
+     * The test for the creatures of the one type a group's targets are best chosen by, for a spell that has its caster
+     * choose a creature type its targets must all have (Selective Snare): the type that gives the group the most
+     * targets on the preferred board, and among equals that of the best target. Passes nothing when no legal target
+     * has a creature type.
+     */
+    private Predicate<Permanent> bestCreatureTypeForGroup(GameData gameData, Card card, UUID aiPlayerId,
+                                                          UUID opponentId, TargetFilter groupFilter,
+                                                          UUID preferredBoard, UUID fallbackBoard, int maxTargets,
+                                                          Set<UUID> alreadyChosen) {
+        List<UUID> candidates = new ArrayList<>();
+        for (UUID board : Arrays.asList(preferredBoard, fallbackBoard)) {
+            takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, board, Integer.MAX_VALUE,
+                    alreadyChosen, candidates, permanent -> true);
+        }
+        Set<CardSubtype> types = new LinkedHashSet<>();
+        for (UUID candidate : candidates) {
+            gameQueryService.effectiveCreatureSubtypes(gameData,
+                            gameQueryService.findPermanentById(gameData, candidate)).stream()
+                    .filter(CardSubtype.rulesCreatureTypes()::contains)
+                    .sorted()
+                    .forEach(types::add);
+        }
+
+        Predicate<Permanent> best = permanent -> false;
+        int mostTargets = -1;
+        for (CardSubtype type : types) {
+            Predicate<Permanent> ofType = permanent ->
+                    gameQueryService.effectiveCreatureSubtypes(gameData, permanent).contains(type);
+            List<UUID> preferred = new ArrayList<>();
+            takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, preferredBoard, maxTargets,
+                    alreadyChosen, preferred, ofType);
+            if (preferred.size() > mostTargets) {
+                mostTargets = preferred.size();
+                best = ofType;
+            }
+        }
+        return best;
     }
 
     /**
@@ -1225,12 +1272,12 @@ class AiTargetSelector {
     }
 
     /**
-     * Appends the given board's valid group targets to {@code chosen}, best priority first,
-     * until it holds {@code limit} targets or the board runs out of legal candidates.
+     * Appends the given board's valid group targets that pass {@code allowed} to {@code chosen}, best
+     * priority first, until it holds {@code limit} targets or the board runs out of legal candidates.
      */
     private void takeGroupTargets(GameData gameData, Card card, UUID aiPlayerId, UUID opponentId,
                                   TargetFilter groupFilter, UUID boardOwner, int limit,
-                                  Set<UUID> alreadyChosen, List<UUID> chosen) {
+                                  Set<UUID> alreadyChosen, List<UUID> chosen, Predicate<Permanent> allowed) {
         if (boardOwner == null || chosen.size() >= limit) {
             return;
         }
@@ -1239,6 +1286,7 @@ class AiTargetSelector {
         List<Permanent> candidates = gameData.playerBattlefields.getOrDefault(boardOwner, List.of()).stream()
                 .filter(p -> (card.isAllowSharedTargets() || !alreadyChosen.contains(p.getId()))
                         && !chosen.contains(p.getId()))
+                .filter(allowed)
                 .filter(p -> validTargetService.isValidMultiTargetPermanent(gameData, spell, p, groupFilter, null))
                 .sorted(Comparator.comparingDouble(
                         (Permanent p) -> generalTargetPriority(gameData, p, boardOwner, boardOpponent)).reversed())
@@ -1390,15 +1438,19 @@ class AiTargetSelector {
     }
 
     private boolean hasPossibleCastTimeCreatureType(GameData gameData, Card card, Permanent target) {
-        boolean requiresChoice = card.getSpellEffects().stream()
-                .filter(CastTimeCreatureTypeChoiceEffect.class::isInstance)
-                .map(CastTimeCreatureTypeChoiceEffect.class::cast)
-                .anyMatch(CastTimeCreatureTypeChoiceEffect::requiresCastTimeCreatureTypeChoice);
-        if (!requiresChoice) {
+        if (!choosesCreatureType(card.getSpellEffects())) {
             return true;
         }
         return gameQueryService.isCreature(gameData, target)
                 && !gameQueryService.effectiveCreatureSubtypes(gameData, target).isEmpty();
+    }
+
+    /** Whether one of {@code effects} has its spell's caster choose a creature type its targets must have. */
+    private static boolean choosesCreatureType(List<CardEffect> effects) {
+        return effects.stream()
+                .filter(CastTimeCreatureTypeChoiceEffect.class::isInstance)
+                .map(CastTimeCreatureTypeChoiceEffect.class::cast)
+                .anyMatch(CastTimeCreatureTypeChoiceEffect::requiresCastTimeCreatureTypeChoice);
     }
 
     boolean isValidModalTarget(GameData gameData, Card card, List<CardEffect> modeEffects,

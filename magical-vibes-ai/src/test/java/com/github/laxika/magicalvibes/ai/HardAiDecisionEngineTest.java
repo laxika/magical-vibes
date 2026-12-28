@@ -739,6 +739,40 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
     }
 
     @Test
+    @DisplayName("Hard AI targets only creatures of one type with Selective Snare, lowering X to fit")
+    void castsSelectiveSnareAtCreaturesOfOneType() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        givePlayerIslands(player1, 4);
+        Permanent angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
+        Permanent firstBear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent secondBear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        SelectiveSnare snare = new SelectiveSnare();
+        harness.setHand(player1, List.of(snare));
+
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.BeginCast(0));
+        Mockito.when(mcts.lastBestLine()).thenReturn(List.of(new SimulationAction.AnswerCastStep(
+                CastStep.TARGETS, new InteractionAnswer.PermanentChosen(firstBear.getId()))));
+        ai.setMctsEngine(mcts);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(snare);
+        assertThat(gd.stack.getFirst().getXValue()).isEqualTo(2);
+        assertThat(gd.stack.getFirst().getTargetIds())
+                .containsExactlyInAnyOrder(firstBear.getId(), secondBear.getId());
+        assertThat(gd.stack.getFirst().getChosenSubtype()).isEqualTo(CardSubtype.BEAR);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(angel);
+    }
+
+    @Test
     @DisplayName("Hard AI pays Defiler of Vigor's 2 life and taps only the reduced cost")
     void paysDefilerLifeAndTapsOnlyTheReducedCost() {
         pinLibrariesAndHands();

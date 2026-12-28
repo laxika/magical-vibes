@@ -65,6 +65,7 @@ import com.github.laxika.magicalvibes.cards.p.Pounce;
 import com.github.laxika.magicalvibes.cards.q.QuicksilverGeyser;
 import com.github.laxika.magicalvibes.cards.r.RivalsDuel;
 import com.github.laxika.magicalvibes.cards.s.SchemingSymmetry;
+import com.github.laxika.magicalvibes.cards.s.SelectiveSnare;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.SheerDrop;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -1374,6 +1375,38 @@ class AiTargetSelectorTest {
             assertThat(selection).isNotNull();
             assertThat(selection.xValue()).isEqualTo(1);
             assertThat(selection.targetIds()).containsExactly(attacker.getId());
+        }
+
+        @Test
+        @DisplayName("Selective Snare takes the type with the most opposing creatures, not the AI's own creatures")
+        void selectiveSnareTargetsMostCommonOpposingType() {
+            harness.addToBattlefield(human, new SerraAngel());
+            Permanent firstBear = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+            Permanent secondBear = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+            for (int i = 0; i < 3; i++) {
+                harness.addToBattlefield(aiPlayer, new HillGiant());
+            }
+
+            AiTargetSelector.XScaledTargetSelection selection = targetSelector.chooseXScaledTargets(
+                    gd, new SelectiveSnare(), aiPlayer.getId(), 3);
+
+            assertThat(selection).isNotNull();
+            assertThat(selection.xValue()).isEqualTo(2);
+            assertThat(selection.targetIds()).containsExactlyInAnyOrder(firstBear.getId(), secondBear.getId());
+        }
+
+        @Test
+        @DisplayName("Selective Snare takes the most threatening creature when no opposing creatures share a type")
+        void selectiveSnareTargetsBestCreatureWithoutSharedType() {
+            harness.addToBattlefield(human, new GrizzlyBears());
+            Permanent angel = harness.addToBattlefieldAndReturn(human, new SerraAngel());
+
+            AiTargetSelector.XScaledTargetSelection selection = targetSelector.chooseXScaledTargets(
+                    gd, new SelectiveSnare(), aiPlayer.getId(), 2);
+
+            assertThat(selection).isNotNull();
+            assertThat(selection.xValue()).isEqualTo(1);
+            assertThat(selection.targetIds()).containsExactly(angel.getId());
         }
 
         @Test

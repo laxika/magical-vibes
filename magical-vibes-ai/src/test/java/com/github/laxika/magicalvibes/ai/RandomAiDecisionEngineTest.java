@@ -143,6 +143,7 @@ import com.github.laxika.magicalvibes.cards.r.RazorGolem;
 import com.github.laxika.magicalvibes.cards.r.RiskFactor;
 import com.github.laxika.magicalvibes.cards.r.RiseFromTheWreck;
 import com.github.laxika.magicalvibes.cards.s.SchemingSymmetry;
+import com.github.laxika.magicalvibes.cards.s.SelectiveSnare;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.SetessanTactics;
 import com.github.laxika.magicalvibes.cards.s.SevinnesReclamation;
@@ -5123,6 +5124,47 @@ class RandomAiDecisionEngineTest {
 
         assertThat(game.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard()).isSameAs(katara.getCard());
+            assertThat(entry.getXValue()).isEqualTo(1);
+        });
+    }
+
+    @Test
+    @CardUsed({SelectiveSnare.class, SerraAngel.class, GrizzlyBears.class, HillGiant.class, Island.class})
+    @DisplayName("Random AI casts Selective Snare only at creatures that share the type it chooses")
+    void castsSelectiveSnareAtCreaturesOfOneType() {
+        GameTestHarness harness = new GameTestHarness();
+        Player caster = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        harness.skipMulligan();
+        harness.clearMessages();
+        RandomAiDecisionEngine engine = createEngine(harness, caster, new Random() {
+            @Override
+            public int nextInt(int bound) {
+                return bound - 1;
+            }
+        });
+        harness.addToBattlefield(harness.getPlayer1(), new SerraAngel());
+        harness.addToBattlefield(harness.getPlayer1(), new GrizzlyBears());
+        harness.addToBattlefield(harness.getPlayer1(), new HillGiant());
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(caster, new Island());
+        }
+        SelectiveSnare snare = new SelectiveSnare();
+        harness.setHand(caster, List.of(snare));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(snare);
             assertThat(entry.getXValue()).isEqualTo(1);
         });
     }

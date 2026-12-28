@@ -883,6 +883,31 @@ class EasyAiDecisionEngineTest {
         }
 
         @Test
+        @DisplayName("Easy AI targets only creatures of one type with Selective Snare, lowering X to fit")
+        void castsSelectiveSnareAtCreaturesOfOneType() {
+            giveAiPriority();
+            giveManaSources(Island::new, 4);
+            Permanent angel = testHarness.addToBattlefieldAndReturn(human, new SerraAngel());
+            Permanent firstBear = testHarness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+            Permanent secondBear = testHarness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+            SelectiveSnare snare = new SelectiveSnare();
+            testHarness.setHand(aiTestPlayer, List.of(snare));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard()).isSameAs(snare);
+            assertThat(testGd.stack.getFirst().getXValue()).isEqualTo(2);
+            assertThat(testGd.stack.getFirst().getTargetIds())
+                    .containsExactlyInAnyOrder(firstBear.getId(), secondBear.getId());
+            assertThat(testGd.stack.getFirst().getChosenSubtype()).isEqualTo(CardSubtype.BEAR);
+
+            testHarness.passBothPriorities();
+
+            assertThat(testGd.playerBattlefields.get(human.getId())).containsExactly(angel);
+        }
+
+        @Test
         @DisplayName("Easy AI chooses its greatest-power creature for Close Encounter's additional cost")
         void castsCloseEncounterChoosingGreatestPowerCreature() {
             giveAiPriority();
