@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.c.CollectiveEffort;
 import com.github.laxika.magicalvibes.cards.f.FearOfExposure;
 import com.github.laxika.magicalvibes.cards.p.PulseOfLlanowar;
 import com.github.laxika.magicalvibes.cards.p.Panharmonicon;
+import com.github.laxika.magicalvibes.cards.k.KataraWaterTribesHope;
 import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
 import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
 import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
@@ -5090,5 +5091,39 @@ class RandomAiDecisionEngineTest {
         assertThat(game.stack).isEmpty();
         assertThat(game.playerHands.get(caster.getId())).containsExactly(spirit);
         assertThat(game.playerBattlefields.get(caster.getId())).noneMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({KataraWaterTribesHope.class, Island.class})
+    @DisplayName("Random AI announces X 1, not 0, for an ability whose X can't be 0")
+    void announcesLeastLegalXForAbility() {
+        GameTestHarness harness = new GameTestHarness();
+        Player activator = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        harness.skipMulligan();
+        harness.clearMessages();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, activator);
+        Permanent katara = harness.addToBattlefieldAndReturn(activator, new KataraWaterTribesHope());
+        harness.addToBattlefield(activator, new Island());
+        harness.setHand(activator, List.of());
+        harness.forceActivePlayer(activator);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            if (game.interaction.isAwaitingInput()) {
+                engine.handleEvent(AiDecisionKind.INTERACTION);
+            }
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(katara.getCard());
+            assertThat(entry.getXValue()).isEqualTo(1);
+        });
     }
 }

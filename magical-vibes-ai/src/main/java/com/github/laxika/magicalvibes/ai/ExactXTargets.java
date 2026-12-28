@@ -26,8 +26,8 @@ public final class ExactXTargets {
     /**
      * Whether the AI can activate {@code ability} of {@code source} with a target: true of every ability without
      * exactly X targets, and of one with them when it is asked for X as a number of counters to remove from
-     * {@code source} and there is at least one. The AI announces no X of its own, so any other such ability would be
-     * activated with X 0, for which a target is illegal.
+     * {@code source} and there is at least one. The AI announces no X above the least the ability allows, so any other
+     * such ability would be activated with X 0, for which a target is illegal.
      */
     public static boolean canAnnounceTarget(Permanent source, ActivatedAbility ability) {
         return !ability.isExactXTargets() || ability.getEffects().stream()

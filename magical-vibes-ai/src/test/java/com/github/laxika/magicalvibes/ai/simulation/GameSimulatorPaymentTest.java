@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.BairdStewardOfArgive;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.l.LairOfTheHydra;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.cards.m.ManaLeak;
@@ -188,6 +189,22 @@ class GameSimulatorPaymentTest {
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == bears);
         assertThat(prism.getCounterCount(CounterType.CHARGE)).isZero();
+        assertThat(mana(player)).isZero();
+    }
+
+    @Test
+    @CardUsed({LairOfTheHydra.class, Forest.class})
+    @DisplayName("An ability whose X can't be 0 is activated with the X of 1 its plan pays for")
+    void announcesLeastLegalX() {
+        Permanent lair = put(player, new LairOfTheHydra());
+        put(player, new Forest());
+        put(player, new Forest());
+        SimulationAction activation = new SimulationAction.ActivateAbility(lair.getId(), 1, null, null);
+        assertThat(simulator.getLegalActions(gd, player.getId())).contains(activation);
+
+        simulator.applyAction(gd, player.getId(), activation);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isEqualTo(1));
         assertThat(mana(player)).isZero();
     }
 }

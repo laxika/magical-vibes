@@ -47,9 +47,18 @@ public final class AiCostPayment {
      *
      * @param tappedForMana the creatures tapped rather than pay mana of its cost ({@link TapCreaturesForManaCost}),
      *                      {@code null} for an ability with no such cost
+     * @param minimumX      the least X the ability may be activated with ("X can't be 0"), the one {@code payment} pays for
      */
     public record AbilityPlan(Permanent source, int abilityIndex, UUID targetId, List<UUID> tappedForMana,
-                              ManaPaymentPlanner.Payment payment) {
+                              int minimumX, ManaPaymentPlanner.Payment payment) {
+
+        /**
+         * What the activation announces as its X: {@code mode}, the encoded mode of a "choose one" ability, or without
+         * one the X this plan pays for; {@code null} when neither has to be announced.
+         */
+        public Integer announcedX(Integer mode) {
+            return mode != null || minimumX == 0 ? mode : Integer.valueOf(minimumX);
+        }
     }
 
     /**
@@ -115,7 +124,8 @@ public final class AiCostPayment {
                         .sparing(excluded, kept)
                         .besides(new ManaPaymentPlanner.OtherCosts(source, costs, tapped, 2 * symbols));
                 if (manaManager.canPay(payment)) {
-                    return new AbilityPlan(source, abilityIndex, targetId, tappedForMana, payment);
+                    return new AbilityPlan(source, abilityIndex, targetId, tappedForMana, ability.getMinimumXValue(),
+                            payment);
                 }
             }
         }

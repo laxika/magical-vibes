@@ -266,7 +266,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     ? SpecialActionSnapshot.of(gameData, aiPlayer.getId(), permanent)
                     : null;
             send(() -> gameActions.handleActivateAbility(
-                    new ActivateAbilityRequest(finalPermIdx, abilIdx, candidate.modalChoice(),
+                    new ActivateAbilityRequest(finalPermIdx, abilIdx, plan.announcedX(candidate.modalChoice()),
                             finalTargetId, null, plan.tappedForMana(), null)));
 
             // The engine rejects some invalid activations by returning silently. If the

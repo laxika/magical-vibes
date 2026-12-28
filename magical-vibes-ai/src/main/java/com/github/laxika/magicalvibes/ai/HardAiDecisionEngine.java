@@ -1905,7 +1905,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         // A mana ability can take a permanent off the battlefield (Lotus Petal), shifting the ones after it.
         int permanentIndex = gameData.playerBattlefields.get(aiPlayer.getId()).indexOf(plan.source());
         send(() -> gameActions.handleActivateAbility(new ActivateAbilityRequest(permanentIndex, plan.abilityIndex(),
-                mode, plan.targetId(), null, plan.tappedForMana(), null)));
+                plan.announcedX(mode), plan.targetId(), null, plan.tappedForMana(), null)));
         return true;
     }
 

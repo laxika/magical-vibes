@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.cards.k.KnightOfValor;
 import com.github.laxika.magicalvibes.cards.i.IronStar;
 import com.github.laxika.magicalvibes.cards.k.KillerBees;
 import com.github.laxika.magicalvibes.cards.v.VigilForTheLost;
+import com.github.laxika.magicalvibes.cards.l.LairOfTheHydra;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -1986,5 +1987,28 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
             assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(2);
             assertThat(gd.playerHands.get(player1.getId())).noneMatch(card -> card instanceof GrizzlyBears);
         }
+    }
+
+    @Test
+    @DisplayName("Hard AI announces X 1, not 0, for an ability whose X can't be 0")
+    void announcesLeastLegalXForAbility() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        Permanent lair = harness.addToBattlefieldAndReturn(player1, new LairOfTheHydra());
+        givePlayerForests(player1, 2);
+        harness.setHand(player1, List.of());
+        SimulationAction activation = new SimulationAction.ActivateAbility(lair.getId(), 1, null, null);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList())).thenReturn(activation);
+        ai.setMctsEngine(mcts);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(lair.getCard());
+            assertThat(entry.getXValue()).isEqualTo(1);
+        });
     }
 }

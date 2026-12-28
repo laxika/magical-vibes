@@ -901,7 +901,10 @@ public class GameSimulator {
         if (plan != null && costPayment.pay(plan, CastStepPolicy.tapsIn(gameService, gd, player))
                 == PaymentResult.PAID) {
             // An ability with exactly X targets announces no X here, so the engine asks for it (ExactXTargets).
-            Integer announced = action.mode() == null && !ability.isExactXTargets() ? Integer.valueOf(0) : action.mode();
+            Integer announced = plan.announcedX(action.mode());
+            if (announced == null && !ability.isExactXTargets()) {
+                announced = 0;
+            }
             gameService.activateAbility(gd, senderFor(gd, player),
                     findPermanentIndex(gd, player.getId(), action.permanentId()), action.abilityIndex(),
                     announced, action.targetId(), null, plan.tappedForMana(),
