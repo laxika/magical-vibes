@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.ai.simulation.GameSimulator;
 import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
+import com.github.laxika.magicalvibes.ai.interaction.PushYourLuck;
 import com.github.laxika.magicalvibes.ai.simulation.MCTSEngine;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -3087,7 +3088,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
     protected void handleMayAbilityChoice(GameData gameData) {
         PendingInteraction.MayAbilityChoice mayChoice =
                 gameData.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        if (mayChoice == null || !aiPlayer.getId().equals(mayChoice.playerId())) {
+        if (mayChoice == null || !aiPlayer.getId().equals(mayChoice.playerId())
+                || PushYourLuck.exilesAnother(gameData).isPresent()) {
             choiceHandler.handleMayAbilityChoice(gameData);
             return;
         }

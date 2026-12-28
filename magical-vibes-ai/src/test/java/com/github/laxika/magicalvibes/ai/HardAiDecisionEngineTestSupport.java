@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,6 +55,41 @@ abstract class HardAiDecisionEngineTestSupport {
                 harness.getGameActionAvailabilityService(), harness.getCastingCostService(), harness.getCastingPermissionService(), harness.getTargetValidationService(), harness.getTargetLegalityService());
         ai.setMctsEngine(new MCTSEngine(HeadlessSimulationContext.getSimulator(), 42L, maxIterations));
         return ai;
+    }
+
+    protected enum Difficulty { EASY, MEDIUM, HARD }
+
+    /** An AI of {@code difficulty} for player1 that acts through {@code gameService}. */
+    protected AiDecisionEngine createAi(Difficulty difficulty, GameService gameService) {
+        FakeConnection connection = new FakeConnection("ai-refusal-test");
+        harness.getSessionManager().registerPlayer(connection, player1.getId(), player1.getUsername());
+        return switch (difficulty) {
+            case EASY -> new EasyAiDecisionEngine(gd.id, player1, harness.getGameRegistry(), gameService,
+                    harness.getGameQueryService(), harness.getBlockLegalityService(),
+                    harness.getCombatAttackService(), harness.getGameActionAvailabilityService(),
+                    harness.getCastingCostService(), harness.getCastingPermissionService(),
+                    harness.getTargetValidationService(), harness.getTargetLegalityService());
+            case MEDIUM -> new MediumAiDecisionEngine(gd.id, player1, harness.getGameRegistry(), gameService,
+                    harness.getGameQueryService(), harness.getBlockLegalityService(),
+                    harness.getCombatAttackService(), harness.getGameActionAvailabilityService(),
+                    harness.getCastingCostService(), harness.getCastingPermissionService(),
+                    harness.getTargetValidationService(), harness.getTargetLegalityService());
+            case HARD -> {
+                HardAiDecisionEngine hard = new HardAiDecisionEngine(gd.id, player1, harness.getGameRegistry(),
+                        gameService, harness.getGameQueryService(), harness.getBlockLegalityService(),
+                        harness.getCombatAttackService(), harness.getGameActionAvailabilityService(),
+                        harness.getCastingCostService(), harness.getCastingPermissionService(),
+                        harness.getTargetValidationService(), harness.getTargetLegalityService());
+                hard.setMctsEngine(new MCTSEngine(
+                        HeadlessSimulationContext.getSimulator(), 42L,
+                        SEARCH_ITERATIONS));
+                yield hard;
+            }
+        };
+    }
+
+    protected AiDecisionEngine createAi(Difficulty difficulty) {
+        return createAi(difficulty, harness.getGameService());
     }
 
     protected void givePlayerIslands(Player player, int count) {

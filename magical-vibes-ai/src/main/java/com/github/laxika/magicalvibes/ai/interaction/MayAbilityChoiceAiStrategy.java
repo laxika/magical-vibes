@@ -14,8 +14,9 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Answers may-ability choices: the baseline AI always accepts, except to repeat a process any number of times ("you may
- * repeat this process any number of times"), which would go on until it can't pay for one more, and to choose between two
- * piles of cards for itself, of which it takes the one worth more. Hard AI overrides
+ * repeat this process any number of times"), which would go on until it can't pay for one more, to exile one more card
+ * than it may keep ({@link PushYourLuck}), and to choose between two piles of cards for itself, of which it takes the one
+ * worth more. Hard AI overrides
  * {@code AiDecisionEngine.handleMayAbilityChoice} with a board-aware evaluation and
  * only falls back here when the choice is not its own.
  */
@@ -36,7 +37,7 @@ class MayAbilityChoiceAiStrategy implements AiInteractionStrategy<PendingInterac
         PendingPileStep piles = ctx.gameData().peekPendingInteraction(PendingPileStep.class);
         boolean accepted = piles != null && piles.effect().chooser() instanceof PlayerSubject.You
                 ? pileValue(piles.pile1Ids(), ctx) >= pileValue(piles.pile2Ids(), ctx)
-                : !asksToRepeat(ctx.gameData());
+                : PushYourLuck.exilesAnother(ctx.gameData()).orElseGet(() -> !asksToRepeat(ctx.gameData()));
         log.info("AI: {} may ability in game {}", accepted ? "Accepting" : "Declining", ctx.gameId());
         ctx.gameActions().answerInteraction(new InteractionAnswer.MayAbilityChosen(accepted));
     }

@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.ai.TargetPolarity;
 import com.github.laxika.magicalvibes.ai.TargetPolarityClassifier;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.ai.interaction.LibraryRevealPick;
+import com.github.laxika.magicalvibes.ai.interaction.PushYourLuck;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastStep;
@@ -1336,7 +1337,8 @@ public class GameSimulator {
                             new InteractionAnswer.PermanentsChosen(untap.withinCaps()));
             case PendingInteraction.MultiPermanentChoice choice when AiCostPayment.manaForEach(choice) != null ->
                     choosePaidPermanents(gd, player, choice, AiCostPayment.manaForEach(choice));
-            case PendingInteraction.MayAbilityChoice ignored -> answerMay(gd, player, true);
+            case PendingInteraction.MayAbilityChoice ignored ->
+                    answerMay(gd, player, PushYourLuck.exilesAnother(gd).orElse(true));
             case PendingInteraction.CardPick pick -> gameService.handleInteractionAnswer(gd, senderFor(gd, player),
                     new InteractionAnswer.CardsChosen(ChosenCardUse.choosable(pick).stream()
                             .limit(pick.count().max()).map(Card::getId).toList()));
