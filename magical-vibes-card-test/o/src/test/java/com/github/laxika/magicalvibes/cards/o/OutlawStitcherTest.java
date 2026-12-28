@@ -123,10 +123,10 @@ class OutlawStitcherTest extends BaseCardTest {
         harness.setHand(player1, List.of(stitcher));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(stitcher);
         assertThat(gd.stack).isEmpty();

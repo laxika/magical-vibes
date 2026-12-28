@@ -110,14 +110,14 @@ class LockAndLoadTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(spell);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(3);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.forceStep(TurnStep.UPKEEP);
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(spell);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -134,7 +134,7 @@ class LockAndLoadTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

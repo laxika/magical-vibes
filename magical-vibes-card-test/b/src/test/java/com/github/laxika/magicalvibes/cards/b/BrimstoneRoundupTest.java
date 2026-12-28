@@ -84,7 +84,7 @@ class BrimstoneRoundupTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         harness.assertNotInHand(player1, "Brimstone Roundup");
         harness.assertNotOnBattlefield(player1, "Brimstone Roundup");
@@ -110,13 +110,13 @@ class BrimstoneRoundupTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BrimstoneRoundup()));
         harness.addMana(player1, ManaColor.RED, 2);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
         harness.assertInHand(player1, "Brimstone Roundup");

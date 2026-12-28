@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.m;
 
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
@@ -133,7 +132,7 @@ class MoltenDisasterTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
-                .costChoices(CastCostChoices.paying(true, List.of())).build());
+                .kicked(true).build());
 
         assertThat(gd.stack).hasSize(1);
         assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
@@ -148,7 +147,7 @@ class MoltenDisasterTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
-        harness.castFromExilePaying(player1, disaster.getId(), null, CastCostChoices.paying(true, List.of()));
+        harness.castFromExilePaying(player1, disaster.getId(), null, true, List.of());
 
         assertThat(gd.stack).hasSize(1);
         assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))

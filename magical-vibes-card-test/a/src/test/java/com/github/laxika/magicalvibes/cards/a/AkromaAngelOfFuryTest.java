@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.p.PanopticProjektor;
 import com.github.laxika.magicalvibes.cards.p.PiracyCharm;
 import com.github.laxika.magicalvibes.cards.s.ShaperParasite;
 import com.github.laxika.magicalvibes.cards.s.Sunlance;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -326,6 +327,6 @@ class AkromaAngelOfFuryTest extends BaseCardTest {
 
     private void castCommanderFaceDown(Card commander) {
         gs.castCommander(gd, player1, commander.getId(),
-                () -> gs.playCardWithMorph(gd, player1, 0, 0, null, null, List.of()));
+                () -> gs.playCard(gd, player1, CastRequest.forCard(0).castFaceDown(true).build()));
     }
 }

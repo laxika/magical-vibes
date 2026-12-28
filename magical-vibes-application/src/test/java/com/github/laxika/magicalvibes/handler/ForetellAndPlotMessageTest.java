@@ -147,6 +147,21 @@ class ForetellAndPlotMessageTest extends BeginCastMessageTestBase {
 
         assertRefused();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(4);
+        assertThat(gd.plottedCardIds).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Asking for a plot card's alternative cost without naming it neither plots nor casts the card")
+    void unnamedAlternativeCostDoesNotPlotTheCard() throws Exception {
+        harness.setHand(player1, List.of(new DjinnOfFoolsFall()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        begin(player1, new BeginCastRequest(0, null, null, null, null, null, null, null, null, null, null, null, true,
+                null, null));
+
+        assertRefused();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(4);
+        assertThat(gd.plottedCardIds).isEmpty();
     }
 
     @Test

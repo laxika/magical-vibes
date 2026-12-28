@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.m.MeteorCrater;
 import com.github.laxika.magicalvibes.cards.s.SilverDrake;
 import com.github.laxika.magicalvibes.cards.s.SlingshotGoblin;
 import com.github.laxika.magicalvibes.cards.u.UnderworldBreach;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
@@ -319,7 +318,7 @@ class FallingTimberTest extends BaseCardTest {
             CastRequest request = CastRequest.forCard(0)
                     .targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
                     .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2)))
-                    .costChoices(new CastCostChoices(true, List.of(), null)).build();
+                    .kicked(true).build();
             assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, request)).isInstanceOf(IllegalStateException.class);
 
             harness.assertOnBattlefield(player1, "Meteor Crater");
@@ -339,7 +338,7 @@ class FallingTimberTest extends BaseCardTest {
         private CastRequest escapeRequest(List<java.util.UUID> targetIds) {
             return CastRequest.forCard(0).targetIds(targetIds)
                     .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2)))
-                    .costChoices(new CastCostChoices(true, List.of(), null)).build();
+                    .kicked(true).build();
         }
 
     }

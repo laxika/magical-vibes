@@ -58,7 +58,7 @@ class TumbleweedRisingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.plottedCardIds).contains(rising.getId());
         gd.turnNumber++;
@@ -109,7 +109,7 @@ class TumbleweedRisingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
@@ -128,7 +128,7 @@ class TumbleweedRisingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -144,7 +144,7 @@ class TumbleweedRisingTest extends BaseCardTest {
         harness.setHand(player1, List.of(rising));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
         gd.turnNumber++;
         harness.forceStep(TurnStep.UPKEEP);
         harness.clearPriorityPassed();

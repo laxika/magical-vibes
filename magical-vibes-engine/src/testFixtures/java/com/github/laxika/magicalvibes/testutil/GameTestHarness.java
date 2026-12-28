@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.cards.RandomDeckGenerator;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.DevourEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -1129,13 +1128,13 @@ public class GameTestHarness {
 
     /**
      * Casts the graveyard card at {@code graveyardCardIndex} (flashback or a graveyard cast permission), announcing
-     * its kicker and the payments of its repeatable additional costs in {@code costChoices} (CR 601.2b).
+     * whether it is {@code kicked} and the payments of its repeatable additional costs (CR 601.2b).
      */
     public void castFromGraveyardPaying(Player player, int graveyardCardIndex, UUID targetId,
-                                        CastCostChoices costChoices) {
+                                        boolean kicked, List<String> repeatedAdditionalCosts) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetId(targetId)
-                .costChoices(costChoices).build());
+                .kicked(kicked).repeatedAdditionalCosts(repeatedAdditionalCosts).build());
     }
 
     /**
@@ -1301,13 +1300,14 @@ public class GameTestHarness {
     }
 
     /**
-     * Casts the exiled card {@code exileCardId}, announcing its kicker and the payments of its repeatable additional
-     * costs in {@code costChoices} (CR 601.2b).
+     * Casts the exiled card {@code exileCardId}, announcing whether it is {@code kicked} and the payments of its
+     * repeatable additional costs (CR 601.2b).
      */
-    public void castFromExilePaying(Player player, UUID exileCardId, UUID targetId, CastCostChoices costChoices) {
+    public void castFromExilePaying(Player player, UUID exileCardId, UUID targetId, boolean kicked,
+                                    List<String> repeatedAdditionalCosts) {
         ensurePriority(player);
         gameService.playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).targetId(targetId)
-                .costChoices(costChoices).build());
+                .kicked(kicked).repeatedAdditionalCosts(repeatedAdditionalCosts).build());
     }
 
     /**
@@ -1318,8 +1318,7 @@ public class GameTestHarness {
                                        UUID targetId, List<UUID> targetIds) {
         ensurePriority(player);
         gameService.playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).xValue(modeEncoding)
-                .targetId(targetId).targetIds(targetIds).costChoices(CastCostChoices.NONE.withModalXValue(modalXValue))
-                .build());
+                .targetId(targetId).targetIds(targetIds).modalXValue(modalXValue).build());
     }
 
     /**
@@ -1331,8 +1330,7 @@ public class GameTestHarness {
                                            UUID targetId, List<UUID> targetIds) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).xValue(modeEncoding)
-                .targetId(targetId).targetIds(targetIds).costChoices(CastCostChoices.NONE.withModalXValue(modalXValue))
-                .build());
+                .targetId(targetId).targetIds(targetIds).modalXValue(modalXValue).build());
     }
 
     /**
@@ -1342,7 +1340,7 @@ public class GameTestHarness {
     public void castModalFromLibraryTopForX(Player player, int modeEncoding, int modalXValue, UUID targetId) {
         ensurePriority(player);
         gameService.playCardFromLibraryTop(gameData, player, CastRequest.builder().xValue(modeEncoding)
-                .targetId(targetId).costChoices(CastCostChoices.NONE.withModalXValue(modalXValue)).build());
+                .targetId(targetId).modalXValue(modalXValue).build());
     }
 
     /**
@@ -1401,8 +1399,8 @@ public class GameTestHarness {
     public void castFromExileWithFlashforward(Player player, UUID exileCardId, UUID targetId) {
         castWithDeclaredEtbTargets(player, exiledCard(exileCardId), true, targetId, null, 0, false,
                 (castTargetId, castTargetIds) ->
-                        gameService.playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
-                                .targetId(castTargetId).flashforwardCast(true).build()));
+                        castNaming(HandAlternativeCost.Source.FLASHFORWARD.id(), () ->
+                                gameService.playCardFromExile(gameData, player, exileCardId, null, castTargetId)));
     }
 
     public void castAdventure(Player player, int cardIndex, List<UUID> targetIds) {
@@ -1485,7 +1483,7 @@ public class GameTestHarness {
 
     public void castCreatureWithMorph(Player player, int cardIndex) {
         ensurePriority(player);
-        gameService.playCardWithMorph(gameData, player, cardIndex, 0, null, null, List.of());
+        gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).castFaceDown(true).build());
     }
 
     public void turnFaceUp(Player player, int permanentIndex) {

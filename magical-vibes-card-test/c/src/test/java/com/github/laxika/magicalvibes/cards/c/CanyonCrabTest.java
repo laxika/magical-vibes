@@ -156,7 +156,7 @@ class CanyonCrabTest extends BaseCardTest {
         harness.setHand(player1, List.of(plotted));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
         harness.setHand(player2, List.of());
 
         harness.passUntil(player2, TurnStep.UPKEEP);

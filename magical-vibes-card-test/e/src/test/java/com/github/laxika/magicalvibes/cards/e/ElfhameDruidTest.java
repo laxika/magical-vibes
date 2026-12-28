@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.a.AcademyDrake;
@@ -241,7 +240,7 @@ class ElfhameDruidTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
-                .costChoices(CastCostChoices.paying(true, List.of())).build());
+                .kicked(true).build());
         harness.passBothPriorities();
 
         Permanent drake = findPermanent(player1, "Academy Drake");

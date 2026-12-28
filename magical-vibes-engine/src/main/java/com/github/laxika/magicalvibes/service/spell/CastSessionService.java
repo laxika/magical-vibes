@@ -119,7 +119,7 @@ public class CastSessionService {
             case CastStart.Source.Graveyard graveyard -> spellCastingService.playFlashbackSpell(gameData, player,
                     request.cardIndex(graveyard.index()).build());
             case CastStart.Source.Exile exile -> spellCastingService.playCardFromExile(gameData, player,
-                    request.cardIndex(-1).cardId(exile.cardId()).flashforwardCast(forced).build());
+                    request.cardIndex(-1).cardId(exile.cardId()).forceAlternateCost(forced).build());
             case CastStart.Source.LibraryTop top -> spellCastingService.playCardFromLibraryTop(gameData, player,
                     request.libraryOwnerId(top.ownerId()).forceAlternateCost(forced).build());
         }

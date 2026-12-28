@@ -25,7 +25,7 @@ class DocAurlockGrizzledGeniusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         assertThat(gd.plottedCardIds).contains(djinn.getId());
@@ -74,7 +74,7 @@ class DocAurlockGrizzledGeniusTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.plottedCardIds).isEmpty();
@@ -104,7 +104,7 @@ class DocAurlockGrizzledGeniusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.plottedCardIds).isEmpty();

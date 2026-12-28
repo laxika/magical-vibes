@@ -300,7 +300,7 @@ class AiCastPaymentTest {
         mainPhaseWith(1, Swamp::new);
         harness.setHand(player, List.of(new VeinfireBorderpost()));
         harness.beginCast(player, CastStart.fromHand(0)
-                .payingAlternativeCost(HandAlternativeCost.PRINTED_ID).forcingAlternativeCost());
+                .payingAlternativeCost(HandAlternativeCost.PRINTED_ID));
         PendingInteraction.ColorChoice payment = atPayment();
 
         assertThat(castPayment.answerPayment(gd, player.getId(), payment, false, () -> true, tap()))

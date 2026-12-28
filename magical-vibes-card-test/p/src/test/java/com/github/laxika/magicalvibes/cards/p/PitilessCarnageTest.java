@@ -121,10 +121,10 @@ class PitilessCarnageTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(carnage));
         harness.addMana(player1, ManaColor.BLACK, 2);
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(carnage);
         assertThat(gd.stack).isEmpty();

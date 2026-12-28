@@ -848,14 +848,6 @@ public class GameService {
         act(gameData, player, PRIORITY_DECISION, actor -> spellCastingService.plotFromLibraryTop(gameData, actor));
     }
 
-    public void playCardWithMorph(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                  UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        act(gameData, player, PRIORITY_DECISION, actor -> {
-            spellCastingService.playCardWithMorph(gameData, actor, cardIndex, xValue, targetId,
-                    damageAssignments, targetIds != null ? targetIds : List.of());
-        });
-    }
-
     /** Casts a face-down spellmorph card from the battlefield. */
     public void playCardWithSpellmorph(GameData gameData, Player player, int permanentIndex,
                                        Integer xValue, UUID targetId, List<UUID> targetIds) {

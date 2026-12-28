@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.l.LurrusOfTheDreamDen;
 import com.github.laxika.magicalvibes.cards.s.Smother;
 import com.github.laxika.magicalvibes.cards.s.SnappingCreeper;
 import com.github.laxika.magicalvibes.cards.s.StrengthOfTheTajuru;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -72,7 +71,7 @@ class JoragaWarcallerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castFromGraveyardPaying(player1, 0, null, CastCostChoices.paying(false, List.of("{1}{G}", "{1}{G}")));
+        harness.castFromGraveyardPaying(player1, 0, null, false, List.of("{1}{G}", "{1}{G}"));
         harness.passBothPriorities();
 
         Permanent warcaller = findPermanent(player1, "Joraga Warcaller");
@@ -91,7 +90,7 @@ class JoragaWarcallerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.castFromGraveyardPaying(player1, 0, null,
-                CastCostChoices.paying(false, List.of("{1}{G}", "{1}{G}"))))
+                false, List.of("{1}{G}", "{1}{G}")))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(warcaller);
@@ -110,7 +109,7 @@ class JoragaWarcallerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.castFromExilePaying(player1, warcaller.getId(), null,
-                CastCostChoices.paying(false, List.of("{1}{G}", "{1}{G}", "{1}{G}")));
+                false, List.of("{1}{G}", "{1}{G}", "{1}{G}"));
         harness.passBothPriorities();
 
         Permanent permanent = findPermanent(player1, "Joraga Warcaller");

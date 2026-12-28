@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.h.HowlingMine;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -292,7 +291,7 @@ class AlabasterPotionTest extends BaseCardTest {
             AlabasterPotion potion = exiledPotion(false);
             harness.addMana(player1, ManaColor.WHITE, 2);
 
-            harness.castFromExilePaying(player1, potion.getId(), player2.getId(), CastCostChoices.NONE);
+            harness.castFromExilePaying(player1, potion.getId(), player2.getId(), false, List.of());
             harness.passBothPriorities();
 
             harness.assertInGraveyard(player1, "Alabaster Potion");

@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
@@ -264,7 +263,7 @@ class ThrillKillDiscipleTest extends BaseCardTest {
             gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
                     .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2)))
                     .pay(CostPayment.handCards(CostKey.repeated(0), List.of(0)))
-                    .costChoices(new CastCostChoices(false, List.of("{1}"), null)).build());
+                    .repeatedAdditionalCosts(List.of("{1}")).build());
             harness.passBothPriorities();
             resolveAllTriggers();
 

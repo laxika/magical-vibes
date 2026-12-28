@@ -877,7 +877,10 @@ class SpellCastingServiceTest {
     @DisplayName("A cast naming its own way pays the card's own alternative cost instead of casting its Adventure")
     void namedWayForcedAlternativeCostPaysTheCardsOwnCost() {
         Card front = setUpAdventurerInHand();
-        front.addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{R}"))));
+        AlternateHandCast alternative = new AlternateHandCast(List.of(new ManaCastingCost("{1}{R}")));
+        front.addCastingOption(alternative);
+        when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id), any(), any()))
+                .thenReturn(List.of(HandAlternativeCost.printed(alternative)));
 
         svc.playCard(gd, player1, CastRequest.forCard(0).forceAlternateCost(true).namedWay(true).build());
 
@@ -1546,7 +1549,10 @@ class SpellCastingServiceTest {
         @DisplayName("An overloaded spell with a declared target group is cast with no target")
         void overloadedSpellWithTargetGroupNeedsNoTarget() {
             Card instant = createInstant("Test Charge", "{R}");
-            instant.addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{R}"))));
+            AlternateHandCast overload = new AlternateHandCast(List.of(new ManaCastingCost("{2}{R}")));
+            instant.addCastingOption(overload);
+            when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id), any(), any()))
+                    .thenReturn(List.of(HandAlternativeCost.printed(overload)));
             instant.addSpellEffect(new ConditionalReplacementEffect(
                     new Overloaded(),
                     BoostEffect.target(2, 0),

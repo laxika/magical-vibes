@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.l.LurrusOfTheDreamDen;
 import com.github.laxika.magicalvibes.cards.p.PawpatchRecruit;
 import com.github.laxika.magicalvibes.cards.v.VizierOfTheMenagerie;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -126,7 +125,7 @@ class ZinniaValleysVoiceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
-                .costChoices(CastCostChoices.paying(false, List.of("{2}"))).build());
+                .repeatedAdditionalCosts(List.of("{2}")).build());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -147,7 +146,7 @@ class ZinniaValleysVoiceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castFromGraveyardPaying(player1, 0, null, CastCostChoices.paying(false, List.of("{2}")));
+        harness.castFromGraveyardPaying(player1, 0, null, false, List.of("{2}"));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -165,7 +164,7 @@ class ZinniaValleysVoiceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castFromExilePaying(player1, bears.getId(), null, CastCostChoices.paying(false, List.of("{2}")));
+        harness.castFromExilePaying(player1, bears.getId(), null, false, List.of("{2}"));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");

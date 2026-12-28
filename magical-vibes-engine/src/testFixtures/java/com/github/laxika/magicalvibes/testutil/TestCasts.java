@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.testutil;
 
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -156,19 +155,7 @@ public final class TestCasts {
     /** Casts the card at {@code cardIndex} of the player's graveyard as its Adventure. */
     public void playAdventureCardFromGraveyard(Player player, int cardIndex, Integer xValue, UUID targetId,
                                                List<UUID> targetIds, Map<UUID, Integer> damageAssignments) {
-        playAdventureCardFromGraveyard(player, cardIndex, xValue, targetId, targetIds, damageAssignments,
-                CastCostChoices.NONE);
-    }
-
-    /**
-     * Casts the card at {@code cardIndex} of the player's graveyard as its Adventure, announcing the kicker and the
-     * payments of a repeatable cost it has in {@code costChoices} (CR 601.2b).
-     */
-    public void playAdventureCardFromGraveyard(Player player, int cardIndex, Integer xValue, UUID targetId,
-                                               List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
-                                               CastCostChoices costChoices) {
-        playAdventureCardFromGraveyard(player, cardIndex, xValue, targetId, targetIds, damageAssignments, costChoices,
-                List.of());
+        playAdventureCardFromGraveyard(player, cardIndex, xValue, targetId, targetIds, damageAssignments, List.of());
     }
 
     /**
@@ -177,11 +164,10 @@ public final class TestCasts {
      */
     public void playAdventureCardFromGraveyard(Player player, int cardIndex, Integer xValue, UUID targetId,
                                                List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
-                                               CastCostChoices costChoices, List<CostPayment> costPayments) {
+                                               List<CostPayment> costPayments) {
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue)
                 .targetId(targetId).targetIds(targetIds).damageAssignments(damageAssignments)
-                .costPayments(costPayments).costChoices(costChoices != null ? costChoices : CastCostChoices.NONE)
-                .adventure(true).build());
+                .costPayments(costPayments).adventure(true).build());
     }
 
     private static <T> List<T> orEmpty(List<T> list) {

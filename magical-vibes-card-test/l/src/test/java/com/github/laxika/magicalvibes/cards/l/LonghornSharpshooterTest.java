@@ -25,7 +25,7 @@ class LonghornSharpshooterTest extends BaseCardTest {
         harness.setHand(player1, List.of(sharpshooter));
         addPlotMana();
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
         harness.handlePermanentChosen(player1, player2.getId());
@@ -79,7 +79,7 @@ class LonghornSharpshooterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LonghornSharpshooter()));
         addPlotMana();
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -95,7 +95,7 @@ class LonghornSharpshooterTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(sharpshooter));
         addPlotMana();
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -123,7 +123,7 @@ class LonghornSharpshooterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LonghornSharpshooter()));
         addPlotMana();
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Longhorn Sharpshooter");

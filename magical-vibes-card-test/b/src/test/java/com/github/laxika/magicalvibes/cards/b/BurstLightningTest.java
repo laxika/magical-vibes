@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -245,7 +244,7 @@ class BurstLightningTest extends BaseCardTest {
             BurstLightning burstLightning = grantFlashbackWithSnapcasterMage();
             harness.addMana(player1, ManaColor.RED, 5);
 
-            harness.castFromGraveyardPaying(player1, 0, giant.getId(), CastCostChoices.paying(true, List.of()));
+            harness.castFromGraveyardPaying(player1, 0, giant.getId(), true, List.of());
 
             assertThat(gd.stack.getLast().isKicked()).isTrue();
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
@@ -262,7 +261,7 @@ class BurstLightningTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.RED, 4);
 
             assertThatThrownBy(() -> harness.castFromGraveyardPaying(player1, 0, giant.getId(),
-                    CastCostChoices.paying(true, List.of())))
+                    true, List.of()))
                     .isInstanceOf(IllegalStateException.class);
 
             assertThat(gd.playerGraveyards.get(player1.getId())).contains(burstLightning);
@@ -277,7 +276,7 @@ class BurstLightningTest extends BaseCardTest {
             grantFlashbackWithSnapcasterMage();
             harness.addMana(player1, ManaColor.RED, 5);
 
-            harness.castFromGraveyardPaying(player1, 0, giant.getId(), CastCostChoices.NONE);
+            harness.castFromGraveyardPaying(player1, 0, giant.getId(), false, List.of());
             harness.passBothPriorities();
 
             assertThat(giant.getMarkedDamage()).isEqualTo(2);

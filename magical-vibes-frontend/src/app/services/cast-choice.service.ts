@@ -11,6 +11,9 @@ export const MANA_COST_ALTERNATIVE_ID = 'mana-cost';
 /** The id of a card's printed alternative cost (the server's HandAlternativeCost.PRINTED_ID). */
 const PRINTED_ALTERNATIVE_ID = 'printed';
 
+/** The id of the cost a card with flashforward is cast for from exile. */
+const FLASHFORWARD_ALTERNATIVE_ID = 'flashforward';
+
 /** The button that plays a land card, rather than casting it, among its ways. */
 const LAND_PLAY_LABEL = 'Play it as a land';
 
@@ -114,7 +117,7 @@ export class CastChoiceService {
     if (!card.id) return;
     const origin: CastWayFields = { cardIndex: 0, fromExileCardId: card.id };
     if (card.castAsAdventure) origin.adventure = true;
-    if (card.hasFlashforward) origin.alternateCost = true;
+    if (card.hasFlashforward) origin.alternativeCostId = FLASHFORWARD_ALTERNATIVE_ID;
     this.offer(card, origin);
   }
 
@@ -297,7 +300,8 @@ export function castWays(card: Card, fields: Partial<CastWayFields>, withAdventu
       ways.push({ label: alternativeCostText(option), begin: { ...fields, alternativeCostId: option.id } });
     }
   }
-  if (options.length === 0 && card.hasAlternateCastingCost && !card.keywords?.includes('PLOT')) {
+  const castsOnlyFromHand = ['PLOT', 'WARP'].some(keyword => card.keywords?.includes(keyword));
+  if (options.length === 0 && card.hasAlternateCastingCost && !castsOnlyFromHand) {
     if (castsFaceDown) {
       ways.push({ label: 'Cast face down', begin: { ...fields, faceDown: true } });
     } else {

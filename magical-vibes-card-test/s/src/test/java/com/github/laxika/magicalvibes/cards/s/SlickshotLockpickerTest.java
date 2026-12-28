@@ -66,7 +66,7 @@ class SlickshotLockpickerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(lockpicker);
         assertThat(gd.plottedCardIds).contains(lockpicker.getId());
@@ -182,7 +182,7 @@ class SlickshotLockpickerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).contains(lockpicker);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(lockpicker);
@@ -195,7 +195,7 @@ class SlickshotLockpickerTest extends BaseCardTest {
         harness.setHand(player1, List.of(lockpicker));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
         return lockpicker;
     }
 

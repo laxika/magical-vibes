@@ -150,32 +150,6 @@ change), then merge the zones one at a time. Don't commit.
 
 ---
 
-## 140. `PlayCardRequest` still accepts 18 choices the client never sends
-
-**Status:** open · **Found:** 2026-12-28, architecture survey
-
-**Problem.** Spells are cast with `BeginCastRequest`, and the client sends `PLAY_CARD` only for a land, foretelling, plotting and a
-face-down cast. Yet the record has 34 components, 18 of which the client's `PlayCardMessage` doesn't even declare (`xValue`,
-`damageAssignments`, `targetIds`, `convokeCreatureIds`, `phyrexianLifeCount`, `kicked`, `buyback`, `costPayments`, `giftPromised`,
-`modalXValue`...). `PlayCardRequestDispatchService` (407 lines) translates them all, and `CastRequest` (35 components) repeats them.
-The AI and the test harness build `PlayCardRequest`s too, though neither is a network client.
-
-**Why it matters.** A second way to announce a whole cast has to be kept correct beside the cast session, and it is open to any client.
-
-**Proposed direction.** Replace the message with small ones for what is really sent (play a land, foretell, plot, cast face down), and
-have the AI and the harness use the engine's own `CastRequest` and cast session. Then delete the dispatcher's translation.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 140: shrink PLAY_CARD to what the client sends. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. List who
-builds PlayCardRequest (client, AiGameActions, GameSimulator, GameTestHarness, tests) and with which components. Propose the
-replacement messages and how the AI, the harness and the 12 test files that use it move to CastRequest. Then change engine, client and
-tests together, and delete the unused components and PlayCardRequestDispatchService's translation. Don't commit.
-```
-
----
-
 ## 141. `GameData` holds 414 fields, and many are one value spread over several of them
 
 **Status:** open · **Found:** 2026-12-28, architecture survey

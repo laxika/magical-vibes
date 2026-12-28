@@ -116,7 +116,7 @@ class BlacksnagBuzzardTest extends BaseCardTest {
         harness.setHand(player1, List.of(buzzard));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
         return buzzard;
     }
 

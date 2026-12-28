@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JetsBrainwashing;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
@@ -128,7 +127,7 @@ class HamaTheBloodbenderTest extends BaseCardTest {
         gs.playCardFromExile(gd, player1, CastRequest.forCard(exiledCard.getId()).targetId(player2.getId())
                 .pay(CostPayment.permanents(CostKey.alternativeCost(0), List.of(contributor.getId())))
                 .waterbendPaid(true)
-                .costChoices(CastCostChoices.paying(true, List.of())).build());
+                .kicked(true).build());
     }
 
     @Test

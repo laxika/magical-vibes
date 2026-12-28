@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.s.SweetOblivion;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
@@ -120,7 +119,7 @@ class KeyedCostPaymentCastTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
 
         casts.playAdventureCardFromGraveyard(player1, 0, 0, player2.getId(), List.of(), null,
-                CastCostChoices.NONE, List.of(CostPayment.permanent(CostKey.permission(0), creature.getId())));
+                List.of(CostPayment.permanent(CostKey.permission(0), creature.getId())));
 
         assertThat(gd.stack).singleElement().satisfies(entry ->
                 assertThat(entry.getCard().getName()).isEqualTo("Stomp"));

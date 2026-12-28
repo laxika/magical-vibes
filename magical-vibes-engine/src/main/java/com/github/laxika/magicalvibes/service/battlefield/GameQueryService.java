@@ -2291,7 +2291,9 @@ public class GameQueryService {
                                                                   Integer xValue, Zone sourceZone) {
         List<HandAlternativeCost> costs = new ArrayList<>();
         // Plotting a card is a special action, so its plot cost is no cost to cast it for (CR 116.2k).
-        if (!card.getKeywords().contains(Keyword.PLOT)) {
+        // Warp casts a card only from a hand (CR 702.185a).
+        if (!card.getKeywords().contains(Keyword.PLOT)
+                && (sourceZone == Zone.HAND || !card.getKeywords().contains(Keyword.WARP))) {
             card.getCastingOption(AlternateHandCast.class).map(HandAlternativeCost::printed).ifPresent(costs::add);
         }
         findGrantedProwlAlternateCast(gameData, playerId, card)
@@ -2320,7 +2322,8 @@ public class GameQueryService {
                 .flatMap(bestow -> bestow.getCost(ManaCastingCost.class))
                 .map(cost -> HandAlternativeCost.bestow(cost.manaCost()))
                 .ifPresent(costs::add);
-        if (gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.WARP)) {
+        if (sourceZone == Zone.HAND
+                && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.WARP)) {
             costs.add(HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WARP,
                     new AlternateHandCast(List.of(new ManaCastingCost("{0}")))));
         }
@@ -2340,9 +2343,8 @@ public class GameQueryService {
     public List<HandAlternativeCost> graveyardAlternativeCosts(GameData gameData, UUID playerId, Card card,
                                                                Integer xValue) {
         return handAlternativeCosts(gameData, playerId, card, xValue, Zone.GRAVEYARD).stream()
-                .filter(cost -> cost.source() != HandAlternativeCost.Source.GRANTED_WARP && !cost.castsWithWarp())
-                .filter(cost -> !cost.isPrinted() || card.getMorphCost() == null
-                        && !card.getKeywords().contains(Keyword.WARP))
+                .filter(cost -> !cost.castsWithWarp())
+                .filter(cost -> !cost.isPrinted() || card.getMorphCost() == null)
                 .toList();
     }
 

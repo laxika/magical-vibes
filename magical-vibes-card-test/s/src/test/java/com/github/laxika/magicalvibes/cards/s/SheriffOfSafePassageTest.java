@@ -116,7 +116,7 @@ class SheriffOfSafePassageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Sheriff of Safe Passage");
     }
@@ -128,7 +128,7 @@ class SheriffOfSafePassageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Sheriff of Safe Passage");
         assertThat(gd.stack).hasSize(1);
@@ -141,7 +141,7 @@ class SheriffOfSafePassageTest extends BaseCardTest {
         harness.setHand(player1, List.of(sheriff));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
         return sheriff;
     }
 

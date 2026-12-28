@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.d;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.cards.a.AcademyDrake;
 import com.github.laxika.magicalvibes.cards.b.Blossombind;
@@ -360,7 +359,7 @@ class DawnhandDissidentTest extends BaseCardTest {
         gs.playCardFromExile(gd, player1, CastRequest.forCard(drake.getId())
                 .pay(CostPayment.permanents(CostKey.permission(0),
                         List.of(costCreature.getId(), costCreature.getId(), costCreature.getId())))
-                .costChoices(CastCostChoices.paying(true, List.of())).build());
+                .kicked(true).build());
         harness.handleListChoice(player1, CounterType.CHARGE.name());
         harness.handleListChoice(player1, CounterType.CHARGE.name());
         harness.handleListChoice(player1, CounterType.CHARGE.name());

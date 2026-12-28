@@ -33,11 +33,11 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastCostScope;
 import com.github.laxika.magicalvibes.model.CastCostDetermination;
 import com.github.laxika.magicalvibes.model.CastAssist;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -2005,8 +2005,8 @@ public class SpellCastingService {
      * Casts {@code request}'s card from hand, the command zone or a graveyard it is cast from (CR 601.2a), with every
      * cost and choice the request announces (CR 601.2b): as an adventurer card's Adventure when it names
      * {@link CastRequest#adventure()} (CR 716.3). A request forced onto an alternative cost that names none casts an
-     * adventurer card as its Adventure too, as a cast request names that cast that way, and an Omen card as its Omen
-     * or plots it; one that already names the Adventure pays an alternative cost of the Adventure's instead (CR 118.9).
+     * adventurer card as its Adventure too, and an Omen card as its Omen; one that already names the
+     * Adventure pays an alternative cost of the Adventure's instead (CR 118.9).
      * A spell whose targets opponents choose stops for their choices first (CR 601.2c). A request naming its own way of
      * casting ({@link CastRequest#namedWay()}) is cast only that way, through neither of those routes. One casting the
      * card face down ({@link CastRequest#castFaceDown()}) announces its printed alternative cost, the {3} of its morph
@@ -2020,11 +2020,12 @@ public class SpellCastingService {
         if (request.castFaceDown() && (attempted == null || attempted.getMorphCost() == null)) {
             throw new IllegalStateException("Card cannot be cast face down");
         }
-        if (!request.namedWay() && beginsAnotherRoute(gameData, player, request, hand, attempted)) {
+        if (!request.namedWay() && beginsAnotherRoute(gameData, player, request, attempted)) {
             return;
         }
         try {
-            playCardInternal(gameData, player, request);
+            playCardInternal(gameData, player, request.castFaceDown()
+                    ? request.toBuilder().forceAlternateCost(true).build() : request);
         } catch (IllegalArgumentException | IllegalStateException e) {
             restoreAttemptedCardAfterFailedCast(gameData, hand, attempted, cardIndex);
             throw e;
@@ -2034,24 +2035,14 @@ public class SpellCastingService {
     /**
      * Takes {@code request} down the route of {@link #playCard(GameData, Player, CastRequest)} other than its plain
      * cast, when it has one: a forced alternative cost naming none casts an adventurer card as its Adventure
-     * (CR 716.3) or an Omen card as its Omen, or plots it; a spell whose targets opponents choose stops for their
+     * (CR 716.3) or an Omen card as its Omen; a spell whose targets opponents choose stops for their
      * choices first (CR 601.2c). Returns whether it took one; {@code false} leaves the plain cast to the caller.
      */
-    private boolean beginsAnotherRoute(GameData gameData, Player player, CastRequest request, List<Card> hand,
-                                       Card attempted) {
-        int cardIndex = request.cardIndex();
+    private boolean beginsAnotherRoute(GameData gameData, Player player, CastRequest request, Card attempted) {
         if (request.forceAlternateCost() && !request.adventure() && gameData.castSourceOf(player.getId()) == null
-                && castsAnotherFaceOrPlots(gameData, player.getId(), attempted)) {
-            if (hasInsetSpellToCast(gameData, player.getId(), attempted)) {
-                CastRequest asAdventure = request.toBuilder().forceAlternateCost(false).adventure(true).build();
-                playCard(gameData, player, asAdventure.isOpen(com.github.laxika.magicalvibes.model.CastStep.FACE)
-                        ? asAdventure.answering(com.github.laxika.magicalvibes.model.CastStep.FACE) : asAdventure);
-                return true;
-            }
-            if (!request.openSteps().isEmpty()) {
-                throw new IllegalArgumentException("A plot can't be begun step by step");
-            }
-            plotAttemptedCard(gameData, player, cardIndex, request.targetId(), request.targetIds(), hand, attempted);
+                && castsInsetSpell(gameData, player.getId(), attempted)) {
+            playCard(gameData, player, request.answering(CastStep.FACE).toBuilder().forceAlternateCost(false)
+                    .adventure(true).build());
             return true;
         }
         Supplier<GameData.SpellCastReplay> cast = () -> announcedCast(gameData, player, request, attempted);
@@ -2105,24 +2096,23 @@ public class SpellCastingService {
         if (hand == null || cardIndex < 0 || cardIndex >= hand.size()) {
             throw new IllegalArgumentException("Invalid card index");
         }
-        plotCardFromHand(gameData, player, cardIndex, null, List.of());
+        plotCardFromHand(gameData, player, cardIndex);
     }
 
     /**
      * Whether a cast forced onto an alternative cost casts the hand card {@code attempted} as its Adventure
-     * or its Omen ({@link #hasInsetSpellToCast}), or plots it: a cast request names those the way it forces an
-     * alternative cost. An alternative cost the cast names ({@link GameData#announcedAlternativeCostId}) and a warp
+     * or its Omen ({@link #hasInsetSpellToCast}). An alternative cost the cast names
+     * ({@link GameData#announcedAlternativeCostId}) and a warp
      * cost are paid by the card itself, as only one alternative cost or alternative method of casting applies to a
      * spell (CR 601.2b, 118.9a).
      */
-    private boolean castsAnotherFaceOrPlots(GameData gameData, UUID playerId, Card attempted) {
+    private boolean castsInsetSpell(GameData gameData, UUID playerId, Card attempted) {
         if (attempted == null || gameData.announcedAlternativeCostId != null
                 || attempted.getKeywords().contains(Keyword.WARP)
                 || gameData.hasGrantedCardAbility(attempted.getId(), GrantedCardAbilityEffect.Ability.WARP)) {
             return false;
         }
-        return hasInsetSpellToCast(gameData, playerId, attempted)
-                || attempted.getKeywords().contains(Keyword.PLOT);
+        return hasInsetSpellToCast(gameData, playerId, attempted);
     }
 
     /**
@@ -2134,19 +2124,6 @@ public class SpellCastingService {
                 gameQueryService).hasInsetSpell();
     }
 
-    private void plotAttemptedCard(GameData gameData, Player player, int cardIndex, UUID targetId,
-                                   List<UUID> targetIds, List<Card> hand, Card attempted) {
-        try {
-            if (player.getId().equals(gameData.commandCastPlayerId) || gameData.isForeignHandPlay(player.getId())) {
-                throw new IllegalStateException("Plot is only available from your own hand");
-            }
-            plotCardFromHand(gameData, player, cardIndex, targetId, targetIds);
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            restoreAttemptedCardAfterFailedCast(gameData, hand, attempted, cardIndex);
-            throw e;
-        }
-    }
-
     /**
      * Plots again the card {@link #plotCardFromHand} stopped before paying its plot cost (a special action,
      * CR 116.2k), once every death replacement asked about the Lich's Duel Mastery its Phyrexian mana paid with life
@@ -2156,15 +2133,14 @@ public class SpellCastingService {
         List<Card> hand = gameData.playerHands.getOrDefault(replay.player().getId(), List.of());
         for (int i = 0; i < hand.size(); i++) {
             if (hand.get(i).getId().equals(replay.cardId())) {
-                plotCardFromHand(gameData, replay.player(), i, null, null);
+                plotCardFromHand(gameData, replay.player(), i);
                 return;
             }
         }
         throw new IllegalStateException("The card to plot left its owner's hand");
     }
 
-    private void plotCardFromHand(GameData gameData, Player player, int cardIndex,
-                                  UUID targetId, List<UUID> targetIds) {
+    private void plotCardFromHand(GameData gameData, Player player, int cardIndex) {
         if (gameData.status != GameStatus.RUNNING) {
             throw new IllegalStateException("Game is not running");
         }
@@ -2176,10 +2152,6 @@ public class SpellCastingService {
         if (!CastLegality.isPlotTiming(gameData, playerId)) {
             throw new IllegalStateException("A card can be plotted only at sorcery speed");
         }
-        if (targetId != null || (targetIds != null && !targetIds.isEmpty())) {
-            throw new IllegalStateException("Plotting a card does not use targets");
-        }
-
         Card card = hand.get(cardIndex);
         ManaCost plotCost = castingCostService.handPlotCost(gameData, playerId, card)
                 .orElseThrow(() -> new IllegalStateException("Card does not have plot"));
@@ -2248,16 +2220,6 @@ public class SpellCastingService {
         if (phyrexianLifeCost > 0) {
             lifeSupport.applyLifePayment(gameData, playerId, phyrexianLifeCost, "Phyrexian mana");
         }
-    }
-
-    public void playCardWithMorph(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                  UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        List<Card> hand = gameData.castingSourceCards(player.getId());
-        if (hand == null || cardIndex < 0 || cardIndex >= hand.size() || hand.get(cardIndex).getMorphCost() == null) {
-            throw new IllegalStateException("Card does not have morph");
-        }
-        playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .damageAssignments(damageAssignments).targetIds(targetIds).forceAlternateCost(true).build());
     }
 
     /**
@@ -3372,6 +3334,12 @@ public class SpellCastingService {
         HandAlternativeCost chosenAlternativeCost = chooseHandAlternativeCost(
                 castAlternativeCosts(gameData, playerId, handCastFace, effectiveXValue), announcedAlternativeCostId,
                 forceAlternateCost);
+        if (forceAlternateCost && chosenAlternativeCost == null
+                && handCastFace.getCastingOption(AlternateHandCast.class).isPresent()) {
+            // The printed cost isn't one this cast can pay: a plot cost, or a warp cost outside a hand
+            // (CR 116.2k, 702.185a).
+            throw new IllegalStateException("Card does not have that alternative cost");
+        }
         HandAlternativeCost.Source chosenAlternativeCostSource = chosenAlternativeCost == null ? null
                 : chosenAlternativeCost.source();
         // What the alternative cost the cast pays takes, each read from the payment of its own part (CR 601.2h).
@@ -9252,7 +9220,8 @@ public class SpellCastingService {
                 if (gameData.announcedAlternativeCostId == null && request.castFaceDown()) {
                     // A face-down cast pays the card's own face-down cost.
                     gameData.announcedAlternativeCostId = HandAlternativeCost.PRINTED_ID;
-                } else if (gameData.announcedAlternativeCostId == null && entry != null) {
+                } else if (gameData.announcedAlternativeCostId == null && entry != null
+                        && !request.forceAlternateCost()) {
                     gameData.announcedAlternativeCostId = forcedExileAlternativeCostId(gameData, playerId, entry,
                             request);
                 }
@@ -9367,8 +9336,8 @@ public class SpellCastingService {
     }
 
     /**
-     * The alternative cost a cast from exile that names none pays because a permission or the request forces it
-     * (CR 601.2b, 118.9a): the flashforward cost a flashforward cast names, waterbend {X} when the request answers
+     * The alternative cost a cast from exile that names none pays because a permission or a waterbend answer forces it
+     * (CR 601.2b, 118.9a): waterbend {X} when the request answers
      * waterbending and a permission offers it, a foretold card's foretell cost (CR 702.143a), life equal to its mana
      * value a permission takes rather than its mana cost; else none.
      */
@@ -9376,9 +9345,6 @@ public class SpellCastingService {
                                                 CastRequest request) {
         UUID cardId = entry.card().getId();
         Card face = exileCastCharacteristics(entry.card(), request);
-        if (request.flashforwardCast()) {
-            return HandAlternativeCost.Source.FLASHFORWARD.id();
-        }
         if (paysWaterbend(gameData, playerId, entry.card(), request)
                 && castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId, cardId,
                 face)) {
@@ -9396,8 +9362,8 @@ public class SpellCastingService {
 
     /**
      * {@code request} as the hand's cast pipeline reads it for a cast of the exiled card {@code card}: the card at index
-     * 0 of the cast's slot ({@link GameData#castSourceSlot}), the choices its {@link CastCostChoices} name moved onto
-     * the fields a hand cast names them with ({@link #sourceHandRequest}), and a waterbend answer that pays a
+     * 0 of the cast's slot ({@link GameData#castSourceSlot}, {@link #sourceHandRequest}), and a waterbend answer
+     * that pays a
      * permission's waterbend {X} (whose taps the request keys to that alternative cost's part) no longer read as paying
      * the spell's own optional waterbend.
      */
@@ -9413,7 +9379,7 @@ public class SpellCastingService {
         if (permissionWaterbend) {
             named = named.toBuilder().waterbendPaid(false).build();
         }
-        return sourceHandRequest(named.toBuilder().flashforwardCast(false).build());
+        return sourceHandRequest(named);
     }
 
     /**
@@ -9654,7 +9620,7 @@ public class SpellCastingService {
                 graveyardPermissionFace(gameData, card, request), permission);
         source = source.as(graveyardSpellFace(card, request));
         refuseUnpayableGraveyardCast(gameData, playerId, card, permission);
-        if ((request.kicked() || request.costChoices().kicked()) && findKickerEffect(gameData, face) == null) {
+        if (request.kicked() && findKickerEffect(gameData, face) == null) {
             // A kicker can be announced only for a spell that has one (CR 601.2b); an Adventure has only its own
             // characteristics (CR 716.3b).
             throw new IllegalStateException(face.getName() + " has no kicker");
@@ -10300,8 +10266,7 @@ public class SpellCastingService {
      * library ({@link CastSource.LibraryTop}): the card leaves it as the cast begins and goes back on top when the cast
      * stops or fails (CR 601.2a, 734.1), and the cast announces every cost and choice the request names (CR 601.2b),
      * as its Adventure (CR 716.3a), its modal double-faced back face (X = 1, CR 712.8c) or face down
-     * ({@link CastRequest#castFaceDown()}). The choices the request names in its {@link CastCostChoices} are read as
-     * the hand cast's own ({@link #sourceHandRequest}).
+     * ({@link CastRequest#castFaceDown()}).
      */
     public void playCardFromLibraryTop(GameData gameData, Player player, CastRequest request) {
         if (gameData.status != GameStatus.RUNNING) {
@@ -10430,21 +10395,11 @@ public class SpellCastingService {
     /**
      * {@code request} as the hand's cast pipeline reads it for a cast from the top of a library, from
      * exile or from a graveyard: the card at index 0 of the cards the cast reads, face down as the card's own
-     * alternative cost, and the choices the request names in its {@link CastCostChoices} moved onto the fields a hand
-     * cast names them with. Its cost payments, each keyed to the cost it pays, pass through as they are.
+     * alternative cost.
      */
     private static CastRequest sourceHandRequest(CastRequest request) {
-        CastCostChoices choices = request.costChoices();
-        CastRequest.Builder cast = request.toBuilder().cardIndex(0).costChoices(CastCostChoices.NONE)
-                .forceAlternateCost(request.forceAlternateCost() || request.castFaceDown())
-                .kicked(request.kicked() || choices.kicked());
-        if (request.repeatedAdditionalCosts().isEmpty()) {
-            cast.repeatedAdditionalCosts(choices.repeatedAdditionalCosts());
-        }
-        if (request.modalXValue() == null) {
-            cast.modalXValue(choices.modalXValue());
-        }
-        return cast.build();
+        return request.toBuilder().cardIndex(0)
+                .forceAlternateCost(request.forceAlternateCost() || request.castFaceDown()).build();
     }
 
 

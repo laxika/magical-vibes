@@ -325,10 +325,18 @@ describe('CastChoiceService beginning a cast from another zone', () => {
     expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, fromExileCardId: 'exiled', adventure: true }]);
   });
 
-  it('casts a card with flashforward from exile for its alternative cost', () => {
+  it('casts a card with flashforward from exile for its flashforward cost', () => {
     const { service, sent } = makeService();
     service.castFromExile(card({ id: 'exiled', hasFlashforward: true }));
-    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, fromExileCardId: 'exiled', alternateCost: true }]);
+    expect(sent).toEqual([
+      { type: MessageType.BEGIN_CAST, cardIndex: 0, fromExileCardId: 'exiled', alternativeCostId: 'flashforward' }
+    ]);
+  });
+
+  it('casts a warped card from exile only for its mana cost', () => {
+    const { service, sent } = makeService();
+    service.castFromExile(card({ id: 'exiled', keywords: ['WARP'], hasAlternateCastingCost: true }));
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, fromExileCardId: 'exiled' }]);
   });
 
   it('casts the top card of the library it names', () => {

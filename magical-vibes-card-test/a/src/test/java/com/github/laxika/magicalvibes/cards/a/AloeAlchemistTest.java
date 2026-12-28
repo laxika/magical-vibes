@@ -63,7 +63,7 @@ class AloeAlchemistTest extends BaseCardTest {
         harness.castInstant(player1, 0, target.getId());
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Aloe Alchemist");
@@ -79,7 +79,7 @@ class AloeAlchemistTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AloeAlchemist()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Aloe Alchemist");
@@ -98,7 +98,7 @@ class AloeAlchemistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -130,7 +130,7 @@ class AloeAlchemistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();
@@ -162,7 +162,7 @@ class AloeAlchemistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         harness.assertNotInHand(player1, "Aloe Alchemist");
         harness.assertNotOnBattlefield(player1, "Aloe Alchemist");
@@ -190,7 +190,7 @@ class AloeAlchemistTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AloeAlchemist()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
         harness.handlePermanentChosen(player1, target.getId());
 
         harness.setHand(player1, List.of(new ShootTheSheriff()));
@@ -216,7 +216,7 @@ class AloeAlchemistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Aloe Alchemist");

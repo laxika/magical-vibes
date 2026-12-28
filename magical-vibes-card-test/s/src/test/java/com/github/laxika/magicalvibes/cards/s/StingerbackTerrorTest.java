@@ -48,7 +48,7 @@ class StingerbackTerrorTest extends BaseCardTest {
         harness.setHand(player1, List.of(terror));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -77,7 +77,7 @@ class StingerbackTerrorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).contains(terror);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(terror);
@@ -108,7 +108,7 @@ class StingerbackTerrorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(terror);
         assertThat(gd.plottedCardIds).contains(terror.getId());

@@ -130,7 +130,7 @@ class FreestriderCommandoTest extends BaseCardTest {
         harness.addMana(player, ManaColor.GREEN, 1);
         harness.addMana(player, ManaColor.COLORLESS, 3);
 
-        harness.castWithAlternateCost(player, 0, List.of());
+        harness.plot(player, 0);
         return commando;
     }
 

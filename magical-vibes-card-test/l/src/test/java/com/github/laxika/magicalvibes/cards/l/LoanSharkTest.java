@@ -82,7 +82,7 @@ class LoanSharkTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
@@ -100,7 +100,7 @@ class LoanSharkTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.stack).isEmpty();
         harness.assertNotInHand(player1, "Loan Shark");

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.r;
 
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
@@ -262,7 +261,7 @@ class RuthlessRadratTest extends BaseCardTest {
             return CastRequest.forCard(0)
                     .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2)))
                     .pay(CostPayment.graveyardCards(CostKey.repeated(0), squadCards))
-                    .costChoices(new CastCostChoices(false, List.of("{0}"), null)).build();
+                    .repeatedAdditionalCosts(List.of("{0}")).build();
         }
 
         private void prepareCast() {

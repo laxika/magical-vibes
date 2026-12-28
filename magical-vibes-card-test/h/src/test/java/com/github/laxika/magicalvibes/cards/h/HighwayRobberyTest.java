@@ -137,7 +137,7 @@ class HighwayRobberyTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawnOne, drawnTwo));
         addMana();
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(robbery);
         assertThat(gd.stack).isEmpty();

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.l.LovestruckBeast;
 import com.github.laxika.magicalvibes.cards.m.MurderousRider;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -293,8 +292,8 @@ class KessDissidentMageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         prepareMainPhase(player1);
 
-        assertThatThrownBy(() -> casts.playAdventureCardFromGraveyard(player1, 0, null, null, List.of(), null,
-                CastCostChoices.paying(true, List.of())))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1,
+                CastRequest.forCard(0).kicked(true).adventure(true).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("has no kicker");
 

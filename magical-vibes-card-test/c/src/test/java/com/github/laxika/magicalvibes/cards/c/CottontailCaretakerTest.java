@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.p.PaintersServant;
 import com.github.laxika.magicalvibes.cards.v.VizierOfTheMenagerie;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -99,7 +98,7 @@ class CottontailCaretakerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
-                .costChoices(CastCostChoices.paying(true, List.of())).build());
+                .kicked(true).build());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Glory Seeker");
@@ -125,7 +124,7 @@ class CottontailCaretakerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castFromGraveyardPaying(player1, gd.playerGraveyards.get(player1.getId()).indexOf(seeker), null,
-                CastCostChoices.paying(true, List.of()));
+                true, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Glory Seeker");
@@ -149,7 +148,7 @@ class CottontailCaretakerTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.castFromExilePaying(player1, seeker.getId(), null, CastCostChoices.paying(true, List.of("{1}")));
+        harness.castFromExilePaying(player1, seeker.getId(), null, true, List.of("{1}"));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Glory Seeker");
@@ -173,7 +172,7 @@ class CottontailCaretakerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
-                .costChoices(CastCostChoices.paying(true, List.of("{1}"))).build());
+                .kicked(true).repeatedAdditionalCosts(List.of("{1}")).build());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Glory Seeker");

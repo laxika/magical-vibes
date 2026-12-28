@@ -33,9 +33,9 @@ import java.util.UUID;
  * payments then name; {@code adventure} as its Adventure (CR 716.3);
  * {@code prototyped} with its prototype characteristics (CR 719.3);
  * {@code overloaded} for its overload cost (CR 702.96a); {@code castFaceDown} face down (CR 708.4);
- * {@code flashforwardCast} for a cast from exile its flashforward cost permits; {@code namedWay} marks a cast from hand
+ * {@code namedWay} marks a cast from hand
  * that names its own way of casting (evoke, prowl, overload, conspire, splice), made as named: a forced alternative cost
- * then pays the card's own alternative cost rather than casting an Adventure or an Omen or plotting the card, and
+ * then pays the card's own alternative cost rather than casting an Adventure or an Omen, and
  * targets are the ones the request names, with no opponent asked to choose them.
  *
  * <p>How its costs are paid: {@code convokeCreatureIds} tap for convoke, {@code phyrexianLifeCount} Phyrexian symbols
@@ -47,8 +47,7 @@ import java.util.UUID;
  * object ({@link Builder#announce}) the side that takes none, such as paying life or mana (CR 601.2b). An "[A] or [B]"
  * cost no payment announces a side of pays its mana side, else its life side; a life-or-mana cost
  * ("pay 5 life or pay {2}", or the one a permanent adds) no payment announces a side of pays its mana.
- * {@code costChoices} carries the other choices a cast from a graveyard, exile or the top of a library announces
- * ({@link CastCostChoices}). {@code chosenCounterTypes} are the kinds of counter a counter-removal cost removes, one
+ * {@code chosenCounterTypes} are the kinds of counter a counter-removal cost removes, one
  * per permanent the permission's counter-removal cost names (its {@link CostKey.Group#PERMISSION} part) in order, as far as they are chosen: a cast stopped to ask for the
  * next kind is made again with it added (CR 601.2h). {@code chosenTargetGroups} are the target groups, by index, the
  * first of {@code targetIds} were chosen for, as far as the caster was asked: a graveyard card that fits several "up to
@@ -69,11 +68,11 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                           List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
                           boolean forceAlternateCost, boolean adventure, boolean prototyped, boolean overloaded,
                           boolean castFaceDown,
-                          boolean flashforwardCast, boolean namedWay, UUID libraryOwnerId, List<UUID> convokeCreatureIds,
+                          boolean namedWay, UUID libraryOwnerId, List<UUID> convokeCreatureIds,
                           Integer phyrexianLifeCount, Boolean waterbendPaid, boolean kicked,
                           List<String> repeatedAdditionalCosts, boolean buyback, CardSubtype beholdChosenSubtype,
                           CardSubtype chosenCreatureType, UUID chosenAdditionalCostObjectId, boolean giftPromised, CardType chosenGraveyardType,
-                          List<CostPayment> costPayments, CastCostChoices costChoices,
+                          List<CostPayment> costPayments,
                           List<CounterType> chosenCounterTypes, List<Integer> chosenTargetGroups, CastAssist assist,
                           UUID targetChoosingOpponentId, Set<CastStep> openSteps,
                                 List<ChoiceContext.PlannedCounters> costCounters, Boolean asNamedCard) {
@@ -86,7 +85,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         convokeCreatureIds = copyOrEmpty(convokeCreatureIds);
         repeatedAdditionalCosts = copyOrEmpty(repeatedAdditionalCosts);
         costPayments = CostPayment.normalize(costPayments);
-        costChoices = costChoices == null ? CastCostChoices.NONE : costChoices;
         chosenCounterTypes = copyOrEmpty(chosenCounterTypes);
         chosenTargetGroups = copyOrEmpty(chosenTargetGroups);
         openSteps = openSteps == null || openSteps.isEmpty() ? Set.of()
@@ -144,8 +142,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
 
     /**
      * Builds a {@link CastRequest}. Each component starts at its default: {@code cardIndex} -1, {@code xValue} 0, a
-     * boolean {@code false}, a list empty, {@code costChoices} {@link CastCostChoices#NONE} and everything else
-     * {@code null}.
+     * boolean {@code false}, a list empty and everything else {@code null}.
      */
     public static final class Builder {
         private int cardIndex = -1;
@@ -160,7 +157,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private boolean prototyped;
         private boolean overloaded;
         private boolean castFaceDown;
-        private boolean flashforwardCast;
         private boolean namedWay;
         private UUID libraryOwnerId;
         private List<UUID> convokeCreatureIds = List.of();
@@ -175,7 +171,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private boolean giftPromised;
         private CardType chosenGraveyardType;
         private List<CostPayment> costPayments = List.of();
-        private CastCostChoices costChoices = CastCostChoices.NONE;
         private List<CounterType> chosenCounterTypes = List.of();
         private List<Integer> chosenTargetGroups = List.of();
         private CastAssist assist;
@@ -200,7 +195,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             prototyped = request.prototyped;
             overloaded = request.overloaded;
             castFaceDown = request.castFaceDown;
-            flashforwardCast = request.flashforwardCast;
             namedWay = request.namedWay;
             libraryOwnerId = request.libraryOwnerId;
             convokeCreatureIds = request.convokeCreatureIds;
@@ -215,7 +209,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             giftPromised = request.giftPromised;
             chosenGraveyardType = request.chosenGraveyardType;
             costPayments = request.costPayments;
-            costChoices = request.costChoices;
             chosenCounterTypes = request.chosenCounterTypes;
             chosenTargetGroups = request.chosenTargetGroups;
             assist = request.assist;
@@ -235,7 +228,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             return this;
         }
 
-        /** The X the cast announces; {@code null}, as a wire request that names none sends, is 0. */
+        /** The X the cast announces; {@code null} is 0. */
         public Builder xValue(Integer xValue) {
             this.xValue = xValue != null ? xValue : 0;
             return this;
@@ -289,6 +282,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             return this;
         }
 
+        /** Casts the spell for its overload cost, a way of casting the cast session doesn't offer yet. */
         public Builder overloaded(boolean overloaded) {
             this.overloaded = overloaded;
             return this;
@@ -301,15 +295,10 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
 
         /**
          * Marks the cast as one naming its own way of casting from hand (evoke, prowl, overload, conspire, splice),
-         * made only that way; see {@link CastRequest}.
+         * made only that way; see {@link CastRequest}. The cast session doesn't ask for conspire or splice yet.
          */
         public Builder namedWay(boolean namedWay) {
             this.namedWay = namedWay;
-            return this;
-        }
-
-        public Builder flashforwardCast(boolean flashforwardCast) {
-            this.flashforwardCast = flashforwardCast;
             return this;
         }
 
@@ -363,11 +352,13 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             return this;
         }
 
+        /** Whether the cast promises its gift, a choice the cast session doesn't ask yet. */
         public Builder giftPromised(boolean giftPromised) {
             this.giftPromised = giftPromised;
             return this;
         }
 
+        /** The card type the cast names for its graveyard targets, a choice the cast session doesn't ask yet. */
         public Builder chosenGraveyardType(CardType chosenGraveyardType) {
             this.chosenGraveyardType = chosenGraveyardType;
             return this;
@@ -399,11 +390,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         /** Names {@code costPayments} in place of every payment named so far. */
         public Builder costPayments(List<CostPayment> costPayments) {
             this.costPayments = costPayments == null ? List.of() : costPayments;
-            return this;
-        }
-
-        public Builder costChoices(CastCostChoices costChoices) {
-            this.costChoices = costChoices;
             return this;
         }
 
@@ -443,11 +429,11 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
 
         public CastRequest build() {
             return new CastRequest(cardIndex, cardId, xValue, modalXValue, targetId, targetIds, damageAssignments,
-                    forceAlternateCost, adventure, prototyped, overloaded, castFaceDown, flashforwardCast, namedWay,
+                    forceAlternateCost, adventure, prototyped, overloaded, castFaceDown, namedWay,
                     libraryOwnerId, convokeCreatureIds, phyrexianLifeCount, waterbendPaid, kicked,
                     repeatedAdditionalCosts, buyback, beholdChosenSubtype, chosenCreatureType,
                     chosenAdditionalCostObjectId, giftPromised, chosenGraveyardType,
-                    costPayments, costChoices, chosenCounterTypes, chosenTargetGroups, assist,
+                    costPayments, chosenCounterTypes, chosenTargetGroups, assist,
                     targetChoosingOpponentId, openSteps, costCounters, asNamedCard);
         }
     }

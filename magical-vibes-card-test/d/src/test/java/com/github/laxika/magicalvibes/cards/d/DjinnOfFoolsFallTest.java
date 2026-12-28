@@ -28,7 +28,7 @@ class DjinnOfFoolsFallTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -102,7 +102,7 @@ class DjinnOfFoolsFallTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .hasMessageContaining("Not enough mana");
 
         harness.assertInHand(player1, "Djinn of Fool's Fall");
@@ -118,7 +118,7 @@ class DjinnOfFoolsFallTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .hasMessageContaining("sorcery speed");
 
         harness.assertInHand(player1, "Djinn of Fool's Fall");
@@ -135,7 +135,7 @@ class DjinnOfFoolsFallTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
         assertThat(gd.stack).isEmpty();
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
@@ -162,7 +162,7 @@ class DjinnOfFoolsFallTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VedalkenOrrery());
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
         assertThatThrownBy(() -> harness.castFromExile(player1, djinn.getId()))

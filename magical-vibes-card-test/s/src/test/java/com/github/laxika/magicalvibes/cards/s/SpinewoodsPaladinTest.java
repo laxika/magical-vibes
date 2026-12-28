@@ -38,7 +38,7 @@ class SpinewoodsPaladinTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -62,7 +62,7 @@ class SpinewoodsPaladinTest extends BaseCardTest {
         SpinewoodsPaladin paladin = new SpinewoodsPaladin();
         harness.setHand(player1, List.of(paladin));
         harness.addMana(player1, ManaColor.GREEN, 4);
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThatThrownBy(() -> harness.castFromExile(player1, paladin.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -79,7 +79,7 @@ class SpinewoodsPaladinTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.forceStep(TurnStep.UPKEEP);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).contains(paladin);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -94,7 +94,7 @@ class SpinewoodsPaladinTest extends BaseCardTest {
         harness.setHand(player1, List.of(paladin));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).contains(paladin);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();

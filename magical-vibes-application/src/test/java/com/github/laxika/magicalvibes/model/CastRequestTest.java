@@ -41,7 +41,6 @@ class CastRequestTest {
             assertThat(request.giftPromised()).isFalse();
             assertThat(request.waterbendPaid()).isNull();
             assertThat(request.costPayments()).isEmpty();
-            assertThat(request.costChoices()).isEqualTo(CastCostChoices.NONE);
         }
 
         @Test
@@ -74,17 +73,16 @@ class CastRequestTest {
         @DisplayName("A null list is an empty list")
         void nullListIsEmpty() {
             CastRequest request = CastRequest.forCard(0).targetIds(null).convokeCreatureIds(null)
-                    .repeatedAdditionalCosts(null).costPayments(null).costChoices(null).build();
+                    .repeatedAdditionalCosts(null).costPayments(null).build();
 
             assertThat(request.targetIds()).isEmpty();
             assertThat(request.convokeCreatureIds()).isEmpty();
             assertThat(request.repeatedAdditionalCosts()).isEmpty();
             assertThat(request.costPayments()).isEmpty();
-            assertThat(request.costChoices()).isEqualTo(CastCostChoices.NONE);
         }
 
         @Test
-        @DisplayName("A null X, as a wire request naming no X sends, is 0")
+        @DisplayName("A null X is 0")
         void nullXIsZero() {
             assertThat(CastRequest.forCard(0).xValue(3).xValue(null).build().xValue()).isZero();
         }
@@ -251,7 +249,7 @@ class CastRequestTest {
             CastRequest request = CastRequest.forCard(4).xValue(2).modalXValue(1).targetId(target)
                     .targetIds(List.of(target)).damageAssignments(Map.of(target, 2))
                     .forceAlternateCost(true).adventure(true).overloaded(true).castFaceDown(true)
-                    .flashforwardCast(true).libraryOwnerId(UUID.randomUUID())
+                    .libraryOwnerId(UUID.randomUUID())
                     .convokeCreatureIds(List.of(UUID.randomUUID())).phyrexianLifeCount(1).waterbendPaid(true)
                     .pay(CostPayment.permanent(CostKey.additional(0), UUID.randomUUID()))
                     .pay(CostPayment.permanents(CostKey.alternativeCost(0), List.of(UUID.randomUUID())))
@@ -275,8 +273,7 @@ class CastRequestTest {
                             List.of(UUID.randomUUID()))).chosenGraveyardType(CardType.CREATURE)
                     .pay(CostPayment.permanents(CostKey.permission(0), List.of(UUID.randomUUID())))
                     .pay(CostPayment.handCard(CostKey.permission(1), 9))
-                    .pay(CostPayment.permanents(CostKey.permission(2), List.of(UUID.randomUUID())))
-                    .costChoices(new CastCostChoices(true, List.of("{2}"), 3)).build();
+                    .pay(CostPayment.permanents(CostKey.permission(2), List.of(UUID.randomUUID()))).build();
 
             assertThat(request.toBuilder().build()).isEqualTo(request);
         }

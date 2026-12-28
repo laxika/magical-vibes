@@ -69,7 +69,7 @@ class SlickshotShowOffTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(showOff);
         assertThat(gd.plottedCardIds).contains(showOff.getId());
@@ -132,7 +132,7 @@ class SlickshotShowOffTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         harness.assertNotInHand(player1, "Slickshot Show-Off");
         harness.assertNotOnBattlefield(player1, "Slickshot Show-Off");
@@ -162,7 +162,7 @@ class SlickshotShowOffTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Slickshot Show-Off");
@@ -176,7 +176,7 @@ class SlickshotShowOffTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.plot(player1, 0);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.getEffectivePower(gd, battlefieldShowOff)).isEqualTo(1);
@@ -190,7 +190,7 @@ class SlickshotShowOffTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castInstant(player1, 0, player2.getId());
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.plot(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Slickshot Show-Off");

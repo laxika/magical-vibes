@@ -18,8 +18,7 @@ import java.util.UUID;
  *                               disguise (CR 702.37c)
  * @param castPermissionId       which permission a cast from a graveyard or the top of a library uses, {@code null} when
  *                               the engine finds it
- * @param forcesAlternativeCost  whether the cast pays the one alternative cost the card has without naming it: the
- *                               printed one, or the flashforward cost of a card in exile
+ * @param forcesAlternativeCost  whether the cast pays the one alternative cost the card has without naming it
  */
 public record CastStart(Source source, CastOption.Face face, String alternativeCostId, String castPermissionId,
                         boolean forcesAlternativeCost) {
@@ -188,15 +187,5 @@ public record CastStart(Source source, CastOption.Face face, String alternativeC
     /** This way, paying the alternative cost {@code alternativeCostId}, none when {@code null}. */
     public CastStart payingAlternativeCost(String alternativeCostId) {
         return new CastStart(source, face, alternativeCostId, castPermissionId, forcesAlternativeCost);
-    }
-
-    /** This way, through the permission {@code castPermissionId}. */
-    public CastStart throughPermission(String castPermissionId) {
-        return new CastStart(source, face, alternativeCostId, castPermissionId, forcesAlternativeCost);
-    }
-
-    /** This way, paying the card's one alternative cost without naming it. */
-    public CastStart forcingAlternativeCost() {
-        return new CastStart(source, face, alternativeCostId, castPermissionId, true);
     }
 }
