@@ -408,13 +408,19 @@ public class CastLegality {
      * The ways {@code candidate}'s card exactly as given may be used now: its front face, a modal double-faced card's
      * back face judged under the card's identity, so what the card perpetually has applies to it too (CR 712.8c), an
      * Adventure or Omen judged by its own characteristics (CR 716.3a), and the card prototyped, judged by its prototype
-     * characteristics (CR 719.3a). A planar card is never cast.
+     * characteristics (CR 719.3a). An aftermath card, whose second half is cast only from a graveyard (CR 702.127a), is
+     * judged as its first half alone (CR 709.3a). A planar card is never cast.
      */
     private Map<CastOption.Face, Way> waysOfCard(GameData gameData, CastCandidate candidate, ManaPool pool,
                                                  int extraConvokeMana, int additionalGenericCost,
                                                  SpellPlayabilityContext ctx) {
         Map<CastOption.Face, Way> ways = new EnumMap<>(CastOption.Face.class);
         Card card = candidate.face();
+        if (card.isAftermathSplitCard()) {
+            addFaceWays(gameData, candidate.withFace(SplitCards.castableHalves(card).getFirst()),
+                    CastOption.Face.FRONT, pool, extraConvokeMana, additionalGenericCost, ctx, ways);
+            return ways;
+        }
         addFaceWays(gameData, candidate, CastOption.Face.FRONT, pool, extraConvokeMana, additionalGenericCost, ctx,
                 ways);
         if (card.isModalDoubleFaced() && card.getBackFaceCard() != null) {

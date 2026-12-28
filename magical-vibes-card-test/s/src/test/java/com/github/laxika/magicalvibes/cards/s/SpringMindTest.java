@@ -156,6 +156,24 @@ class SpringMindTest extends BaseCardTest {
                 .anyMatch(c -> c.getName().equals("Spring // Mind"));
     }
 
+    @Test
+    @DisplayName("Spring is offered from hand only when its caster could cast a sorcery")
+    void springPlayableFromHandOnlyAtSorcerySpeed() {
+        harness.setHand(player1, List.of(new SpringMind()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DRAW);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId())).isEmpty();
+
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId()))
+                .containsExactly(0);
+    }
+
     private void setupLibrary() {
         harness.setLibrary(player1, List.of(new Plains(), new Forest(), new Island(), new Colossapede()));
     }

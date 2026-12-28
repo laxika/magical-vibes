@@ -148,6 +148,7 @@ import com.github.laxika.magicalvibes.cards.s.SevinnesReclamation;
 import com.github.laxika.magicalvibes.cards.s.SoldeviAdnate;
 import com.github.laxika.magicalvibes.cards.s.SoulsOfTheLost;
 import com.github.laxika.magicalvibes.cards.s.SpiritFlare;
+import com.github.laxika.magicalvibes.cards.s.SpringMind;
 import com.github.laxika.magicalvibes.cards.s.StandardBearer;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.v.VoidWinnower;
@@ -853,6 +854,45 @@ class RandomAiDecisionEngineTest {
             assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(disruption);
             assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
                     .noneMatch(p -> p.getCard().getName().equals("Jwari Ruins"));
+        } finally {
+            watcher.uninstall();
+        }
+    }
+
+    @Test
+    @CardUsed({SpringMind.class, Forest.class})
+    @DisplayName("Random AI casts the sorcery half of an aftermath card from hand in its main phase, not its draw step")
+    void castsAftermathSorceryHalfOnlyInMainPhase() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Forest());
+        }
+        SpringMind springMind = new SpringMind();
+        harness.setHand(aiPlayer, List.of(springMind));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.DRAW);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).isEmpty();
+            assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(springMind);
+
+            harness.forceActivePlayer(aiPlayer);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(springMind.getId()));
         } finally {
             watcher.uninstall();
         }
