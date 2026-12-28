@@ -3,6 +3,10 @@ package com.github.laxika.magicalvibes.ai;
 import com.github.laxika.magicalvibes.cards.g.GruulSignet;
 import com.github.laxika.magicalvibes.cards.h.HypnoticSpecter;
 import com.github.laxika.magicalvibes.cards.i.InspiringStatuary;
+import com.github.laxika.magicalvibes.cards.w.WaterWhip;
+import com.github.laxika.magicalvibes.cards.t.TurntimberBasilisk;
+import com.github.laxika.magicalvibes.cards.o.OrzhovSignet;
+import com.github.laxika.magicalvibes.cards.m.Meekstone;
 import com.github.laxika.magicalvibes.cards.m.MageTowerReferee;
 import com.github.laxika.magicalvibes.cards.m.Manalith;
 import com.github.laxika.magicalvibes.cards.r.RakdosSignet;
@@ -5437,6 +5441,85 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
             assertThat(entry.getDamageAssignments()).isEqualTo(java.util.Map.of(bears.getId(), 3));
         });
         assertThat(game.playerBattlefields.get(caster.getId()).stream().filter(Permanent::isTapped)).hasSize(4);
+    }
+
+    @Test
+    @CardUsed({WaterWhip.class, InspiringStatuary.class, Meekstone.class, OrzhovSignet.class, GrizzlyBears.class,
+            TurntimberBasilisk.class, Island.class})
+    @DisplayName("Hard AI taps its creatures and artifacts once each for a waterbend cost and improvise")
+    void waterbendsBesideImprovise() {
+        pinLibrariesAndHands();
+        Player human = player2;
+        Player caster = player1;
+        GameData game = gd;
+        HardAiDecisionEngine engine = createHardAi(player1);
+        harness.setHand(human, List.of());
+        Permanent target = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+        List<Permanent> payers = new java.util.ArrayList<>();
+        for (Card card : List.of(new Island(), new Island(), new InspiringStatuary(), new Meekstone(),
+                new OrzhovSignet(), new GrizzlyBears(), new TurntimberBasilisk())) {
+            Permanent payer = harness.addToBattlefieldAndReturn(caster, card);
+            payer.setSummoningSick(false);
+            payers.add(payer);
+        }
+        WaterWhip whip = new WaterWhip();
+        harness.setHand(caster, List.of(whip));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            var plan = engine.buildSpellCastingPlan(game, 0, null, false);
+            assertThat(plan).isNotNull();
+            assertThat(engine.executeSpellCast(game, plan, "AI (Hard)")).isTrue();
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(whip));
+        assertThat(target.isTapped()).isFalse();
+        assertThat(payers).allMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({WaterWhip.class, InspiringStatuary.class, Meekstone.class, OrzhovSignet.class, GrizzlyBears.class,
+            Island.class})
+    @DisplayName("Hard AI doesn't begin a waterbend cast payable only by tapping an artifact for improvise too")
+    void holdsWaterbendSpellPayableOnlyByTappingArtifactTwice() {
+        pinLibrariesAndHands();
+        Player human = player2;
+        Player caster = player1;
+        GameData game = gd;
+        HardAiDecisionEngine engine = createHardAi(player1);
+        harness.setHand(human, List.of());
+        Permanent target = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+        List<Permanent> payers = new java.util.ArrayList<>();
+        for (Card card : List.of(new Island(), new Island(), new InspiringStatuary(), new Meekstone(),
+                new OrzhovSignet(), new GrizzlyBears())) {
+            Permanent payer = harness.addToBattlefieldAndReturn(caster, card);
+            payer.setSummoningSick(false);
+            payers.add(payer);
+        }
+        WaterWhip whip = new WaterWhip();
+        harness.setHand(caster, List.of(whip));
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            assertThat(engine.buildSpellCastingPlan(game, 0, null, false)).isNull();
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(game.stack).isEmpty();
+        assertThat(game.playerHands.get(caster.getId())).containsExactly(whip);
+        assertThat(target.isTapped()).isFalse();
+        assertThat(payers).noneMatch(Permanent::isTapped);
     }
 
     @Test

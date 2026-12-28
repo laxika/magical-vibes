@@ -1160,7 +1160,8 @@ public class CastCostQuestions {
         int generic = Math.max(0, cost.getGenericCost() + additionalGeneric);
         int mana = keywords.contains(Keyword.CONVOKE) ? cost.getManaValue() - cost.getGenericCost() + generic : generic;
         Map<Set<ManaColor>, List<UUID>> byColors = new LinkedHashMap<>();
-        for (Permanent tapped : convokeCandidates(gameData, playerId, keywords)) {
+        for (Permanent tapped : convokeCandidates(gameData, playerId, face, cast.request(), cast.alternative(),
+                keywords)) {
             byColors.computeIfAbsent(convokeColors(gameData, tapped, keywords), colors -> new ArrayList<>())
                     .add(tapped.getId());
         }
@@ -1250,7 +1251,10 @@ public class CastCostQuestions {
         if (creatureIds.size() < convoke.minimum()) {
             return false;
         }
-        List<Permanent> candidates = convokeCandidates(gameData, playerId, convoke.keywords());
+        StoppedCastQuestion asked = StoppedCastQuestion.of(gameData);
+        Card spell = asked == null ? null : asked.spell(gameData);
+        List<Permanent> candidates = convokeCandidates(gameData, playerId, spell, convoke.cast().request(), null,
+                convoke.keywords());
         List<Set<ManaColor>> colors = new ArrayList<>();
         for (UUID id : creatureIds) {
             Permanent creature = candidates.stream().filter(permanent -> permanent.getId().equals(id)).findFirst()
@@ -1260,22 +1264,31 @@ public class CastCostQuestions {
             }
             colors.add(convokeColors(gameData, creature, convoke.keywords()));
         }
-        StoppedCastQuestion asked = StoppedCastQuestion.of(gameData);
-        ManaPool potential = manaToPay(gameData, playerId, asked == null ? null : asked.spell(gameData));
+        ManaPool potential = manaToPay(gameData, playerId, spell);
         return ConvokePaymentSupport.choose(new ManaCost(convoke.totalCost()), potential, convoke.spendContext(),
                 convoke.additionalGeneric(), colors) != null;
     }
 
     /**
      * {@code playerId}'s untapped permanents that could be tapped for {@code keywords}: creatures for convoke,
-     * artifacts for improvise.
+     * artifacts for improvise. Not those {@code request} already taps for a cost of {@code face} or for
+     * {@code alternative}, {@code null} without one: they can't be tapped twice (CR 118.3).
      */
-    private List<Permanent> convokeCandidates(GameData gameData, UUID playerId, Set<Keyword> keywords) {
+    private List<Permanent> convokeCandidates(GameData gameData, UUID playerId, Card face, CastRequest request,
+                                              HandAlternativeCost alternative, Set<Keyword> keywords) {
+        Set<UUID> tapped = new HashSet<>();
+        if (!request.costPayments().isEmpty()) {
+            Stream.concat(castCosts.additionalCosts(gameData, playerId, face).stream(),
+                            alternative == null ? Stream.empty() : CastCosts.alternativeCostParts(alternative).stream())
+                    .filter(part -> part.action() == CostAction.TAP)
+                    .forEach(part -> tapped.addAll(request.payment(part.key()).permanentIds()));
+        }
         return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .filter(permanent -> (keywords.contains(Keyword.CONVOKE)
                         && gameQueryService.isCreature(gameData, permanent)
                         || keywords.contains(Keyword.IMPROVISE) && gameQueryService.isArtifact(gameData, permanent))
                         && !permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking()
+                        && !tapped.contains(permanent.getId())
                         && !gameQueryService.cantBeChosen(gameData, permanent))
                 .toList();
     }
@@ -1401,7 +1414,8 @@ public class CastCostQuestions {
         if (keywords.isEmpty()) {
             return false;
         }
-        List<Set<ManaColor>> helpers = convokeCandidates(gameData, playerId, keywords).stream()
+        List<Set<ManaColor>> helpers = convokeCandidates(gameData, playerId, cast.face(), cast.request(),
+                cast.alternative(), keywords).stream()
                 .map(tapped -> convokeColors(gameData, tapped, keywords)).toList();
         return !helpers.isEmpty() && ConvokePaymentSupport.chooseOfAny(total.manaWithoutX(), potential, context,
                 total.genericWithX() - reduction, helpers) != null;
@@ -1556,7 +1570,7 @@ public class CastCostQuestions {
      * The mana of the total cost of {@code cast} as announced so far, with {@code extraMana} more to pay (CR 601.2f): its
      * mana cost or the price or alternative cost paid instead, its kicker, its buyback, its repeated costs, the mana
      * side it announced of an "[A] or [B]" cost, the cards spliced onto it, the escalate, entwine, spree or tiered mana
-     * its modes owe and what further targets cost, with the changes its targets make and the cost changes that apply, a minimum total
+     * its modes owe, what its announced waterbend taps leave unpaid and what further targets cost, with the changes its targets make and the cost changes that apply, a minimum total
      * cost among them; {@code evidenceCollected} whether a change for collected evidence does.
      */
     private TotalCost totalCost(GameData gameData, UUID playerId, Cast cast, String extraMana,
@@ -1577,7 +1591,7 @@ public class CastCostQuestions {
                 + spliceMana(gameData, playerId, face, request)
                 + escalateMana(face, request) + FreeCastChecks.modeCostMana(cast.face().getCastingCosts(),
                 chosenModes(gameData, playerId, cast)) + (perTargetMana == null ? "" : perTargetMana.repeat(furtherTargets))
-                + extraMana;
+                + announcedWaterbendMana(face, request, x) + extraMana;
         List<UUID> targets = chosenTargets(request);
         List<UUID> besideTarget = request.targetId() == null ? targets : request.targetIds();
         int targetChange = castingCostService.getTargetingSpellCostModifier(gameData, playerId, face,
@@ -1601,6 +1615,27 @@ public class CastCostQuestions {
             }
         }
         return new TotalCost(total, x, change);
+    }
+
+    /**
+     * The mana the waterbend costs {@code request} announced for {@code face} still take, X being {@code x}: their
+     * generic mana but {1} for each permanent named to tap for them (CR 701.67a). Part of the total cost, so convoke and
+     * improvise may pay it too (CR 702.51a, 702.126a).
+     */
+    private static String announcedWaterbendMana(Card face, CastRequest request, int x) {
+        StringBuilder mana = new StringBuilder();
+        List<CostEffect> costs = face.getCastingCosts();
+        for (int position = 0; position < costs.size(); position++) {
+            CostKey key = CostKey.additional(position);
+            if (costs.get(position) instanceof WaterbendCost waterbend && request.names(key)
+                    && !(waterbend.optional() && Boolean.FALSE.equals(request.waterbendPaid()))) {
+                int unpaid = waterbend.effectiveAmount(x) - request.payment(key).permanentIds().size();
+                if (unpaid > 0) {
+                    mana.append('{').append(unpaid).append('}');
+                }
+            }
+        }
+        return mana.toString();
     }
 
     private static List<UUID> chosenTargets(CastRequest request) {

@@ -4,8 +4,11 @@ import com.github.laxika.magicalvibes.cards.a.AetherstreamLeopard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HowlingMine;
 import com.github.laxika.magicalvibes.cards.p.PrizefighterConstruct;
+import com.github.laxika.magicalvibes.cards.w.WaterWhip;
 import com.github.laxika.magicalvibes.cards.w.WurmsTooth;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -19,7 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({InspiringStatuary.class, GrizzlyBears.class, HowlingMine.class, WurmsTooth.class,
-        AetherstreamLeopard.class, ImplementOfFerocity.class, PrizefighterConstruct.class})
+        AetherstreamLeopard.class, ImplementOfFerocity.class, PrizefighterConstruct.class,
+        WaterWhip.class})
 class InspiringStatuaryTest extends BaseCardTest {
 
     @Test
@@ -143,5 +147,45 @@ class InspiringStatuaryTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstantWithConvoke(player1, 0, List.of(), List.of(statuary.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(statuary.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Improvise pays the generic mana of a waterbend cost its taps leave unpaid")
+    void improvisePaysPartOfWaterbend() {
+        Permanent statuary = harness.addToBattlefieldAndReturn(player1, new InspiringStatuary());
+        Permanent mine = harness.addToBattlefieldAndReturn(player1, new HowlingMine());
+        List<Permanent> bears = List.of(harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()));
+        harness.setHand(player1, List.of(new WaterWhip()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .pay(CostPayment.permanents(CostKey.additional(0), bears.stream().map(Permanent::getId).toList()))
+                .waterbendPaid(true).convokeCreatureIds(List.of(statuary.getId(), mine.getId())).build());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(statuary.isTapped()).isTrue();
+        assertThat(mine.isTapped()).isTrue();
+        assertThat(bears).allMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @DisplayName("An artifact can't be tapped for both waterbend and improvise")
+    void cannotTapArtifactForWaterbendAndImprovise() {
+        Permanent statuary = harness.addToBattlefieldAndReturn(player1, new InspiringStatuary());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new WaterWhip()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .pay(CostPayment.permanents(CostKey.additional(0), List.of(statuary.getId(), bears.getId())))
+                .waterbendPaid(true).convokeCreatureIds(List.of(statuary.getId())).build()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(statuary.isTapped()).isFalse();
+        assertThat(bears.isTapped()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
     }
 }
