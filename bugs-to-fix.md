@@ -650,65 +650,28 @@ It also counts a creature that can't become tapped unless it's attacking, which 
 
 ---
 
-## 734. A modal spell whose every mode needs a target is offered when none has one
+## 737. A split card in the hand is offered when one half can be paid for and only the other has a target
 
-**Found:** 2026-12-28, while making the cast session the only way a client casts
+**Found:** 2026-12-28, while making modal spells need a mode with a legal target to be offered
 
-`CastLegality.targetsAvailable` asks `EffectResolution.needsSpellCastTarget`, which is false for any `ChooseOneEffect`,
-so a modal spell counts as castable whatever its modes target (CR 601.2c). Hull Breach with {G}{R} floating and no
-artifact or enchantment on the battlefield is marked playable in the hand, and beginning it is refused with an error.
-The same listing feeds the AI and the exile, library-top, graveyard and command-zone offers.
+A split card in a hand is judged as a whole: `CastLegality.castableCosts` accepts any half's cost and
+`FreeCastChecks.hasLegalModes` any half's target. Only the half being cast is evaluated (CR 709.3a). Wear // Tear with {W}
+floating and an artifact but no enchantment on the battlefield is marked playable, though Tear has no target and Wear costs
+{1}{R} (tried through the published game state). From a graveyard, exile or a library's top each half is judged alone.
 
-Fix: judge the modes as a free cast does (`FreeCastChecks.legalNextModeIndices` non-empty, which
-`CastLegality` already asks for the front face of a modal double-faced card through `frontFaceHasLegalTargets`), with
-the kicker, entwine, escalate and X the caster could pay. Test it through `PlayLandFromHandMessageTest`'s
-offered/accepted pattern.
+Fix: list a hand's split card per half there too (`SplitCards.castableHalves`), with `castableCosts` reading only the cost of
+the half a candidate is.
 
 ---
 
-## 735. Six more places take a permanent away without asking which of two replacement effects applies
-**Found:** 2026-12-28, checking who can still reach the engine error for a removal nobody was asked about. Each path was run in a
-test with Rest in Peace on the battlefield and Wheel of Sun and Moon on the owner of the permanent that leaves ("exile it instead"
-against "put it on the bottom of its owner's library instead"); each ended in the `IllegalStateException` of
-`DepartureService.onlyOutcome`.
+## 738. A held permanent goes under a library that was shuffled while it waited
 
-The rule: when two replacement effects would change the same event, the affected object's controller chooses which applies (CR 616.1).
-The engine asks before anything leaves. These paths don't ask, so the action fails with an error and, for a resolving ability or a
-state-based check, the game can't go on:
+**Found:** 2026-12-28, reading the code (not tried in a game)
 
-- **Umbra armor and "sacrifice this Aura instead"** (Bear Umbra, Harmonious Emergence): `GraveyardService.departAuraForReplacement`
-  closes the window for questions and destroys or sacrifices the Aura at once (CR 702.89a). The question about the Aura has to be asked
-  with the ones about the creature it protects, in `DepartureService.gather`, once umbra armor is the replacement that applies.
-- **Coin flips** (Viashino Sandswimmer, Frenetic Efreet, Planar Chaos, Mogg Assassin, Crooked Scales): the branch's effect is resolved inside
-  `FlipCoinWinEffectHandler.dispatch` / `FlipCoinDestroyTargetOrRepeatEffectHandler`, where a step can't stop. Insert the branch's
-  effects as steps of the resolution (`StackEntry.insertEffectsToResolve`) instead of calling their handlers.
-- **"Destroy each nonland permanent with mana value X"** (Engineered Explosives, Ratchet Bomb, Steel Hellkite):
-  `DestroyNonlandPermanentsWithManaValueEqualToChargeCountersEffectHandler` and `...WithManaValueXDealtCombatDamageEffectHandler` are not
-  marked `AsksDeathReplacementsFirst` and don't use `DepartureService.departAsStep`. They change nothing before, so either is enough.
-- **Dralnu, Lich Lord**: `DamageSupport.applyDralnuReplacement` sacrifices in the middle of dealing damage, from a spell and in combat, when
-  every permanent goes and no choice of permanents comes first.
-- **"You may pay {3} and sacrifice it. If you do, ..."** (Canoptek Wraith, Preferred Selection): the payment made once the player said yes
-  (`MayAbilityHandlerService.handleResolutionTimeMayChoice` -> `UnlessPaysEffectHandler.payParts` -> `ResolutionCostPaymentService.pay`,
-  the `SacrificeSelfCost` case) calls `askDeathReplacementsBeforeSacrifice` with the window for questions closed, so it asks nothing. Open
-  the window for the answer, as `PermanentChoiceHandlerService.runAskingDeathReplacementsFirst` does for a chosen permanent, and ask before
-  the mana part is paid.
-- **"If this land would enter, instead sacrifice each other ..., then put it onto the battlefield"** (Sheltered Valley): `SacrificeAllPermanentsAsEntersEffectHandler`
-  sacrifices while the land is being placed, both when it is played and when it enters with other cards.
+`LibraryShuffleHelper` turns a held card's library outcomes into "among the others" only when the library is where it was
+going anyway (`HeldMove.intended() == LIBRARY`). A card or permanent on its way to a graveyard whose replacement puts it on the
+bottom of the library waits for its controller's choice; if the same effect then shuffles that library, the card still goes to
+the known bottom, though it would have been shuffled in had it moved at once.
 
-Not tried, same shape by reading: `TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffectHandler` (Speedbrood Stalker) and the
-life losses with Lich's Duel Mastery that ask nothing ahead: "if you do, lose N life" when no resolution is parked
-(`LifeSupport.loseLifeAsStepOfParkedResolution`), The Doctor's Tomb's loss inside another permanent's departure, a second life payment of one
-cast after the last shield, and Phyrexian mana in a graveyard cast's cost. They need the Mastery to be a permanent whose own sacrifice has two
-possible replacements.
-
----
-
-## 736. Karn's Temporal Sundering offers creatures for its "target player"
-**Found:** 2026-12-28, closing the plan document of the target predicate work
-
-The spell's first target is a player (CR 601.2c), and its slot carries no filter. `ValidTargetService.isValidPermanentTarget` judges an unfiltered slot by all of
-the spell's effects instead of the ones bound to that slot, so "return up to one target nonland permanent" keeps permanents in play there, and an
-older default for such slots narrows them to creatures. The client highlights every creature; choosing one is refused.
-
-Fix: judge each slot by its own effects. `Card.getEffectTargetIndex` binds effects to target groups, and `doesPositionAllowPlayerTargets` already asks
-it for the players. Then see what else the creature default served.
+Fix: apply `HeldMove.shuffled()` to every held move of that library's owner, and let `GraveyardService.place` and
+`PermanentRemovalService.placeDeparted` put it at random without a second shuffle event.
