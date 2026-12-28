@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Runs one test class and prints only its result: a PASS line, or each failed test with its assertion message and
-# project stack frames. The Linux counterpart of run-card-test.ps1.
+# Runs the named test classes in one Gradle build, their modules in parallel, and prints only each one's result: a PASS
+# line, or each failed test with its assertion message and project stack frames. The Linux counterpart of
+# run-card-test.ps1, which takes one class.
 #
 # Examples:
 #   ./scripts/run-card-test.sh ShockTest
 #   ./scripts/run-card-test.sh com.github.laxika.magicalvibes.service.cast.CastingCostServiceTest
+#   ./scripts/run-card-test.sh ShockTest CloneTest com.github.laxika.magicalvibes.layers.LayeredBoardCacheTest
 #
-# Usage: run-card-test.sh <TestClass> [--timeout-seconds N]
+# Usage: run-card-test.sh <TestClass>... [--timeout-seconds N]
 #   <TestClass>            A card test's simple name, or any fully qualified class name.
-#   --timeout-seconds N    Limit for Gradle startup, compilation and the test together (1-86400, default 7200).
+#   --timeout-seconds N    Limit for Gradle startup, compilation and the tests together (1-86400, default 7200).
 #
-# Exits with Gradle's exit code, 124 on a timeout or 2 on bad arguments. Requires bash and python3.
+# Exits with Gradle's exit code, 1 when a class named didn't run, 124 on a timeout or 2 on bad arguments. Requires bash and python3.
 
 set -uo pipefail
 
@@ -19,7 +21,7 @@ die() {
     exit 2
 }
 
-test_class=""
+test_classes=()
 timeout_seconds=7200
 while (( $# > 0 )); do
     case "$1" in
@@ -32,85 +34,101 @@ while (( $# > 0 )); do
             die "Unknown option: $1"
             ;;
         *)
-            [[ -z "$test_class" ]] || die "Only one test class can be run at a time"
-            test_class="$1"
+            test_classes+=("$1")
             shift
             ;;
     esac
 done
 
-[[ -n "$test_class" ]] || die "Usage: run-card-test.sh <TestClass> [--timeout-seconds N]"
-[[ "$test_class" =~ ^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$ ]] \
-    || die "Not a single test class name: $test_class"
+(( ${#test_classes[@]} > 0 )) || die "Usage: run-card-test.sh <TestClass>... [--timeout-seconds N]"
 [[ "$timeout_seconds" =~ ^[1-9][0-9]{0,4}$ ]] && (( timeout_seconds <= 86400 )) \
     || die "--timeout-seconds must be between 1 and 86400"
 
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" || exit 1
 
-if [[ "$test_class" != *.* ]]; then
-    letter="${test_class:0:1}"
-    test_class="com.github.laxika.magicalvibes.cards.${letter,,}.$test_class"
-fi
-if [[ "$test_class" =~ (^|\.)cards\.([a-z])\.[A-Za-z0-9_]+$ ]]; then
-    project_directory="magical-vibes-card-test/${BASH_REMATCH[2]}"
-else
-    project_directory="magical-vibes-application"
-fi
-task=":${project_directory//\//:}:test"
+# The --tests filters of each test task, and "<class> <project directory>" for each class to report.
+declare -A task_filters=()
+class_projects=()
+for test_class in "${test_classes[@]}"; do
+    [[ "$test_class" =~ ^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$ ]] \
+        || die "Not a test class name: $test_class"
+    if [[ "$test_class" != *.* ]]; then
+        letter="${test_class:0:1}"
+        test_class="com.github.laxika.magicalvibes.cards.${letter,,}.$test_class"
+    fi
+    if [[ "$test_class" =~ (^|\.)cards\.([a-z])\.[A-Za-z0-9_]+$ ]]; then
+        project_directory="magical-vibes-card-test/${BASH_REMATCH[2]}"
+    else
+        project_directory="magical-vibes-application"
+    fi
+    task=":${project_directory//\//:}:test"
+    [[ " ${task_filters[$task]:-} " == *" $test_class "* ]] && continue
+    task_filters[$task]+=" --tests $test_class"
+    class_projects+=("$test_class $project_directory")
+done
 
-build_directory="$repository_root/$project_directory/build"
+gradle_arguments=()
+for task in "${!task_filters[@]}"; do
+    read -ra filters <<< "${task_filters[$task]}"
+    gradle_arguments+=("$task" "${filters[@]}")
+done
+
+# The log of a build of one module is that module's; one of several modules is the repository's.
+build_directory="$repository_root/build"
+(( ${#task_filters[@]} == 1 )) && build_directory="$repository_root/$project_directory/build"
 mkdir -p "$build_directory" || exit 1
 log="$build_directory/card-test.log"
 
 cd "$repository_root" || exit 1
 started_at="$(date +%s.%N)"
 timeout --kill-after=30 "$timeout_seconds" \
-    sh ./gradlew "$task" --tests "$test_class" --console=plain > "$log" 2>&1 < /dev/null
+    sh ./gradlew "${gradle_arguments[@]}" --continue --console=plain > "$log" 2>&1 < /dev/null
 exit_code=$?
 
 if (( exit_code == 124 || exit_code == 137 )); then
-    echo "TIMEOUT after $timeout_seconds seconds - $test_class did not finish"
+    echo "TIMEOUT after $timeout_seconds seconds - ${test_classes[*]} did not finish"
     echo "Full log: $log"
     exit 124
 fi
 
-python3 - "$test_class" "$task" "$build_directory/test-results/test" "$log" "$exit_code" "$started_at" <<'PYTHON'
+python3 - "$log" "$exit_code" "$started_at" "${class_projects[@]}" <<'PYTHON'
 import glob
 import os
 import re
 import sys
 import xml.etree.ElementTree as ElementTree
 
-test_class, task, results, log, exit_code, started_at = sys.argv[1:]
+log, exit_code, started_at, *class_projects = sys.argv[1:]
 exit_code = int(exit_code)
 with open(log, encoding="utf-8", errors="replace") as file:
     log_lines = file.read().splitlines()
 
-# A @Nested class has a result file of its own: TEST-Outer$Inner.xml.
-base = os.path.join(glob.escape(results), "TEST-" + test_class)
-paths = sorted(glob.glob(base + ".xml") + glob.glob(base + "$*.xml"))
 
-if exit_code == 0:
-    suites = [ElementTree.parse(path).getroot() for path in paths]
-    tests = sum(int(suite.get("tests")) for suite in suites)
-    skipped = sum(int(suite.get("skipped")) for suite in suites)
-    seconds = sum(float(suite.get("time")) for suite in suites)
+def report(test_class, project):
+    """Prints how test_class went and returns whether it passed, or None when it left no result."""
+    task = ":" + project.replace("/", ":") + ":test"
     reused = any(re.fullmatch(rf"> Task {re.escape(task)} (UP-TO-DATE|FROM-CACHE)", line) for line in log_lines)
-    print(f"PASS {test_class} - {tests} tests, {skipped} skipped, {seconds:.1f}s"
-          + (" (up-to-date, not re-run)" if reused else ""))
-    sys.exit(0)
-
-cases = [case for path in paths if os.path.getmtime(path) >= float(started_at)
-         for case in ElementTree.parse(path).getroot().iter("testcase")]
-failed = []
-for case in cases:
-    problem = case.find("failure")
-    if problem is None:
-        problem = case.find("error")
-    if problem is not None:
-        failed.append((case.get("name"), problem.text or problem.get("message") or ""))
-
-if failed:
+    # A @Nested class has a result file of its own: TEST-Outer$Inner.xml.
+    base = os.path.join(glob.escape(f"{project}/build/test-results/test"), "TEST-" + test_class)
+    suites = [ElementTree.parse(path).getroot()
+              for path in sorted(glob.glob(base + ".xml") + glob.glob(base + "$*.xml"))
+              if reused or os.path.getmtime(path) >= float(started_at)]
+    if not suites:
+        return None
+    cases = [case for suite in suites for case in suite.iter("testcase")]
+    failed = []
+    for case in cases:
+        problem = case.find("failure")
+        if problem is None:
+            problem = case.find("error")
+        if problem is not None:
+            failed.append((case.get("name"), problem.text or problem.get("message") or ""))
+    if not failed:
+        skipped = sum(int(suite.get("skipped")) for suite in suites)
+        seconds = sum(float(suite.get("time")) for suite in suites)
+        print(f"PASS {test_class} - {len(cases)} tests, {skipped} skipped, {seconds:.1f}s"
+              + (" (up-to-date, not re-run)" if reused else ""))
+        return True
     print(f"FAIL {test_class} - {len(failed)} of {len(cases)} tests failed")
     for name, text in failed:
         print(f"\n- {name}")
@@ -120,8 +138,18 @@ if failed:
             print(f"    {line}")
         if len(lines) > 25:
             print("    ...")
-else:
-    print(f"BUILD FAILED (exit {exit_code}) - {test_class} did not run")
+    print()
+    return False
+
+
+results = {test_class: report(test_class, project)
+           for test_class, project in (entry.split(" ") for entry in class_projects)}
+missing = [test_class for test_class, passed in results.items() if passed is None]
+if missing:
+    # Gradle accepts a filter that matches nothing as long as another one of the task matches.
+    print(f"BUILD FAILED (exit {exit_code}) - did not run: " + ", ".join(missing) if exit_code
+          else "NOT FOUND - no such test class: " + ", ".join(missing))
+if missing and exit_code:
     errors = [line for line in log_lines
               if re.search(r"\berror\b|FAILURE:|Caused by|No tests found", line, re.IGNORECASE)]
     for line in errors[:40]:
@@ -130,9 +158,7 @@ else:
     for line in log_lines[-15:]:
         print(f"  {line}")
 
-print(f"\nFull log: {log}")
+if exit_code or missing:
+    print(f"\nFull log: {log}")
+sys.exit(exit_code or (1 if missing else 0))
 PYTHON
-report_code=$?
-
-(( exit_code != 0 )) && exit "$exit_code"
-exit "$report_code"

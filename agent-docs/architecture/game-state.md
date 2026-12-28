@@ -80,6 +80,13 @@ Why: a permanent that entered under another player's control, or changed control
 Owner: `GameData.colorsInPlaceOfPrinted`, `colorIdentityOf`; `GameSetupService`, `SubgameService`.
 Why: a color set on the card itself would be copied by every copy of it.
 
+### A card's owner and a permanent's owner are read differently (CR 108.3, 110.2)
+`GameData.ownerOf(card)` is the owner `GameSetupService` stamped on the card, or an in-game ownership change. A card built by hand in a test has none, so it is null there; never stamp one later, since a card that was in play is frozen and `setOwnerId` throws.
+A spell's owner is `StackEntry.getOwnerId()`: `ownerIdOverride` when it is cast from another player's zone or its control changed, else the card's owner, else the controller. A permanent that enters under a player who isn't its owner has its owner in `GameData.stolenCreatures`, by permanent id, with a control effect that keeps it there.
+In a test, check a stolen card's owner by what it decides (whose graveyard it goes to), not by `ownerOf(card)`.
+Owner: `GameData.ownerOf`, `keepUnderNonOwnersControl`, `defaultControllerOf`; `ResolvedPermanentSpellEntrySupport.keepWithNonOwnerController`; `PermanentRemovalService.resolvePermanentOwner`.
+Why: a free cast from hand stamped an owner on a frozen card, which threw and left the resolving spell parked.
+
 ### The owner of a permanent that left is remembered
 A permanent's owner is recorded under its permanent id as it leaves and kept for the turn, like its last controller; "its owner" of a departed permanent never comes from its card, which a token lacks and a copy may not name.
 Owner: `TurnRecords.departedPermanentOwnerIds`; `PermanentRemovalService`, `SubjectResolutionService.ownerOf`.
