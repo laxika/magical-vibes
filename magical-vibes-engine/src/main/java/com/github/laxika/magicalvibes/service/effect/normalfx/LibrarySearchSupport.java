@@ -261,11 +261,11 @@ public class LibrarySearchSupport {
     }
 
     /**
-     * Whether nothing keeps {@code card} from entering the battlefield from the zone it is in ({@code ownerId}'s): an
-     * instant or sorcery card would stay where it is (CR 400.4a).
+     * Whether nothing keeps {@code card} from entering the battlefield from the zone it is in ({@code ownerId}'s). An
+     * instant or sorcery card that fits what is searched for can be found; it stays where it is (CR 400.4a).
      */
     private boolean canEnter(GameData gameData, Card card, UUID ownerId) {
-        return !gameQueryService.cantEnterFaceUp(card) && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card,
+        return !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card,
                 Objects.requireNonNullElse(zoneOf(gameData, card, ownerId), Zone.LIBRARY));
     }
 
