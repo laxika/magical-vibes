@@ -2016,8 +2016,9 @@ public class SpellEvaluator {
         }
         Card source = origin.card();
         int maxX = estimateMaxX(gameData, source, controllerId);
+        List<CardEffect> using = effect == null ? targeting.effects() : List.of(effect);
         return target -> filters.stream().anyMatch(filter -> IntStream.rangeClosed(0, maxX).anyMatch(x ->
-                validTargetService.isValidMultiTargetPermanent(gameData, targeting, target, filter, x)));
+                validTargetService.isValidMultiTargetPermanent(gameData, targeting, target, filter, using, x)));
     }
 
     /** Whether {@code effect} of {@code origin} (null: the target of the card itself) has a target. */

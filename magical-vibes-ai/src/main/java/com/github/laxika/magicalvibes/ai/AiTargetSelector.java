@@ -1284,17 +1284,17 @@ class AiTargetSelector {
         UUID fallbackBoard = beneficial ? opponentId : aiPlayerId;
 
         Predicate<Permanent> allowed = choosesCreatureType(groupEffects)
-                ? bestCreatureTypeForGroup(gameData, card, aiPlayerId, opponentId, groupFilter, preferredBoard,
-                        fallbackBoard, maxTargets, alreadyChosen)
+                ? bestCreatureTypeForGroup(gameData, card, aiPlayerId, opponentId, groupFilter, groupEffects,
+                        preferredBoard, fallbackBoard, maxTargets, alreadyChosen)
                 : permanent -> true;
         List<UUID> chosen = new ArrayList<>();
-        takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, preferredBoard,
+        takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, groupEffects, preferredBoard,
                 maxTargets, alreadyChosen, chosen, allowed, flagbearersFirst);
         if (requiresTargetFromEachBoard(card.getMultiTargetConstraint())) {
-            takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, fallbackBoard,
+            takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, groupEffects, fallbackBoard,
                     maxTargets, alreadyChosen, chosen, allowed, flagbearersFirst);
         } else if (chosen.size() < st.getMinTargets()) {
-            takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, fallbackBoard,
+            takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, groupEffects, fallbackBoard,
                     Math.min(st.getMinTargets(), maxTargets), alreadyChosen, chosen, allowed, flagbearersFirst);
         }
         return chosen;
@@ -1308,12 +1308,13 @@ class AiTargetSelector {
      */
     private Predicate<Permanent> bestCreatureTypeForGroup(GameData gameData, Card card, UUID aiPlayerId,
                                                           UUID opponentId, TargetFilter groupFilter,
+                                                          List<CardEffect> groupEffects,
                                                           UUID preferredBoard, UUID fallbackBoard, int maxTargets,
                                                           Set<UUID> alreadyChosen) {
         List<UUID> candidates = new ArrayList<>();
         for (UUID board : Arrays.asList(preferredBoard, fallbackBoard)) {
-            takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, board, Integer.MAX_VALUE,
-                    alreadyChosen, candidates, permanent -> true, false);
+            takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, groupEffects, board,
+                    Integer.MAX_VALUE, alreadyChosen, candidates, permanent -> true, false);
         }
         Set<CardSubtype> types = new LinkedHashSet<>();
         for (UUID candidate : candidates) {
@@ -1330,8 +1331,8 @@ class AiTargetSelector {
             Predicate<Permanent> ofType = permanent ->
                     gameQueryService.effectiveCreatureSubtypes(gameData, permanent).contains(type);
             List<UUID> preferred = new ArrayList<>();
-            takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, preferredBoard, maxTargets,
-                    alreadyChosen, preferred, ofType, false);
+            takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, groupEffects, preferredBoard,
+                    maxTargets, alreadyChosen, preferred, ofType, false);
             if (preferred.size() > mostTargets) {
                 mostTargets = preferred.size();
                 best = ofType;
@@ -1356,8 +1357,8 @@ class AiTargetSelector {
      * {@code flagbearersFirst} the Flagbearers among them come before all others.
      */
     private void takeGroupTargets(GameData gameData, Card card, UUID aiPlayerId, UUID opponentId,
-                                  TargetFilter groupFilter, UUID boardOwner, int limit,
-                                  Set<UUID> alreadyChosen, List<UUID> chosen, Predicate<Permanent> allowed,
+                                  TargetFilter groupFilter, List<CardEffect> groupEffects, UUID boardOwner,
+                                  int limit, Set<UUID> alreadyChosen, List<UUID> chosen, Predicate<Permanent> allowed,
                                   boolean flagbearersFirst) {
         if (boardOwner == null || chosen.size() >= limit) {
             return;
@@ -1370,7 +1371,8 @@ class AiTargetSelector {
                 .filter(p -> (card.isAllowSharedTargets() || !alreadyChosen.contains(p.getId()))
                         && !chosen.contains(p.getId()))
                 .filter(allowed)
-                .filter(p -> validTargetService.isValidMultiTargetPermanent(gameData, spell, p, groupFilter, null))
+                .filter(p -> validTargetService.isValidMultiTargetPermanent(gameData, spell, p, groupFilter,
+                        groupEffects, null))
                 .sorted(flagbearersFirst
                         ? Comparator.comparing((Permanent p) -> !gameQueryService.isFlagbearer(gameData, p))
                                 .thenComparing(bestFirst)

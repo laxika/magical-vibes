@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.effect.ExtraTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
@@ -2034,22 +2035,33 @@ class TargetLegalityServiceTest {
         }
 
         @Test
-        @DisplayName("falls back to creatures only when no effect restricts the slot")
-        void fallsBackToCreaturesWhenNoEffectRestricts() {
+        @DisplayName("takes any permanent for a slot whose effect names a permanent without restricting it")
+        void takesAnyPermanentWhenTheEffectRestrictsNone() {
+            Card spell = bareMultiTargetSpell(new UntapPermanentsEffect(Subjects.allTargets()));
+            Permanent target = addPermanent(player2Id, createArtifact());
+
+            assertThat(sut.checkMultiSpellTargets(gd, spell, List.of(target.getId()), player1Id)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("takes no creature for a slot whose effect only affects a player")
+        void takesNoCreatureForTargetPlayer() {
+            Card spell = bareMultiTargetSpell(new ExtraTurnEffect(1));
+            Permanent target = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
+
+            assertThat(sut.checkMultiSpellTargets(gd, spell,
+                    List.of(target.getId()), player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("is not a legal target"));
+        }
+
+        private Card bareMultiTargetSpell(CardEffect effect) {
             Card spell = new Card();
             spell.setName("Bare Multi Target Spell");
             spell.setType(CardType.SORCERY);
             spell.setManaCost("{R}");
             spell.setColor(CardColor.RED);
-            // UntapPermanentsEffect(ALL_TARGETS) declares "a player or any permanent" — a spec that
-            // restricts nothing — so the legacy creature-only default is what governs the slot.
-            spell.target(null, 1, 2)
-                    .addSpellEffect(new UntapPermanentsEffect(Subjects.allTargets()));
-            Permanent target = addPermanent(player2Id, createArtifact());
-
-            assertThat(sut.checkMultiSpellTargets(gd, spell,
-                    List.of(target.getId()), player1Id).map(GameText::renderPublic))
-                    .hasValueSatisfying(reason -> assertThat(reason).contains("is not a creature"));
+            spell.target(null, 1, 2).addSpellEffect(effect);
+            return spell;
         }
 
         private Card createArtifact() {

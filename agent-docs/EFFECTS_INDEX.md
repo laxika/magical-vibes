@@ -970,9 +970,10 @@ compute a per-instance spec, e.g. `recipient == TARGET_PLAYER ? benign(player())
 ability position that carries neither a card/ability-level `TargetFilter` nor a per-position one,
 `EffectResolution.declaredPermanentRestriction` conjoins every permanent restriction the slot's
 effects declare, and both target enumeration (`ValidTargetService`) and cast/activation validation
-(`TargetLegalityService`) evaluate it. "Any target" (CR 115.4 — a creature, player or planeswalker)
-is therefore a declaration, not something inferred from an effect also accepting players. A slot no
-effect restricts keeps the legacy creature-only default when it is multi-target.
+(`TargetLegalityService`) evaluate it. "Any target" (CR 115.4 — a creature, player, planeswalker or
+battle) is therefore a declaration, not something inferred from an effect also accepting players. Of
+a spell with several targets each slot is judged by the effects bound to its own target group: one
+whose effects take no permanent ("target player") accepts none.
 
 "Layer-aware" means the type test is `GameQueryService.isCreature` / `isLand` / `isPlaneswalker`
 after the CR 613 pass, never the printed type line: an animated land is a legal "target creature",

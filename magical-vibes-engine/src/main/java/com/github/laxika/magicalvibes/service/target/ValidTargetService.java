@@ -315,10 +315,13 @@ public class ValidTargetService {
                     ? targetFilters.get(positionIndex)
                     : modeFilter;
 
-            List<CardEffect> effectiveSpellEffects = spellEffects;
+            List<CardEffect> slotEffects = isMultiTarget && positionFilter == null && modalTargetFilters.isEmpty()
+                    ? slotEffects(card, groupAtPosition(card, positionIndex, Boolean.TRUE.equals(kicked)), kicked,
+                    spellEffects)
+                    : spellEffects;
             gameData.forEachPermanent((playerId, perm) -> {
                 if (excludeIds.contains(perm.getId())) return;
-                if (isValidPermanentTarget(gameData, source, perm, isMultiTarget, positionFilter, effectiveSpellEffects,
+                if (isValidPermanentTarget(gameData, source, perm, isMultiTarget, positionFilter, slotEffects,
                         xValue, kicked)) {
                     validPermanentIds.add(perm.getId());
                 }
@@ -337,7 +340,7 @@ public class ValidTargetService {
                     trial.add(perm.getId());
                     if (card.getTargetGroups().stream().anyMatch(group ->
                             isValidPermanentTarget(gameData, source, perm, true, group.getFilter(),
-                                    groupSpellEffects, xValue, kicked))
+                                    slotEffects(card, group, kicked, groupSpellEffects), xValue, kicked))
                             && targetLegalityService.fitsOptionalPermanentTargetGroups(
                             gameData, card, controllerId, trial)) {
                         validPermanentIds.add(perm.getId());
@@ -1391,22 +1394,78 @@ public class ValidTargetService {
      * Full permanent-target validation for {@code spell}, a spell being cast — the same logic used by
      * {@link #computeValidTargetsForSpell} (and therefore the frontend UI): whether it may target the permanent at all
      * ({@link TargetabilityService}), the spell's TargetFilter, and the "any target = creature/planeswalker/player"
-     * restriction, for the X announced ({@code null}: not known).
+     * restriction, for the X announced ({@code null}: not known). A spell whose first of several targets has no filter
+     * may target what any of its target groups accepts.
      */
     public boolean isValidSpellPermanentTarget(GameData gameData, TargetSource spell, Permanent perm,
                                                Integer xValue) {
-        return isValidPermanentTarget(gameData, spell, perm, spell.card().getMaxTargets() > 1, null,
-                spell.card().getCastingCostsAndSpellEffects(), xValue, null);
+        return fitsSpell(gameData, spell, perm, spell.card().getMaxTargets() > 1,
+                spell.card().getCastingCostsAndSpellEffects(), xValue, null, false);
+    }
+
+    /**
+     * Whether {@code perm} is a legal target of the spell, before it is known for which of its target groups. Several
+     * groups without a filter for the first are judged one by one, each by its own text, and with
+     * {@code upToFirstRequired} only as far as the first that must have a target: a legal target for a later one doesn't
+     * make the spell castable.
+     */
+    private boolean fitsSpell(GameData gameData, TargetSource spell, Permanent perm, boolean isMultiTarget,
+                              List<CardEffect> spellEffects, Integer xValue, Boolean kicked,
+                              boolean upToFirstRequired) {
+        Card card = spell.card();
+        TargetFilter cardFilter = card.getTargetFilter(Boolean.TRUE.equals(kicked));
+        if (!isMultiTarget || card.getTargetGroups().isEmpty() || cardFilter != null) {
+            return isValidPermanentTarget(gameData, spell, perm, isMultiTarget, isMultiTarget ? cardFilter : null,
+                    spellEffects, xValue, kicked);
+        }
+        for (TargetGroup group : card.getTargetGroups()) {
+            if (isValidPermanentTarget(gameData, spell, perm, true, group.getFilter(Boolean.TRUE.equals(kicked)),
+                    slotEffects(card, group, kicked, spellEffects), xValue, kicked)) {
+                return true;
+            }
+            if (upToFirstRequired && group.getMinTargets() > 0) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** The target group the target at {@code position} of all the spell's belongs to, or {@code null}. */
+    private static TargetGroup groupAtPosition(Card card, int position, boolean kicked) {
+        int end = 0;
+        for (TargetGroup group : card.getTargetGroups()) {
+            end += kicked ? group.getKickedMaxTargets() : group.getMaxTargets();
+            if (position < end) {
+                return group;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * What says which targets {@code group} takes when it has no filter: the effects that use its targets, and all of
+     * {@code spellEffects} for one no effect is bound to.
+     */
+    private static List<CardEffect> slotEffects(Card card, TargetGroup group, Boolean kicked,
+                                                List<CardEffect> spellEffects) {
+        List<CardEffect> bound = group == null ? List.of() : card.effectsBoundToTargetGroup(group.getIndex());
+        if (bound.isEmpty()) {
+            return spellEffects;
+        }
+        return kicked == null ? bound : EffectResolution.resolveEffects(bound, kicked, null);
     }
 
     /**
      * Validates a permanent as a target for a specific position in a multi-target spell.
      * Uses the given positionFilter instead of the card's global targetFilter, so each
      * target group's filter is checked independently, for the X announced ({@code null}: not known).
+     * {@code positionEffects}, the effects that use the target, say what a position without a filter takes.
      */
     public boolean isValidMultiTargetPermanent(GameData gameData, TargetSource spell, Permanent perm,
-                                               TargetFilter positionFilter, Integer xValue) {
-        return isValidPermanentTarget(gameData, spell, perm, true, positionFilter, spell.effects(), xValue, null);
+                                               TargetFilter positionFilter, List<CardEffect> positionEffects,
+                                               Integer xValue) {
+        return isValidPermanentTarget(gameData, spell, perm, spell.card().getMaxTargets() > 1, positionFilter,
+                positionEffects, xValue, null);
     }
 
     /** As {@link #isValidMultiTargetPermanent}, for a player. */
@@ -1436,6 +1495,11 @@ public class ValidTargetService {
         Card card = spell.card();
         UUID controllerId = spell.controllerId();
         TargetFilter cardFilter = card.getTargetFilter(Boolean.TRUE.equals(kicked));
+        if (isMultiTarget && positionFilter == null
+                && cardFilter == card.getDeclaredTargetFilter(Boolean.TRUE.equals(kicked))) {
+            // The first target group's own filter says nothing about another group.
+            cardFilter = null;
+        }
         // A position's filter takes the place of the card's own, each target group having its own type restriction.
         if (targetabilityService.reason(gameData, perm, spell).isPresent()
                 || !passesSpellFilter(gameData, spell, perm, positionFilter != null ? positionFilter : cardFilter,
@@ -1443,10 +1507,9 @@ public class ValidTargetService {
             return false;
         }
 
-        // An unfiltered slot is restricted by what the spell's effects themselves declare. "Any
-        // target" (CR 115.4: a creature, player, planeswalker or battle — battles are not modelled
-        // yet) is one such declaration, evaluated layer-aware through the shared predicate
-        // hierarchy (CR 613.1d).
+        // An unfiltered slot is restricted by what the effects using it declare: "any target" (CR 115.4: a creature,
+        // player, planeswalker or battle) is one such declaration, evaluated layer-aware through the shared predicate
+        // hierarchy (CR 613.1d), and "target player" takes no permanent at all.
         if (cardFilter == null && positionFilter == null) {
             PermanentPredicate declared =
                     EffectResolution.declaredPermanentRestriction(spellEffects).orElse(null);
@@ -1455,9 +1518,8 @@ public class ValidTargetService {
                         perm, targetFilterContext(gameData, card.getId(), controllerId, xValue))) {
                     return false;
                 }
-            } else if (isMultiTarget && !gameQueryService.isCreature(gameData, perm)) {
-                // Legacy default for a multi-target slot no effect restricts (Karn's Temporal
-                // Sundering's bare "target player" group, whose permanents no effect claims).
+            } else if (isMultiTarget && spellEffects.stream()
+                    .noneMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT))) {
                 return false;
             }
         }
@@ -1762,8 +1824,7 @@ public class ValidTargetService {
             Integer xValue = maxXValue == null ? null : x;
             for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
                 for (Permanent perm : battlefield) {
-                    if (isValidPermanentTarget(gameData, source, perm, isMultiTarget, null, spellEffects, xValue,
-                            kicked)) {
+                    if (fitsSpell(gameData, source, perm, isMultiTarget, spellEffects, xValue, kicked, true)) {
                         return true;
                     }
                 }

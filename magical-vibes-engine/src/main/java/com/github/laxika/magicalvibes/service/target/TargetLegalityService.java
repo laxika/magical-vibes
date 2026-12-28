@@ -2086,14 +2086,13 @@ public class TargetLegalityService {
                 .mapToInt(candidate -> effectiveGroupMaxTargets(
                         gameData, card, controllerId, null, candidate, xValue, kicked))
                 .sum();
-        PermanentPredicate declaredRestriction = EffectResolution
-                .declaredPermanentRestriction(card.getCastingCostsAndSpellEffects()).orElse(null);
+        List<CardEffect> groupEffects = effectsUsingGroup(card, group, card.getCastingCostsAndSpellEffects());
         // Read-only per-target layered queries: one query scope for the group.
         return gameQueryService.withQueryScope(gameData, () -> {
             TargetSource source = targetabilityService.spell(gameData, card, controllerId);
             for (int i = 0; i < targetIds.size(); i++) {
                 Optional<GameText> illegalTarget = checkMultiSpellTargetPosition(gameData, source, targetIds.get(i),
-                        positionOffset + i, groupIndex, group.getFilter(kicked), declaredRestriction, kicked);
+                        positionOffset + i, group, groupEffects, kicked);
                 if (illegalTarget.isPresent()) {
                     return illegalTarget;
                 }
@@ -2842,14 +2841,6 @@ public class TargetLegalityService {
         List<CardEffect> groupEffects = selectedEffects.stream()
                 .filter(effect -> card.getEffectTargetIndex(effect) == targetGroup.getIndex())
                 .toList();
-        // The restriction an unfiltered position inherits from the spell's own effects, read the
-        // same way target enumeration reads it (ValidTargetService.isValidPermanentTarget).
-        List<CardEffect> restrictionEffects = groupEffects.isEmpty() ? selectedEffects : groupEffects;
-        PermanentPredicate declaredRestriction = EffectResolution
-                .declaredPermanentRestriction(restrictionEffects).orElse(null);
-        boolean groupRequiresPermanent = restrictionEffects.stream()
-                .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)
-                        && !effect.targetSpec().admits(TargetPredicate.Kind.PLAYER));
         // Player-targeting position
         if (gameData.playerIds.contains(targetId)) {
             boolean playerTargetAllowed = targetGroupSizes != null && !targetGroupSizes.isEmpty()
@@ -2897,10 +2888,7 @@ public class TargetLegalityService {
         }
 
         // Apply per-position target filter if available; otherwise fall back to the card-level
-        // targetFilter, then to what the spell's own effects declare — "any target" (CR 115.4)
-        // makes a planeswalker legal here, which the creature-only default below rejected even
-        // though enumeration offered it. That default now applies only to a slot no effect
-        // restricts.
+        // targetFilter, then to what the effects using this group's targets declare.
         TargetFilter positionFilter = slotFilter;
         if (positionFilter != null) {
             Optional<GameText> refusal = predicateEvaluationService.checkTargetFilter(
@@ -2916,14 +2904,13 @@ public class TargetLegalityService {
             if (refusal.isPresent()) {
                 return refusal;
             }
-        } else if (declaredRestriction != null) {
-            if (!predicateEvaluationService.matchesPermanentPredicate(target, declaredRestriction,
-                    filterContext(gameData, card.getId(), controllerId))) {
-                return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, target),
-                        " is not a legal target"));
+        } else {
+            Optional<GameText> refusal = checkPermanentForEffects(gameData, target,
+                    effectsUsingGroup(card, targetGroup, selectedEffects),
+                    filterContext(gameData, card.getId(), controllerId));
+            if (refusal.isPresent()) {
+                return refusal;
             }
-        } else if (!groupRequiresPermanent && !gameQueryService.isCreature(gameData, target)) {
-            return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, target), " is not a creature"));
         }
 
         if (EffectResolution.needsTarget(selectedEffects, List.of(),
@@ -3224,10 +3211,10 @@ public class TargetLegalityService {
 
     private Optional<GameText> checkMultiSpellTargetPosition(GameData gameData, TargetSource source, UUID targetId,
                                                               int positionIndex,
-                                                              int groupIndex, TargetFilter positionFilter,
-                                                              PermanentPredicate declaredRestriction,
+                                                              TargetGroup group, List<CardEffect> groupEffects,
                                                               boolean kicked) {
         Card card = source.card();
+        TargetFilter positionFilter = group.getFilter(kicked);
         UUID controllerId = source.controllerId();
         if (gameData.playerIds.contains(targetId)) {
             if (!card.doesPositionAllowPlayerTargets(positionIndex, kicked)) {
@@ -3273,22 +3260,19 @@ public class TargetLegalityService {
             if (refusal.isPresent()) {
                 return refusal;
             }
-        } else if (card.getTargetFilter(kicked) != null) {
+        } else if (card.getTargetFilter(kicked) != null && !inheritsFirstGroupFilter(card, group, kicked)) {
             Optional<GameText> refusal =
                     predicateEvaluationService.checkTargetFilter(targetFilterForKickedCast(card.getTargetFilter(kicked), kicked), target,
                     filterContext(gameData, card.getId(), controllerId));
             if (refusal.isPresent()) {
                 return refusal;
             }
-        } else if (declaredRestriction != null) {
-            if (!predicateEvaluationService.matchesPermanentPredicate(target, declaredRestriction,
-                    filterContext(gameData, card.getId(), controllerId))) {
-                return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, target),
-                        " is not a legal target"));
+        } else {
+            Optional<GameText> refusal = checkPermanentForEffects(gameData, target, groupEffects,
+                    filterContext(gameData, card.getId(), controllerId));
+            if (refusal.isPresent()) {
+                return refusal;
             }
-        } else if (!gameQueryService.isCreature(gameData, target)
-                && !targetGroupAllowsPlaneswalkers(card, groupIndex)) {
-            return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, target), " is not a creature"));
         }
 
         if (EffectResolution.needsTarget(card)) {
@@ -3297,12 +3281,26 @@ public class TargetLegalityService {
         return Optional.empty();
     }
 
-    private boolean targetGroupAllowsPlaneswalkers(Card card, int groupIndex) {
-        return card.getCastingCostsAndSpellEffects().stream()
-                .filter(effect -> card.getEffectTargetIndex(effect) == groupIndex)
-                .anyMatch(effect -> effect.targetSpec().declares(TargetPredicates.anyTarget())
-                        || effect.targetSpec().declares(TargetPredicates.creatureOrPlaneswalker())
-                        || effect.targetSpec().declares(TargetPredicates.playerOrPlaneswalker()));
+    /** Those of {@code effects} that use {@code group}'s targets, or all of them when none is bound to it. */
+    private static List<CardEffect> effectsUsingGroup(Card card, TargetGroup group, List<CardEffect> effects) {
+        List<CardEffect> bound = effects.stream()
+                .filter(effect -> card.isEffectBoundToTargetGroup(effect, group.getIndex())).toList();
+        return bound.isEmpty() ? effects : bound;
+    }
+
+    /**
+     * Whether a target group without a filter takes the permanent {@code target}: as the effects using its targets
+     * declare it, read the way target enumeration reads it ({@code ValidTargetService}). "Any target" takes a creature,
+     * planeswalker or battle (CR 115.4), "target player" no permanent.
+     */
+    private Optional<GameText> checkPermanentForEffects(GameData gameData, Permanent target, List<CardEffect> effects,
+                                                        FilterContext context) {
+        PermanentPredicate declared = EffectResolution.declaredPermanentRestriction(effects).orElse(null);
+        boolean legal = declared != null
+                ? predicateEvaluationService.matchesPermanentPredicate(target, declared, context)
+                : effects.stream().anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT));
+        return legal ? Optional.empty()
+                : Optional.of(GameText.of(FaceDownVisibility.ref(gameData, target), " is not a legal target"));
     }
 
     public int getEffectiveMaxTargets(GameData gameData, Card card, UUID controllerId,

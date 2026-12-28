@@ -1457,6 +1457,12 @@ public class Card {
         return targetIndices != null && targetIndices.contains(groupIndex);
     }
 
+    /** The effects that use the targets of the group {@code groupIndex}: of the spell and of the card's abilities. */
+    public List<CardEffect> effectsBoundToTargetGroup(int groupIndex) {
+        return effectTargetIndexMap.entrySet().stream()
+                .filter(entry -> entry.getValue().contains(groupIndex)).map(Map.Entry::getKey).toList();
+    }
+
     /**
      * Whether every effect bound to the spell target group is gated on the card's own alternative cost having been
      * paid ({@link CastForAlternateCost}, e.g. awaken's "target land you control"). Such a group's targets exist
