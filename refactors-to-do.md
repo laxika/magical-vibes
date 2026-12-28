@@ -22,7 +22,7 @@ handlers, `TriggeredAbilityStackService`, `PlayerInteractionSupport`), and priva
 `MulliganService`, `GameTimeoutService` and the webservice's `DraftService`. The AI's `MCTSEngine` and `Determinizer` already take
 a seed, but only for their own simulations.
 
-**Waiting on it.** `LichsDuelMasteryRiderTest` calls `gd.beginTurnRecords()` so Game of Chaos's flip-again is the
+**Waiting on it.** Entry 151 (the end-to-end test) needs a seed set in the server's configuration. `LichsDuelMasteryRiderTest` calls `gd.beginTurnRecords()` so Game of Chaos's flip-again is the
 turn's first flip for Edgar, King of Figaro; a flip-again is always the turn's second flip, so the test should force a
 heads coin instead once the harness can.
 
@@ -511,6 +511,49 @@ Spring setters, @ValidatesTarget and reflection, and delete them; repeat until n
 to delete with their test and which to move to test fixtures. Replace LegacyDepartureFallback with a plain exception and remove its
 annotation. Fix the wrongly encoded lines. For each plan document, show me what is still open before deleting it. Compile every module
 and run the tests of the classes you touched. Don't commit.
+```
+
+---
+
+## 151. An end-to-end test that plays one fixed game through the real client and server
+
+**Status:** open, blocked by entry 19 (seeded random source) · **Found:** 2026-12-28, during entry 140; the owner asked for it
+
+**Problem.** Nothing tests the client and the server together. The client's specs use a fake `WebsocketService`, also those that run in
+a browser (`*.browser.spec.ts`). The server's tests, the card tests and the AI games never go through the client's messages. The GitHub
+build (`.github/workflows/build.yml`) skips the frontend.
+
+**Why it matters.** A change can pass every test and still break play. Example: the client began every hand card with `BEGIN_CAST`, whose
+face step (`CastAnnouncer.announcePlayerFace`) skipped lands, so a Forest in hand was refused with "No face of the card can be cast now".
+By git history that was on main from about 2026-12-19 to 2026-12-28. Each side did what its own tests expected.
+
+**Proposed direction.** Playwright (already a dev dependency of the client) starts the server on a free port with its own empty database
+and drives two browser contexts, one per player. Both log in, one creates a game, the other joins, and they play a scripted game to its
+end. Every run has the same decks, starting player, hands, draws and actions, and therefore the same result.
+
+- **Two scripted humans, no AI.** The hard AI searches for a fixed time (`ai.mcts.time-budget-ms`), so its choices depend on the machine.
+- **The seed comes from the server's configuration, never from a message:** a client that could set or see it would know every draw. Entry 19
+  has to cover `GameSetupService` (both shuffles, the starting player) and `MulliganService`.
+- **A seed alone may not be enough.** Ids are random UUIDs and `GameData` has about 40 hash collections keyed by them, so anything that
+  follows their iteration order can differ between runs, as can the order of `Set.of` between JVMs. Make such order fixed where it
+  reaches the game or the script. Address cards by name and zone in the script, not by id or position.
+- **Two fixed, small decks** of simple cards, chosen so that the game covers the basics: keep a hand, play a land from hand, cast a creature and
+  pay with lands, cast a spell with a target, attack, block, answer a prompt, pass the turn, win.
+- **Checks:** both starting hands, the state each player sees after each turn, the winner, and no error message or browser console error.
+- **No fixed waits:** wait for what the page shows. The components have no `data-testid` yet; add those the script needs.
+- **No network:** serve the card data the decks need from a fixture, and answer the client's Scryfall image requests in the test.
+- It runs with one command and in the GitHub build. Keep it to one game (a second only for a clear gap), because browser tests are slow and
+  break easily. A run that fails keeps Playwright's trace and the server log.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 151: one end-to-end test that plays a fixed two-player game through the real client and server. Entry 19 must
+have landed first; stop if it hasn't. Read AGENTS.md and agent-docs/ARCHITECTURE.md. Check that a seed from the server's configuration
+gives the same starting player, hands and draws in two separate server processes, and find what still differs (UUID-keyed hash collections,
+Set.of, timing). Show me the decks and the script of the game before writing the test. Then build it with Playwright: own port and
+database, two browser contexts, no AI, no network, no fixed waits. Run it 20 times in a row and compare the game logs, which must be the
+same apart from ids and times. Show that it fails when hand lands are refused again. Add it to the GitHub build. Don't commit.
 ```
 
 ---
