@@ -581,3 +581,53 @@ the bound or share a power, and `LibraryChoiceHandlerService.handleLibraryReveal
 simulated game stops there.
 
 **Likely fix:** pick as the live AI does: `LibraryRevealChoiceAiStrategy.chooseWithinLimits` keeps to both bounds, so share it.
+
+---
+
+## 730. Manifesting several cards from the top of a library loses one when the first one's entry asks a question
+
+`ManifestTopCardEffectHandler` manifests its cards in a loop (`ManifestService.manifestTopCard`) without waiting for an
+answer. When the first card's entry pauses in `BattlefieldPlacementService.place`, the next card's question replaces it
+and the first card never enters. `CloakTopCardOfControllerLibraryEffectHandler` and `ManifestService.manifestExiledCards`
+loop the same way (read, not reproduced). Cards are manifested one at a time (CR 701.40e).
+
+Reproduction (fails on main f0a536d8da6 too: only one question is asked, one card enters):
+- Player 1 controls an untapped Archelos, Lagoon Mystic and Omarthis, Ghostfire Initiate with two +1/+1 counters;
+  player 2 controls Authority of the Consuls. Player 1's library: Grizzly Bears, Forest.
+- Omarthis dies, its trigger resolves. Answer "Untapped" twice.
+- Expected: two manifested creatures, empty library. Actual: the second answer fails with "Not awaiting ListChoiceMade
+  input", one manifested creature.
+
+`PutCardsOntoBattlefieldEffect(...).manifested()` already waits (`EnteringInTurn`), so writing the top-card forms as a
+put over the top cards of the library would fix it.
+
+---
+
+## 731. Only the first card of a batch is asked for the order of its counter replacements
+
+`BattlefieldPlacementService.beginEntryCounterReplacementOrder` asks nothing when `request.simultaneouslyEntered()` isn't
+empty: "a permanent entering simultaneously with others keeps the battlefield order". The controller of each affected
+object chooses which effect to apply (CR 616.1), so every card of the batch whose order matters should be asked.
+
+Reproduction (the second card isn't asked on main f0a536d8da6 or since 501e4318ea3; before it the first card was lost too):
+- Player 1 controls Renata, Called to the Hunt, Hardened Scales and Corpsejack Menace, with two Brightfield Mustangs in
+  the graveyard, and casts Push the Limit.
+- One question is asked. Answer "Corpsejack Menace": the first Mustang enters with 3 +1/+1 counters.
+- Expected: a second question, for the other Mustang. Actual: none; it enters with 4 counters.
+
+Asking each card needs the entry below solved too: the cards placed before a paused one have already moved in an event
+that has closed. Asking every card's order before any of them moves would solve both.
+
+---
+
+## 732. A card exiled instead of entering is in another event than the rest of its batch when the next card's entry pauses
+
+A batch that pauses closes its rules-event batch, so what its earlier cards did is matched before the answer, and the
+paused card and those after it move in a second event. "Whenever one or more" abilities then trigger twice (CR 603.2c).
+Today it takes a first card that doesn't enter, since a card that has entered stops the next one from being asked.
+
+Reproduction (two triggers on main f0a536d8da6 and on 501e4318ea3):
+- Player 1 controls Attuned Hunter, Containment Priest, Thunderous Velocipede, Winding Constrictor and Doubling Season,
+  with Brightfield Mustang and Clamorous Ironclad (in this order) in the graveyard, and casts Push the Limit.
+- The Mustang is exiled instead, then the Ironclad's counter order is asked. Answer it.
+- Expected: one Attuned Hunter trigger. Actual: two.
