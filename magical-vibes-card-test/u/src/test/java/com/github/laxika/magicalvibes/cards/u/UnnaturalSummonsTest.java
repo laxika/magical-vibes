@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -76,6 +77,7 @@ class UnnaturalSummonsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Single card library manifests its only card")
     void singleCardLibraryManifestsItsOnlyCard() {
         UnnaturalSummons spell = new UnnaturalSummons();
         GrizzlyBears onlyCard = new GrizzlyBears();
@@ -86,7 +88,6 @@ class UnnaturalSummonsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMultipleCardsChosen(player1, List.of(onlyCard.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(permanent ->

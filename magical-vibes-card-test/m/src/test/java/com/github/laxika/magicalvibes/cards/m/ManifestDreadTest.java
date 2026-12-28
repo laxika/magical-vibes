@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.w.WormsOfTheEarth;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
+import java.util.ArrayList;
+import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.model.event.GameEventEnvelope;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.b.BashfulBeastie;
 import com.github.laxika.magicalvibes.model.Card;
@@ -15,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ManifestDread.class, Forest.class, BashfulBeastie.class})
+@CardUsed({ManifestDread.class, Forest.class, BashfulBeastie.class, GrafdiggersCage.class, WormsOfTheEarth.class})
 class ManifestDreadTest extends BaseCardTest {
 
     @Test
@@ -68,6 +74,7 @@ class ManifestDreadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests the only card without putting it into the graveyard")
     void manifestsTheOnlyCardWithoutPuttingItIntoTheGraveyard() {
         Card onlyCard = new BashfulBeastie();
         harness.setHand(player1, List.of(new ManifestDread()));
@@ -75,7 +82,6 @@ class ManifestDreadTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMultipleCardsChosen(player1, List.of(onlyCard.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().getCard()).isSameAs(onlyCard);
@@ -128,5 +134,84 @@ class ManifestDreadTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, manifested)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, manifested)).isEqualTo(4);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Both cards are still in the library while one is chosen, and the log never names the manifested one")
+    void cardsStayInTheLibraryUntilOneIsManifested() {
+        Card manifestedCard = new BashfulBeastie();
+        Card graveyardCard = new Forest();
+        Card untouchedCard = new ManifestDread();
+        castWithLibrary(manifestedCard, graveyardCard, untouchedCard);
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(manifestedCard, graveyardCard, untouchedCard);
+        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(untouchedCard);
+        assertThat(gd.gameLog).noneMatch(entry -> entry.plainText().contains("Bashful Beastie"))
+                .anyMatch(entry -> entry.plainText().contains("Forest"));
+    }
+
+    @Test
+    @DisplayName("The only card of a library is manifested unasked and shown to its player alone")
+    void onlyCardIsShownToItsPlayer() throws Exception {
+        Card onlyCard = new BashfulBeastie();
+        List<GameEventEnvelope> looks = new ArrayList<>();
+
+        try (AutoCloseable ignored = harness.subscribeToGameEvents(batch -> batch.events().stream()
+                .filter(event -> event.fact() instanceof GameEventFact.PrivateReveal)
+                .forEach(looks::add))) {
+            castWithLibrary(onlyCard);
+        }
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement()
+                .satisfies(permanent -> assertThat(permanent.isManifested()).isTrue());
+        assertThat(looks).singleElement().satisfies(look -> {
+            assertThat(((GameEventFact.PrivateReveal) look.fact()).cards())
+                    .extracting(GameEventFact.CardSnapshot::cardId).containsExactly(onlyCard.getId());
+            assertThat(look.audience().playerIds()).containsExactly(player1.getId());
+        });
+        assertThat(gd.gameLog).noneMatch(entry -> entry.plainText().contains("Bashful Beastie"));
+    }
+
+    @Test
+    @DisplayName("With Grafdigger's Cage neither card can be manifested, so both are put into the graveyard unasked")
+    void bothGoToTheGraveyardWhenNeitherCanBeManifested() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Card first = new BashfulBeastie();
+        Card second = new Forest();
+        Card untouchedCard = new ManifestDread();
+
+        castWithLibrary(first, second, untouchedCard);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(first, second);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(untouchedCard);
+    }
+
+    @Test
+    @DisplayName("Worms of the Earth doesn't stop a land card from being manifested, as it enters as a creature")
+    void landIsManifestedWhileLandsCannotEnter() {
+        harness.addToBattlefield(player2, new WormsOfTheEarth());
+        Card land = new Forest();
+        Card other = new BashfulBeastie();
+        castWithLibrary(land, other);
+
+        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(permanent -> {
+            assertThat(permanent.getCard()).isSameAs(land);
+            assertThat(permanent.isManifested()).isTrue();
+        });
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(other).doesNotContain(land);
+    }
+
+    private void castWithLibrary(Card... library) {
+        harness.setHand(player1, List.of(new ManifestDread()));
+        harness.setLibrary(player1, List.of(library));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveSorcery(player1, 0, 0);
     }
 }

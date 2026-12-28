@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ManifestDreadEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -28,7 +29,8 @@ public class UnidentifiedHovership extends Card {
                 "Target must be a creature with toughness 5 or less"), 1)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         new ExileTargetPermanentEffect().withSource());
-        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), new ManifestDreadEffect());
+        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
+                ManifestDreadEffect.by(Subjects.ownersOf(Subjects.exiledWithSource())));
         addActivatedAbility(new ActivatedAbility(
                 false,
                 null,

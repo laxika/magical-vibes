@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.RiotEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldPlacementService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import lombok.RequiredArgsConstructor;
@@ -33,9 +32,6 @@ public class RiotHandler implements MayEffectHandlerBean {
     private final GameQueryService gameQueryService;
     private final InputCompletionService inputCompletionService;
     private final PermanentCounterSupport permanentCounterSupport;
-
-    @Autowired @Lazy
-    private BattlefieldPlacementService battlefieldPlacementService;
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport;
@@ -70,8 +66,7 @@ public class RiotHandler implements MayEffectHandlerBean {
                 inputCompletionService.finish(gameData);
                 return;
             }
-            battlefieldPlacementService.place(gameData, request);
-            resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
+            resolvedPermanentSpellEntrySupport.placeResumedEntry(gameData, request);
             inputCompletionService.finish(gameData);
             return;
         }

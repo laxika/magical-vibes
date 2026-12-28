@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -138,12 +139,12 @@ class ExperimentalLabStaffRoomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Experimental lab manifests the only card in the library and still adds its counters")
     void experimentalLabManifestsTheOnlyCardInTheLibraryAndStillAddsItsCounters() {
         Card card = new SakuraTribeElder();
         harness.setLibrary(player1, List.of(card));
         castRoom(0);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
 
         Permanent manifested = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(Permanent::isManifested)

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -188,6 +189,7 @@ class ZimoneMysteryUnravelerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifest dread works with one card in library")
     void manifestDreadWorksWithOneCardInLibrary() {
         Card manifestedCard = new GrizzlyBears();
         harness.addToBattlefield(player1, new ZimoneMysteryUnraveler());
@@ -195,7 +197,6 @@ class ZimoneMysteryUnravelerTest extends BaseCardTest {
 
         harness.enterBattlefieldAndReturn(player1, new Forest());
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
 
         Permanent manifestedPermanent = gqs.findPermanentById(gd,
                 harness.getPermanentId(player1, manifestedCard.getName()));

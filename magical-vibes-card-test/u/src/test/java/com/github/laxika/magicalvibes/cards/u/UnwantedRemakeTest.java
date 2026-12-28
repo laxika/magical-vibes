@@ -104,7 +104,6 @@ class UnwantedRemakeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.castAndResolveInstant(player1, 0, target.getId());
-        harness.handleMultipleCardsChosen(player2, List.of(manifestedCard.getId()));
 
         Permanent manifested = gd.playerBattlefields.get(player2.getId()).getFirst();
         assertThat(manifested.getCard()).isEqualTo(manifestedCard);

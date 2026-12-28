@@ -421,7 +421,7 @@ class SpecializedInteractionAiStrategiesTest {
                                                                 boolean requireDistinctPowers) {
         return new PendingInteraction.LibraryRevealChoice(
                 aiPlayerId, cards, cards.stream().map(Card::getId).toList(), minCount, maxCount, "Choose cards.",
-                totalManaValueBound, requireDistinctPowers, 0, null);
+                totalManaValueBound, requireDistinctPowers, 0);
     }
 
     private InteractionAnswer capturedAnswer() throws Exception {

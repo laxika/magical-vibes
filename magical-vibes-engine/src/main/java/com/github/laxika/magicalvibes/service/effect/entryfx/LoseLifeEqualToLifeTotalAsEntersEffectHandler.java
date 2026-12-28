@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.StackResolutionService;
 import com.github.laxika.magicalvibes.service.battlefield.ResolvedPermanentSpellEntrySupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldPlacementService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.EntryReplacementHandlerBean;
@@ -48,7 +47,6 @@ public class LoseLifeEqualToLifeTotalAsEntersEffectHandler implements EntryRepla
     private final GameQueryService gameQueryService;
     private final ObjectProvider<DepartureService> departureService;
     private final ObjectProvider<StackResolutionService> stackResolutionService;
-    private final ObjectProvider<BattlefieldPlacementService> battlefieldPlacementService;
     private final ObjectProvider<BattlefieldEntryBatchSupport> battlefieldEntryBatchSupport;
     private final ObjectProvider<ResolvedPermanentSpellEntrySupport> resolvedPermanentSpellEntrySupport;
 
@@ -147,12 +145,7 @@ public class LoseLifeEqualToLifeTotalAsEntersEffectHandler implements EntryRepla
         if (battlefieldEntryBatchSupport.getObject().completeNativeChoice(gameData, request)) {
             return;
         }
-        battlefieldPlacementService.getObject().place(gameData, request);
-        Permanent entering = request.permanent();
-        if (gameQueryService.findPermanentById(gameData, entering.getId()) == null) {
-            return;
-        }
-        resolvedPermanentSpellEntrySupport.getObject().finishResumedEntry(gameData, request);
+        resolvedPermanentSpellEntrySupport.getObject().placeResumedEntry(gameData, request);
     }
 
     /** The sacrifice that would replace {@code playerId} losing life equal to their life total now, or null. */

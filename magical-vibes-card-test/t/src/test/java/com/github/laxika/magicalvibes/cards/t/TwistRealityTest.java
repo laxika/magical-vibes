@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -138,6 +139,7 @@ class TwistRealityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests the only card without putting it into the graveyard")
     void manifestsTheOnlyCardWithoutPuttingItIntoTheGraveyard() {
         Card onlyCard = new BashfulBeastie();
         harness.setLibrary(player1, List.of(onlyCard));
@@ -146,7 +148,6 @@ class TwistRealityTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, 1, null);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(onlyCard.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().getCard()).isSameAs(onlyCard);

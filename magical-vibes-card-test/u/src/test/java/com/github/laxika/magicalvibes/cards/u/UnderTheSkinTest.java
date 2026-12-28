@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -104,6 +105,7 @@ class UnderTheSkinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests the only library card and still returns an existing permanent")
     void manifestsTheOnlyLibraryCardAndStillReturnsAnExistingPermanent() {
         Card manifestedCard = new SayItsName();
         harness.setHand(player1, List.of(new UnderTheSkin()));
@@ -112,7 +114,6 @@ class UnderTheSkinTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 3);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
         harness.handleMayAbilityChosen(player1, true);
         harness.handleGraveyardCardChosen(player1, 0);
 

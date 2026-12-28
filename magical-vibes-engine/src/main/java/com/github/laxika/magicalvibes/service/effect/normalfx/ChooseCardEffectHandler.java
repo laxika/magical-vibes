@@ -206,7 +206,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean, As
                         shownWith(gameData, entry, choose, List.of()),
                         offered.stream().map(located -> located.card().getId()).toList(), mayChooseNone ? 0 : most, most,
                         choose.asking().prompt(most == 1 ? 0 : 1).replace("{max}", String.valueOf(most)), maxTotal,
-                        choose.different() == ChooseCardEffect.Different.POWER, lifeForEachChosen(entry, choose), null));
+                        choose.different() == ChooseCardEffect.Different.POWER, lifeForEachChosen(entry, choose)));
                 return;
             }
             if (choose.asking().where() == ChooseCardEffect.Asking.Where.SEARCH_WINDOW) {
@@ -320,8 +320,8 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean, As
     /**
      * Shows {@code chooserId} the cards they looked at when no window or list showing them opened, as none of them
      * could be chosen or those that could had to be, and a later step puts them back into the library without asking
-     * for their order, shuffles it, or exiles the one face down (CR 701.20e). A prompt for the order, a public zone or
-     * the player's hand shows them anyway.
+     * for their order, shuffles it, exiles the one face down or puts it onto the battlefield face down (CR 701.20e). A prompt
+     * for the order, a public zone or the player's hand shows them anyway.
      */
     private void showWhatNoPromptShows(GameData gameData, StackEntry entry, ChooseCardEffect choose, UUID chooserId) {
         List<LocatedCard> looked = subjectResolutionService.locatedCards(gameData, entry, choose,
@@ -335,7 +335,8 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean, As
                 return;
             }
             if (later instanceof ShuffleLibraryEffect
-                    || later instanceof ExileCardsEffect exile && exile.faceDown() != null) {
+                    || later instanceof ExileCardsEffect exile && exile.faceDown() != null
+                    || later instanceof PutCardsOntoBattlefieldEffect put && put.faceDownAs() != null) {
                 cardRevealService.revealToPlayer(gameData, looked.getFirst().ownerId(),
                         GameEventFact.RevealZone.LIBRARY, looked.stream().map(LocatedCard::card).toList(), chooserId);
                 return;
@@ -364,7 +365,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean, As
         if (put == null) {
             return candidates;
         }
-        boolean faceDown = put.entering() != null && put.entering().faceDown() != null;
+        boolean faceDown = put.faceDownAs() != null;
         return candidates.stream().filter(located -> {
             UUID askedId = choose.eachOwner() ? located.ownerId() : chooserId;
             UUID controllerId = put.controller() == null || put.controller() instanceof PlayerSubject.OwnersOfCards

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.w.WormsOfTheEarth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -14,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ScrollOfFate.class, GrizzlyBears.class})
+@CardUsed({ScrollOfFate.class, GrizzlyBears.class, WormsOfTheEarth.class, Forest.class})
 class ScrollOfFateTest extends BaseCardTest {
 
     @Test
@@ -180,5 +183,22 @@ class ScrollOfFateTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(Permanent::isManifested).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A land card can be manifested while lands can't enter, as it enters as a creature")
+    void manifestsALandWhileLandsCannotEnter() {
+        harness.addToBattlefield(player2, new WormsOfTheEarth());
+        Permanent scroll = harness.addToBattlefieldAndReturn(player1, new ScrollOfFate());
+        scroll.setSummoningSick(false);
+        Card land = new Forest();
+        harness.setHand(player1, List.of(land));
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(scroll), null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard() == land && permanent.isManifested());
     }
 }

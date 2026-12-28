@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.c.CautiousSurvivor;
 import com.github.laxika.magicalvibes.cards.l.LiveOrDie;
@@ -15,8 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ParanormalAnalyst.class, UnsettlingTwins.class, Forest.class,
-        CautiousSurvivor.class, LiveOrDie.class, Murder.class})
+@CardUsed({ParanormalAnalyst.class, UnsettlingTwins.class, Forest.class, CautiousSurvivor.class, LiveOrDie.class,
+        Murder.class, GrafdiggersCage.class, LeylineOfTheVoid.class})
 class ParanormalAnalystTest extends BaseCardTest {
 
     @Test
@@ -36,6 +39,7 @@ class ParanormalAnalystTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still triggers when manifest dread has no other card to put into graveyard")
     void stillTriggersWhenManifestDreadHasNoOtherCardToPutIntoGraveyard() {
         Card manifestedCard = new Forest();
         harness.addToBattlefield(player1, new ParanormalAnalyst());
@@ -43,7 +47,6 @@ class ParanormalAnalystTest extends BaseCardTest {
         harness.castFromHand(player1, new UnsettlingTwins(), "{3}{W}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -148,5 +151,47 @@ class ParanormalAnalystTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(graveyardCard);
+    }
+
+    @Test
+    @DisplayName("When neither card could be manifested, one of the two put into the graveyard is chosen for the hand")
+    void choosesOneOfTwoCardsPutIntoTheGraveyard() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        harness.addToBattlefield(player1, new ParanormalAnalyst());
+        Card first = new Forest();
+        Card second = new CautiousSurvivor();
+        harness.setLibrary(player1, List.of(first, second));
+        harness.castFromHand(player1, new UnsettlingTwins(), "{3}{W}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second);
+        harness.passBothPriorities();
+
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first);
+    }
+
+    @Test
+    @DisplayName("It triggers but puts nothing into the hand when the other card was exiled instead (Leyline of the Void)")
+    void putsNothingIntoHandWhenTheOtherCardIsExiledInstead() {
+        harness.addToBattlefield(player2, new LeylineOfTheVoid());
+        harness.addToBattlefield(player1, new ParanormalAnalyst());
+        Card manifestedCard = new CautiousSurvivor();
+        Card otherCard = new Forest();
+        harness.setLibrary(player1, List.of(manifestedCard, otherCard));
+        harness.castFromHand(player1, new UnsettlingTwins(), "{3}{W}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard()).isInstanceOf(ParanormalAnalyst.class));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(otherCard);
     }
 }

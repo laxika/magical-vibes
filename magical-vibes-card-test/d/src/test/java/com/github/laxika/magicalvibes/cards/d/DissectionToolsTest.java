@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -74,6 +75,7 @@ class DissectionToolsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests the only library card even when it is not a creature card")
     void manifestsTheOnlyLibraryCardEvenWhenItIsNotACreatureCard() {
         Card manifestedCard = new Forest();
         harness.setHand(player1, List.of(new DissectionTools()));
@@ -83,7 +85,6 @@ class DissectionToolsTest extends BaseCardTest {
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
 
         Permanent manifested = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(Permanent::isManifested).findFirst().orElseThrow();

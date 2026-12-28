@@ -225,6 +225,11 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         public FaceDown(int power, int toughness, Set<CardType> types, Set<CardSubtype> subtypes) {
             this(power, toughness, types, subtypes, false, false);
         }
+
+        /** Whether the card is manifested or cloaked, rather than just put there face down. */
+        public boolean manifestedOrCloaked() {
+            return manifested || cloaked;
+        }
     }
 
     public PutCardsOntoBattlefieldEffect {
@@ -459,7 +464,16 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         return faceDown(2, 2, Set.of(CardType.CREATURE), Set.of());
     }
 
-    /** "Manifest [those cards]": each entering face down as a manifested 2/2 creature (CR 701.40a). */
+    /** What the cards are face down, or {@code null} when they enter face up. */
+    public FaceDown faceDownAs() {
+        return entering == null ? null : entering.faceDown();
+    }
+
+    /**
+     * "Manifest [those cards]": each entering face down as a manifested 2/2 creature (CR 701.40a), several from a library
+     * one at a time (CR 701.40e). The step is also the resolution's {@link StepKind#MANIFEST} step, so "that creature" is
+     * {@code Subjects.thisWay(StepKind.MANIFEST)}.
+     */
     public PutCardsOntoBattlefieldEffect manifested() {
         return faceDown(new FaceDown(2, 2, Set.of(CardType.CREATURE), Set.of(), true, false));
     }
@@ -467,7 +481,8 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
     /**
      * "Cloak [those cards]": each entering face down as a cloaked 2/2 creature with ward {2} (CR 701.58a), from
      * whichever zone {@code cards} names it in: "conjure a card into your hand. Cloak it" is
-     * {@code new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CONJURE)).cloaked()}.
+     * {@code new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CONJURE)).cloaked()}. Several from a library
+     * are cloaked one at a time (CR 701.58e), and the step is a {@link StepKind#MANIFEST} step too.
      */
     public PutCardsOntoBattlefieldEffect cloaked() {
         return faceDown(new FaceDown(2, 2, Set.of(CardType.CREATURE), Set.of(), false, true));

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -115,6 +116,7 @@ class CuratorBeastieTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifest dread with one card manifests it without putting anything into graveyard")
     void manifestDreadWithOneCardManifestsItWithoutPuttingAnythingIntoGraveyard() {
         addCreatureReady(player1, new CuratorBeastie());
         Card manifestedCard = new Forest();
@@ -122,7 +124,6 @@ class CuratorBeastieTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.isManifested()

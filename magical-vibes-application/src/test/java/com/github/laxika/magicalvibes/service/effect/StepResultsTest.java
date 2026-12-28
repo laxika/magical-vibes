@@ -1,5 +1,13 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
+import com.github.laxika.magicalvibes.cards.c.CorpsejackMenace;
+import com.github.laxika.magicalvibes.cards.r.RenataCalledToTheHunt;
+import com.github.laxika.magicalvibes.cards.f.FranticScapegoat;
+import com.github.laxika.magicalvibes.cards.a.AuthorityOfTheConsuls;
+import com.github.laxika.magicalvibes.cards.a.ArchelosLagoonMystic;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -101,7 +109,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * primitives the way a real card's text reads, without the card's own fused effect.
  */
 @CardUsed({Archnemesis.class, MaddeningHex.class, GrizzlyBears.class, HillGiant.class, Forest.class, GloriousAnthem.class, DarksteelMyr.class,
-        BonecrusherGiant.class, DelverOfSecrets.class, RestInPeace.class, RealityIsMineToControl.class})
+        BonecrusherGiant.class, DelverOfSecrets.class, RestInPeace.class, RealityIsMineToControl.class,
+        ArchelosLagoonMystic.class, AuthorityOfTheConsuls.class, FranticScapegoat.class, RenataCalledToTheHunt.class,
+        CorpsejackMenace.class, HardenedScales.class})
 class StepResultsTest extends BaseCardTest {
 
     @BeforeEach
@@ -1079,6 +1089,89 @@ class StepResultsTest extends BaseCardTest {
             assertThat(gd.playerBattlefields.get(player2.getId()))
                     .anyMatch(permanent -> permanent.isFaceDown() && permanent.getCard().getId().equals(kept.getId()));
             assertThat(gd.playerGraveyards.get(player2.getId())).contains(milled);
+        }
+
+        @Test
+        @DisplayName("Cards put onto the battlefield manifested or cloaked are the manifest step's permanents")
+        void puttingCardsFaceDownIsAManifestStep() {
+            Card manifested = new GrizzlyBears();
+            Card cloaked = new HillGiant();
+            harness.setHand(player1, List.of(manifested));
+            harness.setHand(player2, List.of(cloaked));
+
+            StackEntry manifesting = resolve(player1, null, null, new PutCardsOntoBattlefieldEffect(
+                    Subjects.cardsInYourHand(null)).manifested());
+            StackEntry cloaking = resolve(player2, null, null, new PutCardsOntoBattlefieldEffect(
+                    Subjects.cardsInYourHand(null)).cloaked());
+
+            for (StackEntry entry : List.of(manifesting, cloaking)) {
+                Permanent permanent = gd.playerBattlefields.get(entry.getControllerId()).getFirst();
+                assertThat(entry.getResolutionResults().outcome(StepKind.MANIFEST).objectIds())
+                        .containsExactly(permanent.getId());
+                assertThat(entry.getResolutionResults().outcome(StepKind.MANIFEST).playerIds())
+                        .containsExactly(entry.getControllerId());
+            }
+        }
+
+        @Test
+        @DisplayName("After one player manifested dread, another with an empty library manifests and mills nothing")
+        void playerWithAnEmptyLibraryAfterAnotherManifestsNothing() {
+            Card first = new GrizzlyBears();
+            Card second = new Forest();
+            harness.setLibrary(player1, List.of(first, second));
+            harness.setLibrary(player2, List.of());
+
+            StackEntry entry = resolve(player1, null, null, ManifestDreadEffect.by(Subjects.eachPlayer()));
+            harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
+            assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(second);
+            assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+            assertThat(entry.getResolutionResults().outcome(StepKind.PUT_INTO_GRAVEYARD).objectIds()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Cards from a hand manifested together all wait there until how each one enters is chosen")
+        void manifestedTogetherWaitForEachOthersChoice() {
+            harness.addToBattlefield(player1, new ArchelosLagoonMystic());
+            harness.addToBattlefield(player2, new AuthorityOfTheConsuls());
+            harness.setHand(player1, List.of(new GrizzlyBears(), new HillGiant()));
+
+            StackEntry entry = resolve(player1, null, null, new PutCardsOntoBattlefieldEffect(
+                    Subjects.cardsInYourHand(null)).manifested());
+            harness.handleListChoice(player1, "Tapped");
+            assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+            harness.handleListChoice(player1, "Untapped");
+
+            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+            assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(Permanent::isManifested)
+                    .extracting(Permanent::isTapped).containsExactly(true, false);
+            assertThat(entry.getResolutionResults().outcome(StepKind.MANIFEST).objectIds()).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("A batch goes on after the first card's counter order: both are the step's, and they enter as one event")
+        void batchGoesOnAfterACounterOrderChoice() {
+            harness.addToBattlefieldAndReturn(player1, new FranticScapegoat()).setSuspected(true);
+            harness.addToBattlefield(player1, new RenataCalledToTheHunt());
+            harness.addToBattlefield(player1, new HardenedScales());
+            harness.addToBattlefield(player1, new CorpsejackMenace());
+            harness.setHand(player1, List.of(new GrizzlyBears(), new HillGiant()));
+
+            StackEntry entry = resolve(player1, null, null,
+                    new PutCardsOntoBattlefieldEffect(Subjects.cardsInYourHand(null)));
+            PendingInteraction.ColorChoice order = gd.interaction
+                    .activeInteraction(PendingInteraction.ColorChoice.class);
+            assertThat(order.context()).isInstanceOf(ChoiceContext.EntryCounterReplacementOrder.class);
+            assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName).containsExactly("Hill Giant");
+            harness.handleListChoice(player1, order.options().getFirst());
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.RETURN).objectIds()).containsExactly(
+                    findPermanent(player1, "Grizzly Bears").getId(), findPermanent(player1, "Hill Giant").getId());
+            assertThat(gd.stack).singleElement()
+                    .satisfies(trigger -> assertThat(trigger.getCard()).isInstanceOf(FranticScapegoat.class));
         }
 
         @Test

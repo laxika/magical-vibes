@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -94,6 +95,7 @@ class HauntwoodsShriekerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacking with one card in library manifests that card without milling")
     void attackingWithOneCardInLibraryManifestsThatCardWithoutMilling() {
         Permanent shrieker = addCreatureReady(player1, new HauntwoodsShrieker());
         Card card = new Forest();
@@ -101,7 +103,6 @@ class HauntwoodsShriekerTest extends BaseCardTest {
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(shrieker)));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.isManifested() && permanent.isFaceDown()

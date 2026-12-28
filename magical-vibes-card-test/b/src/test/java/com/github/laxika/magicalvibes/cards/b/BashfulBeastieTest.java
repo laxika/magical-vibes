@@ -58,7 +58,6 @@ class BashfulBeastieTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, beastie.getId());
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
 
         Permanent manifested = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(manifested.isManifested()).isTrue();

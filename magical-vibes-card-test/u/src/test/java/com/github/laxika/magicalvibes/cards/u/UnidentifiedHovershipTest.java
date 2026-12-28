@@ -212,6 +212,7 @@ class UnidentifiedHovershipTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests only available card when owner has one card in library")
     void manifestsOnlyAvailableCardWhenOwnerHasOneCardInLibrary() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Card lastCard = new Forest();
@@ -226,7 +227,6 @@ class UnidentifiedHovershipTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd,
                 findPermanent(player1, "Unidentified Hovership")));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player2, List.of(lastCard.getId()));
 
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(lastCard);

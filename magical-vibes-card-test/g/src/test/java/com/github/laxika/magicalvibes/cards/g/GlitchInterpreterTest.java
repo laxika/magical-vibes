@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -129,6 +130,7 @@ class GlitchInterpreterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests dread even when source leaves before entry trigger resolves")
     void manifestsDreadEvenWhenSourceLeavesBeforeEntryTriggerResolves() {
         GlitchInterpreter interpreter = new GlitchInterpreter();
         Card topCard = new Forest();
@@ -144,7 +146,6 @@ class GlitchInterpreterTest extends BaseCardTest {
                 .removeIf(permanent -> permanent.getCard() == interpreter);
         gd.playerGraveyards.get(player1.getId()).add(interpreter);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(topCard.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.isManifested()

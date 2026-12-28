@@ -109,7 +109,6 @@ class AbhorrentOculusTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(topCard.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.isManifested()
@@ -182,7 +181,6 @@ class AbhorrentOculusTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 
         var permanent = findPermanent(player1, "Plains");
         assertThatThrownBy(() -> harness.turnFaceUp(
@@ -222,7 +220,6 @@ class AbhorrentOculusTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
 
         var permanent = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(candidate -> candidate.getCard().getId().equals(manifestedCard.getId()))

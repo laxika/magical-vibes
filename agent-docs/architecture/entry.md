@@ -92,6 +92,11 @@ The step that puts "the rest" away follows the put (Collected Company), and the 
 Owner: `LookAtTopCardsEffect.followingSteps`, `BattlefieldEntryBatchSupport`.
 Why: the copy choice is made as the card enters, before the rest moves.
 
+### A batch goes on from the member an answer placed
+A choice that pauses a member as it is placed (the order of what changes its counters, CR 616.1) stops the batch there: `BattlefieldEntryRequest.batchPlace` holds the members before and after it, and `placeResumedEntry` has `BattlefieldEntryBatchSupport.finishPausedMember` place it, record it and place the others in one rules-event batch (CR 603.2c), then process the whole batch's entry. Resume a paused entry only through `placeResumedEntry`: a `place` before it moves the member in an event of its own. Whether it enters tapped or untapped is asked before any member moves, of a face-down one too. Cards that enter one at a time wait in the resolving entry's `EnteringInTurn` progress, and the put is resolved again for them.
+
+Why: the batch placed the others while the question was open, so the paused member was in no step result and got none of its return's riders, and a second question replaced the first.
+
 ### As-enters choices pause the request (CR 614.12a)
 The controller it enters under (Gather Specimens, CR 616.1b) is settled first and makes them all. Riot, unleash, amplify (which can't reveal a card entering with it unless its text says so, CR 702.38a), as-enters discards, a card name (or two) or card type, a creature-type choice that shapes its entry counters, devour, as-enters sacrifices, counter removals, graveyard/exile moves, "you may have it enter tapped", "you may return [permanents]. If you do, it enters with [counters]", "enters (or escapes) with your choice of [counters]", "you may reveal a [subtype] card. If you do, it enters with [counters]", tribute and a read ahead number (`ChoiceContext.ReadAheadChoice`, which `SagaChapterService.initializeSaga` then reads) (`PreEntryChoiceSupport`), then positioning, are answered before physical placement; a paused land goes on with its land entry abilities; the paused `BattlefieldEntryRequest` resumes with its spell metadata, and a counter answer instructs the permanent (`enterWithCounters`). Only permanents already on the battlefield can be chosen.
 Owner: `BattlefieldPlacementService.place`, `PreEntryChoiceSupport`, `CreaturePositioningSupport`.
@@ -173,6 +178,6 @@ Why: two triggers from one face must not flip the permanent twice.
 
 Zimone's Experiment puts its unchosen cards on the bottom before its lands enter, as its Oracle text orders. When a spell resumes after that entry, its returned-permanent reference uses the copied characteristics, with last-known characteristics retained if the permanent leaves before the continuation.
 
-face-down puts pass a prepared face-down permanent, which skips Aura, Siege and naming choices and gets face-down entry triggers. A `LibraryRevealChoice` that puts its chosen cards onto the battlefield returns them to the library and enters them as one batch unless it is cloaked, has an entry replacement or a battlefield-selection follow-up, or a chosen card still sits in some zone; a card that can't enter stays in the library.
+face-down puts pass a prepared face-down permanent, which skips Aura, Siege and naming choices and gets face-down entry triggers. `PutCardsOntoBattlefieldEffect` enters its cards as one batch, but cards manifested or cloaked from a library enter one at a time, one batch each (CR 701.40e, 701.58e); whether a face-down card can enter is judged by the types it has face down (CR 614.17d, `isFaceDownEntryBlockedFromZone`), and one that can't enter stays where it was.
 
 Fabricate uses `MayEffect` with counters on the source and token creation as its alternative, chosen during resolution.

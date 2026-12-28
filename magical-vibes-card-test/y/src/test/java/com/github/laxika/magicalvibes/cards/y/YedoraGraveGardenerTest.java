@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.y;
 
+import com.github.laxika.magicalvibes.cards.w.WormsOfTheEarth;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.t.TorporOrb;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.networking.model.ActivatedAbilityView;
@@ -24,7 +26,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({YedoraGraveGardener.class, RampagingBaloths.class, TorporOrb.class, GrizzlyBears.class, HallowedMoonlight.class})
+@CardUsed({YedoraGraveGardener.class, RampagingBaloths.class, TorporOrb.class, GrizzlyBears.class,
+        HallowedMoonlight.class, GrafdiggersCage.class, WormsOfTheEarth.class})
 class YedoraGraveGardenerTest extends BaseCardTest {
 
     @Test
@@ -274,5 +277,34 @@ class YedoraGraveGardenerTest extends BaseCardTest {
 
         assertThat(forest.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Worms of the Earth keeps the card in the graveyard, as it would enter as a land")
+    void cardStaysInTheGraveyardWhileLandsCannotEnter() {
+        harness.addToBattlefield(player2, new WormsOfTheEarth());
+
+        assertDyingBearsStayInTheGraveyard();
+    }
+
+    @Test
+    @DisplayName("Grafdigger's Cage keeps the card in the graveyard, as it is a creature card there")
+    void creatureCardStaysInTheGraveyardWithGrafdiggersCage() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+
+        assertDyingBearsStayInTheGraveyard();
+    }
+
+    private void assertDyingBearsStayInTheGraveyard() {
+        harness.addToBattlefield(player1, new YedoraGraveGardener());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        bears.setMarkedDamage(2);
+
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(Permanent::isFaceDown);
     }
 }

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -197,6 +198,7 @@ class HarrowingSwarmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests the only card in the library and grants it the abilities")
     void manifestsTheOnlyCardInTheLibraryAndGrantsItTheAbilities() {
         Card onlyCard = new GrizzlyBears();
         harness.setHand(player1, List.of(new HarrowingSwarm()));
@@ -205,7 +207,6 @@ class HarrowingSwarmTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMultipleCardsChosen(player1, List.of(onlyCard.getId()));
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.turnFaceUp(player1, 0);

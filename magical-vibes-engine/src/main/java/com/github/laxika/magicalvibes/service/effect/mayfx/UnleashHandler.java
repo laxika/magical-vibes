@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.UnleashEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldPlacementService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import lombok.RequiredArgsConstructor;
@@ -34,9 +33,6 @@ public class UnleashHandler implements MayEffectHandlerBean {
     private final PermanentCounterSupport permanentCounterSupport;
 
     @Autowired @Lazy
-    private BattlefieldPlacementService battlefieldPlacementService;
-
-    @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport;
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
@@ -56,8 +52,7 @@ public class UnleashHandler implements MayEffectHandlerBean {
                 inputCompletionService.finish(gameData);
                 return;
             }
-            battlefieldPlacementService.place(gameData, request);
-            resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
+            resolvedPermanentSpellEntrySupport.placeResumedEntry(gameData, request);
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername()
                     + (accepted ? " unleashes " : " declines unleash for "), ability.sourceCard(), "."));
             inputCompletionService.finish(gameData);

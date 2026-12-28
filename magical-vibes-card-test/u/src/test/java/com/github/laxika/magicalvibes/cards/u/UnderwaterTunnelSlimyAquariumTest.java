@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -116,6 +117,7 @@ class UnderwaterTunnelSlimyAquariumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifest dread with one card still puts counter on manifested creature")
     void manifestDreadWithOneCardStillPutsCounterOnManifestedCreature() {
         Card onlyCard = new Forest();
         harness.setHand(player1, List.of(new UnderwaterTunnelSlimyAquarium()));
@@ -124,7 +126,6 @@ class UnderwaterTunnelSlimyAquariumTest extends BaseCardTest {
 
         harness.castModalSorcery(player1, 0, 1, List.of());
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of(onlyCard.getId()));
 
         Permanent manifested = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(Permanent::isManifested).findFirst().orElseThrow();

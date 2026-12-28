@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -42,12 +43,12 @@ class UnsettlingTwinsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests the only card and turning it face up does not trigger its enter ability")
     void manifestsTheOnlyCardAndTurningItFaceUpDoesNotTriggerItsEnterAbility() {
         Card onlyCard = new UnsettlingTwins();
         harness.setLibrary(player1, List.of(onlyCard));
         harness.enterBattlefieldAndReturn(player1, new UnsettlingTwins());
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(onlyCard.getId()));
 
         Permanent manifested = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(Permanent::isManifested).findFirst().orElseThrow();

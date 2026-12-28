@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -75,6 +76,7 @@ class FearOfImpostorsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests the only card in the library of the target's controller")
     void manifestsTheOnlyCardInTheTargetControllersLibrary() {
         FearOfImpostors spell = new FearOfImpostors();
         Card manifestedCard = new Forest();
@@ -87,7 +89,6 @@ class FearOfImpostorsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, spell.getId());
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player2, List.of(manifestedCard.getId()));
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .singleElement().satisfies(permanent -> {

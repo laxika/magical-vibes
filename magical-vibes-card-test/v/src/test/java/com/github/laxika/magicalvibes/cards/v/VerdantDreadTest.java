@@ -78,6 +78,7 @@ class VerdantDreadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering with one library card manifests it without putting anything in graveyard")
     void enteringWithOneLibraryCardManifestsItWithoutPuttingAnythingInGraveyard() {
         Card onlyCard = new VerdantDread();
         harness.setLibrary(player1, List.of(onlyCard));
@@ -86,7 +87,6 @@ class VerdantDreadTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0);
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of(onlyCard.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

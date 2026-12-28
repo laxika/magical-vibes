@@ -28,7 +28,9 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 
@@ -121,12 +123,12 @@ public class ActionTriggers {
             case ActionEvent.Natural20Rolled rolled -> playerAction(gameData, PlayerAction.ROLLS_NATURAL_20,
                     rolled.playerId(), Facts.NONE);
             case ActionEvent.ManifestedDread manifested -> {
-                Card graveyardCard = manifested.cardPutIntoGraveyard();
-                long stay = graveyardCard == null ? 0L : gameData.graveyardEntryVersion(graveyardCard.getId());
+                Map<UUID, Long> stays = new LinkedHashMap<>();
+                manifested.cardsPutIntoGraveyard().forEach(card ->
+                        stays.put(card.getId(), gameData.graveyardEntryVersion(card.getId())));
                 playerAction(gameData, PlayerAction.MANIFESTS_DREAD, manifested.playerId(), Facts.of(entry -> {
-                    if (graveyardCard != null) {
-                        entry.setTriggeringCard(graveyardCard.getId(), stay);
-                    }
+                    entry.setTriggeringCards(manifested.cardsPutIntoGraveyard());
+                    entry.getEventCardGraveyardEntryVersions().putAll(stays);
                 }));
             }
             case ActionEvent.DungeonCompleted completed -> playerAction(gameData, PlayerAction.COMPLETES_DUNGEON,

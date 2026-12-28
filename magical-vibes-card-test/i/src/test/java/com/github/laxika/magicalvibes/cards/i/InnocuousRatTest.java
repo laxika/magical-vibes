@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -48,15 +49,10 @@ class InnocuousRatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests only card in library without putting it into graveyard")
     void manifestsOnlyCardInLibraryWithoutPuttingItIntoGraveyard() {
         Card onlyCard = new Forest();
         destroyRatAndResolveDeathTrigger(List.of(onlyCard));
-
-        PendingInteraction.LibraryRevealChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.allCards()).containsExactly(onlyCard);
-        harness.handleMultipleCardsChosen(player1, List.of(onlyCard.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement()
                 .satisfies(permanent -> {

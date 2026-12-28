@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
+import com.github.laxika.magicalvibes.model.EnteringInTurn;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -26,7 +27,8 @@ import java.util.UUID;
 
 /**
  * Puts the named cards onto the battlefield as one batch, which asks its entry choices at the end of the step. How many
- * counters they enter with is worked out once, before any of them moves (CR 608.2h).
+ * counters they enter with is worked out once, before any of them moves (CR 608.2h). Cards manifested or cloaked from a
+ * library enter one at a time instead (CR 701.40e, 701.58e), the next one after what the one before asks is answered.
  */
 @Component
 @RequiredArgsConstructor
@@ -46,7 +48,14 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var put = (PutCardsOntoBattlefieldEffect) effect;
         List<BattlefieldEntryCard> entering = new ArrayList<>();
-        entry.recordStep(StepKind.RETURN, StepOutcome.NONE);
+        boolean manifests = put.faceDownAs() != null && put.faceDownAs().manifestedOrCloaked();
+        EnteringInTurn waited = entry.takeEnteringInTurn(entry.getResolvingEffectIndex());
+        if (waited == null) {
+            entry.recordStep(StepKind.RETURN, StepOutcome.NONE);
+            if (manifests) {
+                entry.recordStep(StepKind.MANIFEST, StepOutcome.NONE);
+            }
+        }
         boolean byTheirChoosers = put.controller() instanceof PlayerSubject.ItsChooser;
         boolean byTheirOwners = put.controller() instanceof PlayerSubject.OwnersOfCards;
         UUID one = put.controller() == null || byTheirChoosers || byTheirOwners ? null
@@ -77,6 +86,9 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
                 : List.copyOf(subjectResolutionService.players(gameData, entry, put, host.players()));
         for (SubjectResolutionService.LocatedCard located
                 : subjectResolutionService.locatedCards(gameData, entry, put, put.cards())) {
+            if (waited != null && !waited.cardIds().contains(located.card().getId())) {
+                continue;
+            }
             if (located.zone() == Zone.BATTLEFIELD) {
                 // "This card" named while it is still a permanent (sourceObjectCard()) is already there.
                 continue;
@@ -115,6 +127,17 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
                 entryCard = entryCard.withPreparedPermanent(permanent, List.of());
             }
             entering.add(entryCard.recordingReturn());
+        }
+        while (manifests && entering.stream().anyMatch(card -> card.origin() == Zone.LIBRARY)) {
+            BattlefieldEntryCard next = entering.stream().filter(card -> card.origin() == Zone.LIBRARY).findFirst()
+                    .orElseThrow();
+            entering.remove(next);
+            battlefieldEntryBatchSupport.begin(gameData, List.of(next));
+            if (gameData.interaction.isAwaitingInput() && !entering.isEmpty()) {
+                entry.setProgress(new EnteringInTurn(entry.getResolvingEffectIndex(),
+                        entering.stream().map(card -> card.card().getId()).toList()));
+                return;
+            }
         }
         if (!entering.isEmpty()) {
             battlefieldEntryBatchSupport.begin(gameData, entering);

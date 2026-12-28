@@ -4831,6 +4831,31 @@ class GameQueryServiceTest {
             assertThat(gqs.isCardBlockedFromEnteringFromZone(gd, land, Zone.EXILE)).isTrue();
             assertThat(gqs.isCardBlockedFromEnteringFromZone(gd, land, Zone.GRAVEYARD)).isFalse();
         }
+
+        @Test
+        @DisplayName("a card put face down is judged by the types it would have, a noncreature one by the card too")
+        void faceDownCardIsJudgedByItsFaceDownTypes() {
+            Card land = new Card();
+            land.setName("Test Land");
+            land.setType(CardType.LAND);
+            Card creature = new Card();
+            creature.setName("Test Creature");
+            creature.setType(CardType.CREATURE);
+            bar(CardType.LAND, Zone.HAND);
+            bar(CardType.CREATURE, Zone.GRAVEYARD);
+
+            assertThat(gqs.isManifestBlockedFromZone(gd, land, Zone.HAND)).isFalse();
+            assertThat(gqs.isFaceDownEntryBlockedFromZone(gd, creature, Zone.HAND, Set.of(CardType.LAND))).isTrue();
+            assertThat(gqs.isManifestBlockedFromZone(gd, land, Zone.GRAVEYARD)).isTrue();
+            assertThat(gqs.isFaceDownEntryBlockedFromZone(gd, creature, Zone.GRAVEYARD, Set.of(CardType.LAND))).isTrue();
+            assertThat(gqs.isFaceDownEntryBlockedFromZone(gd, land, Zone.GRAVEYARD, Set.of(CardType.LAND))).isFalse();
+        }
+
+        private void bar(CardType type, Zone from) {
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test Bar", null, player1Id,
+                    new com.github.laxika.magicalvibes.model.effect.CardsCantEnterBattlefieldFromZonesEffect(
+                            new CardTypePredicate(type), Set.of(from)), player1Id, Duration.UNTIL_END_OF_TURN));
+        }
     }
 
     @Nested

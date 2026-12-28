@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -70,6 +71,7 @@ class GrowingDreadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests the only card without putting anything in graveyard")
     void manifestsTheOnlyCardWithoutPuttingAnythingInGraveyard() {
         Card onlyCard = new Forest();
         harness.setLibrary(player1, List.of(onlyCard));
@@ -80,7 +82,6 @@ class GrowingDreadTest extends BaseCardTest {
         harness.castEnchantment(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(onlyCard.getId()));
 
         Permanent manifested = findPermanent(player1, "Forest");
         assertThat(manifested.isManifested()).isTrue();

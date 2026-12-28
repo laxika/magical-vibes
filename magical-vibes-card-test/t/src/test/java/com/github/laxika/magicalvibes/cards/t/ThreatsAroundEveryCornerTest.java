@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -67,6 +68,7 @@ class ThreatsAroundEveryCornerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Single library card is manifested even when it is a land")
     void singleLibraryCardIsManifestedEvenWhenItIsALand() {
         Card manifestedCard = new Forest();
         harness.setLibrary(player1, List.of(manifestedCard));
@@ -74,11 +76,6 @@ class ThreatsAroundEveryCornerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.LibraryRevealChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.allCards()).containsExactly(manifestedCard);
-        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 

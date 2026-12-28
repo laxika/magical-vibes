@@ -50,8 +50,6 @@ public class AsEntersDiscardSupport {
     private final GameLogService gameLogService;
 
     @Autowired @Lazy
-    private BattlefieldPlacementService battlefieldPlacementService;
-    @Autowired @Lazy
     private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     @Autowired @Lazy
     private ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport;
@@ -149,8 +147,7 @@ public class AsEntersDiscardSupport {
             inputCompletionService.finish(gameData);
             return;
         }
-        battlefieldPlacementService.place(gameData, request);
-        resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
+        resolvedPermanentSpellEntrySupport.placeResumedEntry(gameData, request);
         inputCompletionService.finish(gameData);
     }
 

@@ -62,8 +62,8 @@ public sealed interface ActionEvent extends RulesEvent {
     /** {@code playerId} rolled a natural 20. */
     record Natural20Rolled(UUID playerId) implements ActionEvent {}
 
-    /** {@code playerId} manifested dread and put {@code cardPutIntoGraveyard} (or none) into their graveyard. */
-    record ManifestedDread(UUID playerId, Card cardPutIntoGraveyard) implements ActionEvent {}
+    /** {@code playerId} manifested dread and put {@code cardsPutIntoGraveyard}, if any, into their graveyard. */
+    record ManifestedDread(UUID playerId, List<Card> cardsPutIntoGraveyard) implements ActionEvent {}
 
     /** {@code playerId} completed a dungeon (CR 309.7). */
     record DungeonCompleted(UUID playerId) implements ActionEvent {}

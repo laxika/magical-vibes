@@ -68,22 +68,6 @@ public class ManifestService {
         return manifested;
     }
 
-    /** Manifests a card of the player's library that was looked at, or {@code null} when it can't be (CR 701.40f). */
-    public Permanent manifestCardAndReturnPermanent(GameData gameData, UUID playerId,
-                                                    Card sourceCard, Card manifestedCard) {
-        if (gameQueryService.isManifestBlockedFromZone(gameData, manifestedCard, Zone.LIBRARY)) {
-            gameLogService.append(gameData, GameLog.cardThen(sourceCard, " cannot manifest a card from a library."));
-            return null;
-        }
-        Permanent manifested = putManifestedCard(gameData, playerId, manifestedCard, Zone.LIBRARY, new ArrayList<>(),
-                battlefieldEntryService.snapshotEnterTappedTypes(gameData));
-        battlefieldEntryService.processFaceDownCreatureETBTriggers(gameData, playerId, manifestedCard);
-
-        gameLogService.append(gameData, GameLog.cardThen(sourceCard,
-                " manifests the top card of its controller's library."));
-        return manifested;
-    }
-
     /** Manifests the exiled cards that can be (CR 701.40f); the rest stay in exile. */
     public void manifestExiledCards(GameData gameData, UUID playerId, Card sourceCard, List<Card> cards) {
         List<Card> cardsToManifest = cards.stream()

@@ -8,13 +8,9 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
-import com.github.laxika.magicalvibes.networking.SessionManager;
-import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
-import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,13 +41,9 @@ import static org.mockito.Mockito.*;
 class LookAtTopCardsEffectHandlerTest {
 
     @Mock private GameLogService gameLogService;
-    @Mock private SessionManager sessionManager;
-    @Mock private CardViewFactory cardViewFactory;
     @Mock private GameQueryService gameQueryService;
     @Mock private AmountEvaluationService amountEvaluationService;
-    @Mock private CardRevealService cardRevealService;
 
-    private LibraryRevealSupport libraryRevealSupport;
     private LookAtTopCardsEffectHandler handler;
     private GameData gd;
     private UUID player1Id;
@@ -84,18 +76,13 @@ class LookAtTopCardsEffectHandlerTest {
             return a instanceof Fixed f ? f.value() : 0;
         });
 
-        libraryRevealSupport = new LibraryRevealSupport(gameLogService,
-                InteractionRegistryTestSupport.registryFor(sessionManager, cardViewFactory, gameLogService));
-        InteractionHandlerRegistry interactionHandlerRegistry =
-                InteractionRegistryTestSupport.registryFor(sessionManager, cardViewFactory, gameLogService);
         com.github.laxika.magicalvibes.service.effect.SubjectResolutionService subjectResolutionService =
                 mock(com.github.laxika.magicalvibes.service.effect.SubjectResolutionService.class);
         lenient().when(subjectResolutionService.bindCardSubjects(any(), any(), any(),
                         any(com.github.laxika.magicalvibes.model.filter.CardPredicate.class)))
                 .thenAnswer(inv -> inv.getArgument(3));
-        handler = new LookAtTopCardsEffectHandler(gameLogService, libraryRevealSupport, gameQueryService,
-                amountEvaluationService, interactionHandlerRegistry,
-                subjectResolutionService, cardRevealService);
+        handler = new LookAtTopCardsEffectHandler(gameLogService, gameQueryService,
+                amountEvaluationService, subjectResolutionService);
     }
 
     private static Card createCard(String name) {

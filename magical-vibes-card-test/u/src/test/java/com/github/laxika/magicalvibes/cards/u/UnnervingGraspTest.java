@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -73,12 +74,12 @@ class UnnervingGraspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests the only library card even when it is a land")
     void manifestsTheOnlyLibraryCardEvenWhenItIsALand() {
         Card onlyCard = new Forest();
         prepareSpell(List.of(onlyCard));
 
         harness.castAndResolveSorcery(player1, 0, (UUID) null);
-        harness.handleMultipleCardsChosen(player1, List.of(onlyCard.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .singleElement().satisfies(permanent -> {

@@ -1919,7 +1919,8 @@ public class StackEntry {
      */
     public void endProgress(int effectIndex) {
         if (progress != null && playersAsked(effectIndex) == null && unlessAnswer(effectIndex) == null
-                && divisionAsked(effectIndex) == null && cardPicks(effectIndex) == null) {
+                && divisionAsked(effectIndex) == null && cardPicks(effectIndex) == null
+                && enteringInTurn(effectIndex) == null) {
             throw new IllegalStateException("The entry still waits for " + progress + ", not for effect " + effectIndex);
         }
         progress = null;
@@ -1967,6 +1968,23 @@ public class StackEntry {
         }
         endProgress(effectIndex);
         return picks;
+    }
+
+    /** The cards the effect at {@code effectIndex} still has to put onto the battlefield, or {@code null} for none. */
+    public EnteringInTurn enteringInTurn(int effectIndex) {
+        return progress instanceof EnteringInTurn cards && cards.effectIndex() == effectIndex ? cards : null;
+    }
+
+    /**
+     * The cards the effect at {@code effectIndex} goes on with, now that the one before them has entered, or {@code null}
+     * when it hasn't begun; they are gone from the entry.
+     */
+    public EnteringInTurn takeEnteringInTurn(int effectIndex) {
+        EnteringInTurn cards = enteringInTurn(effectIndex);
+        if (cards != null) {
+            endProgress(effectIndex);
+        }
+        return cards;
     }
 
     /** The players the effect at {@code effectIndex} is asking one after another, or {@code null} if it asks none. */

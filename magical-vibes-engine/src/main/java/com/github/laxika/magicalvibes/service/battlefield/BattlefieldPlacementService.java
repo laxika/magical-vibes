@@ -720,7 +720,17 @@ public class BattlefieldPlacementService {
         if (!applyRequiredGraveyardExileReplacement(gameData, controllerId, request.permanent(), request.xValue())
                 || !applyEntryCostReplacement(gameData, request)) return true;
         request.permanent().setEntryCostResolved(true);
-        if (request.permanent().getChosenTappedEntryState() != null) return beginNativeSacrificeChoices(gameData, request);
+        return asksTappedEntryState(gameData, request) || beginNativeSacrificeChoices(gameData, request);
+    }
+
+    /**
+     * Asks whether the entering permanent enters tapped or untapped when one effect says the one and another the other
+     * (CR 616.1), before it enters. Returns whether it asked.
+     */
+    public boolean asksTappedEntryState(GameData gameData, BattlefieldEntryRequest entry) {
+        if (entry.permanent().getChosenTappedEntryState() != null) return false;
+        UUID controllerId = resolveEnteringController(gameData, entry.controllerId(), entry.permanent());
+        BattlefieldEntryRequest request = entry.withControllerId(controllerId);
         Permanent preview = new Permanent(request.permanent());
         preview.enterUntapped();
         applyEntersTappedReplacements(gameData, controllerId, preview, request.enterTappedTypes(), request.xValue(),
@@ -734,7 +744,7 @@ public class BattlefieldPlacementService {
                     ChoiceOption.plain(List.of("Tapped", "Untapped")), tappedEntryPrompt(gameData, request.permanent())));
             return true;
         }
-        return beginNativeSacrificeChoices(gameData, request);
+        return false;
     }
 
     /**
@@ -1171,7 +1181,7 @@ public class BattlefieldPlacementService {
      * A card that a {@code CardsCantEnterBattlefieldFromZonesEffect} bars from entering from the zone it comes from
      * (Grafdigger's Cage from a graveyard or library, Bad Wolf Bay's "cards can't enter from exile this turn") stays
      * there: nothing that would replace its entry or be chosen as it enters applies (CR 614.17). A card put face down
-     * is judged as the face-down object it would be (CR 701.40a), and a permanent entering at the same time bars
+     * is judged as the face-down object it would be (CR 708.3), and a permanent entering at the same time bars
      * nothing yet. A path that took the card out of its zone before placing it gets it back there, on top for a
      * library; one that offers a choice of cards must leave out the barred ones itself (CR 608.2d). A token is not a card, and a cast spell enters from the stack.
      */
@@ -1185,7 +1195,8 @@ public class BattlefieldPlacementService {
             return false;
         }
         boolean blocked = permanent.isFaceDown()
-                ? gameQueryService.isManifestBlockedFromZone(gameData, physicalCard, origin)
+                ? gameQueryService.isFaceDownEntryBlockedFromZone(gameData, physicalCard, origin,
+                        permanent.getFaceDownCardTypes())
                 : gameQueryService.isCardBlockedFromEnteringFromZone(gameData, physicalCard, origin);
         if (!blocked) {
             return false;

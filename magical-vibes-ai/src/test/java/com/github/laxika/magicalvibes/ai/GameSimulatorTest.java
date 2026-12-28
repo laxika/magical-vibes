@@ -295,10 +295,9 @@ class GameSimulatorTest {
     @DisplayName("Auto-resolving a library reveal honors a zero maximum")
     void autoResolvesLibraryRevealWithZeroMaximum() {
         Card eligible = new GrizzlyBears();
+        harness.setLibrary(player2, List.of(eligible));
         gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
-                player2.getId(), List.of(eligible), List.of(eligible.getId()), 0, 0, "Choose up to zero cards.",
-                PendingInteraction.LibraryRevealChoice.OntoBattlefield.cloaking(
-                        com.github.laxika.magicalvibes.model.effect.LookDestination.BOTTOM_OF_LIBRARY_RANDOM)));
+                player2.getId(), List.of(eligible), List.of(eligible.getId()), 0, 0, "Choose up to zero cards."));
 
         simulator.applyAction(gd, player1.getId(), new SimulationAction.PassPriority());
 
@@ -364,10 +363,9 @@ class GameSimulatorTest {
         @DisplayName("Auto-resolving answers the controlled player's prompt through its controller")
         void autoResolvesControlledPlayersPrompt() {
             Card eligible = new GrizzlyBears();
+            harness.setLibrary(player1, List.of(eligible));
             gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
-                    player1.getId(), List.of(eligible), List.of(eligible.getId()), 0, 0, "Choose up to zero cards.",
-                    PendingInteraction.LibraryRevealChoice.OntoBattlefield.cloaking(
-                            com.github.laxika.magicalvibes.model.effect.LookDestination.BOTTOM_OF_LIBRARY_RANDOM)));
+                    player1.getId(), List.of(eligible), List.of(eligible.getId()), 0, 0, "Choose up to zero cards."));
 
             simulator.applyAction(gd, player2.getId(), new SimulationAction.PassPriority());
 

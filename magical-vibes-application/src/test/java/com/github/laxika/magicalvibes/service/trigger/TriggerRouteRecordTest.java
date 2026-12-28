@@ -866,7 +866,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         (test, collection) -> ActionEvents.investigated(test.gd, test.player1.getId())),
                 collected("you manifest dread", "youManifestDread", Triggers::youManifestDread,
                         (test, collection) -> ActionEvents.manifestedDread(test.gd, test.player1.getId(),
-                                test.gd.playerGraveyards.get(test.player1.getId()).getFirst())),
+                                List.of(test.gd.playerGraveyards.get(test.player1.getId()).getFirst()))),
                 collected("you complete a dungeon", "youCompleteDungeon", Triggers::youCompleteDungeon,
                         (test, collection) -> ActionEvents.dungeonCompleted(test.gd,
                                 test.player1.getId())),

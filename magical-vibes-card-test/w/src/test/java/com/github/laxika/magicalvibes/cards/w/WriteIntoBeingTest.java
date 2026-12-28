@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.SultaiEmissary;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -19,10 +19,11 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({WriteIntoBeing.class, Forest.class, SultaiEmissary.class})
+@CardUsed({WriteIntoBeing.class, Forest.class, SultaiEmissary.class, GrafdiggersCage.class})
 class WriteIntoBeingTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Manifests chosen card and puts the other on top")
     void manifestsChosenCardAndPutsTheOtherOnTop() {
         Card manifestedCard = new SultaiEmissary();
         Card topCard = new Forest();
@@ -31,9 +32,7 @@ class WriteIntoBeingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
-        harness.handleListChoice(player1, "Top");
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.isManifested()
@@ -43,6 +42,7 @@ class WriteIntoBeingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests chosen card and puts the other on bottom")
     void manifestsChosenCardAndPutsTheOtherOnBottom() {
         Card bottomCard = new Forest();
         Card manifestedCard = new SultaiEmissary();
@@ -51,7 +51,7 @@ class WriteIntoBeingTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
-        harness.handleListChoice(player1, "Bottom");
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.isManifested()
@@ -78,11 +78,11 @@ class WriteIntoBeingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A library's only card is manifested without any choice")
     void singleCardLibraryManifestsWithoutADestinationChoice() {
         Card card = new SultaiEmissary();
         prepareSpell(List.of(card));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
 
         Permanent manifested = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(manifested.getCard()).isSameAs(card);
@@ -105,13 +105,14 @@ class WriteIntoBeingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can manifest a land but cannot turn it face up")
     void canManifestALandButCannotTurnItFaceUp() {
         Card land = new Forest();
         Card remaining = new SultaiEmissary();
         prepareSpell(List.of(land, remaining));
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
-        harness.handleListChoice(player1, "Top");
+        harness.handleMayAbilityChosen(player1, false);
 
         Permanent manifested = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(manifested.getCard()).isSameAs(land);
@@ -127,15 +128,16 @@ class WriteIntoBeingTest extends BaseCardTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Top", "Bottom"})
-    void returningLookedAtCardToLibraryDoesNotRevealItsName(String destination) {
+    @ValueSource(booleans = {false, true})
+    @DisplayName("Keeping the other card on top or putting it on the bottom doesn't reveal its name")
+    void returningLookedAtCardToLibraryDoesNotRevealItsName(boolean onBottom) {
         Card manifested = new SultaiEmissary();
         Card remaining = new Forest();
         prepareSpell(List.of(manifested, remaining));
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(manifested.getId()));
         int logStart = gd.gameLog.size();
-        harness.handleListChoice(player1, destination);
+        harness.handleMayAbilityChosen(player1, onBottom);
 
         assertThat(gd.gameLog.subList(logStart, gd.gameLog.size()))
                 .extracting(GameLogEntry::plainText)
@@ -143,6 +145,7 @@ class WriteIntoBeingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Must choose exactly one of the top two cards")
     void mustChooseExactlyOneOfTheTopTwoCards() {
         Card first = new Forest();
         Card second = new SultaiEmissary();
@@ -159,12 +162,46 @@ class WriteIntoBeingTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
-        harness.handleListChoice(player1, "Top");
+        harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(first, third);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .singleElement().satisfies(permanent -> {
                     assertThat(permanent.getCard()).isSameAs(second);
                     assertThat(permanent.isManifested()).isTrue();
                 });
+    }
+
+    @Test
+    @DisplayName("The other card is still on top while its player chooses, and stays above the next card when kept there")
+    void otherCardIsNotMovedUntilItsEndIsChosen() {
+        Card other = new Forest();
+        Card manifested = new SultaiEmissary();
+        Card next = new Forest();
+        prepareSpell(List.of(other, manifested, next));
+        harness.passBothPriorities();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(other, manifested, next);
+        harness.handleMultipleCardsChosen(player1, List.of(manifested.getId()));
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(other, next);
+
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(other, next);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("With Grafdigger's Cage nothing is manifested and both cards stay on top in the order they were in")
+    void bothStayOnTopWhenNeitherCanBeManifested() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Card first = new Forest();
+        Card second = new SultaiEmissary();
+        Card third = new Forest();
+        prepareSpell(List.of(first, second, third));
+
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(first, second, third);
     }
 }

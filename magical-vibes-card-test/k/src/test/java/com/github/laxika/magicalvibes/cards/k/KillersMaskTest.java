@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -58,13 +59,13 @@ class KillersMaskTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests the only card and attaches even when it is a land")
     void manifestsTheOnlyCardAndAttachesEvenWhenItIsALand() {
         Card land = new Forest();
         harness.setLibrary(player1, List.of(land));
         harness.castFromHand(player1, new KillersMask(), "{2}{B}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 
         Permanent manifested = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(Permanent::isManifested).findFirst().orElseThrow();
@@ -111,13 +112,13 @@ class KillersMaskTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Moving equipment removes menace from previous creature")
     void movingEquipmentRemovesMenaceFromPreviousCreature() {
         Card land = new Forest();
         harness.setLibrary(player1, List.of(land));
         harness.castFromHand(player1, new KillersMask(), "{2}{B}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
         Permanent previous = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(Permanent::isManifested).findFirst().orElseThrow();
         Permanent next = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -84,6 +85,7 @@ class CursedWindbreakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests and attaches with only one card in library")
     void manifestsAndAttachesWithOnlyOneCardInLibrary() {
         Card manifestedCard = new Forest();
         harness.setHand(player1, List.of(new CursedWindbreaker()));
@@ -93,7 +95,6 @@ class CursedWindbreakerTest extends BaseCardTest {
 
         harness.castArtifact(player1, 0);
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
 
         Permanent manifested = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(Permanent::isManifested).findFirst().orElseThrow();
@@ -166,6 +167,7 @@ class CursedWindbreakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entry trigger still manifests after equipment leaves battlefield")
     void entryTriggerStillManifestsAfterEquipmentLeavesBattlefield() {
         Card manifestedCard = new Forest();
         harness.setHand(player1, List.of(new CursedWindbreaker()));
@@ -178,7 +180,6 @@ class CursedWindbreakerTest extends BaseCardTest {
         Permanent equipment = findPermanent(player1, "Cursed Windbreaker");
         harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, equipment);
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
 
         Permanent manifested = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(Permanent::isManifested).findFirst().orElseThrow();

@@ -37,7 +37,8 @@ package com.github.laxika.magicalvibes.model;
  *       counters);</li>
  *   <li>{@link #COUNTER_SPELL}, {@link #COPY_SPELL}: 1 when the spell was countered or copied, else 0; a countered
  *       spell's {@link StepOutcome#movedCards()} name the card it became in its graveyard or in exile;</li>
- *   <li>{@link #MANIFEST}: the number of permanents manifested or cloaked, those permanents, their controllers;</li>
+ *   <li>{@link #MANIFEST}: the number of permanents manifested or cloaked (a face-down
+ *       {@code PutCardsOntoBattlefieldEffect} too), those permanents, their controllers;</li>
  *   <li>{@link #TRANSFORM}: the number of permanents that transformed (or converted), those permanents, their
  *       controllers;</li>
  *   <li>{@link #SEEK}: the number of cards sought ({@code SeekLibraryEffect}, its one card for each of several
@@ -189,7 +190,7 @@ package com.github.laxika.magicalvibes.model;
  * ({@code ExileTargetPermanentEffect.all}), exile the source's or
  * the triggering card or target cards from a graveyard ({@code ExileCardsEffect} except where its player
  * chooses at a prompt), exile the top card of a library, a hand or a spell ({@code ExileTargetPlayerHandEffect},
- * {@code ExileTargetSpellEffect}), exile the top cards with the source ({@code ExileTopCardsToSourceEffect}), seek cards ({@code SeekLibraryEffect}, {@code SeekCardsToHandEffect}), conjure cards ({@code ConjureCardsEffect}), put exiled cards into a graveyard, put cards into a hand ({@code PutCardsIntoHandEffect}), note a number, destroy, copy, create a token (also attached to a permanent, {@code CreateTokenAttachedToTargetEffect}, whose choice among triggering creatures adds the token as it is answered), manifest ({@code ManifestDreadEffect}: as its choice is answered), mill and exile the
+ * {@code ExileTargetSpellEffect}), exile the top cards with the source ({@code ExileTopCardsToSourceEffect}), seek cards ({@code SeekLibraryEffect}, {@code SeekCardsToHandEffect}), conjure cards ({@code ConjureCardsEffect}), put exiled cards into a graveyard, put cards into a hand ({@code PutCardsIntoHandEffect}), note a number, destroy, copy, create a token (also attached to a permanent, {@code CreateTokenAttachedToTargetEffect}, whose choice among triggering creatures adds the token as it is answered), mill and exile the
  * source and return it transformed ({@code ExileSelfAndReturnTransformedEffect}), transform the source
  * ({@code TransformSelfEffect}) (never prompt, or
  * rerun before any change); the self sacrifice ({@code departAsStep}), discard (a hand too, {@code DiscardHandEffect};

@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.AlternativeCostKind;
+import com.github.laxika.magicalvibes.model.BattlefieldEntryBatchPlace;
+import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -10,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
@@ -20,6 +23,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -28,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -36,8 +41,10 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -47,6 +54,8 @@ class ResolvedPermanentSpellEntrySupportTest {
     @Mock private GameLogService gameLogService;
     @Mock private GraveyardReturnSupport graveyardReturnSupport;
     @Mock private AsEntersInteractionService asEntersInteractionService;
+    @Mock private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
+    @Mock private BattlefieldPlacementService battlefieldPlacementService;
 
     private ResolvedPermanentSpellEntrySupport support;
     private GameData gd;
@@ -58,6 +67,8 @@ class ResolvedPermanentSpellEntrySupportTest {
         support = new ResolvedPermanentSpellEntrySupport(gameQueryService, gameLogService);
         ReflectionTestUtils.setField(support, "graveyardReturnSupport", graveyardReturnSupport);
         ReflectionTestUtils.setField(support, "asEntersInteractionService", asEntersInteractionService);
+        ReflectionTestUtils.setField(support, "battlefieldEntryBatchSupport", battlefieldEntryBatchSupport);
+        ReflectionTestUtils.setField(support, "battlefieldPlacementService", battlefieldPlacementService);
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");
@@ -269,6 +280,47 @@ class ResolvedPermanentSpellEntrySupportTest {
 
             assertThat(entryTrigger.isGiftPromised()).isTrue();
             assertThat(entryTrigger.getSacrificedCard()).isSameAs(sacrificed);
+        }
+
+        @Test
+        @DisplayName("An entry whose answer asks the next choice doesn't go on yet")
+        void doesNotFinishWhileTheNextChoiceIsAsked() {
+            Permanent permanent = new Permanent(creature("Paused creature"));
+
+            boolean wentOn = support.placeResumedEntry(gd, request(permanent, null), () -> false);
+
+            assertThat(wentOn).isFalse();
+            verifyNoInteractions(asEntersInteractionService);
+        }
+
+        @Test
+        @DisplayName("An entry of its own runs its entry abilities once its permanent is placed")
+        void placesThenRunsEntryAbilities() {
+            Card card = creature("Resumed creature");
+            BattlefieldEntryRequest request = request(new Permanent(card), null);
+
+            support.placeResumedEntry(gd, request);
+
+            InOrder order = inOrder(battlefieldPlacementService, asEntersInteractionService);
+            order.verify(battlefieldPlacementService).place(gd, request);
+            order.verify(asEntersInteractionService).handleCreatureEnteredBattlefield(eq(gd), eq(player1Id), eq(card),
+                    any(), anyBoolean(), anyInt(), anyInt(), anyBoolean(), anyList(), anyList(), anyList());
+        }
+
+        @Test
+        @DisplayName("A batch member's placement is left to its batch, which runs the entry abilities of all its members")
+        void leavesABatchMemberToItsBatch() {
+            Card card = creature("Batch creature");
+            Permanent permanent = new Permanent(card);
+            BattlefieldEntryRequest request = request(permanent, null).withBatchPlace(new BattlefieldEntryBatchPlace(
+                    new BattlefieldEntryCard(player1Id, player1Id, card, Zone.GRAVEYARD, null), List.of(), List.of(),
+                    List.of()));
+            BooleanSupplier placement = () -> true;
+            when(battlefieldEntryBatchSupport.finishPausedMember(gd, request, placement)).thenReturn(true);
+
+            assertThat(support.placeResumedEntry(gd, request, placement)).isTrue();
+
+            verifyNoInteractions(asEntersInteractionService);
         }
     }
 }

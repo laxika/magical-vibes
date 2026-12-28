@@ -684,7 +684,8 @@ public class EffectResolutionService {
                         || gameData.rerunCurrentEffectAfterInteraction
                         || waitsForPayment
                         || entry.playersAsked(i) != null
-                        || entry.cardPicks(i) != null);
+                        || entry.cardPicks(i) != null
+                        || entry.enteringInTurn(i) != null);
                 // A handler may replace the parent wrapper while resolving a nested effect (for
                 // example Learn inside a conditional ETB or a declined may branch). Preserve that
                 // handler replacement instead of restoring the transient unwrapped effect here.

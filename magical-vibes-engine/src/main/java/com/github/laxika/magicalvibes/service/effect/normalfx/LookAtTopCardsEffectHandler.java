@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
-import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -22,9 +21,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -44,12 +41,9 @@ import org.springframework.stereotype.Component;
 public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
 
     private final GameLogService gameLogService;
-    private final LibraryRevealSupport libraryRevealSupport;
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
-    private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final SubjectResolutionService subjectResolutionService;
-    private final CardRevealService cardRevealService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -85,11 +79,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        if (e.cloakChosenPermanents()) {
-            cloakChosen(gameData, entry, e, lookCount, chooseCount);
-        } else {
-            lookThenGoOn(gameData, entry, e, lookCount, chooseCount, chooseManaValueAtMost);
-        }
+        lookThenGoOn(gameData, entry, e, lookCount, chooseCount, chooseManaValueAtMost);
     }
 
     /**
@@ -144,38 +134,6 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
         if (e.restDestination() == LookDestination.SHUFFLE_INTO_LIBRARY) {
             LibraryShuffleHelper.shuffleLibrary(gameData, entry.getControllerId());
         }
-    }
-
-    /**
-     * "Cloak two of them and put the rest on the bottom of your library in a random order": the cards are taken out of the
-     * library, and {@code LibraryChoiceHandlerService} moves them as the choice is answered.
-     */
-    private void cloakChosen(GameData gameData, StackEntry entry, LookAtTopCardsEffect e, int lookCount,
-                             int chooseCount) {
-        LibraryRevealSupport.TopCardsResult result =
-                libraryRevealSupport.takeTopCardsFromLibrary(gameData, entry, lookCount, true);
-        if (result == null) {
-            return;
-        }
-        UUID controllerId = result.controllerId();
-        List<Card> topCards = result.topCards();
-        // A card that can't enter face down from the library can't be cloaked.
-        List<UUID> cardIds = topCards.stream()
-                .filter(card -> !gameQueryService.isManifestBlockedFromZone(gameData, card, Zone.LIBRARY))
-                .map(Card::getId).toList();
-        if (cardIds.isEmpty()) {
-            cardRevealService.showLookedAt(gameData, controllerId, topCards);
-            Collections.shuffle(topCards);
-            gameData.playerDecks.get(controllerId).addAll(topCards);
-            gameLogService.append(gameData, GameLog.text(result.playerName()
-                    + " finds no eligible cards. All cards are put on the bottom of their library in a random order."));
-            return;
-        }
-        int count = Math.min(chooseCount, cardIds.size());
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(controllerId, topCards,
-                cardIds, count, count, "Choose exactly " + count
-                + " cards to cloak. The rest go to the bottom of your library in a random order.",
-                PendingInteraction.LibraryRevealChoice.OntoBattlefield.cloaking(e.restDestination())));
     }
 
     /** Appends {@code cards} to {@code builder} as comma-separated card segments. */

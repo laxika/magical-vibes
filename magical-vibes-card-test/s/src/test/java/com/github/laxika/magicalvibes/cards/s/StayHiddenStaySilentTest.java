@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -77,6 +78,7 @@ class StayHiddenStaySilentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability still shuffles and manifests after the Aura is destroyed")
     void abilityStillShufflesAndManifestsAfterAuraIsDestroyed() {
         Permanent creature = addCreatureReady(player2);
         Permanent aura = attachAura(player1, creature);
@@ -95,7 +97,6 @@ class StayHiddenStaySilentTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
         assertThat(gd.playerDecks.get(player2.getId())).contains(creature.getOriginalCard());
-        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.isManifested()
                         && permanent.getCard().getId().equals(manifestedCard.getId()));
@@ -103,6 +104,7 @@ class StayHiddenStaySilentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creature destroyed in response does not prevent manifest dread")
     void creatureDestroyedInResponseDoesNotPreventManifestDread() {
         Permanent creature = addCreatureReady(player2);
         Permanent aura = attachAura(player1, creature);
@@ -122,9 +124,6 @@ class StayHiddenStaySilentTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Bashful Beastie");
         harness.assertInGraveyard(player1, "Stay Hidden, Stay Silent");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class))
-                .isNotNull();
-        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.isManifested()
                         && permanent.getCard().getId().equals(manifestedCard.getId()));

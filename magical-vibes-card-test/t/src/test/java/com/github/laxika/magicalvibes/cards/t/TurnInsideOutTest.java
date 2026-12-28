@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -125,6 +126,7 @@ class TurnInsideOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests only card in library without putting another card in graveyard")
     void manifestsOnlyCardInLibraryWithoutPuttingAnotherCardInGraveyard() {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         Card libraryCard = new Forest();
@@ -135,12 +137,6 @@ class TurnInsideOutTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, target.getId());
         harness.castAndResolveInstant(player1, 0, target.getId());
         harness.passBothPriorities();
-
-        PendingInteraction.LibraryRevealChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.allCards()).containsExactly(libraryCard);
-        harness.handleMultipleCardsChosen(player1, List.of(libraryCard.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.isManifested()

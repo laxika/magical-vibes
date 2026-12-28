@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -102,6 +103,7 @@ class EthrimikImaginedFiendTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A manifested land is boosted and keeps Ethrimik from attacking")
     void manifestedLandIsBoostedAndPreventsEthrimikFromAttacking() {
         Card land = new Forest();
         harness.setHand(player1, List.of(new EthrimikImaginedFiend()));
@@ -110,7 +112,6 @@ class EthrimikImaginedFiendTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 
         Permanent manifested = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(Permanent::isManifested).findFirst().orElseThrow();

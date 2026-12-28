@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldPlacementService;
 import com.github.laxika.magicalvibes.service.battlefield.ResolvedPermanentSpellEntrySupport;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -20,16 +19,13 @@ public class AmplifyRevealContinuation implements CardChoiceContinuation<CardCho
 
     private final CardRevealService cardRevealService;
     private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
-    private final BattlefieldPlacementService battlefieldPlacementService;
     private final ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport;
 
     public AmplifyRevealContinuation(CardRevealService cardRevealService,
                                      @Lazy BattlefieldEntryBatchSupport battlefieldEntryBatchSupport,
-                                     @Lazy BattlefieldPlacementService battlefieldPlacementService,
                                      @Lazy ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport) {
         this.cardRevealService = cardRevealService;
         this.battlefieldEntryBatchSupport = battlefieldEntryBatchSupport;
-        this.battlefieldPlacementService = battlefieldPlacementService;
         this.resolvedPermanentSpellEntrySupport = resolvedPermanentSpellEntrySupport;
     }
 
@@ -44,8 +40,7 @@ public class AmplifyRevealContinuation implements CardChoiceContinuation<CardCho
         cardRevealService.revealChosenHandCards(gameData, player.getId(), chosen);
         context.entry().permanent().setAmplifyRevealedCards(chosen.size());
         if (!battlefieldEntryBatchSupport.completeNativeChoice(gameData, context.entry())) {
-            battlefieldPlacementService.place(gameData, context.entry());
-            resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, context.entry());
+            resolvedPermanentSpellEntrySupport.placeResumedEntry(gameData, context.entry());
         }
         return Epilogue.FINISH;
     }

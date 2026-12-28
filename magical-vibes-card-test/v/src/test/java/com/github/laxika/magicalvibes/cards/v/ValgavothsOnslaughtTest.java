@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.a.AuthorityOfTheConsuls;
+import com.github.laxika.magicalvibes.cards.a.ArchelosLagoonMystic;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.b.BashfulBeastie;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -19,7 +22,8 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ValgavothsOnslaught.class, BashfulBeastie.class, Forest.class, Mountain.class})
+@CardUsed({ValgavothsOnslaught.class, BashfulBeastie.class, Forest.class, Mountain.class, ArchelosLagoonMystic.class,
+        AuthorityOfTheConsuls.class, GrizzlyBears.class})
 class ValgavothsOnslaughtTest extends BaseCardTest {
 
     @Test
@@ -59,7 +63,6 @@ class ValgavothsOnslaughtTest extends BaseCardTest {
         prepareSpell(List.of(manifestedCard));
 
         harness.castAndResolveSorcery(player1, 0, 2);
-        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
 
         List<Permanent> manifested = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(Permanent::isManifested)
@@ -157,5 +160,26 @@ class ValgavothsOnslaughtTest extends BaseCardTest {
         harness.setLibrary(player1, library);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
+    }
+
+    @Test
+    @DisplayName("Every manifested creature gets counters when each one's controller chose how it enters")
+    void countersGoOnCreaturesThatEnteredAfterAChoice() {
+        harness.addToBattlefield(player1, new ArchelosLagoonMystic());
+        harness.addToBattlefield(player2, new AuthorityOfTheConsuls());
+        Card first = new GrizzlyBears();
+        Card second = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(first, new Forest(), second, new Forest()));
+        harness.setHand(player1, List.of(new ValgavothsOnslaught()));
+        harness.addMana(player1, ManaColor.GREEN, 12);
+        harness.castAndResolveSorcery(player1, 0, 2);
+
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
+        harness.handleListChoice(player1, "Untapped");
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+        harness.handleListChoice(player1, "Untapped");
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(Permanent::isManifested).hasSize(2)
+                .allMatch(permanent -> permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 2);
     }
 }

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -109,13 +110,13 @@ class BreakDownTheDoorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manifests the only card in library")
     void manifestsTheOnlyCardInLibrary() {
         Card manifestedCard = new Forest();
         harness.setLibrary(player1, List.of(manifestedCard));
 
         cast(2, null);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.isManifested()

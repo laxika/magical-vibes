@@ -61,12 +61,11 @@ import java.util.function.UnaryOperator;
  *
  * <p>A look is no search (CR 701.23a), and it leaves the cards in the library (CR 701.20b, 701.20e). The effect is a
  * shorthand: {@link #followingSteps}, the choice and the moves, are resolved after the look. The cards are picked in the
- * window a library search uses or in a list of every looked-at card ({@link #choosesInSearchWindow}). Only the look that
- * cloaks the chosen cards still moves the cards itself ({@code cloakChosenPermanents}).
+ * window a library search uses or in a list of every looked-at card ({@link #choosesInSearchWindow}).
  *
  * <p>Cards put onto the battlefield enter together ({@link PutCardsOntoBattlefieldEffect}), what they enter as or with
- * being {@link #entering}; that step is {@code StepKind.RETURN}, so "that creature", "if an Equipment is put onto the
- * battlefield this way" are {@code Subjects.returnedThisResolution()}, {@code HappenedThisWay.toA(StepKind.RETURN, ...)}
+ * being {@link #entering} (cloaked ones enter one at a time, CR 701.58e); that step is {@code StepKind.RETURN}, so
+ * "that creature", "if an Equipment is put onto the battlefield this way" are {@code Subjects.returnedThisResolution()}, {@code HappenedThisWay.toA(StepKind.RETURN, ...)}
  * in a step after the look, or, where the text says it ahead of "put the rest", in
  * {@link #beforeTheRest(CardEffect...)}. A chosen card that couldn't enter is one of the rest.
  *
@@ -99,7 +98,6 @@ import java.util.function.UnaryOperator;
  *                              resolution-time amount are eligible for selection
  * @param chooseTotalManaValueAtMost when non-null, the selected cards' combined mana value may not
  *                                  exceed this resolution-time amount
- * @param cloakChosenPermanents when true, chosen permanents enter the battlefield cloaked
  * @param putting           the step that puts the chosen cards onto the battlefield, where they enter with or as something
  *                          ({@link #entering}); {@code null} for what {@code chosenDestination} says
  * @param beforeTheRest     what is done with the permanents before the rest are put away ({@link #beforeTheRest(CardEffect...)})
@@ -114,7 +112,6 @@ public record LookAtTopCardsEffect(
         boolean optional,
         DynamicAmount chooseManaValueAtMost,
         DynamicAmount chooseTotalManaValueAtMost,
-        boolean cloakChosenPermanents,
         PutCardsOntoBattlefieldEffect putting,
         List<CardEffect> beforeTheRest) implements CardEffect {
 
@@ -127,7 +124,7 @@ public record LookAtTopCardsEffect(
             CardPredicate choosePredicate, LookDestination restDestination, boolean reveal,
             LibrarySearchDestination chosenDestination, boolean optional) {
         this(lookCount, chooseCount, choosePredicate, restDestination, reveal, chosenDestination, optional,
-                null, null, false, null, List.of());
+                null, null, null, List.of());
     }
 
     /** Mandatory choose-to-hand shape. */
@@ -140,21 +137,20 @@ public record LookAtTopCardsEffect(
     /** Publicly reveals the looked-at cards ("reveal the top six cards of your library") rather than only looking. */
     public LookAtTopCardsEffect withRevealedTopCards() {
         return new LookAtTopCardsEffect(lookCount, chooseCount, choosePredicate, restDestination, true,
-                chosenDestination, optional, chooseManaValueAtMost, chooseTotalManaValueAtMost, cloakChosenPermanents,
-                putting, beforeTheRest);
+                chosenDestination, optional, chooseManaValueAtMost, chooseTotalManaValueAtMost, putting,
+                beforeTheRest);
     }
 
     /** Lets only cards with mana value {@code max} or less be chosen, worked out as the effect resolves. */
     public LookAtTopCardsEffect withManaValueAtMost(DynamicAmount max) {
         return new LookAtTopCardsEffect(lookCount, chooseCount, choosePredicate, restDestination, reveal,
-                chosenDestination, optional, max, chooseTotalManaValueAtMost, cloakChosenPermanents, putting,
-                beforeTheRest);
+                chosenDestination, optional, max, chooseTotalManaValueAtMost, putting, beforeTheRest);
     }
 
     /** Holds the combined mana value of the chosen cards to {@code max}, worked out as the effect resolves. */
     public LookAtTopCardsEffect withTotalManaValueAtMost(DynamicAmount max) {
         return new LookAtTopCardsEffect(lookCount, chooseCount, choosePredicate, restDestination, reveal,
-                chosenDestination, optional, chooseManaValueAtMost, max, cloakChosenPermanents, putting, beforeTheRest);
+                chosenDestination, optional, chooseManaValueAtMost, max, putting, beforeTheRest);
     }
 
     /**
@@ -163,7 +159,7 @@ public record LookAtTopCardsEffect(
      */
     public LookAtTopCardsEffect entering(UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
         return new LookAtTopCardsEffect(lookCount, chooseCount, choosePredicate, restDestination, reveal,
-                chosenDestination, optional, chooseManaValueAtMost, chooseTotalManaValueAtMost, cloakChosenPermanents,
+                chosenDestination, optional, chooseManaValueAtMost, chooseTotalManaValueAtMost,
                 how.apply(putStep()), beforeTheRest);
     }
 
@@ -173,8 +169,8 @@ public record LookAtTopCardsEffect(
      */
     public LookAtTopCardsEffect beforeTheRest(CardEffect... steps) {
         return new LookAtTopCardsEffect(lookCount, chooseCount, choosePredicate, restDestination, reveal,
-                chosenDestination, optional, chooseManaValueAtMost, chooseTotalManaValueAtMost, cloakChosenPermanents,
-                putting, List.of(steps));
+                chosenDestination, optional, chooseManaValueAtMost, chooseTotalManaValueAtMost, putting,
+                List.of(steps));
     }
 
     /** One card to hand, the rest on the bottom of the library. */
@@ -407,10 +403,10 @@ public record LookAtTopCardsEffect(
                 LibrarySearchDestination.BATTLEFIELD_TAPPED, true);
     }
 
-    /** Choose exactly two of the top five cards to enter the battlefield cloaked. */
+    /** Cloaks two of the top five cards of your library and puts the rest on the bottom in a random order. */
     public static LookAtTopCardsEffect cloakTwoFromTopFive() {
         return new LookAtTopCardsEffect(new Fixed(5), new Fixed(2), null, LookDestination.BOTTOM_OF_LIBRARY_RANDOM,
-                false, LibrarySearchDestination.BATTLEFIELD, false, null, null, true, null, List.of());
+                false, LibrarySearchDestination.BATTLEFIELD, false).entering(PutCardsOntoBattlefieldEffect::cloaked);
     }
 
     /** You may put up to {@code maxCount} matching cards onto the battlefield tapped; the rest go to the bottom randomly. */
@@ -515,10 +511,10 @@ public record LookAtTopCardsEffect(
     }
 
     /**
-     * What a look, but for the one that cloaks cards, does behind the look, which leaves the
-     * {@code seenCount} cards in the library as its {@code StepKind.LOOK} step ({@code StepKind.REVEAL} when it reveals
-     * them): up to {@code maxCount} cards matching {@code eligible}, {@link #choosePredicate()} as it is bound, are chosen
-     * among them, the chosen ones are moved, and then the rest.
+     * What a look does behind the look, which leaves the {@code seenCount} cards in the library as its
+     * {@code StepKind.LOOK} step ({@code StepKind.REVEAL} when it reveals them): up to {@code maxCount} cards matching
+     * {@code eligible}, {@link #choosePredicate()} as it is bound, are chosen among them, the chosen ones are moved, and
+     * then the rest.
      */
     public List<CardEffect> followingSteps(int maxCount, int seenCount, CardPredicate eligible) {
         StepKind seen = reveal ? StepKind.REVEAL : StepKind.LOOK;
@@ -587,6 +583,10 @@ public record LookAtTopCardsEffect(
         };
         boolean shown = !reveal && optional && choosePredicate != null && !ontoBattlefield();
         String verb = shown ? "You may reveal " : optional ? "You may put " : "Put ";
+        if (putting != null && putting.faceDownAs() != null && putting.faceDownAs().cloaked()) {
+            verb = optional ? "You may cloak " : "Cloak ";
+            where = ". ";
+        }
         return choice.pickingInWholeList(
                 verb + what + " from among them" + (shown ? " and put it" : "") + where + rest,
                 verb + several + " from among them" + (shown ? " and put them" : "") + where + rest);

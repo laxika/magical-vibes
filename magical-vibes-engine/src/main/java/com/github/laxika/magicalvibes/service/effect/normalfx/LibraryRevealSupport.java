@@ -46,11 +46,7 @@ public class LibraryRevealSupport {
     }
 
     public TopCardsResult takeTopCardsFromLibrary(GameData gameData, StackEntry entry, int count, boolean broadcastLook) {
-        return takeTopCardsFromLibrary(gameData, entry, entry.getControllerId(), count, broadcastLook);
-    }
-
-    public TopCardsResult takeTopCardsFromLibrary(GameData gameData, StackEntry entry, UUID controllerId,
-                                                  int count, boolean broadcastLook) {
+        UUID controllerId = entry.getControllerId();
         List<Card> deck = gameData.playerDecks.get(controllerId);
         String playerName = gameData.playerIdToName.get(controllerId);
 

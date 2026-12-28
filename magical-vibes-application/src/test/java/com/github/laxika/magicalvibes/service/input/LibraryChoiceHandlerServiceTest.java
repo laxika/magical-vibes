@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.CardPicks;
-import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -48,7 +47,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -88,12 +86,11 @@ class LibraryChoiceHandlerServiceTest {
                 predicateEvaluationService,
                 graveyardService, battlefieldEntryService,
                 gameLogService, inputCompletionService,
-                playerInputService, registry,
+                playerInputService,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers.class),
                 librarySearchSupport,
                 new LibrarySelectionService(librarySearchSupport, registry, inputCompletionService, gameLogService,
-                        graveyardService, exileService),
-                mock(com.github.laxika.magicalvibes.service.effect.normalfx.ManifestService.class));
+                        graveyardService, exileService));
         registry.register(new LibraryRevealChoiceInteractionHandler(service));
         registry.register(new LibraryReorderInteractionHandler(
                 gameLogService, mock(LibraryBottomOrderService.class), inputCompletionService));
@@ -127,7 +124,7 @@ class LibraryChoiceHandlerServiceTest {
     }
 
     @Test
-    @DisplayName("An answer to a list that only asks is handed to the step that asked, and nothing moves")
+    @DisplayName("The answer to a list is handed to the step that asked, and nothing moves")
     void answerGoesBackToTheStep() {
         Card selected = createCard("Private selection", CardType.CREATURE);
         Card remaining = createCard("Private remainder", CardType.LAND);
@@ -147,32 +144,6 @@ class LibraryChoiceHandlerServiceTest {
         assertThat(gd.playerHands.get(player1Id)).isEmpty();
         verify(inputCompletionService).finish(gd);
         verify(gameLogService, never()).append(eq(gd), any(GameLogEntry.class));
-    }
-
-    @Test
-    @DisplayName("Two cloaked cards enter together face down, and the rest go to the bottom")
-    void simultaneousCloakingUsesFaceDownEntryAndTriggers() {
-        Card creature = createCard("Creature", CardType.CREATURE);
-        Card land = createCard("Land", CardType.LAND);
-        Card rest = createCard("Rest", CardType.LAND);
-        List<Card> cards = List.of(creature, land);
-        List<UUID> ids = cards.stream().map(Card::getId).toList();
-        gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
-                player1Id, List.of(creature, rest, land), ids, 2, 2, "Choose.",
-                PendingInteraction.LibraryRevealChoice.OntoBattlefield.cloaking(
-                        LookDestination.BOTTOM_OF_LIBRARY_RANDOM)));
-
-        service.handleLibraryRevealChoice(gd, player1, ids);
-
-        verify(battlefieldEntryService, times(2)).putPermanentOntoBattlefield(
-                eq(gd), eq(player1Id), argThat(perm -> perm.isCloaked() && perm.isFaceDown()),
-                any(Set.class), any(List.class));
-        assertThat(gd.playerDecks.get(player1Id)).containsExactly(rest);
-        verify(battlefieldEntryBatchSupport).processEntries(eq(gd), argThat(placed -> placed.size() == 2
-                && placed.stream().allMatch(perm -> perm.isCloaked() && perm.isFaceDown())
-                && placed.stream().map(Permanent::getCard).toList().containsAll(cards)));
-        verify(battlefieldEntryService, never()).handleCreatureEnteredBattlefield(
-                any(), any(), any(), any(), anyBoolean());
     }
 
     private static Card createCard(String name) {

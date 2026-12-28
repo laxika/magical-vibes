@@ -1,12 +1,10 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CastSource;
@@ -18,7 +16,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.LibraryNinjutsuEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsUnblockedAttackingPredicate;
@@ -30,13 +27,10 @@ import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -70,15 +64,11 @@ public class LibraryChoiceHandlerService {
 
     private final PlayerInputService playerInputService;
 
-    private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
-
     private final AttachmentTriggers attachmentTriggers;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport librarySearchSupport;
 
     private final LibrarySelectionService librarySelectionService;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.ManifestService manifestService;
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.BattlefieldPlacementService battlefieldPlacementService;
@@ -237,7 +227,7 @@ public class LibraryChoiceHandlerService {
             gameLogService.append(gameData, GameLog.text(
                     gameData.playerIdToName.get(ownerId) + "'s library is shuffled."));
         }
-        finishSearchAndResume(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private void handleOppositionAgentChoice(GameData gameData, Player player,
@@ -252,7 +242,7 @@ public class LibraryChoiceHandlerService {
         }
         gameLogService.append(gameData, GameLog.text(
                 player.getUsername() + "'s library is shuffled after Opposition Agent's replacement."));
-        finishSearchAndResume(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -390,7 +380,7 @@ public class LibraryChoiceHandlerService {
             if (librarySearch.shuffleAfterSelection()) {
                 LibraryShuffleHelper.shuffleLibrary(gameData, deckOwnerId);
             }
-            finishSearchAndResume(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -399,79 +389,14 @@ public class LibraryChoiceHandlerService {
                 activeSearch.messagePrompt(), activeSearch.messageCanFailToFind()));
     }
 
-    private void resolveManifestChoice(GameData gameData, UUID controllerId,
-                                       List<Card> selectedCards, List<Card> remainingCards,
-                                       boolean remainingToGraveyard) {
-        if (selectedCards.size() != 1 || remainingCards.size() > 1) {
-            throw new IllegalStateException("Manifest selection must choose exactly one of at most two cards");
-        }
-
-        StackEntry sourceEntry = gameData.pendingEffectResolutionEntry;
-        Card sourceCard = sourceEntry == null ? selectedCards.getFirst() : sourceEntry.getCard();
-        Permanent manifestedPermanent = manifestService.manifestCardAndReturnPermanent(
-                gameData, controllerId, sourceCard, selectedCards.getFirst());
-        if (sourceEntry != null && manifestedPermanent != null) {
-            sourceEntry.setChosenPermanentId(manifestedPermanent.getId());
-            // The manifest dread step ends with this answer: "that creature" is thisWay(MANIFEST) (CR 701.62a).
-            sourceEntry.recordStep(StepKind.MANIFEST,
-                    StepOutcome.ofObjects(List.of(manifestedPermanent.getId()), List.of(controllerId)));
-        }
-
-        // A card that can't be manifested is put into the graveyard with the other card, or stays in the library.
-        if (manifestedPermanent == null && remainingToGraveyard) {
-            List<Card> unmanifested = new ArrayList<>(selectedCards);
-            unmanifested.addAll(remainingCards);
-            graveyardService.addCardsFromLibraryToGraveyard(gameData, controllerId, unmanifested);
-            // Only the card not chosen is one "put into your graveyard this way".
-            Card other = remainingCards.isEmpty() ? null : remainingCards.getFirst();
-            ActionEvents.manifestedDread(gameData, controllerId, other != null
-                    && gameData.playerGraveyards.get(controllerId).stream()
-                    .anyMatch(card -> card.getId().equals(other.getId())) ? other : null);
-            finishSearchAndResume(gameData);
-            return;
-        }
-        if (manifestedPermanent == null) {
-            gameData.playerDecks.get(controllerId).addFirst(selectedCards.getFirst());
-        }
-        if (remainingCards.isEmpty()) {
-            if (remainingToGraveyard) {
-                ActionEvents.manifestedDread(gameData, controllerId, null);
-            }
-            finishSearchAndResume(gameData);
-            return;
-        }
-
-        Card remainingCard = remainingCards.getFirst();
-        if (remainingToGraveyard) {
-            boolean enteredGraveyard = graveyardService.addCardToGraveyard(
-                    gameData, controllerId, remainingCard, Zone.LIBRARY);
-            ActionEvents.manifestedDread(gameData, controllerId,
-                    enteredGraveyard ? remainingCard : null);
-            finishSearchAndResume(gameData);
-            return;
-        }
-
-        gameData.playerDecks.get(controllerId).addFirst(remainingCard);
-        // The other card was only looked at, so its name stays out of the public log (the choice's
-        // card name is what the destination log line prints).
-        interactionHandlerRegistry.begin(gameData, new ChoiceContext.LibraryEndChoice(
-                controllerId, List.of(remainingCard.getId()), "a card", ChoiceContext.LibraryEndChoice.TOP)
-                .askedOf(controllerId));
-    }
-
-    /** Ends a search: the resolution it was part of goes on. */
-    private void finishSearchAndResume(GameData gameData) {
-        inputCompletionService.finish(gameData);
-    }
-
     public void completeTappedEntryStateChoice(GameData gameData,
             com.github.laxika.magicalvibes.model.BattlefieldEntryRequest request) {
         if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, request)) {
             inputCompletionService.finish(gameData);
             return;
         }
-        battlefieldPlacementService.place(gameData, request);
-        finishResumedEntry(gameData, request);
+        resolvedPermanentSpellEntrySupport.placeResumedEntry(gameData, request);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -480,17 +405,12 @@ public class LibraryChoiceHandlerService {
      */
     public void completeEntryCounterReplacementOrder(GameData gameData,
             com.github.laxika.magicalvibes.model.ChoiceContext.EntryCounterReplacementOrder order, String label) {
-        if (battlefieldPlacementService.resolveEntryCounterReplacementOrder(gameData, order, label)) {
-            finishResumedEntry(gameData, order.request());
+        if (resolvedPermanentSpellEntrySupport.placeResumedEntry(gameData, order.request(), () ->
+                battlefieldPlacementService.resolveEntryCounterReplacementOrder(gameData, order, label))) {
+            inputCompletionService.finish(gameData);
         } else {
             inputCompletionService.publishStateAfterInput(gameData);
         }
-    }
-
-    private void finishResumedEntry(GameData gameData,
-            com.github.laxika.magicalvibes.model.BattlefieldEntryRequest request) {
-        resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
-        inputCompletionService.finish(gameData);
     }
 
     public void handleLibraryRevealChoice(GameData gameData, Player player, List<UUID> cardIds) {
@@ -545,57 +465,8 @@ public class LibraryChoiceHandlerService {
 
         // Only now: a rejected answer leaves the prompt standing, so the player can answer again.
         gameData.interaction.clearAwaitingInput();
-        completeLibraryRevealChoice(gameData, libraryRevealChoice, cardIds);
-    }
-
-    /**
-     * Completes a validated library reveal choice ({@link #handleLibraryRevealChoice}): hands the answer to the step that
-     * waits for it, or puts the picked cards onto the battlefield face down.
-     */
-    private void completeLibraryRevealChoice(GameData gameData,
-                                             PendingInteraction.LibraryRevealChoice libraryRevealChoice,
-                                             List<UUID> cardIds) {
-        PendingInteraction.LibraryRevealChoice.OntoBattlefield onto = libraryRevealChoice.onto();
-        if (onto == null) {
-            gameData.answerCardPicks(cardIds);
-            inputCompletionService.finish(gameData);
-            return;
-        }
-        UUID controllerId = libraryRevealChoice.playerId();
-        List<Card> selectedCards = allCardsMatchingIds(libraryRevealChoice.allCards(), cardIds);
-        List<Card> remainingCards = new ArrayList<>(libraryRevealChoice.allCards());
-        remainingCards.removeAll(selectedCards);
-        if (onto.manifested()) {
-            resolveManifestChoice(gameData, controllerId, selectedCards, remainingCards,
-                    onto.rest() == LookDestination.GRAVEYARD);
-            return;
-        }
-        cloak(gameData, controllerId, selectedCards);
-        Collections.shuffle(remainingCards);
-        gameData.playerDecks.get(controllerId).addAll(remainingCards);
-        gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(controllerId) + " puts "
-                + LibraryRevealSupport.pluralCards(selectedCards.size()) + " face down onto the battlefield. The rest "
-                + "are put on the bottom of their library in a random order."));
-        if (!gameData.interaction.isAwaitingInput()) {
-            finishSearchAndResume(gameData);
-        }
-    }
-
-    /** The cards, already out of the library, enter together face down as cloaked creatures (CR 701.58a). */
-    private void cloak(GameData gameData, UUID controllerId, List<Card> cards) {
-        Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
-        List<Permanent> entered = new ArrayList<>();
-        for (Card card : cards) {
-            Permanent permanent = new Permanent(card, Zone.LIBRARY);
-            permanent.setFaceDownAsCloaked();
-            permanent.setPutOntoBattlefieldBy(controllerId);
-            battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent, enterTappedTypes,
-                    entered);
-            entered.add(permanent);
-            gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(controllerId)
-                    + " puts a card onto the battlefield face down."));
-        }
-        battlefieldEntryBatchSupport.processEntries(gameData, entered);
+        gameData.answerCardPicks(cardIds);
+        inputCompletionService.finish(gameData);
     }
 
     private static List<Card> allCardsMatchingIds(List<Card> cards, List<UUID> ids) {

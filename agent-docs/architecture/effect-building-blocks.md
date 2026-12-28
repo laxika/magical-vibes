@@ -263,8 +263,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - `ChooseCardEffect.pickingInWholeList(one, several)` asks for several cards at once in a list of every looked-at or revealed card,
   through `PendingInteraction.LibraryRevealChoice` (`{max}` in the prompt is how many may be chosen). The prompt only asks too; what
   bounds the picks is the choice's (`withDifferentPowers()`, a total mana value, `payingLifeForEach(n)`, which pays for each as it is
-  answered). Only cards put onto the battlefield face down (`LookAtTopCardsEffect.cloakTwoFromTopFive`, manifest dread) are still
-  moved as they are answered (`LibraryRevealChoice.onto`).
+  answered). When no choice is left the prompt is skipped and the player is shown the cards instead, if they would otherwise not
+  learn what is put into their hand or face down onto the battlefield.
 - A look that puts cards onto the battlefield has `PutCardsOntoBattlefieldEffect` over `cardsThisWay(CHOOSE)` as its next step, so they
   leave the library as they enter, as one batch, and one that couldn't enter is one of the rest. `.entering(how)` changes that put,
   `.beforeTheRest(steps...)` adds what the text does before "put the rest ..."; `PutCardsOntoBattlefieldEffect.oneOf(cards[, how])` is
@@ -679,7 +679,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   player's library" is `ConditionalEffect(new HappenedThisWay(LOOK), MayEffect(PutCardsIntoLibraryEffect.onBottom(cardsThisWay(LOOK))))`,
   the log naming no card; Jace, the Mind Sculptor, Coral Fighters, Precognition), PUT_INTO_LIBRARY's `cardsThisWay` (a card
   `PutCardsIntoLibraryEffect` put into a library, while it is still there: "then they put it onto the battlefield" is
-  `PutCardsOntoBattlefieldEffect(cardsThisWay(PUT_INTO_LIBRARY))`, The Grand Tour; entry 16 C85), PAY_ENERGY, PAY_LIFE, and MANIFEST (manifest dread, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
+  `PutCardsOntoBattlefieldEffect(cardsThisWay(PUT_INTO_LIBRARY))`, The Grand Tour; entry 16 C85), PAY_ENERGY, PAY_LIFE, and MANIFEST (`PutCardsOntoBattlefieldEffect` `manifested()` or `cloaked()`, so manifest dread too, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
   is a PUT_COUNTERS step; `HappenedThisWay.toAPlayer(kind, PlayerRelation)`; "if two cards that share a card type are discarded
   this way" / "share all their card types were milled this way" is `HappenedThisWay.twoSharing(kind, SharedTypes.A_CARD_TYPE /
   ALL_CARD_TYPES)` over the step's cards (Rowdy Crew, Demonic Covenant; entry 16 C77); `AmountThisWay.milledManaValue()` (CR 701.17c),
@@ -774,7 +774,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 
 **Movers, library, casting:**
 
-- Movers over card subjects: `PutCardsOntoBattlefieldEffect` (`underControlOf`, `manifested()`, `cloaked()` (CR 701.58a, from any zone,
+- Movers over card subjects: `PutCardsOntoBattlefieldEffect` (`underControlOf`, `manifested()`, `cloaked()` (CR 701.58a, from any zone, from a library one at a time, CR 701.58e;
   entry 54 1a), `attachedTo(host)`, face down, entering
   effects, `exiledIfItLeaves()` for "it gains 'if it would leave the battlefield, exile it instead'", entry 16 C25), `PutCardsIntoHandEffect`, `PutCardsIntoLibraryEffect` (`shuffledIn`, `alwaysShuffling`, `onBottomInRandomOrder`; each library
   shuffled once, CR 701.24c, 701.24d), `ShuffleTargetPermanentIntoLibraryEffect.of(subject)` (over `ownedBy(players, filter)` every one of

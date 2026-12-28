@@ -160,9 +160,9 @@ public final class ActionEvents {
         }
     }
 
-    /** {@code manifestingPlayerId} manifested dread, putting {@code cardPutIntoGraveyard} into their graveyard. */
-    public static void manifestedDread(GameData gameData, UUID manifestingPlayerId, Card cardPutIntoGraveyard) {
-        gameData.rulesEvents.occur(new ActionEvent.ManifestedDread(manifestingPlayerId, cardPutIntoGraveyard));
+    /** {@code manifestingPlayerId} manifested dread, putting {@code cardsPutIntoGraveyard} into their graveyard. */
+    public static void manifestedDread(GameData gameData, UUID manifestingPlayerId, List<Card> cardsPutIntoGraveyard) {
+        gameData.rulesEvents.occur(new ActionEvent.ManifestedDread(manifestingPlayerId, cardsPutIntoGraveyard));
     }
 
     /** {@code completingPlayerId} completed a dungeon (CR 309.7). */

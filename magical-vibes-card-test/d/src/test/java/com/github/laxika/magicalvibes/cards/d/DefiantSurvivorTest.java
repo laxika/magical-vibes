@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -106,6 +107,7 @@ class DefiantSurvivorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Single card library manifests its only card")
     void singleCardLibraryManifestsItsOnlyCard() {
         Permanent survivor = harness.addToBattlefieldAndReturn(player1, new DefiantSurvivor());
         Card card = new Forest();
@@ -114,7 +116,6 @@ class DefiantSurvivorTest extends BaseCardTest {
 
         advanceToPostcombatMain();
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.isManifested()

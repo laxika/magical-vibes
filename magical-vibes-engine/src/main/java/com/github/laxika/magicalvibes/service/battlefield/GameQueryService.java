@@ -3314,8 +3314,21 @@ public class GameQueryService {
      * manifesting a noncreature card, and Worms of the Earth doesn't bar manifesting a land card.
      */
     public boolean isManifestBlockedFromZone(GameData gameData, Card card, Zone zone) {
-        return isCardBlockedFromEnteringFromZone(gameData,
-                CastingPermissionService.faceDownSpellCharacteristics(card), zone);
+        return isFaceDownEntryBlockedFromZone(gameData, card, zone, Set.of(CardType.CREATURE));
+    }
+
+    /**
+     * Whether {@code card} can't enter from {@code zone} face down with only {@code cardTypes}: what stops it is judged
+     * by what it would be on the battlefield (CR 614.17d, 708.3), so Worms of the Earth bars a creature card that would
+     * be a face-down land. "Creature cards in graveyards can't enter" also stops the card as it is there, which only
+     * matters for one that wouldn't be a creature face down.
+     */
+    public boolean isFaceDownEntryBlockedFromZone(GameData gameData, Card card, Zone zone, Set<CardType> cardTypes) {
+        Card entering = CastingPermissionService.faceDownSpellCharacteristics(card);
+        entering.setType(null);
+        entering.setAdditionalTypes(cardTypes);
+        return isCardBlockedFromEnteringFromZone(gameData, entering, zone)
+                || !cardTypes.contains(CardType.CREATURE) && isCardBlockedFromEnteringFromZone(gameData, card, zone);
     }
 
     /**
