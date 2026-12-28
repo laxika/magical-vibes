@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
@@ -3159,8 +3160,8 @@ public abstract class AiDecisionEngine {
                 .allMatch(cost -> castingCostService.canPayAdditionalSpellCost(gameData, aiPlayer.getId(), card, cost))) {
             return false;
         }
-        if (!targetSelector.validTargetService().hasRequiredGraveyardCardTargets(gameData, card, option.effects(),
-                aiPlayer.getId())) {
+        if (targetSelector.graveyardTargetGroups().refusal(gameData,
+                SpellGraveyardTargets.of(card, aiPlayer.getId(), option.effects(), 0, null)).isPresent()) {
             return false;
         }
         if (option.effects().stream().anyMatch(EffectResolution::targetsSpellOnStack)) return false;

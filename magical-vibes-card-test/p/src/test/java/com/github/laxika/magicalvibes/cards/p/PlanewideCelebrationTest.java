@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.s.SamutsSprint;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -147,8 +148,7 @@ class PlanewideCelebrationTest extends BaseCardTest {
         addMana();
 
         harness.castSorcery(player1, 0, 20);
-        harness.handleMultipleCardsChosen(player1,
-                List.of(permanent.getId(), permanent.getId(), permanent.getId(), permanent.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(permanent.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(permanent);
@@ -201,5 +201,18 @@ class PlanewideCelebrationTest extends BaseCardTest {
     private void addMana() {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
+    }
+
+    @Test
+    @DisplayName("The return modes ask for cards that need nothing in common")
+    void returnModesAskForUnrelatedCards() {
+        harness.setGraveyard(player1, List.of(new Plains(), new Plains()));
+        harness.setHand(player1, List.of(new PlanewideCelebration()));
+        addMana();
+
+        harness.castSorcery(player1, 0, 20);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).prompt().renderPublic())
+                .isEqualTo("Choose 1 to 4 target permanent cards from your graveyard.");
     }
 }

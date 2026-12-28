@@ -1,11 +1,12 @@
 package com.github.laxika.magicalvibes.model;
 
+import java.util.UUID;
+import java.util.Map;
+import java.util.IdentityHashMap;
+import java.util.Collections;
+import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -113,11 +114,11 @@ public final class EffectResolution {
         for (CardEffect effect : expandConditionalTargetingEffects(rawEffects)) {
             CardSubject.TargetGraveyardCards found = switch (effect) {
                 case SequenceEffect sequence -> targetGraveyardCards(sequence.steps());
-                case PutCardsIntoLibraryEffect put -> targetGraveyardCards(put.cards());
-                case PutCardsIntoHandEffect put -> targetGraveyardCards(put.cards());
-                case PutCardsOntoBattlefieldEffect put -> targetGraveyardCards(put.cards());
-                case ChooseCardEffect choose -> targetGraveyardCards(choose.cards());
-                case ExileCardsEffect exile when exile.cards() != null -> targetGraveyardCards(exile.cards());
+                case PutCardsIntoLibraryEffect put -> put.cards().targetGraveyardCards();
+                case PutCardsIntoHandEffect put -> put.cards().targetGraveyardCards();
+                case PutCardsOntoBattlefieldEffect put -> put.cards().targetGraveyardCards();
+                case ChooseCardEffect choose -> choose.cards().targetGraveyardCards();
+                case ExileCardsEffect exile when exile.cards() != null -> exile.cards().targetGraveyardCards();
                 default -> null;
             };
             if (found != null) {
@@ -127,12 +128,78 @@ public final class EffectResolution {
         return null;
     }
 
-    private static CardSubject.TargetGraveyardCards targetGraveyardCards(CardSubject cards) {
-        return switch (cards) {
-            case CardSubject.TargetGraveyardCards targets -> targets;
-            case CardSubject.Except except -> targetGraveyardCards(except.cards());
-            default -> null;
-        };
+    /**
+     * The target groups of cards in graveyards {@code effects} take ({@link CardEffect#graveyardTargets()}), in the order
+     * they are announced; effects that read the same targets ("put two of those cards into your hand and the rest on the
+     * bottom") have them once. Empty, and nothing allocated, for effects that take none.
+     */
+    public static List<CardSubject.TargetGraveyardCards> graveyardTargets(List<CardEffect> effects) {
+        return graveyardTargets(effects, null);
+    }
+
+    /**
+     * {@link #graveyardTargets(List)} of a spell whose gift was promised or not ({@code giftPromised}, {@code null} while
+     * that isn't known): without the groups of what it does only in the other case.
+     */
+    public static List<CardSubject.TargetGraveyardCards> graveyardTargets(List<CardEffect> effects,
+                                                                         Boolean giftPromised) {
+        List<CardSubject.TargetGraveyardCards> groups = List.of();
+        for (int i = 0; i < effects.size(); i++) {
+            CardEffect effect = effects.get(i);
+            List<CardSubject.TargetGraveyardCards> own = effect == null ? List.of() : effect.graveyardTargets();
+            if (own.isEmpty() || giftPromised != null && effect instanceof ConditionalEffect conditional
+                    && Boolean.valueOf(!giftPromised).equals(giftNeeded(conditional.condition()))) {
+                continue;
+            }
+            if (groups.isEmpty()) {
+                groups = own;
+            } else if (Collections.indexOfSubList(groups, own) < 0) {
+                groups = new ArrayList<>(groups);
+                groups.addAll(own);
+            }
+        }
+        return groups;
+    }
+
+    /**
+     * The cards each of {@code effects} reads, {@code chosen} being those chosen for each of {@code groups}, their target
+     * groups ({@link #graveyardTargets}): by the effect and by the effects it is made of, which the engine resolves.
+     */
+    public static Map<CardEffect, List<UUID>> graveyardTargetsByEffect(List<CardEffect> effects,
+                                                                       List<CardSubject.TargetGraveyardCards> groups,
+                                                                       List<List<UUID>> chosen) {
+        Map<CardEffect, List<UUID>> byEffect = new IdentityHashMap<>();
+        effects.forEach(effect -> addGraveyardTargets(effect, groups, chosen, byEffect));
+        return byEffect;
+    }
+
+    private static void addGraveyardTargets(CardEffect effect, List<CardSubject.TargetGraveyardCards> groups,
+                                            List<List<UUID>> chosen, Map<CardEffect, List<UUID>> byEffect) {
+        List<CardSubject.TargetGraveyardCards> own = effect == null ? List.of() : effect.graveyardTargets();
+        int first = own.isEmpty() ? -1 : Collections.indexOfSubList(groups, own);
+        if (first >= 0) {
+            byEffect.put(effect, chosen.subList(first, first + own.size()).stream().flatMap(List::stream).toList());
+        }
+        switch (effect) {
+            case SequenceEffect sequence ->
+                    sequence.steps().forEach(step -> addGraveyardTargets(step, groups, chosen, byEffect));
+            case ConditionalEffect conditional ->
+                    addGraveyardTargets(conditional.wrapped(), groups, chosen, byEffect);
+            case ConditionalReplacementEffect replacement -> {
+                addGraveyardTargets(replacement.baseEffect(), groups, chosen, byEffect);
+                addGraveyardTargets(replacement.upgradedEffect(), groups, chosen, byEffect);
+            }
+            case null, default -> {
+            }
+        }
+    }
+
+    /** Whether {@code condition} needs the gift promised, or needs it not promised; {@code null} for any other. */
+    private static Boolean giftNeeded(Condition condition) {
+        if (condition instanceof GiftPromised) {
+            return true;
+        }
+        return condition instanceof NotCondition not && not.inner() instanceof GiftPromised ? false : null;
     }
 
     /**
@@ -690,15 +757,13 @@ public final class EffectResolution {
     }
 
     private static boolean declaresOptionalTarget(CardEffect effect) {
+        List<CardSubject.TargetGraveyardCards> groups = effect.graveyardTargets();
+        if (!groups.isEmpty()) {
+            return groups.stream().noneMatch(group -> group.ofTargetPlayer() || group.minTargets() > 0);
+        }
         return switch (effect) {
-            case ReturnTargetCardsFromGraveyardToBattlefieldEffect returned ->
-                    returned.xScaled() || returned.minTargets() == 0;
-            case ReturnTargetCardsFromGraveyardToHandEffect returned when returned.targetGroups().isEmpty() ->
-                    returned.xScaled() || !returned.exactTargets() && returned.minTargets() == 0;
             case ReturnCardFromGraveyardEffect returned -> returned.upTo();
             case DealDividedDamageEffect divided -> divided.allowsZeroTargetsWithPositiveTotal();
-            case TargetedGraveyardCardsEffect cards when !cards.targetPlayer() -> true;
-            case IndependentlyTargetedGraveyardCardsEffect cards -> cards.hasOptionalTarget();
             case ExileCardsEffect exiled -> exiled.hasOptionalTarget();
             default -> false;
         };

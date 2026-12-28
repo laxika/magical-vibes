@@ -1,10 +1,7 @@
 package com.github.laxika.magicalvibes.service.target;
 
 import com.github.laxika.magicalvibes.model.effect.ExtraTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
@@ -594,120 +591,6 @@ class TargetLegalityServiceTest {
                     .contains("Must target 2 cards");
             assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
                     List.of(first.getId(), second.getId()))).isEmpty();
-        }
-
-        @Test
-        @DisplayName("Exactly N can be chosen only while N cards it could target are in the graveyards it searches")
-        void exactlyNNeedsThatManyTargetableCards() {
-            Card source = createCreature("Source", CardColor.BLACK);
-            List<CardEffect> effects = List.of(new PutCardsOntoBattlefieldEffect(
-                    Subjects.targetGraveyardCards(null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2).exactly()));
-            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
-            gd.playerGraveyards.get(player1Id).add(createCreature("Own", CardColor.GREEN));
-            gd.playerGraveyards.get(player2Id).add(createCreature("Foreign", CardColor.GREEN));
-
-            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isFalse();
-
-            gd.playerGraveyards.get(player1Id).add(createCreature("Own", CardColor.GREEN));
-
-            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isTrue();
-        }
-
-        @Test
-        @DisplayName("Exactly N from a single graveyard needs N in one graveyard")
-        void exactlyNFromASingleGraveyardNeedsThemInOne() {
-            Card source = createCreature("Source", CardColor.BLACK);
-            List<CardEffect> effects = List.of(new PutCardsOntoBattlefieldEffect(Subjects.targetGraveyardCards(
-                    null, GraveyardSearchScope.ALL_GRAVEYARDS, 2).fromASingleGraveyard().exactly()));
-            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
-            gd.playerGraveyards.get(player1Id).add(createCreature("Own", CardColor.GREEN));
-            gd.playerGraveyards.get(player2Id).add(createCreature("Foreign", CardColor.GREEN));
-
-            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isFalse();
-
-            gd.playerGraveyards.get(player2Id).add(createCreature("Foreign", CardColor.GREEN));
-
-            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isTrue();
-        }
-
-        @Test
-        @DisplayName("Two cards returned that must share a creature type need such a pair in their controller's graveyard")
-        void sharedCreatureTypeNeedsAPair() {
-            Card source = createCreature("Source", CardColor.BLACK);
-            CardPredicate creature = new CardTypePredicate(CardType.CREATURE);
-            List<CardEffect> effects = List.of(
-                    ReturnTargetCardsFromGraveyardToHandEffect.exactlyTwoSharingCreatureType(creature));
-            Card first = createCreature("First", CardColor.GREEN);
-            Card second = createCreature("Second", CardColor.GREEN);
-            when(gameQueryService.targetableGraveyardCards(gd, player1Id, player1Id)).thenReturn(List.of(first, second));
-            when(predicateEvaluationService.matchesCardPredicate(any(), eq(creature), isNull(), eq(gd))).thenReturn(true);
-
-            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isFalse();
-
-            when(gameQueryService.shareCreatureType(gd, first, second)).thenReturn(true);
-
-            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isTrue();
-        }
-
-        @Test
-        @DisplayName("An independent target group that must have a target needs a card matching its own filter")
-        void requiredIndependentGroupNeedsAMatchingCard() {
-            Card source = createCreature("Source", CardColor.BLACK);
-            CardPredicate required = new CardTypePredicate(CardType.CREATURE);
-            CardPredicate optional = new CardTypePredicate(CardType.ARTIFACT);
-            List<CardEffect> effects = List.of(new ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect(
-                    List.of(required, optional),
-                    List.of(GraveyardChoiceDestination.BATTLEFIELD, GraveyardChoiceDestination.BATTLEFIELD),
-                    List.of("creature card", "artifact card"), List.of(1, 0), false));
-            Card candidate = createCreature("Candidate", CardColor.GREEN);
-            when(gameQueryService.targetableGraveyardCards(gd, player1Id, player1Id)).thenReturn(List.of(candidate));
-
-            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isFalse();
-
-            when(predicateEvaluationService.matchesCardPredicate(candidate, required, source.getId(), gd))
-                    .thenReturn(true);
-
-            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isTrue();
-        }
-
-        @Test
-        @DisplayName("Cards returned to the battlefield need as many matching cards as must be targeted")
-        void returnToBattlefieldNeedsItsMinimum() {
-            Card source = createCreature("Source", CardColor.BLACK);
-            CardPredicate creature = new CardTypePredicate(CardType.CREATURE);
-            List<CardEffect> effects = List.of(
-                    ReturnTargetCardsFromGraveyardToBattlefieldEffect.withTargetBounds(creature, 2, 2));
-            Card first = createCreature("First", CardColor.GREEN);
-            Card second = createCreature("Second", CardColor.GREEN);
-            when(gameQueryService.targetableGraveyardCards(gd, player1Id, player1Id)).thenReturn(List.of(first, second));
-            when(predicateEvaluationService.matchesCardPredicate(first, creature, source.getId(), gd, player1Id))
-                    .thenReturn(true);
-
-            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isFalse();
-
-            when(predicateEvaluationService.matchesCardPredicate(second, creature, source.getId(), gd, player1Id))
-                    .thenReturn(true);
-
-            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isTrue();
-        }
-
-        @Test
-        @DisplayName("Up to N cards returned to the battlefield need no card at all")
-        void upToNReturnedToBattlefieldNeedsNoCard() {
-            Card source = createCreature("Source", CardColor.BLACK);
-
-            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source,
-                    List.of(ReturnTargetCardsFromGraveyardToBattlefieldEffect.withTargetBounds(
-                            new CardTypePredicate(CardType.CREATURE), 2, 0)), player1Id)).isTrue();
-        }
-
-        @Test
-        @DisplayName("Up to N needs no card at all")
-        void upToNNeedsNoCard() {
-            Card source = createCreature("Source", CardColor.BLACK);
-
-            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source,
-                    List.of(putOnBottom(GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2)), player1Id)).isTrue();
         }
     }
 

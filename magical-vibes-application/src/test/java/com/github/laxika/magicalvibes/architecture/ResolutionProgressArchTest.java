@@ -126,17 +126,7 @@ class ResolutionProgressArchTest {
 
     /** The fields of {@link GraveyardTargetOperationState}, by why no stack entry keeps them. */
     private static final Map<String, List<String>> GRAVEYARD_OPERATION = Map.ofEntries(
-            entry("the spell being cast or the trigger being put on the stack whose graveyard targets are chosen: its "
-                    + "entry is made with them", List.of(
-                    "card", "controllerId", "effects", "entryType", "xValue", "spellXValueOverride",
-                    "chosenCreatureType", "anyNumber", "giftPromised", "singleGraveyard", "targetPlayerId",
-                    "physicalCard", "castWithAdventure", "kicked", "repeatedAdditionalCosts", "spellCounterTargetId",
-                    "permanentTargetIds", "handCastCompletion")),
-            entry("the graveyard target groups chosen before the one being asked for, before there is an entry", List.of(
-                    "independentTargetGroupIndex", "independentTargetCardIds", "independentTargetGroupSizes",
-                    "pendingSpellGraveyardChoiceEffects", "activeSpellGraveyardChoiceEffect",
-                    "spellGraveyardCardIdsByEffect")),
-            entry("a cast stopped for an answer, made again with it", List.of("stoppedCast", "castCostCards")),
+            entry("a cast stopped for an answer, made again with it", List.of("spellTargets", "castCostCards")),
             entry("what is chosen as a permanent enters, which any effect, land play or turn-based action can begin",
                     List.of("asEntersExile", "asEntersOpponentExileToGraveyard")));
 

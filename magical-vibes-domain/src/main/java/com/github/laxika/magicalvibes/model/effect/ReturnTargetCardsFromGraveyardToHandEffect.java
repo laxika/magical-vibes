@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.effect.CardSubject.TargetGraveyardCards.Together;
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
@@ -279,6 +282,29 @@ Set<CardType> requiredCardTypes) implements TargetCardGroupEffect {
     @Override
     public boolean actsOnlyOnItsTargets() {
         return true;
+    }
+
+    /**
+     * The target cards, in its controller's graveyard; none for an activated ability whose own target groups
+     * ({@code targetGroups}) are these cards.
+     */
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        if (!targetGroups.isEmpty()) {
+            return List.of();
+        }
+        DynamicAmount most = xScaled ? new XValue() : dynamicMaxTargets != null ? dynamicMaxTargets : new Fixed(maxTargets);
+        CardSubject.TargetGraveyardCards targets = CardSubject.TargetGraveyardCards.upTo(filter,
+                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, most);
+        if (requireSharedCreatureType) {
+            targets = targets.choosing(new Together.SharingACreatureType());
+        } else if (!maxOnePerCardType.isEmpty()) {
+            targets = targets.choosing(new Together.OneForEach(maxOnePerCardType.stream().sorted()
+                    .<CardPredicate>map(CardTypePredicate::new).toList()));
+        } else if (!requiredCardTypes.isEmpty()) {
+            targets = targets.choosing(new Together.CoveringEach(requiredCardTypes));
+        }
+        return List.of(xScaled || exactTargets ? targets.exactly() : targets.atLeast(new Fixed(minTargets)));
     }
 
     @Override

@@ -1,36 +1,64 @@
 package com.github.laxika.magicalvibes.model;
 
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import java.util.IdentityHashMap;
+import java.util.ArrayList;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.function.BiConsumer;
 
+/** What the player choosing cards in graveyards chooses them for. */
 @InCopies(InCopies.Treatment.COPIED)
 public class GraveyardTargetOperationState {
-    public int independentTargetGroupIndex = -1;
-    public final java.util.List<UUID> independentTargetCardIds = new java.util.ArrayList<>();
-    public final java.util.List<Integer> independentTargetGroupSizes = new java.util.ArrayList<>();
+    /**
+     * The spell whose caster is choosing the cards in graveyards it targets (CR 601.2c); {@code null} when none is asked
+     * for.
+     */
+    public SpellTargetChoice spellTargets;
 
-    public Card card;
-    public UUID controllerId;
-    public List<CardEffect> effects;
-    public StackEntryType entryType;
-    public int xValue;
     /**
-     * The X chosen for the spell when it differs from the number of targets being chosen ({@link #xValue}
-     * doubles as the required target count), so the resulting stack entry carries the real X (Soul Strings).
+     * The choice of the target cards in graveyards of a spell whose cast stopped, before it paid anything, to ask for
+     * them: one question for each of its target groups, asked in order, the cast then made again with what was chosen.
+     * Immutable, so a simulation copy shares it.
+     *
+     * @param spell     what was known of the spell as the cast stopped
+     * @param questions its target groups, in the order of {@link SpellGraveyardTargets#groups()}
+     * @param cast      the cast to make again
+     * @param chosen    the cards chosen for each group so far; the group after them is being asked for
      */
-    public Integer spellXValueOverride;
-    public CardSubtype chosenCreatureType;
-    public boolean anyNumber;
-    public boolean giftPromised;
+    public record SpellTargetChoice(SpellGraveyardTargets spell, List<TargetQuestion> questions,
+                                    GameData.SpellCastReplay cast, List<List<UUID>> chosen) {
+        public SpellTargetChoice {
+            questions = List.copyOf(questions);
+            chosen = List.copyOf(chosen);
+        }
+
+        /** The group being asked for. */
+        public TargetQuestion asked() {
+            return questions.get(chosen.size());
+        }
+
+        /** This choice with {@code cardIds} chosen for the group being asked for. */
+        public SpellTargetChoice choosing(List<UUID> cardIds) {
+            List<List<UUID>> all = new ArrayList<>(chosen);
+            all.add(List.copyOf(cardIds));
+            return new SpellTargetChoice(spell, questions, cast, all);
+        }
+    }
+
     /**
-     * Whether all chosen targets must come from one graveyard ("... from a single graveyard",
-     * Scarab Feast). Enforced in {@code GraveyardChoiceHandlerService.handleMultipleCardsChosen}.
+     * One target group of a spell as its caster chooses for it.
+     *
+     * @param group         the group
+     * @param cards         the cards it may take
+     * @param min           the fewest of them it takes
+     * @param max           the most of them it may take, however many there are
+     * @param mostManaValue the most their mana values may add up to, or {@code null} for no cap
      */
-    public boolean singleGraveyard;
+    public record TargetQuestion(CardSubject.TargetGraveyardCards group, List<Card> cards, int min, int max,
+                                 Integer mostManaValue) {
+        public TargetQuestion {
+            cards = List.copyOf(cards);
+        }
+    }
 
     /**
      * A cast through the cast session waiting for the cards one of its costs takes, named for that cost's {@code key}:
@@ -44,48 +72,12 @@ public class GraveyardTargetOperationState {
                                 int minimumCardTypes, CardCostReduction reduction) {
     }
 
-    /** Target player for effects like "Target player shuffles ... from their graveyard" */
-    public UUID targetPlayerId;
-    /** Remaining cast-time graveyard target groups for spells with more than one such group. */
-    public List<CardEffect> pendingSpellGraveyardChoiceEffects = List.of();
-    /** The cast-time graveyard target group currently being answered. */
-    public CardEffect activeSpellGraveyardChoiceEffect;
-    /** Selected graveyard cards kept separately for each cast-time target group. */
-    public final Map<CardEffect, List<UUID>> spellGraveyardCardIdsByEffect = new IdentityHashMap<>();
-    /**
-     * The cast, from whichever zone, that stopped before paying anything to ask for its graveyard targets (CR 601.2c);
-     * the answer makes it again with them announced. Null otherwise.
-     */
-    public GameData.SpellCastReplay stoppedCast;
     /**
      * The cast that stopped before paying anything to ask which cards one of its costs takes: the graveyard cards it
      * exiles for delve (CR 702.66a), or those an additional cost exiles or discards (CR 601.2b); the answer makes it
      * again with them named. Null otherwise.
      */
     public CastCostCards castCostCards;
-    /**
-     * For a cast from hand that stopped to ask for its graveyard targets once its costs were paid: given the spell
-     * just put on the stack with them, it stamps what the cast chose and paid on it and makes it cast (CR 601.2i), as
-     * the cast does to a spell that asks for no graveyard target. It holds only values fixed as the spell was cast,
-     * so a simulation copy shares it. Null when no such cast waits.
-     */
-    public BiConsumer<GameData, StackEntry> handCastCompletion;
-    /** Physical hand card for an alternate-face spell whose cast face is stored in {@link #card}. */
-    public Card physicalCard;
-    /** Whether the pending spell was cast as an Adventure. */
-    public boolean castWithAdventure;
-    /** Whether the pending spell's optional kicker-style cost was paid. */
-    public boolean kicked;
-    /** The payments of the pending spell's repeatable additional costs, one entry per payment. */
-    public List<String> repeatedAdditionalCosts = List.of();
-    /**
-     * Spell-on-stack target (a counter) chosen at cast time for a modal mode that pairs a counter
-     * with an interactive graveyard return (e.g. Soul Manipulation's "both" mode). Carried through
-     * the graveyard-choice flow so the counter survives onto the resulting stack entry's targetId.
-     */
-    public UUID spellCounterTargetId;
-    /** Battlefield/player targets selected for a modal spell paired with this graveyard choice. */
-    public List<UUID> permanentTargetIds;
     /**
      * As-enters graveyard exile choice. When set,
      * {@code GraveyardChoiceHandlerService.handleMultipleCardsChosen} exiles the chosen cards

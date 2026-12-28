@@ -30,7 +30,7 @@ public class EbonyCharm extends Card {
                                 "Target must be an opponent")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile up to three target cards from a single graveyard",
-                        new ExileCardsFromGraveyardEffect(3, 0)),
+                        new ExileCardsFromGraveyardEffect(3, 0, true)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target creature gains fear until end of turn",
                         new GrantKeywordEffect(Keyword.FEAR, Subjects.target()),

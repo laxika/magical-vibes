@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
+import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.model.effect.*;
@@ -77,6 +79,7 @@ public class CastLegality {
     private final LandPlayLegality landPlayLegality;
     private final CastCosts castCosts;
     private final FreeCastChecks freeCastChecks;
+    private final GraveyardTargetGroups graveyardTargetGroups;
 
     /**
      * Why {@code candidate} can't begin to be cast now, or empty when it may: a card cast only from a graveyard
@@ -572,7 +575,8 @@ public class CastLegality {
         }
 
         // MTG rule 601.2c: "two target creature cards in your graveyard" can't be cast without two there to target.
-        return validTargetService.hasRequiredGraveyardCardTargets(gameData, card, targetingSpellEffects, playerId);
+        return graveyardTargetGroups.refusal(gameData,
+                SpellGraveyardTargets.of(card, playerId, targetingSpellEffects, 0, null)).isEmpty();
     }
 
     /**

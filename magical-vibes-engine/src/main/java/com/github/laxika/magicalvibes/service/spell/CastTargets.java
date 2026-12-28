@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 
 import java.util.List;
 import java.util.UUID;
@@ -94,11 +94,14 @@ final class CastTargets {
     /** The sizes of the target groups the target list was sorted into, or empty. */
     List<Integer> modalTargetGroupSizes;
 
-    /** The spell's effect returning target graveyard cards to the battlefield, or null. */
-    ReturnTargetCardsFromGraveyardToBattlefieldEffect returnToBattlefieldEffect;
+    /**
+     * What the spell's target groups of cards in graveyards are chosen by, when it is an instant or sorcery cast face up,
+     * else null.
+     */
+    SpellGraveyardTargets graveyardSpell;
 
-    /** The caster's graveyard as it was before costs were paid, when the spell returns X cards from it, else empty. */
-    List<UUID> graveyardIdsBeforeCosts;
+    /** The cards chosen for each of those groups. */
+    List<List<UUID>> graveyardCardIds = List.of();
 
     /**
      * Starts the targets as announced.

@@ -3181,7 +3181,7 @@ class RandomAiDecisionEngineTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(stackEntry.getTargetCardIds())
-                .containsExactly(firstInstant.getId(), sorcery.getId());
+                .containsExactlyInAnyOrder(firstInstant.getId(), sorcery.getId());
         assertThat(gameData.interaction.isAwaitingInput()).isFalse();
     }
 

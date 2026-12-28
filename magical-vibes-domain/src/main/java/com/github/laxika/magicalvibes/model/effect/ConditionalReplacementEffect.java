@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import java.util.List;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 
 /**
@@ -30,6 +31,12 @@ public record ConditionalReplacementEffect(
      */
     public ConditionalReplacementEffect(Condition condition, CardEffect upgradedEffect) {
         this(condition, null, upgradedEffect);
+    }
+
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        List<CardSubject.TargetGraveyardCards> base = baseEffect == null ? List.of() : baseEffect.graveyardTargets();
+        return base.isEmpty() && upgradedEffect != null ? upgradedEffect.graveyardTargets() : base;
     }
 
     @Override

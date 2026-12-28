@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CoercedToKill;
@@ -220,5 +221,24 @@ class PushPullTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Choosing no target for Pull as the cast is announced is an answer: they aren't asked for again")
+    void pullWithNoTargetIsAskedOnce() {
+        harness.setGraveyard(player2, List.of(new GrizzlyBears()));
+        harness.setHand(player1, List.of(new PushPull()));
+        harness.addMana(player1, ManaColor.BLACK, 6);
+
+        harness.beginCast(player1, CastStart.fromHand(0));
+
+        PendingInteraction.MultiGraveyardChoice asked =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(asked).isNotNull();
+        assertThat(asked.maxCount()).isEqualTo(1);
+        harness.handleMultipleCardsChosen(player1, List.of());
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getLast().getTargetCardIds()).isEmpty();
     }
 }

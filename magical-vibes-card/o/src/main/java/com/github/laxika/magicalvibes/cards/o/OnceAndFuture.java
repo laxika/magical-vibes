@@ -19,7 +19,6 @@ public class OnceAndFuture extends Card {
     public OnceAndFuture() {
         List<CardPredicate> filters = List.of(new CardTruePredicate(), new CardTruePredicate());
         List<Integer> minimumTargetCounts = List.of(1, 0);
-        List<String> targetDescriptions = List.of("card", "other card");
 
         addSpellEffect(new ConditionalReplacementEffect(
                 Conditions.spentToCastAtLeast(3, ManaColor.GREEN),
@@ -27,13 +26,11 @@ public class OnceAndFuture extends Card {
                         filters,
                         List.of(GraveyardChoiceDestination.HAND,
                                 GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY),
-                        targetDescriptions,
                         minimumTargetCounts,
                         true),
                 new ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect(
                         filters,
                         List.of(GraveyardChoiceDestination.HAND, GraveyardChoiceDestination.HAND),
-                        targetDescriptions,
                         minimumTargetCounts,
                         true)));
         addSpellEffect(new ExileSpellEffect());

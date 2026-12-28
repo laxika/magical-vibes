@@ -3338,7 +3338,6 @@ class MediumAiDecisionEngineTest {
         spell.addSpellEffect(new ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect(
                 List.of(creature, creature),
                 List.of(GraveyardChoiceDestination.BATTLEFIELD, GraveyardChoiceDestination.BATTLEFIELD),
-                List.of("creature card", "creature card"),
                 List.of(1, 0),
                 true));
         spell.addSpellEffect(new DrawCardEffect(2));

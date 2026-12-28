@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import java.util.List;
 
 /**
@@ -105,6 +106,11 @@ public record SequenceEffect(List<CardEffect> steps, boolean optionalTarget, boo
     @Override
     public boolean hasAbilityResolutionCondition() {
         return steps.stream().anyMatch(CardEffect::hasAbilityResolutionCondition);
+    }
+
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return EffectResolution.graveyardTargets(steps);
     }
 
     /**

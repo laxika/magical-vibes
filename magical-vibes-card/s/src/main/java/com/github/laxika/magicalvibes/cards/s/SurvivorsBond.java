@@ -39,7 +39,6 @@ public class SurvivorsBond extends Card {
                         new ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect(
                                 List.of(humanCreature, nonHumanCreature),
                                 List.of(GraveyardChoiceDestination.HAND, GraveyardChoiceDestination.HAND),
-                                List.of("Human creature card", "non-Human creature card"),
                                 List.of(1, 1),
                                 true))
         )));

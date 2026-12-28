@@ -643,6 +643,11 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
     }
 
     @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return CardSubject.graveyardTargetsOf(cards);
+    }
+
+    @Override
     public TargetSpec targetSpec() {
         return cards.targetSpec();
     }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import java.util.List;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -76,6 +77,11 @@ public record PutCardsIntoHandEffect(CardSubject cards) implements CardEffect {
 
     private static String fromGraveyard(String what) {
         return what + " from your graveyard to return to your hand";
+    }
+
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return CardSubject.graveyardTargetsOf(cards);
     }
 
     @Override

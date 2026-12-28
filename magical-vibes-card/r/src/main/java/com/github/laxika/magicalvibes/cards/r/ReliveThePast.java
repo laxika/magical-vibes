@@ -36,7 +36,6 @@ public class ReliveThePast extends Card {
                         GraveyardChoiceDestination.BATTLEFIELD,
                         GraveyardChoiceDestination.BATTLEFIELD,
                         GraveyardChoiceDestination.BATTLEFIELD),
-                List.of("artifact card", "land card", "non-Aura enchantment card"),
                 new AnimatePermanentsEffect(5, 5, List.of(CardSubtype.ELEMENTAL), Set.of(), null,
                         Set.of(), Subjects.target(), Duration.PERMANENT)));
     }

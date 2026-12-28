@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -118,6 +119,11 @@ public record PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolea
     public PutCardsIntoLibraryEffect asTheyWerePicked() {
         return new PutCardsIntoLibraryEffect(cards, onTop, randomOrder, shuffled, alwaysShuffled, cardsAbove,
                 arrangedBy, true);
+    }
+
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return CardSubject.graveyardTargetsOf(cards);
     }
 
     @Override

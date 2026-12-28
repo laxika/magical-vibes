@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
+import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
 import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
@@ -122,6 +124,7 @@ public class MayCastHandlerService {
     private final com.github.laxika.magicalvibes.service.cast.CastingCostService castingCostService;
     private final com.github.laxika.magicalvibes.service.cast.CastingPermissionService castingPermissionService;
     private final TargetLegalityService targetLegalityService;
+    private final GraveyardTargetGroups graveyardTargetGroups;
     private final CopySupport copySupport;
     private final ValidTargetService validTargetService;
     private final LifeSupport lifeSupport;
@@ -214,8 +217,8 @@ public class MayCastHandlerService {
      */
     private boolean resolutionCastProhibited(GameData gameData, UUID playerId, Card card) {
         return !castingPermissionService.mayBeginCastDuringResolution(gameData, playerId, card)
-                || !spellCastingService.hasRequiredGraveyardTargets(gameData, playerId, card,
-                card.getCastingCostsAndSpellEffects(), 0, null);
+                || graveyardTargetGroups.refusal(gameData, SpellGraveyardTargets.of(card, playerId,
+                card.getCastingCostsAndSpellEffects(), 0, null)).isPresent();
     }
 
     /**

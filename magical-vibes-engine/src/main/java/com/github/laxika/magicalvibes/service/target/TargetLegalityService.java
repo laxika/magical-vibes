@@ -29,7 +29,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -49,7 +48,6 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CombatDamageResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
-import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.AggregateManaValueTargetEffect;
@@ -189,7 +187,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.OwnedPermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
@@ -208,12 +205,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.function.ToIntBiFunction;
-import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 @Service
@@ -2987,199 +2982,10 @@ public class TargetLegalityService {
     }
 
     /**
-     * Whether the spell can choose as many of the target cards in graveyards its steps name
-     * ({@link CardSubject.TargetGraveyardCards}) as they require at least ("two target creature cards in your graveyard":
-     * two), from one graveyard where they say so, those its "return target cards from your graveyard to your hand"
-     * requires ({@link #checkGraveyardReturnTargets}), those its "return target cards from a graveyard to the
-     * battlefield" requires ({@link ReturnTargetCardsFromGraveyardToBattlefieldEffect#minTargets()}), and one for each
-     * independent group that must have a target ({@link IndependentlyTargetedGraveyardCardsEffect}), a kicked spell's
-     * own groups aside; a spell that can't choose them can't be cast (CR 601.2c). True when it requires none.
-     */
-    public boolean hasRequiredGraveyardCardTargets(GameData gameData, Card card, List<CardEffect> spellEffects,
-                                                   UUID controllerId) {
-        if (spellEffects.stream().filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
-                .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast).findFirst()
-                .flatMap(returned -> checkGraveyardReturnTargets(gameData, controllerId, card, returned, false, false))
-                .isPresent()) {
-            return false;
-        }
-        if (EffectResolution.expandConditionalTargetingEffects(spellEffects).stream()
-                .filter(IndependentlyTargetedGraveyardCardsEffect.class::isInstance)
-                .map(IndependentlyTargetedGraveyardCardsEffect.class::cast)
-                .anyMatch(independent -> !hasRequiredIndependentTargets(gameData, card, independent, controllerId))) {
-            return false;
-        }
-        if (spellEffects.stream().filter(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::isInstance)
-                .map(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::cast)
-                .anyMatch(returned -> !hasRequiredReturnTargets(gameData, card, returned, controllerId))) {
-            return false;
-        }
-        CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(spellEffects);
-        if (targets == null || targets.minTargets() == 0) {
-            return true;
-        }
-        if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
-            return false;
-        }
-        int total = 0;
-        for (UUID ownerId : targets.scope().graveyardOwners(gameData.orderedPlayerIds, controllerId)) {
-            int inThisGraveyard = (int) gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream()
-                    .filter(candidate -> !gameQueryService.isLandCardTargetRestricted(gameData, candidate, controllerId))
-                    .filter(candidate -> targets.filter() == null || predicateEvaluationService.matchesCardPredicate(
-                            candidate, targets.filter(), card.getId(), gameData, ownerId))
-                    .count();
-            total = targets.singleGraveyard() ? Math.max(total, inThisGraveyard) : total + inThisGraveyard;
-        }
-        return total >= targets.minTargets();
-    }
-
-    private boolean hasRequiredReturnTargets(GameData gameData, Card card,
-                                             ReturnTargetCardsFromGraveyardToBattlefieldEffect effect,
-                                             UUID controllerId) {
-        if (effect.minTargets() == 0) {
-            return true;
-        }
-        Set<UUID> diedThisTurn = effect.fromBattlefieldThisTurn()
-                ? DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory()) : null;
-        LongStream inEach = effect.source().graveyardOwners(gameData.orderedPlayerIds, controllerId).stream()
-                .mapToLong(ownerId -> targetCardsIn(gameData, ownerId, controllerId)
-                        .filter(candidate -> diedThisTurn == null || diedThisTurn.contains(candidate.getId()))
-                        .filter(candidate -> effect.filter() == null || predicateEvaluationService
-                                .matchesCardPredicate(candidate, effect.filter(), card.getId(), gameData, ownerId))
-                        .count());
-        return (effect.singleGraveyard() ? inEach.max().orElse(0) : inEach.sum()) >= effect.minTargets();
-    }
-
-    private boolean hasRequiredIndependentTargets(GameData gameData, Card card,
-                                                  IndependentlyTargetedGraveyardCardsEffect effect,
-                                                  UUID controllerId) {
-        for (int group = 0; group < effect.targetFilters().size(); group++) {
-            if (effect.minimumTargetCounts().get(group) == 0 || effect.targetGroupsOnlyWhenKicked().get(group)) {
-                continue;
-            }
-            CardPredicate filter = effect.targetFilters().get(group);
-            if (effect.targetScopes().get(group).graveyardOwners(gameData.orderedPlayerIds, controllerId).stream()
-                    .flatMap(ownerId -> targetCardsIn(gameData, ownerId, controllerId))
-                    .noneMatch(candidate -> predicateEvaluationService.matchesCardPredicate(
-                            candidate, filter, card.getId(), gameData))) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Why {@code card} can't choose the target cards {@code effect} returns from its controller's graveyard
-     * (CR 601.2c): too few match, none of a card type it needs one of, or no two that share a creature type where it
-     * wants a pair. Its target group's minimum is the one of a kicked spell or a promised gift where it was.
-     */
-    public Optional<GameText> checkGraveyardReturnTargets(GameData gameData, UUID controllerId, Card card,
-                                                          ReturnTargetCardsFromGraveyardToHandEffect effect,
-                                                          boolean kicked, boolean giftPromised) {
-        int requiredTargets = effect.minTargets();
-        int targetGroupIndex = card.getEffectTargetIndex(effect);
-        if (targetGroupIndex >= 0 && targetGroupIndex < card.getTargetGroups().size()) {
-            TargetGroup targetGroup = card.getTargetGroups().get(targetGroupIndex);
-            if (targetGroup.getFilter() instanceof GraveyardCardPredicateTargetFilter) {
-                int groupMinTargets = giftPromised
-                        ? targetGroup.getGiftPromisedMinTargets()
-                        : kicked ? targetGroup.getKickedMinTargets() : targetGroup.getMinTargets();
-                requiredTargets = Math.max(requiredTargets, groupMinTargets);
-            }
-        }
-        if (requiredTargets <= 0 && !effect.requireSharedCreatureType()) {
-            return Optional.empty();
-        }
-        List<Card> matching = targetCardsIn(gameData, controllerId, controllerId)
-                .filter(candidate -> predicateEvaluationService.matchesCardPredicate(candidate, effect.filter(), null,
-                        gameData))
-                .toList();
-        if (matching.size() < requiredTargets) {
-            return Optional.of(GameText.plain("The spell requires " + requiredTargets
-                    + " matching cards in your graveyard"));
-        }
-        for (CardType requiredType : effect.requiredCardTypes()) {
-            if (matching.stream().noneMatch(candidate ->
-                    gameQueryService.cardHasType(candidate, requiredType, gameData, controllerId))) {
-                return Optional.of(GameText.plain("The spell requires a " + requiredType.name().toLowerCase()
-                        + " card in your graveyard"));
-            }
-        }
-        return !effect.requireSharedCreatureType() || matching.stream().anyMatch(first -> matching.stream()
-                .anyMatch(second -> !first.getId().equals(second.getId())
-                        && gameQueryService.shareCreatureType(gameData, first, second))) ? Optional.empty()
-                : Optional.of(GameText.plain("The spell requires two creature cards that share a creature type"));
-    }
-
-    /**
-     * The greatest X for which enough cards lie in graveyards to choose the X target cards one of {@code spellEffects}
-     * takes from there, as many different mana values where the card wants its targets to differ in them (CR 601.2c),
-     * from the graveyard of {@code targetPlayerId} where they are a target player's, or of whichever player has the
-     * most while it is {@code null}; empty when no effect takes X of them.
-     */
-    public OptionalInt greatestXOfTargetGraveyardCards(GameData gameData, Card card, List<CardEffect> spellEffects,
-                                                       UUID controllerId, UUID targetPlayerId) {
-        OptionalInt greatest = OptionalInt.empty();
-        CardSubject.TargetGraveyardCards ofPlayer = EffectResolution.targetGraveyardCards(spellEffects);
-        if (ofPlayer != null && ofPlayer.ofTargetPlayer()) {
-            greatest = OptionalInt.of((int) gameData.orderedPlayerIds.stream()
-                    .filter(ownerId -> targetPlayerId == null || ownerId.equals(targetPlayerId))
-                    .mapToLong(ownerId -> targetCardsIn(gameData, ownerId, controllerId)
-                            .filter(candidate -> ofPlayer.filter() == null || predicateEvaluationService
-                                    .matchesCardPredicate(candidate, ofPlayer.filter(), card.getId(), gameData, ownerId))
-                            .count())
-                    .max().orElse(0));
-        }
-        for (CardEffect effect : spellEffects) {
-            long most = switch (effect) {
-                case ExileCardsFromGraveyardEffect exile
-                        when exile.xScaled() && exile.exactTargets() -> {
-                    LongStream inEach = (exile.singleGraveyard() ? GraveyardSearchScope.ALL_GRAVEYARDS
-                            : exile.exactSpellGraveyardScope())
-                            .graveyardOwners(gameData.orderedPlayerIds, controllerId).stream()
-                            .mapToLong(ownerId -> targetCardsIn(gameData, ownerId, controllerId)
-                                    .filter(candidate -> exile.filter() == null
-                                            || predicateEvaluationService.matchesCardPredicate(candidate,
-                                            exile.filter(), card.getId(), gameData, ownerId))
-                                    .count());
-                    yield (exile.singleGraveyard() ? inEach.max().orElse(0) : inEach.sum())
-                            / Math.max(1, exile.maxTargetsForX(1));
-                }
-                case ReturnTargetCardsFromGraveyardToBattlefieldEffect returned when returned.xScaled() -> {
-                    Set<UUID> diedThisTurn = returned.fromBattlefieldThisTurn()
-                            ? DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory()) : null;
-                    yield targetCardsIn(gameData, controllerId, controllerId)
-                            .filter(candidate -> diedThisTurn == null || diedThisTurn.contains(candidate.getId()))
-                            .filter(candidate -> predicateEvaluationService.matchesCardPredicate(candidate,
-                                    returned.filter(), card.getId(), gameData, controllerId))
-                            .count();
-                }
-                case ReturnTargetCardsFromGraveyardToHandEffect returned when returned.xScaled() -> {
-                    List<Card> matching = targetCardsIn(gameData, controllerId, controllerId)
-                            .filter(candidate -> predicateEvaluationService.matchesCardPredicate(candidate,
-                                    returned.filter(), card.getId(), gameData))
-                            .toList();
-                    yield card.getMultiTargetConstraint() == MultiTargetConstraint.DIFFERENT_MANA_VALUES
-                            ? matching.stream().map(gameData::manaValueOf).distinct().count() : matching.size();
-                }
-                default -> -1;
-            };
-            if (most >= 0) {
-                greatest = OptionalInt.of((int) Math.min(most, greatest.orElse(Integer.MAX_VALUE)));
-            }
-        }
-        return greatest;
-    }
-
-    private Stream<Card> targetCardsIn(GameData gameData, UUID graveyardOwnerId, UUID controllerId) {
-        return gameQueryService.targetableGraveyardCards(gameData, graveyardOwnerId, controllerId).stream();
-    }
-
-    /**
      * "Any number of target creature cards with total power 10 or less" ({@link CardSubject.TargetGraveyardCards} with a
      * total power cap): refuses targets whose powers, as the cards are in the graveyard, add up to more than the cap.
      */
-    public Optional<GameText> checkGraveyardChoicePowerLimit(GameData gameData, Card card, List<UUID> targetIds,
+    private Optional<GameText> checkGraveyardChoicePowerLimit(GameData gameData, Card card, List<UUID> targetIds,
                                                              List<CardEffect> selectedEffects) {
         List<CardEffect> effects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
         if (selectedEffects != null) {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import java.util.List;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.Condition;
@@ -64,6 +65,11 @@ public record ConditionalEffect(Condition condition, CardEffect wrapped)
             return this;
         }
         return facts.isMet(condition) ? wrapped : new DrawCardEffect(0);
+    }
+
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return wrapped.graveyardTargets();
     }
 
     @Override

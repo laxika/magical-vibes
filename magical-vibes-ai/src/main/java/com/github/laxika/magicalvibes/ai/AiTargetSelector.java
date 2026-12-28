@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
@@ -132,6 +133,7 @@ class AiTargetSelector {
     private final TargetabilityService targetabilityService;
     private final ValidTargetService validTargetService;
     private final AmountEvaluationService amountEvaluationService;
+    private final GraveyardTargetGroups graveyardTargetGroups;
     private final TriggerTargetLegality triggerTargetLegality;
     private final CastTargetSupport castTargetSupport;
     private final TargetPolarityClassifier polarityClassifier;
@@ -154,6 +156,8 @@ class AiTargetSelector {
                 targetLegalityService, targetabilityService, targetValidationService,
                 new TargetPredicateEvaluationService(predicateEvaluationService, targetLegalityService));
         this.amountEvaluationService = new AmountEvaluationService(predicateEvaluationService, gameQueryService);
+        this.graveyardTargetGroups = new GraveyardTargetGroups(gameQueryService, predicateEvaluationService,
+                amountEvaluationService);
         this.triggerTargetLegality = new TriggerTargetLegality(new TriggerTargetCollector(gameQueryService,
                 predicateEvaluationService, targetLegalityService, targetabilityService, targetValidationService),
                 gameQueryService, predicateEvaluationService, validTargetService, targetLegalityService,
@@ -171,6 +175,11 @@ class AiTargetSelector {
      */
     ValidTargetService validTargetService() {
         return validTargetService;
+    }
+
+    /** The engine's judge of the target cards in graveyards a spell takes. */
+    GraveyardTargetGroups graveyardTargetGroups() {
+        return graveyardTargetGroups;
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -809,7 +810,7 @@ public final class Subjects {
      */
     public static CardSubject.TargetGraveyardCards targetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope,
                                                                         int upTo) {
-        return new CardSubject.TargetGraveyardCards(filter, scope, upTo, false);
+        return CardSubject.TargetGraveyardCards.upTo(filter, scope, new Fixed(upTo));
     }
 
     /**

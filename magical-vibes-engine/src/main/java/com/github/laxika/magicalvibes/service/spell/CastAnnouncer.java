@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
+import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
+import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
@@ -173,6 +175,7 @@ public class CastAnnouncer {
     @Autowired @Lazy private ConditionEvaluationService conditionEvaluationService;
     @Autowired @Lazy private ValidTargetService validTargetService;
     @Autowired @Lazy private TargetLegalityService targetLegalityService;
+    @Autowired @Lazy private GraveyardTargetGroups graveyardTargetGroups;
     @Autowired @Lazy private PlayerInputService playerInputService;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.battlefield.GameQueryService gameQueryService;
     @Autowired @Lazy private CastingPermissionService castingPermissionService;
@@ -1124,7 +1127,7 @@ public class CastAnnouncer {
                 if (request.chosenCreatureType() == null) {
                     askTargetsCreatureType(gameData, playerId, face, prepared, effects, request, xValue);
                 }
-                if (returnsChosenTypeFromGraveyard(effects) != null) {
+                if (!EffectResolution.graveyardTargets(effects).isEmpty()) {
                     // "Up to N target creature cards of the creature type of your choice" are asked together by the
                     // cast itself before it is paid for (CR 601.2c, 601.2h).
                     throw new CastStepStop(request.answering(CastStep.TARGETS), null);
@@ -1171,9 +1174,10 @@ public class CastAnnouncer {
                     // (CR 601.2c).
                     throw new CastStepStop(request.answering(CastStep.TARGETS), null);
                 }
-                if (!candidates.isEmpty() && candidates.stream().allMatch(id -> inAGraveyard(gameData, id))
-                        && spellCastingService.choosesGraveyardTargetsAsCast(gameData, playerId, prepared, effects,
-                        targetX)) {
+                if ((targetsOnlyInGraveyards(prepared)
+                        || !candidates.isEmpty() && candidates.stream().allMatch(id -> inAGraveyard(gameData, id)))
+                        && graveyardTargetGroups.asks(gameData,
+                        SpellGraveyardTargets.of(prepared, playerId, effects, targetX, null))) {
                     // Graveyard cards whose number is chosen as it is cast ("X target creature cards") are asked
                     // together by the cast itself before it is paid for (CR 601.2c, 601.2h).
                     throw new CastStepStop(request.answering(CastStep.TARGETS), null);
@@ -1264,14 +1268,6 @@ public class CastAnnouncer {
                 && choice.requiresCastTimeCreatureTypeChoice());
     }
 
-    private static ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect returnsChosenTypeFromGraveyard(
-            List<CardEffect> effects) {
-        return effects.stream()
-                .filter(ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect.class::isInstance)
-                .map(ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect.class::cast)
-                .findFirst().orElse(null);
-    }
-
     /**
      * Asks the creature type the targets of {@code face} must have, before those targets (CR 601.2b, 601.2c): each
      * type that leaves it enough targets, those that leave it any first.
@@ -1281,17 +1277,15 @@ public class CastAnnouncer {
      */
     private void askTargetsCreatureType(GameData gameData, UUID playerId, Card face, Card prepared,
                                         List<CardEffect> effects, CastRequest request, int xValue) {
-        ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect fromGraveyard =
-                returnsChosenTypeFromGraveyard(effects);
+        boolean fromGraveyard = !EffectResolution.graveyardTargets(effects).isEmpty();
         List<CardSubtype> targetable = new ArrayList<>();
         List<CardSubtype> untargetable = new ArrayList<>();
         for (CardSubtype type : CardSubtype.rulesCreatureTypes()) {
             boolean anyTarget;
             boolean enoughTargets = true;
-            if (fromGraveyard != null) {
-                anyTarget = gameQueryService.targetableGraveyardCards(gameData, playerId, playerId).stream()
-                        .anyMatch(card -> predicateEvaluationService.matchesCardPredicate(card,
-                                fromGraveyard.filter(type), face.getId(), gameData, playerId));
+            if (fromGraveyard) {
+                anyTarget = graveyardTargetGroups.asks(gameData, SpellGraveyardTargets.of(face, playerId, effects, xValue,
+                        null, request.kicked(), request.giftPromised(), type));
             } else {
                 Card ofType = prepared.createRuntimeCopy();
                 restrictToCreatureType(ofType, effects, type);
@@ -3320,8 +3314,14 @@ public class CastAnnouncer {
         if (face.getTargetGroups().size() == 1 && face.getTargetGroups().getFirst().isExactlyXScaled()) {
             return legalTargetCount(gameData, playerId, face, 1, request.kicked());
         }
-        return targetLegalityService.greatestXOfTargetGraveyardCards(gameData, face,
-                face.getCastingCostsAndSpellEffects(), playerId, request.targetId()).orElse(Integer.MAX_VALUE);
+        return graveyardTargetGroups.greatestX(gameData, SpellGraveyardTargets.of(face, playerId,
+                face.getCastingCostsAndSpellEffects(), 0, request.targetId())).orElse(Integer.MAX_VALUE);
+    }
+
+    /** Whether every target group {@code prepared} binds takes cards in graveyards, and it binds one. */
+    private static boolean targetsOnlyInGraveyards(Card prepared) {
+        return !prepared.getTargetGroups().isEmpty() && prepared.getTargetGroups().stream()
+                .allMatch(group -> group.getFilter() instanceof GraveyardCardPredicateTargetFilter);
     }
 
     /** Whether {@code cardId} is a card in a graveyard. */

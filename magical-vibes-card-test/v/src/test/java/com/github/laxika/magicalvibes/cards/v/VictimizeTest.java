@@ -34,7 +34,7 @@ class VictimizeTest extends BaseCardTest {
         assertThat(choice.maxCount()).isEqualTo(2);
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(first.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must choose 2");
+                .hasMessageContaining("Must choose exactly 2");
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getId().equals(sacrifice.getId()));
     }
@@ -126,7 +126,7 @@ class VictimizeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not enough legal graveyard targets");
+                .hasMessageContaining("Not enough matching cards in graveyard");
     }
 
     @Test

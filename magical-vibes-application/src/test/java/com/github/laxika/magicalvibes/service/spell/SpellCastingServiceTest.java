@@ -2,10 +2,8 @@ package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -90,7 +88,6 @@ import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.TargetGroupAssignmentService;
@@ -187,9 +184,6 @@ class SpellCastingServiceTest {
     private com.github.laxika.magicalvibes.service.exile.ExileService exileService;
 
     @Mock
-    private GraveyardTargetingService graveyardTargetingService;
-
-    @Mock
     private AmountEvaluationService amountEvaluationService;
 
     @Mock
@@ -261,9 +255,8 @@ class SpellCastingServiceTest {
         assertThat(game.playerManaPools.get(player.getId()).get(ManaColor.BLACK)).isEqualTo(3);
         assertThat(game.findExiledCard(plunder.getId())).isNotNull();
         assertThat(game.stack).isEmpty();
-        assertThat(game.graveyardTargetOperation.stoppedCast)
-                .isInstanceOfSatisfying(com.github.laxika.magicalvibes.model.GameData.SpellCastReplay.class,
-                        replay -> assertThat(replay.castSource().resolution().followUp()).isSameAs(followUp));
+        assertThat(game.graveyardTargetOperation.spellTargets.cast())
+                .satisfies(replay -> assertThat(replay.castSource().resolution().followUp()).isSameAs(followUp));
         assertThat(cast[0]).isFalse();
     }
 
@@ -287,7 +280,7 @@ class SpellCastingServiceTest {
         assertThat(cast[0]).isTrue();
         assertThat(game.playerManaPools.get(player.getId()).getTotalAllMana()).isZero();
         assertThat(game.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(bears));
-        assertThat(game.graveyardTargetOperation.stoppedCast).isNull();
+        assertThat(game.graveyardTargetOperation.spellTargets).isNull();
     }
 
     @Test
@@ -448,13 +441,15 @@ class SpellCastingServiceTest {
                         graveyardCardPaymentSupport, predicateEvaluationService, gameQueryService, sacrificeSupport);
         AdditionalSpellCostService additionalSpellCostService =
                 new AdditionalSpellCostService(gameQueryService, predicateEvaluationService, costHandlerRegistry);
-        svc = new SpellCastingService(cardRevealService, battlefieldEntryService, cloneService, graveyardTargetingService,
+        svc = new SpellCastingService(cardRevealService, battlefieldEntryService, cloneService, null,
+                new com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups(gameQueryService,
+                        predicateEvaluationService, amountEvaluationService),
                 gameQueryService, predicateEvaluationService,
                 new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService),
                 actionAvailabilityService, gameLogService,
                 castingCostService, castingPermissionService,
                 new com.github.laxika.magicalvibes.service.cast.CastLegality(castingPermissionService,
-                        gameQueryService, null, null, null, null, null, null, null, null),
+                        gameQueryService, null, null, null, null, null, null, null, null, null),
                 new com.github.laxika.magicalvibes.service.cast.LandPlayLegality(castingPermissionService,
                         gameQueryService, null),
                 turnProgressionService,
@@ -2529,68 +2524,6 @@ class SpellCastingServiceTest {
     /** The rules events the game emitted so far, in order. */
     private static List<RulesEvent> rulesEvents(GameData gameData) {
         return gameData.rulesEvents.pending().stream().flatMap(batch -> batch.events().stream()).toList();
-    }
-
-    @Nested
-    @DisplayName("Whether a spell could choose the graveyard cards it must target")
-    class RequiredGraveyardTargets {
-
-        private Card duet() {
-            Card duet = createSorcery("Duet", "{2}{B}");
-            duet.addSpellEffect(ReturnTargetCardsFromGraveyardToHandEffect.exactly(
-                    new CardTypePredicate(CardType.CREATURE), 2));
-            return duet;
-        }
-
-        private boolean check(Card card) {
-            return svc.hasRequiredGraveyardTargets(gd, player1Id, card, card.getSpellEffects(), 0, null);
-        }
-
-        @Test
-        @DisplayName("Is false, asking nothing, when fewer cards than it must target can be chosen")
-        void tooFewCandidates() {
-            gd.playerGraveyards.get(player1Id).add(createCreature("Bear", "{1}{G}"));
-            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
-            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), eq(gd), eq(player1Id)))
-                    .thenReturn(true);
-
-            assertThat(check(duet())).isFalse();
-
-            verifyNoInteractions(graveyardTargetingService);
-        }
-
-        @Test
-        @DisplayName("Is true, asking nothing, when as many cards as it must target can be chosen")
-        void enoughCandidates() {
-            gd.playerGraveyards.get(player1Id).add(createCreature("Bear", "{1}{G}"));
-            gd.playerGraveyards.get(player1Id).add(createCreature("Wolf", "{1}{G}"));
-            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
-            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), eq(gd), eq(player1Id)))
-                    .thenReturn(true);
-
-            assertThat(check(duet())).isTrue();
-
-            verifyNoInteractions(graveyardTargetingService);
-            assertThat(gd.graveyardTargetOperation.card).isNull();
-        }
-
-        @Test
-        @DisplayName("Is false when no graveyard card can be targeted at all")
-        void graveyardCardsCannotBeTargeted() {
-            gd.playerGraveyards.get(player1Id).add(createCreature("Bear", "{1}{G}"));
-            gd.playerGraveyards.get(player1Id).add(createCreature("Wolf", "{1}{G}"));
-            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(false);
-
-            assertThat(check(duet())).isFalse();
-        }
-
-        @Test
-        @DisplayName("Is true for a spell that targets no graveyard cards")
-        void noGraveyardTargets() {
-            Card shock = createSorcery("Zap", "{R}");
-
-            assertThat(check(shock)).isTrue();
-        }
     }
 
     /** How many times the mocked {@code SpellEvents} was told a spell became cast, through any of its overloads. */

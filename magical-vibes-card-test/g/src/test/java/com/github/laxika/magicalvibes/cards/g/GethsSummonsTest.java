@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -81,5 +84,25 @@ class GethsSummonsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castSorcery(player1, 0);
+    }
+
+    @Test
+    @DisplayName("Choosing no target as the cast is announced is an answer: they aren't asked for again")
+    void choosingNoTargetIsAskedOnce() {
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player1, List.of(new GethsSummons()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.beginCast(player1, CastStart.fromHand(0));
+
+        PendingInteraction.MultiGraveyardChoice asked =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(asked).isNotNull();
+        assertThat(asked.maxCount()).isEqualTo(1);
+        harness.handleMultipleCardsChosen(player1, List.of());
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getLast().getTargetCardIds()).isEmpty();
     }
 }

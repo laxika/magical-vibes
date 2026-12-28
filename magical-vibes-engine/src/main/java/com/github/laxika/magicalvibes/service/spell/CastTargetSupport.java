@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
@@ -12,8 +13,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TargetType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
@@ -124,9 +123,7 @@ public class CastTargetSupport {
     }
 
     private static boolean returnsExactlyXCards(CardEffect effect) {
-        return effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect toBattlefield
-                && toBattlefield.xScaled()
-                || effect instanceof ReturnTargetCardsFromGraveyardToHandEffect toHand && toHand.xScaled();
+        return effect.graveyardTargets().stream().anyMatch(group -> !(group.min() instanceof Fixed));
     }
 
     /**

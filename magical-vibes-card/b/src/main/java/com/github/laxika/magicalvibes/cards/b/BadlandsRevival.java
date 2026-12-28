@@ -16,7 +16,6 @@ public class BadlandsRevival extends Card {
     public BadlandsRevival() {
         addSpellEffect(new ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect(
                 List.of(new CardTypePredicate(CardType.CREATURE), new CardIsPermanentPredicate()),
-                List.of(GraveyardChoiceDestination.BATTLEFIELD, GraveyardChoiceDestination.HAND),
-                List.of("creature card", "permanent card")));
+                List.of(GraveyardChoiceDestination.BATTLEFIELD, GraveyardChoiceDestination.HAND)));
     }
 }

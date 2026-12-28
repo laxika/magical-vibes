@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 
 import java.util.List;
 
@@ -29,13 +30,10 @@ public record ReturnUpToOneOfEachFilterFromGraveyardToHandEffect(List<CardPredic
     }
 
     @Override
-    public List<String> targetDescriptions() {
-        return filters.stream().map(CardPredicateUtils::describeFilter).toList();
-    }
-
-    @Override
-    public boolean requiresDistinctTargets() {
-        return true;
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return List.of(CardSubject.TargetGraveyardCards.upTo(new CardAnyOfPredicate(filters),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new Fixed(filters.size()))
+                .choosing(new CardSubject.TargetGraveyardCards.Together.OneForEach(filters)));
     }
 
     @Override

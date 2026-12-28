@@ -117,8 +117,8 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
         if (operation.castCostCards != null) {
             return of(operation.castCostCards.cast(), operation.castCostCards.step().name());
         }
-        return operation.stoppedCast == null ? null
-                : new StoppedCastQuestion(operation.stoppedCast, GRAVEYARD_TARGETS, false);
+        return operation.spellTargets == null ? null
+                : new StoppedCastQuestion(operation.spellTargets.cast(), GRAVEYARD_TARGETS, false);
     }
 
     /**

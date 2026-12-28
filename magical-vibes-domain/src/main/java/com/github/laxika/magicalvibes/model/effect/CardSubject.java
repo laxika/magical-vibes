@@ -1,5 +1,12 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import java.util.TreeSet;
+import java.util.Set;
+import java.util.Collections;
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -51,6 +58,17 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
     /** The target an effect whose cards this subject names declares. */
     default TargetSpec targetSpec() {
         return declaresTarget() ? TargetSpec.benign(TargetPredicates.player()) : TargetSpec.NONE;
+    }
+
+    /** The cards in graveyards the spell targets that this subject names, or some of ("the rest"); {@code null} for none. */
+    default TargetGraveyardCards targetGraveyardCards() {
+        return null;
+    }
+
+    /** {@link #targetGraveyardCards()} of {@code cards} as an effect's {@link CardEffect#graveyardTargets()}. */
+    static List<TargetGraveyardCards> graveyardTargetsOf(CardSubject cards) {
+        TargetGraveyardCards targets = cards == null ? null : cards.targetGraveyardCards();
+        return targets == null ? List.of() : List.of(targets);
     }
 
     /** Whether this subject can name cards in a hand or library that no step revealed (CR 400.2). */
@@ -526,6 +544,11 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         }
 
         @Override
+        public TargetGraveyardCards targetGraveyardCards() {
+            return cards.targetGraveyardCards();
+        }
+
+        @Override
         public boolean inHiddenZone() {
             return cards.inHiddenZone();
         }
@@ -635,72 +658,144 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * the cap (a characteristic-defining ability), every one of them is illegal (Nethroi's and Reunion of the House's
      * rulings), so a spell or ability with no other target doesn't resolve (CR 608.2b).
      *
+     * <p>An effect that says itself what it does with its target cards ({@code ReturnTargetCardsFromGraveyardToHandEffect})
+     * describes them with this too ({@code CardEffect.graveyardTargets()}).
+     *
      * @param filter          which cards; {@code null} for every card
-     * @param scope           whose graveyards
-     * @param maxTargets      how many may be chosen at most
+     * @param scope           whose graveyards; with {@code ofTargetPlayer} every graveyard, as the player names it
+     * @param min             how many have to be chosen at least: 0 for "up to", the same as {@code max} for exactly that
+     *                        many
+     * @param max             how many may be chosen at most, {@link #ANY_NUMBER} for "any number of"
      * @param singleGraveyard whether all of them come from one graveyard
      * @param ofTargetPlayer  whether they come from the graveyard of the player the spell targets
-     * @param exactlyX        whether exactly X are chosen, X the spell's announced value, instead of up to
-     *                        {@code maxTargets}
-     * @param maxTotalPower   the most their powers may add up to ({@link #withTotalPowerAtMost}); {@code null} for no
-     *                        cap
-     * @param minTargets      how many have to be chosen at least: 0 for "up to", {@code maxTargets} for exactly that many
-     *                        ({@link #exactly}); 0 for {@code exactlyX}, whose count is X
+     * @param other           "other target card": whether they differ from the cards the target groups before this one
+     *                        chose. Without it a card may be chosen for each of several groups (CR 115.3)
+     * @param together        what the cards chosen have to be together; {@code null} for nothing
      */
-    record TargetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope, int maxTargets,
-                                boolean singleGraveyard, boolean ofTargetPlayer, boolean exactlyX,
-                                Integer maxTotalPower, int minTargets)
+    record TargetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope, DynamicAmount min, DynamicAmount max,
+                                boolean singleGraveyard, boolean ofTargetPlayer, boolean other, Together together)
             implements CardSubject {
+
+        /** "Any number of target cards": as many as there are. */
+        public static final DynamicAmount ANY_NUMBER = new Fixed(Integer.MAX_VALUE);
+
+        private static final DynamicAmount NONE = new Fixed(0);
+
+        /** What the cards chosen for one target group have to be together, past matching its filter one by one. */
+        public sealed interface Together {
+
+            /** "Two target creature cards that share a creature type". */
+            record SharingACreatureType() implements Together {
+            }
+
+            /**
+             * "Up to one target creature card and up to one target land card", "for each color, up to one target creature
+             * card of that color": each card is chosen for one of {@code filters}, and each of those takes one card at most.
+             */
+            record OneForEach(List<CardPredicate> filters) implements Together {
+                public OneForEach {
+                    filters = List.copyOf(filters);
+                }
+            }
+
+            /**
+             * "Target artifact card and target creature card": each of {@code types} has a card chosen for it, a card
+             * with several of them possibly for each (CR 115.3).
+             */
+            record CoveringEach(Set<CardType> types) implements Together {
+                public CoveringEach {
+                    types = Collections.unmodifiableSet(new TreeSet<>(types));
+                }
+            }
+
+            /** "With total power {@code most} or less". */
+            record TotalPowerAtMost(int most) implements Together {
+                public TotalPowerAtMost {
+                    if (most < 0) {
+                        throw new IllegalArgumentException("A total power cap cannot be negative: " + most);
+                    }
+                }
+            }
+
+            /** "With total mana value {@code most} or less". */
+            record TotalManaValueAtMost(DynamicAmount most) implements Together {
+            }
+        }
 
         public TargetGraveyardCards {
             Objects.requireNonNull(scope, "scope");
-            if (maxTargets < 1) {
-                throw new IllegalArgumentException("Up to how many target cards: " + maxTargets);
-            }
-            if (exactlyX != ofTargetPlayer) {
-                throw new IllegalArgumentException("Exactly X target cards come from target player's graveyard, "
-                        + "and only they");
-            }
-            if (maxTotalPower != null && maxTotalPower < 0) {
-                throw new IllegalArgumentException("A total power cap cannot be negative: " + maxTotalPower);
-            }
-            if (minTargets < 0 || minTargets > maxTargets || exactlyX && minTargets != 0) {
-                throw new IllegalArgumentException("At least how many target cards: " + minTargets);
+            Objects.requireNonNull(min, "min");
+            Objects.requireNonNull(max, "max");
+            if (min instanceof Fixed(int least) && max instanceof Fixed(int most)
+                    && (most < 0 || least < 0 || least > most)) {
+                throw new IllegalArgumentException("Between how many target cards: " + least + " and " + most);
             }
         }
 
-        public TargetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope, int maxTargets,
-                                    boolean singleGraveyard, boolean ofTargetPlayer, boolean exactlyX) {
-            this(filter, scope, maxTargets, singleGraveyard, ofTargetPlayer, exactlyX, null, 0);
+        /** Up to {@code max} target cards in the graveyards of {@code scope}. */
+        public static TargetGraveyardCards upTo(CardPredicate filter, GraveyardSearchScope scope, DynamicAmount max) {
+            return new TargetGraveyardCards(filter, scope, NONE, max, false, false, false, null);
         }
 
-        public TargetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope, int maxTargets,
-                                    boolean singleGraveyard) {
-            this(filter, scope, maxTargets, singleGraveyard, false, false);
+        /** Up to {@code max} target cards in the graveyard of the player the spell targets. */
+        public static TargetGraveyardCards upToOfTargetPlayer(CardPredicate filter, DynamicAmount max) {
+            return new TargetGraveyardCards(filter, GraveyardSearchScope.ALL_GRAVEYARDS, NONE, max, true, true, false,
+                    null);
         }
 
         /** "X target [filter] cards from target player's graveyard"; {@code null} for any card. */
         public static TargetGraveyardCards xFromTargetPlayersGraveyard(CardPredicate filter) {
-            return new TargetGraveyardCards(filter, GraveyardSearchScope.ALL_GRAVEYARDS, Integer.MAX_VALUE, true,
-                    true, true);
+            return upToOfTargetPlayer(filter, new XValue()).exactly();
         }
 
         /** "From a single graveyard". */
         public TargetGraveyardCards fromASingleGraveyard() {
-            return new TargetGraveyardCards(filter, scope, maxTargets, true, ofTargetPlayer, exactlyX, maxTotalPower,
-                    minTargets);
+            return new TargetGraveyardCards(filter, scope, min, max, true, ofTargetPlayer, other, together);
         }
 
         /** "With total power {@code max} or less": the chosen cards' powers add up to no more than that. */
         public TargetGraveyardCards withTotalPowerAtMost(int max) {
-            return new TargetGraveyardCards(filter, scope, maxTargets, singleGraveyard, ofTargetPlayer, exactlyX, max,
-                    minTargets);
+            return choosing(new Together.TotalPowerAtMost(max));
         }
 
-        /** "Two target creature cards": exactly {@code maxTargets} of them, not up to that many (CR 601.2c). */
+        /** The cards chosen have to be {@code together}. */
+        public TargetGraveyardCards choosing(Together together) {
+            return new TargetGraveyardCards(filter, scope, min, max, singleGraveyard, ofTargetPlayer, other, together);
+        }
+
+        /** "Two target creature cards": exactly as many as {@code max}, not up to that many (CR 601.2c). */
         public TargetGraveyardCards exactly() {
-            return new TargetGraveyardCards(filter, scope, maxTargets, singleGraveyard, ofTargetPlayer, exactlyX,
-                    maxTotalPower, maxTargets);
+            return atLeast(max);
+        }
+
+        /** "One or two target cards": at least {@code least} of them (CR 601.2c). */
+        public TargetGraveyardCards atLeast(DynamicAmount least) {
+            return new TargetGraveyardCards(filter, scope, least, max, singleGraveyard, ofTargetPlayer, other, together);
+        }
+
+        /** "Other target card": none that a target group before this one chose. */
+        public TargetGraveyardCards otherThanEarlierTargets() {
+            return new TargetGraveyardCards(filter, scope, min, max, singleGraveyard, ofTargetPlayer, true, together);
+        }
+
+        /** The most that may be chosen where the text fixes it, and no bound where it is counted. */
+        public int maxTargets() {
+            return max instanceof Fixed(int most) ? most : Integer.MAX_VALUE;
+        }
+
+        /** The fewest that may be chosen where the text fixes it, and 0 where they are counted ("X target cards"). */
+        public int minTargets() {
+            return min instanceof Fixed(int least) ? least : 0;
+        }
+
+        /** The most their powers may add up to; {@code null} for no cap. */
+        public Integer maxTotalPower() {
+            return together instanceof Together.TotalPowerAtMost(int most) ? most : null;
+        }
+
+        @Override
+        public TargetGraveyardCards targetGraveyardCards() {
+            return this;
         }
     }
 

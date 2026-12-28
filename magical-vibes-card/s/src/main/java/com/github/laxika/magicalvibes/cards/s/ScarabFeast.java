@@ -11,7 +11,7 @@ public class ScarabFeast extends Card {
 
     public ScarabFeast() {
         // Exile up to three target cards from a single graveyard.
-        addSpellEffect(new ExileCardsFromGraveyardEffect(3, 0));
+        addSpellEffect(new ExileCardsFromGraveyardEffect(3, 0, true));
 
         // Cycling {B} ({B}, Discard this card: Draw a card.) — discard cost is intrinsic.
         addCycling("{B}");

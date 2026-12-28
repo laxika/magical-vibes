@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import java.util.List;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
@@ -65,6 +69,14 @@ public record ShuffleTargetCardsFromGraveyardIntoLibraryEffect(
     public static ShuffleTargetCardsFromGraveyardIntoLibraryEffect optionalWhenTargeted(
             CardPredicate filter, int maxTargets) {
         return new ShuffleTargetCardsFromGraveyardIntoLibraryEffect(filter, maxTargets, false, true, false, true);
+    }
+
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        DynamicAmount most = maxTargets == ANY_NUMBER
+                ? CardSubject.TargetGraveyardCards.ANY_NUMBER : new Fixed(maxTargets);
+        return List.of(targetPlayer ? CardSubject.TargetGraveyardCards.upToOfTargetPlayer(filter, most)
+                : CardSubject.TargetGraveyardCards.upTo(filter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, most));
     }
 
     @Override

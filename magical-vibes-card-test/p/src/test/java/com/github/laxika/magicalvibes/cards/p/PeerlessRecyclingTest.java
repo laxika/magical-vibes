@@ -26,8 +26,7 @@ class PeerlessRecyclingTest extends BaseCardTest {
         int opponentHandSize = gd.playerHands.get(player2.getId()).size();
         harness.setHand(player1, List.of(new PeerlessRecycling()));
         addMana();
-        harness.castSorceryWithGift(player1, 0, List.of(first.getId()), false);
-        harness.passBothPriorities();
+        harness.castSorceryWithGift(player1, 0, List.of(), false);
 
         PendingInteraction.MultiGraveyardChoice choice = gd.interaction
                 .activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -51,8 +50,7 @@ class PeerlessRecyclingTest extends BaseCardTest {
         int opponentHandSize = gd.playerHands.get(player2.getId()).size();
         harness.setHand(player1, List.of(new PeerlessRecycling()));
         addMana();
-        harness.castSorceryWithGift(player1, 0, List.of(first.getId(), second.getId()), true);
-        harness.passBothPriorities();
+        harness.castSorceryWithGift(player1, 0, List.of(), true);
 
         PendingInteraction.MultiGraveyardChoice choice = gd.interaction
                 .activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -125,8 +123,7 @@ class PeerlessRecyclingTest extends BaseCardTest {
         int opponentHandSize = gd.playerHands.get(player2.getId()).size();
         harness.setHand(player1, List.of(new PeerlessRecycling()));
         addMana();
-        harness.castSorceryWithGift(player1, 0, List.of(first.getId(), second.getId()), true);
-        harness.passBothPriorities();
+        harness.castSorceryWithGift(player1, 0, List.of(), true);
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
 
         harness.setGraveyard(player1, List.of(second));
@@ -148,8 +145,7 @@ class PeerlessRecyclingTest extends BaseCardTest {
         int opponentHandSize = gd.playerHands.get(player2.getId()).size();
         harness.setHand(player1, List.of(new PeerlessRecycling()));
         addMana();
-        harness.castSorceryWithGift(player1, 0, List.of(first.getId(), second.getId()), true);
-        harness.passBothPriorities();
+        harness.castSorceryWithGift(player1, 0, List.of(), true);
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
 
         harness.setGraveyard(player1, List.of());
@@ -167,8 +163,7 @@ class PeerlessRecyclingTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(land));
         harness.setHand(player1, List.of(new PeerlessRecycling()));
         addMana();
-        harness.castSorceryWithGift(player1, 0, List.of(land.getId()), false);
-        harness.passBothPriorities();
+        harness.castSorceryWithGift(player1, 0, List.of(), false);
         harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
 

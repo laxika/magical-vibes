@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
@@ -28,6 +29,12 @@ public record ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect(int max
         return new CardAllOfPredicate(List.of(
                 filter(),
                 new CardSubtypePredicate(chosenCreatureType)));
+    }
+
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return List.of(CardSubject.TargetGraveyardCards.upTo(filter(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
+                new Fixed(maxTargets)));
     }
 
     @Override

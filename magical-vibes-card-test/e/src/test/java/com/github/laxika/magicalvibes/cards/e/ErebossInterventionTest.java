@@ -184,4 +184,18 @@ class ErebossInterventionTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(unchosen);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(first);
     }
+
+    @Test
+    @DisplayName("Exiling cards from graveyards leaves the spell the X it was cast with")
+    void graveyardModeKeepsItsX() {
+        Card exiled = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(exiled));
+        harness.setHand(player1, List.of(new ErebossIntervention()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+
+        harness.castModalInstantForX(player1, 0, 1, 3, null);
+        harness.handleMultipleCardsChosen(player1, List.of(exiled.getId()));
+
+        assertThat(gd.stack.getLast().getXValue()).isEqualTo(3);
+    }
 }

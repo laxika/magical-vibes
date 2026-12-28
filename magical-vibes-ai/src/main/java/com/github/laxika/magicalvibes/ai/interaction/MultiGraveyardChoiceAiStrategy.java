@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.effect.CardSubject.TargetGraveyardCards.Together;
+import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.SpellTargetChoice;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -8,10 +11,7 @@ import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingPileStep;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
-import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import java.util.Comparator;
@@ -21,7 +21,6 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,10 +68,11 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
     /** The offered cards the AI chooses, in the order it wants them. */
     List<UUID> cardsToChoose(PendingInteraction.MultiGraveyardChoice interaction, AiInteractionContext ctx) {
         List<UUID> validIds = interaction.validCardIds();
-        if (ctx.gameData().graveyardTargetOperation.singleGraveyard) {
+        SpellTargetChoice spellTargets = ctx.gameData().graveyardTargetOperation.spellTargets;
+        if (spellTargets != null && spellTargets.asked().group().singleGraveyard()) {
             validIds = confineToSingleGraveyard(validIds, ctx);
         }
-        if (allowsAtMostOnePerGraveyard(ctx.gameData())) {
+        if (allowsAtMostOnePerGraveyard(spellTargets)) {
             validIds = firstCardOfEachGraveyard(validIds, ctx);
         }
         return chooseCards(validIds, interaction, ctx);
@@ -90,28 +90,36 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             // Separating cards into two piles for another player to choose from: as even as it can.
             return validIds.subList(0, validIds.size() / 2);
         }
-        IndependentlyTargetedGraveyardCardsEffect independentTargets = independentTargets(ctx.gameData());
-        if (independentTargets != null && independentTargets.requiresDistinctTargets()) {
-            return applyMaximumTotals(
-                    chooseCardsForDistinctFilters(validIds, maxCount, independentTargets, ctx), interaction, ctx);
+        SpellTargetChoice spellTargets = ctx.gameData().graveyardTargetOperation.spellTargets;
+        switch (spellTargets == null ? null : spellTargets.asked().group().together()) {
+            case Together.OneForEach(List<CardPredicate> filters) -> {
+                return chooseCardsForDistinctFilters(validIds, maxCount, filters, spellTargets, ctx);
+            }
+            case Together.CoveringEach(Set<CardType> types) -> {
+                return chooseCardsForDistinctFilters(validIds, maxCount, types.stream()
+                        .<CardPredicate>map(CardTypePredicate::new).toList(), spellTargets, ctx);
+            }
+            case Together.SharingACreatureType ignored -> {
+                return firstPairSharingACreatureType(interaction.cards(), ctx);
+            }
+            case null, default -> {
+            }
         }
-        Set<CardType> maxOnePerCardType = maxOnePerCardType(ctx.gameData());
-        MultiTargetConstraint constraint = ctx.gameData().graveyardTargetOperation.card == null ? null
-                : ctx.gameData().graveyardTargetOperation.card.getMultiTargetConstraint();
+        MultiTargetConstraint constraint = spellTargets == null ? null
+                : spellTargets.spell().card().getMultiTargetConstraint();
         boolean differentManaValues = constraint == MultiTargetConstraint.DIFFERENT_MANA_VALUES;
         boolean differentNames = constraint == MultiTargetConstraint.DIFFERENT_NAMES;
-        if (maxOnePerCardType.isEmpty() && !differentManaValues && !differentNames) {
+        if (!differentManaValues && !differentNames) {
             return applyMaximumTotals(allDifferent(mostValuableFirst(validIds, interaction, ctx), interaction, ctx),
                     interaction, ctx);
         }
 
-        Map<CardType, Integer> selectedCounts = new EnumMap<>(CardType.class);
         Set<Integer> selectedManaValues = new HashSet<>();
         Set<String> selectedNames = new HashSet<>();
         List<UUID> chosen = new ArrayList<>();
         for (UUID cardId : validIds) {
             Card card = ctx.gameQueryService().findCardInGraveyardById(ctx.gameData(), cardId);
-            if (card == null || hasReachedTypeLimit(card, maxOnePerCardType, selectedCounts)) {
+            if (card == null) {
                 continue;
             }
             if (differentManaValues && !selectedManaValues.add(ctx.gameData().manaValueOf(card))) {
@@ -121,11 +129,6 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                 continue;
             }
             chosen.add(cardId);
-            for (CardType cardType : maxOnePerCardType) {
-                if (card.hasType(cardType)) {
-                    selectedCounts.merge(cardType, 1, Integer::sum);
-                }
-            }
             if (chosen.size() == maxCount) {
                 break;
             }
@@ -263,7 +266,8 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
     private List<UUID> chooseCardsForDistinctFilters(
             List<UUID> validIds,
             int maxCount,
-            IndependentlyTargetedGraveyardCardsEffect effect,
+            List<CardPredicate> filters,
+            SpellTargetChoice spellTargets,
             AiInteractionContext ctx) {
         Map<UUID, Card> cardsById = new LinkedHashMap<>();
         for (UUID cardId : validIds) {
@@ -273,11 +277,8 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             }
         }
 
-        List<CardPredicate> filters = effect.targetFilters();
         UUID[] cardIdsByFilter = new UUID[filters.size()];
-        UUID sourceCardId = ctx.gameData().graveyardTargetOperation.card == null
-                ? null
-                : ctx.gameData().graveyardTargetOperation.card.getId();
+        UUID sourceCardId = spellTargets.spell().card().getId();
         for (UUID cardId : cardsById.keySet()) {
             assignCardToFilter(cardId, cardsById, filters, cardIdsByFilter,
                     new boolean[filters.size()], sourceCardId, ctx);
@@ -315,48 +316,21 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         return false;
     }
 
-    private boolean hasReachedTypeLimit(Card card, Set<CardType> maxOnePerCardType,
-                                        Map<CardType, Integer> selectedCounts) {
-        return maxOnePerCardType.stream()
-                .anyMatch(cardType -> card.hasType(cardType)
-                        && selectedCounts.getOrDefault(cardType, 0) >= 1);
+    /** The first two of {@code cards} that share a creature type, as the group needs; none when no two do. */
+    private static List<UUID> firstPairSharingACreatureType(List<Card> cards, AiInteractionContext ctx) {
+        for (int i = 0; i < cards.size(); i++) {
+            for (int j = i + 1; j < cards.size(); j++) {
+                if (ctx.gameQueryService().shareCreatureType(ctx.gameData(), cards.get(i), cards.get(j))) {
+                    return List.of(cards.get(i).getId(), cards.get(j).getId());
+                }
+            }
+        }
+        return List.of();
     }
 
-    private Set<CardType> maxOnePerCardType(GameData gameData) {
-        if (gameData.graveyardTargetOperation.effects == null) {
-            return Set.of();
-        }
-        return gameData.graveyardTargetOperation.effects.stream()
-                .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
-                .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
-                .map(ReturnTargetCardsFromGraveyardToHandEffect::maxOnePerCardType)
-                .filter(types -> !types.isEmpty())
-                .findFirst()
-                .map(types -> Set.copyOf(types))
-                .orElseGet(Set::of);
-    }
-
-    private IndependentlyTargetedGraveyardCardsEffect independentTargets(GameData gameData) {
-        CardEffect activeEffect = gameData.graveyardTargetOperation.activeSpellGraveyardChoiceEffect;
-        List<CardEffect> effects = activeEffect == null
-                ? gameData.graveyardTargetOperation.effects
-                : List.of(activeEffect);
-        if (effects == null) {
-            return null;
-        }
-        return effects.stream()
-                .filter(IndependentlyTargetedGraveyardCardsEffect.class::isInstance)
-                .map(IndependentlyTargetedGraveyardCardsEffect.class::cast)
-                .findFirst()
-                .orElse(null);
-    }
-
-    private boolean allowsAtMostOnePerGraveyard(GameData gameData) {
-        Card sourceCard = gameData.graveyardTargetOperation.card;
-        if (sourceCard == null) {
-            return false;
-        }
-        MultiTargetConstraint constraint = sourceCard.getMultiTargetConstraint();
+    private static boolean allowsAtMostOnePerGraveyard(SpellTargetChoice spellTargets) {
+        MultiTargetConstraint constraint = spellTargets == null ? null
+                : spellTargets.spell().card().getMultiTargetConstraint();
         return constraint == MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER
                 || constraint == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE;
     }

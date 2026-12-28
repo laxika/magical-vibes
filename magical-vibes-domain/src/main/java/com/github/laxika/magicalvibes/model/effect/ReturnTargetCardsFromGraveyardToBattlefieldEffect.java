@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardFromBattlefieldThisTurnPredicate;
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import java.util.List;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -440,6 +445,27 @@ public record ReturnTargetCardsFromGraveyardToBattlefieldEffect(
     @Override
     public boolean hasAggregateManaValueLimit() {
         return hasTotalManaValueCap();
+    }
+
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        CardPredicate cards = filter;
+        if (fromBattlefieldThisTurn) {
+            CardPredicate died = new CardPutIntoGraveyardFromBattlefieldThisTurnPredicate();
+            cards = filter == null ? died : new CardAllOfPredicate(List.of(filter, died));
+        }
+        DynamicAmount most = xScaled() ? new XValue() : dynamicMaxTargets != null ? dynamicMaxTargets
+                : hasTotalManaValueCap() && maxTargets == 0 ? CardSubject.TargetGraveyardCards.ANY_NUMBER
+                : new Fixed(maxTargets);
+        CardSubject.TargetGraveyardCards targets = CardSubject.TargetGraveyardCards.upTo(cards, source, most);
+        if (singleGraveyard) {
+            targets = targets.fromASingleGraveyard();
+        }
+        if (hasTotalManaValueCap()) {
+            targets = targets.choosing(new CardSubject.TargetGraveyardCards.Together.TotalManaValueAtMost(
+                    dynamicMaxTotalManaValue != null ? dynamicMaxTotalManaValue : new Fixed(maxTotalManaValue)));
+        }
+        return List.of(xScaled() ? targets.exactly() : targets.atLeast(new Fixed(minTargets)));
     }
 
     @Override

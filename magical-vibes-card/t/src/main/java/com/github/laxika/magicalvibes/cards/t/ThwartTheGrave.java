@@ -33,7 +33,6 @@ public class ThwartTheGrave extends Card {
         addSpellEffect(new ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect(
                 List.of(creature, partyCreature),
                 List.of(GraveyardChoiceDestination.BATTLEFIELD, GraveyardChoiceDestination.BATTLEFIELD),
-                List.of("creature card", "Cleric, Rogue, Warrior, or Wizard creature card"),
                 List.of(1, 0),
                 false));
     }

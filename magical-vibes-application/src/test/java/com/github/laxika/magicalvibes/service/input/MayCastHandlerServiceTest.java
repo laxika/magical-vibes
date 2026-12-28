@@ -106,6 +106,7 @@ class MayCastHandlerServiceTest {
     @Mock private com.github.laxika.magicalvibes.service.cast.CastingPermissionService castingPermissionService;
     @Mock private com.github.laxika.magicalvibes.service.GameActionAvailabilityService gameActionAvailabilityService;
     @Mock private FreeCastChecks freeCastChecks;
+    @Mock private com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups graveyardTargetGroups;
     @Mock private com.github.laxika.magicalvibes.service.spell.CastPayability castPayability;
 
     @Mock private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
@@ -166,8 +167,6 @@ class MayCastHandlerServiceTest {
                 new AlternativeCostPaymentSupport(lifeSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(
                 svc, "alternativeCostPaymentSupport", alternativeCostPaymentSupport);
-        lenient().when(spellCastingService.hasRequiredGraveyardTargets(any(), any(), any(), any(), anyInt(), any()))
-                .thenReturn(true);
         lenient().when(castPayability.payableWithManaAbilities(any(), any(), any(), any()))
                 .thenReturn(true);
         lenient().when(additionalSpellCostService.satisfiable(any(), any(), any())).thenReturn(true);

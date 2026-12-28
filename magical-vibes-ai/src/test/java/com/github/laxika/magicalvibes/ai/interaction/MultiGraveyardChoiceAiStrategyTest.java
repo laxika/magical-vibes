@@ -1,5 +1,14 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import java.util.stream.Stream;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.CardSubject.TargetGraveyardCards.Together;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
+import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.Card;
@@ -35,6 +44,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -63,7 +74,6 @@ class MultiGraveyardChoiceAiStrategyTest {
     void choiceDoesNotExceedMaximumTotalManaValue() throws Exception {
         Card sixManaCard = cardWithManaValue(6);
         Card threeManaCard = cardWithManaValue(3);
-        gameData.graveyardTargetOperation.effects = new ArrayList<>();
 
         strategy.answer(choiceWithMaximumManaValue(List.of(sixManaCard, threeManaCard), 6), context());
 
@@ -90,7 +100,6 @@ class MultiGraveyardChoiceAiStrategyTest {
         Card fourManaCard = cardWithManaValue(4);
         Card threeManaCard = cardWithManaValue(3);
         Card twoManaCard = cardWithManaValue(2);
-        gameData.graveyardTargetOperation.effects = new ArrayList<>();
 
         strategy.answer(
                 choiceWithMaximumManaValue(List.of(fourManaCard, threeManaCard, twoManaCard), 6),
@@ -105,7 +114,6 @@ class MultiGraveyardChoiceAiStrategyTest {
         Card threePower = cardWithPower(3);
         Card twoPower = cardWithPower(2);
         Card onePower = cardWithPower(1);
-        gameData.graveyardTargetOperation.effects = new ArrayList<>();
 
         strategy.answer(choiceWithMaximumPower(List.of(threePower, twoPower, onePower), 4), context());
 
@@ -116,7 +124,6 @@ class MultiGraveyardChoiceAiStrategyTest {
     @DisplayName("Choice takes nothing when every card exceeds its maximum total power")
     void choiceTakesNothingAboveMaximumTotalPower() throws Exception {
         Card threePower = cardWithPower(3);
-        gameData.graveyardTargetOperation.effects = new ArrayList<>();
 
         strategy.answer(choiceWithMaximumPower(List.of(threePower), 2), context());
 
@@ -128,7 +135,6 @@ class MultiGraveyardChoiceAiStrategyTest {
     void choiceCountsMissingPowerAsZero() throws Exception {
         Card twoPower = cardWithPower(2);
         Card noPower = cardWithPower(null);
-        gameData.graveyardTargetOperation.effects = new ArrayList<>();
 
         strategy.answer(choiceWithMaximumPower(List.of(twoPower, noPower), 2), context());
 
@@ -278,6 +284,47 @@ class MultiGraveyardChoiceAiStrategyTest {
     }
 
     @Test
+    @DisplayName("Takes no second card for one of the filters its source takes one card each for")
+    void takesACardForEachFilter() throws Exception {
+        Card creature = new Card();
+        creature.setType(CardType.CREATURE);
+        Card otherCreature = new Card();
+        otherCreature.setType(CardType.CREATURE);
+        Card artifact = new Card();
+        artifact.setType(CardType.ARTIFACT);
+        CardTypePredicate creatures = new CardTypePredicate(CardType.CREATURE);
+        CardTypePredicate artifacts = new CardTypePredicate(CardType.ARTIFACT);
+        askingForTargetsOf(new Card(), CardSubject.TargetGraveyardCards.upTo(null,
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new Fixed(2))
+                .choosing(new Together.OneForEach(List.of(creatures, artifacts))));
+        Stream.of(creature, otherCreature, artifact).forEach(card -> {
+            when(gameQueryService.findCardInGraveyardById(gameData, card.getId())).thenReturn(card);
+            lenient().when(gameQueryService.matchesCardPredicate(eq(card), any(), any(), any())).thenAnswer(call ->
+                    call.getArgument(1).equals(new CardTypePredicate(card.getType())));
+        });
+
+        strategy.answer(choiceUpTo(2, creature, otherCreature, artifact), context());
+
+        assertChosen(creature.getId(), artifact.getId());
+    }
+
+    @Test
+    @DisplayName("Takes two cards that share a creature type where its source asks for such a pair")
+    void takesAPairSharingACreatureType() throws Exception {
+        Card loner = new Card();
+        Card first = new Card();
+        Card second = new Card();
+        askingForTargetsOf(new Card(), CardSubject.TargetGraveyardCards.upTo(null,
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new Fixed(2)).exactly()
+                .choosing(new Together.SharingACreatureType()));
+        lenient().when(gameQueryService.shareCreatureType(any(), eq(first), eq(second))).thenReturn(true);
+
+        strategy.answer(choiceUpTo(2, loner, first, second), context());
+
+        assertChosen(first.getId(), second.getId());
+    }
+
+    @Test
     @DisplayName("Takes at most one card from each graveyard when its source allows one per graveyard")
     void takesAtMostOneCardFromEachGraveyard() throws Exception {
         UUID opponentId = UUID.randomUUID();
@@ -287,8 +334,8 @@ class MultiGraveyardChoiceAiStrategyTest {
         Card opponentSecond = new Card();
         Card source = new Card();
         source.setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
-        gameData.graveyardTargetOperation.card = source;
-        gameData.graveyardTargetOperation.effects = new ArrayList<>();
+        askingForTargetsOf(source, CardSubject.TargetGraveyardCards.upTo(null, GraveyardSearchScope.ALL_GRAVEYARDS,
+                new Fixed(4)));
         when(gameQueryService.findGraveyardOwnerById(any(), any()))
                 .thenAnswer(invocation -> {
                     UUID cardId = invocation.getArgument(1);
@@ -423,5 +470,16 @@ class MultiGraveyardChoiceAiStrategyTest {
         assertThat(captor.getValue()).isInstanceOf(InteractionAnswer.CardsChosen.class);
         assertThat(((InteractionAnswer.CardsChosen) captor.getValue()).cardIds())
                 .containsExactly(expectedIds);
+    }
+
+    /** The AI's stopped cast of {@code spell} is asking for the cards of {@code group}. */
+    private void askingForTargetsOf(Card spell, CardSubject.TargetGraveyardCards group) {
+        gameData.graveyardTargetOperation.spellTargets = new GraveyardTargetOperationState.SpellTargetChoice(
+                new SpellGraveyardTargets(spell, aiPlayerId, List.of(group), 0, null, false, false, null),
+                List.of(new GraveyardTargetOperationState.TargetQuestion(group, List.of(), 0, 4, null)), null, List.of());
+    }
+
+    private PendingInteraction.MultiGraveyardChoice choiceUpTo(int most, Card... cards) {
+        return new PendingInteraction.MultiGraveyardChoice(aiPlayerId, List.of(cards), most, "Choose cards.");
     }
 }

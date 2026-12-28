@@ -41,7 +41,7 @@ class CastLegalityTest {
     void setUp() {
         lenient().when(gameQueryService.withQueryScope(any(), any()))
                 .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
-        castLegality = new CastLegality(castingPermissionService, gameQueryService, null, null, null, null, null, null, null,
+        castLegality = new CastLegality(castingPermissionService, gameQueryService, null, null, null, null, null, null, null, null,
                 null);
         playerId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", playerId, "Player1");

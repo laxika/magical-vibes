@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
 
+import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
@@ -122,7 +123,7 @@ public class GameActionAvailabilityService {
                 compatibilityLandPlayLegality(gameQueryService, castingPermissionService, predicateEvaluationService),
                 new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService),
                 // The tests this serves set one when they judge a modal spell.
-                null);
+                null, new GraveyardTargetGroups(gameQueryService, predicateEvaluationService, null));
     }
 
     /**

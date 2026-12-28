@@ -9,6 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect
 public class Decompose extends Card {
 
     public Decompose() {
-        addSpellEffect(new ExileCardsFromGraveyardEffect(3, 0));
+        addSpellEffect(new ExileCardsFromGraveyardEffect(3, 0, true));
     }
 }

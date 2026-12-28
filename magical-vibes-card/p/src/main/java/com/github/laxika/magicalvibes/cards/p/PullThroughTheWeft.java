@@ -29,11 +29,6 @@ public class PullThroughTheWeft extends Card {
                         GraveyardChoiceDestination.HAND,
                         GraveyardChoiceDestination.BATTLEFIELD,
                         GraveyardChoiceDestination.BATTLEFIELD),
-                List.of(
-                        "nonland permanent card",
-                        "nonland permanent card",
-                        "land card",
-                        "land card"),
                 List.of(0, 0, 0, 0),
                 true,
                 true));

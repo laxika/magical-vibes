@@ -8,8 +8,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * (one target, one category) cannot describe.
  *
  * <p>Descriptive only: it states facts drawn from the record's existing components. Trigger
- * collectors read it to route the ability to {@code GraveyardTargetingService} instead of pushing
- * the trigger straight onto the stack, without naming a concrete effect type.
+ * collectors read it to ask for the cards before the trigger goes on the stack, without naming a concrete effect type.
  */
 public interface GraveyardCardChoosingEffect extends CardEffect {
 

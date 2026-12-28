@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.amount.Scaled;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import java.util.List;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
@@ -36,8 +41,6 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * @param exactTargets whether a spell-cast selection must contain exactly {@code maxTargets}
  *                     cards instead of allowing any number up to that limit
  * @param xTargetMultiplier multiplier applied to the paid X value when {@code maxTargets} is zero
- * @param allGraveyardsForSpell whether a spell-cast selection may span multiple graveyards (up to N, or with
- *                              {@code exactTargets} exactly N: {@link #exactlyXFromGraveyards})
  * @param maxTargetsFromMultikicker whether an ETB target limit is the number of multikicker
  *                                  payments made for the entering creature
  * @param putKickCountersOnExiledCards whether successfully exiled cards receive kick counters
@@ -53,7 +56,6 @@ public record ExileCardsFromGraveyardEffect(int maxTargets, int lifeGain, boolea
                                             boolean ownGraveyardOnly,
                                             boolean exactTargets,
                                             int xTargetMultiplier,
-                                            boolean allGraveyardsForSpell,
                                             boolean maxTargetsFromMultikicker,
                                             boolean putKickCountersOnExiledCards)
         implements GraveyardCardChoosingEffect {
@@ -75,34 +77,33 @@ public record ExileCardsFromGraveyardEffect(int maxTargets, int lifeGain, boolea
                                          boolean trackWithSource,
                                          boolean ownGraveyardOnly,
                                          boolean exactTargets,
-                                         int xTargetMultiplier,
-                                         boolean allGraveyardsForSpell) {
+                                         int xTargetMultiplier) {
         this(maxTargets, lifeGain, lifeGainPerExiledCard, filter, assignNoCombatDamage,
                 conditionalFilter, conditionalLifeLossEachOpponent, conditionalLifeGain,
                 singleGraveyard, conditionalLifePerMatchingCard, trackWithSource, ownGraveyardOnly,
-                exactTargets, xTargetMultiplier, allGraveyardsForSpell, false, false);
+                exactTargets, xTargetMultiplier, false, false);
     }
 
     public ExileCardsFromGraveyardEffect(int maxTargets, int lifeGain) {
         this(maxTargets, lifeGain, false, null, false, null, 0, 0,
-                false, false, false, false, false, 1, false);
+                false, false, false, false, false, 1);
     }
 
     public ExileCardsFromGraveyardEffect(int maxTargets, int lifeGain, boolean singleGraveyard) {
         this(maxTargets, lifeGain, false, null, false, null, 0, 0,
-                singleGraveyard, false, false, false, false, 1, false);
+                singleGraveyard, false, false, false, false, 1);
     }
 
     public ExileCardsFromGraveyardEffect(int maxTargets, int lifeGain, boolean singleGraveyard,
                                          boolean exactTargets) {
         this(maxTargets, lifeGain, false, null, false, null, 0, 0,
-                singleGraveyard, false, false, false, exactTargets, 1, false);
+                singleGraveyard, false, false, false, exactTargets, 1);
     }
 
     public ExileCardsFromGraveyardEffect(int maxTargets, int lifeGain, boolean lifeGainPerExiledCard,
                                          CardPredicate filter, boolean assignNoCombatDamage) {
         this(maxTargets, lifeGain, lifeGainPerExiledCard, filter, assignNoCombatDamage,
-                null, 0, 0, false, false, false, false, false, 1, false);
+                null, 0, 0, false, false, false, false, false, 1);
     }
 
     public ExileCardsFromGraveyardEffect(int maxTargets, CardPredicate conditionalFilter,
@@ -110,7 +111,7 @@ public record ExileCardsFromGraveyardEffect(int maxTargets, int lifeGain, boolea
                                          boolean singleGraveyard) {
         this(maxTargets, 0, false, null, false, conditionalFilter,
                 conditionalLifeLossEachOpponent, conditionalLifeGain, singleGraveyard,
-                false, false, false, false, 1, false);
+                false, false, false, false, 1);
     }
 
     public ExileCardsFromGraveyardEffect(int maxTargets, CardPredicate conditionalFilter,
@@ -118,60 +119,45 @@ public record ExileCardsFromGraveyardEffect(int maxTargets, int lifeGain, boolea
                                          boolean singleGraveyard, boolean conditionalLifePerMatchingCard) {
         this(maxTargets, 0, false, null, false, conditionalFilter,
                 conditionalLifeLossEachOpponent, conditionalLifeGain, singleGraveyard,
-                conditionalLifePerMatchingCard, false, false, false, 1, false);
+                conditionalLifePerMatchingCard, false, false, false, 1);
     }
 
     public ExileCardsFromGraveyardEffect(int maxTargets, boolean singleGraveyard,
                                          boolean trackWithSource) {
         this(maxTargets, 0, false, null, false, null, 0, 0,
-                singleGraveyard, false, trackWithSource, false, false, 1, false);
+                singleGraveyard, false, trackWithSource, false, false, 1);
     }
 
     /** Creates a spell effect whose up-to target limit is the paid X multiplied by the factor. */
     public static ExileCardsFromGraveyardEffect upToXTimesCardsFromAllGraveyards(int xTargetMultiplier) {
         return new ExileCardsFromGraveyardEffect(
                 0, 0, false, null, false, null, 0, 0, false, false, false, false,
-                false, xTargetMultiplier, true);
+                false, xTargetMultiplier);
     }
 
     public ExileCardsFromGraveyardEffect(int maxTargets, CardPredicate filter,
                                          boolean singleGraveyard, boolean trackWithSource,
                                          boolean ownGraveyardOnly) {
         this(maxTargets, 0, false, filter, false, null, 0, 0, singleGraveyard, false,
-                trackWithSource, ownGraveyardOnly, false, 1, false);
+                trackWithSource, ownGraveyardOnly, false, 1);
     }
 
     public static ExileCardsFromGraveyardEffect exactFromSingleGraveyard(
             int count, CardPredicate filter, boolean trackWithSource) {
         return new ExileCardsFromGraveyardEffect(count, 0, false, filter, false, null,
-                0, 0, true, false, trackWithSource, false, true, 1, false);
+                0, 0, true, false, trackWithSource, false, true, 1);
     }
 
     /** "Exile X target [filter] cards from your graveyard" on a spell (Hour of Eternity, Midnight Ritual). */
     public static ExileCardsFromGraveyardEffect exactlyXFromOwnGraveyard(CardPredicate filter) {
         return new ExileCardsFromGraveyardEffect(0, 0, false, filter, false, null, 0, 0,
-                false, false, false, true, true, 1, false);
+                false, false, false, true, true, 1);
     }
 
     /** "Exile X target [filter] cards from graveyards" on a spell, from any graveyards together (Foggy Swamp Visions). */
     public static ExileCardsFromGraveyardEffect exactlyXFromGraveyards(CardPredicate filter) {
         return new ExileCardsFromGraveyardEffect(0, 0, false, filter, false, null, 0, 0,
-                false, false, false, false, true, 1, true);
-    }
-
-    /**
-     * The graveyards a spell's exact choice ({@code exactTargets}) takes its cards from: the controller's
-     * ({@code ownGraveyardOnly}), every graveyard together ({@code allGraveyardsForSpell}), or {@code null} for
-     * "from a single graveyard" and for an up-to choice.
-     */
-    public GraveyardSearchScope exactSpellGraveyardScope() {
-        if (!exactTargets) {
-            return null;
-        }
-        if (ownGraveyardOnly) {
-            return GraveyardSearchScope.CONTROLLERS_GRAVEYARD;
-        }
-        return allGraveyardsForSpell ? GraveyardSearchScope.ALL_GRAVEYARDS : null;
+                false, false, false, false, true, 1);
     }
 
     /** Whether the maximum target count is supplied by the ability's X value. */
@@ -179,13 +165,16 @@ public record ExileCardsFromGraveyardEffect(int maxTargets, int lifeGain, boolea
         return maxTargets == 0;
     }
 
-    /** Returns the cast-time maximum target count for the supplied paid X value. */
-    public int maxTargetsForX(int xValue) {
-        if (!xScaled()) {
-            return maxTargets;
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        DynamicAmount count = xScaled() ? xTargetMultiplier == 1 ? new XValue() : new Scaled(new XValue(), xTargetMultiplier)
+                : new Fixed(maxTargets);
+        CardSubject.TargetGraveyardCards targets = CardSubject.TargetGraveyardCards.upTo(filter, ownGraveyardOnly
+                ? GraveyardSearchScope.CONTROLLERS_GRAVEYARD : GraveyardSearchScope.ALL_GRAVEYARDS, count);
+        if (singleGraveyard) {
+            targets = targets.fromASingleGraveyard();
         }
-        long scaled = Math.max(0L, (long) xValue * xTargetMultiplier);
-        return (int) Math.min(Integer.MAX_VALUE, scaled);
+        return List.of(exactTargets ? targets.exactly() : targets);
     }
 
     @Override

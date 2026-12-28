@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.cards.a.ArcaneDenial;
 import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.s.ShieldSphere;
@@ -187,5 +188,26 @@ class MisinformationTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId()).getFirst().getId()).isEqualTo(topCard.getId());
         harness.assertInGraveyard(player1, "Soldevi Digger");
         harness.assertInGraveyard(player1, "Misinformation");
+    }
+
+    @Test
+    @DisplayName("Its up to three target cards are asked for together, once, as a player announces the cast")
+    void announcedCastAsksForItsTargetsOnce() {
+        Card first = new ArcaneDenial();
+        Card second = new ShieldSphere();
+        harness.setGraveyard(player2, List.of(first, second));
+        harness.setHand(player1, List.of(new Misinformation()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.beginCast(player1, CastStart.fromHand(0));
+
+        PendingInteraction.MultiGraveyardChoice asked =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(asked).isNotNull();
+        assertThat(asked.maxCount()).isEqualTo(2);
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getLast().getTargetCardIds()).containsExactly(first.getId(), second.getId());
     }
 }

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.normalfx.OpponentsExiledCardsSupport;
@@ -17,13 +16,10 @@ import com.github.laxika.magicalvibes.model.PendingTruthOrTaleCardChoice;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -31,25 +27,18 @@ import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CloneService;
-import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
@@ -62,12 +51,9 @@ import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -86,7 +72,6 @@ public class GraveyardChoiceHandlerService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport preEntryChoiceSupport;
-    private final PredicateEvaluationService predicateEvaluationService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final CloneService cloneService;
@@ -104,15 +89,13 @@ public class GraveyardChoiceHandlerService {
     private final PermanentCounterSupport permanentCounterSupport;
     private final InputCompletionService inputCompletionService;
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
-    private final GraveyardTargetingService graveyardTargetingService;
+    private final SpellGraveyardTargetChoices spellGraveyardTargetChoices;
     private final DestructionSupport destructionSupport;
     private final DredgeSupport dredgeSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport equipSupport;
     private final com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry
             choiceContinuationRegistry;
     private final ObjectProvider<DrawService> drawServiceProvider;
-    private final ObjectProvider<com.github.laxika.magicalvibes.service.spell.SpellCastingService>
-            spellCastingServiceProvider;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService triggerChoiceService;
@@ -514,26 +497,13 @@ public class GraveyardChoiceHandlerService {
             cardIds = List.of();
         }
 
-        // Separate "target X card and target Y card" instances of the word "target" may pick the
-        // same card (CR 115.3), so naming it twice is one selection.
-        if (!requiredCardTypes(gameData).isEmpty() || hasActiveOneOfEachFilterEffect(gameData)
-                || hasActiveRepeatedModeReturnEffect(gameData)) {
-            cardIds = cardIds.stream().distinct().toList();
+        if (gameData.graveyardTargetOperation.spellTargets != null) {
+            spellGraveyardTargetChoices.answer(gameData, cardIds);
+            return;
         }
 
         if (cardIds.size() > maxCount) {
             throw new IllegalStateException("Too many cards selected: " + cardIds.size() + " > " + maxCount);
-        }
-
-        // Spell targeting (e.g. Midnight Ritual) requires exactly X targets — "X target" is not "up to X target"
-        // Exception: "any number of target" spells (e.g. Frantic Salvage) allow 0 to max
-        StackEntryType pendingEntryTypeCheck = gameData.graveyardTargetOperation.entryType;
-        int pendingXValueCheck = gameData.graveyardTargetOperation.xValue;
-        boolean isAnyNumber = gameData.graveyardTargetOperation.anyNumber;
-        if (pendingEntryTypeCheck != null && !isAnyNumber
-                && multiGraveyardChoice.minCount() > 0
-                && cardIds.size() != pendingXValueCheck) {
-            throw new IllegalStateException("Must choose exactly " + pendingXValueCheck + " targets, but chose " + cardIds.size());
         }
 
         // A mandatory choice (Gifts Ungiven's "chooses two") must be answered in full; rejecting the
@@ -587,8 +557,6 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        validateGraveyardMultiTargetConstraint(gameData, cardIds);
-
         var opponentExileContext = gameData.graveyardTargetOperation.asEntersOpponentExileToGraveyard;
         if (opponentExileContext != null) {
             if (!cardIds.isEmpty() && cardIds.size() != 2) {
@@ -599,18 +567,6 @@ public class GraveyardChoiceHandlerService {
             opponentsExiledCardsSupport.putIntoGraveyards(gameData, player, cardIds);
             preEntryChoiceSupport.completeOpponentExile(gameData, opponentExileContext, !cardIds.isEmpty());
             return;
-        }
-
-        if (gameData.graveyardTargetOperation.card != null
-                && gameData.graveyardTargetOperation.card.getMultiTargetConstraint()
-                == com.github.laxika.magicalvibes.model.MultiTargetConstraint.DIFFERENT_MANA_VALUES) {
-            Set<Integer> manaValues = new HashSet<>();
-            for (UUID cardId : cardIds) {
-                Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-                if (card != null && !manaValues.add(gameData.manaValueOf(card))) {
-                    throw new IllegalStateException("The selected cards must have different mana values");
-                }
-            }
         }
 
         Integer maxTotalPower = multiGraveyardChoice.maxTotalPower();
@@ -743,121 +699,6 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        List<CardEffect> pendingEffects = gameData.graveyardTargetOperation.effects;
-        CardEffect activeSpellGraveyardChoiceEffect =
-                gameData.graveyardTargetOperation.activeSpellGraveyardChoiceEffect;
-        List<CardEffect> targetValidationEffects = activeSpellGraveyardChoiceEffect != null
-                ? List.of(activeSpellGraveyardChoiceEffect) : pendingEffects;
-        ReturnUpToOneOfEachFilterFromGraveyardToHandEffect oneOfEachFilterEffect = targetValidationEffects == null
-                ? null
-                : targetValidationEffects.stream()
-                .filter(ReturnUpToOneOfEachFilterFromGraveyardToHandEffect.class::isInstance)
-                .map(ReturnUpToOneOfEachFilterFromGraveyardToHandEffect.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (oneOfEachFilterEffect != null
-                && !canAssignEachFilter(gameData, cardIds, oneOfEachFilterEffect)) {
-            throw new IllegalStateException("Each selected card must match a different target group");
-        }
-
-        ReturnTargetCardsFromGraveyardToHandEffect sharedCreatureTypeEffect = targetValidationEffects == null
-                ? null
-                : targetValidationEffects.stream()
-                .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
-                .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
-                .filter(ReturnTargetCardsFromGraveyardToHandEffect::requireSharedCreatureType)
-                .findFirst()
-                .orElse(null);
-        if (sharedCreatureTypeEffect != null && cardIds.size() == sharedCreatureTypeEffect.minTargets()) {
-            List<Card> selectedCards = cardIds.stream()
-                    .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
-                    .filter(java.util.Objects::nonNull)
-                    .toList();
-            if (selectedCards.size() == 2
-                    && !gameQueryService.shareCreatureType(gameData, selectedCards.get(0), selectedCards.get(1))) {
-                throw new IllegalStateException("The selected creature cards must share a creature type");
-            }
-        }
-
-        ReturnTargetCardsFromGraveyardToHandEffect typeLimitedEffect = targetValidationEffects == null
-                ? null
-                : targetValidationEffects.stream()
-                .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
-                .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
-                .filter(effect -> !effect.maxOnePerCardType().isEmpty())
-                .findFirst()
-                .orElse(null);
-        if (typeLimitedEffect != null) {
-            List<Card> selectedCards = cardIds.stream()
-                    .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
-                    .filter(java.util.Objects::nonNull)
-                    .toList();
-            if (!gameQueryService.canAssignDistinctCardTypes(gameData, selectedCards,
-                    typeLimitedEffect.maxOnePerCardType())) {
-                CardType conflict = typeLimitedEffect.maxOnePerCardType().stream()
-                        .filter(type -> selectedCards.stream()
-                                .filter(card -> gameQueryService.cardHasType(card, type, gameData)).count() > 1)
-                        .findFirst().orElse(null);
-                throw new IllegalStateException(conflict == null
-                        ? "Each selected card must fill a different card type"
-                        : "Cannot choose more than one " + conflict.name().toLowerCase() + " card");
-            }
-        }
-
-        Set<CardType> requiredCardTypes = requiredCardTypes(gameData);
-        if (!requiredCardTypes.isEmpty()) {
-            List<Card> selectedCards = cardIds.stream()
-                    .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
-                    .filter(java.util.Objects::nonNull)
-                    .toList();
-            if (!coversEveryRequiredCardType(gameData, selectedCards, List.copyOf(requiredCardTypes), new IdentityHashMap<>(), 0)) {
-                throw new IllegalStateException("Choose a target card for each of: " + requiredCardTypes);
-            }
-        }
-
-        // "... from a single graveyard" (Scarab Feast): all chosen targets must share one graveyard.
-        if (gameData.graveyardTargetOperation.singleGraveyard && cardIds.size() > 1) {
-            UUID firstOwner = gameQueryService.findGraveyardOwnerById(gameData, cardIds.get(0));
-            for (UUID cardId : cardIds) {
-                if (!java.util.Objects.equals(firstOwner, gameQueryService.findGraveyardOwnerById(gameData, cardId))) {
-                    throw new IllegalStateException("All targets must be in a single graveyard");
-                }
-            }
-        }
-
-        if (activeSpellGraveyardChoiceEffect != null) {
-            gameData.graveyardTargetOperation.spellGraveyardCardIdsByEffect.put(
-                    activeSpellGraveyardChoiceEffect, List.copyOf(cardIds));
-            gameData.graveyardTargetOperation.activeSpellGraveyardChoiceEffect = null;
-            if (gameData.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects != null
-                    && !gameData.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects.isEmpty()) {
-                gameData.interaction.clearAwaitingInput();
-                if (graveyardTargetingService.beginNextSpellGraveyardChoice(gameData)) {
-                    return;
-                }
-            }
-        }
-
-        IndependentlyTargetedGraveyardCardsEffect independentTargetEffect = pendingEffects == null
-                ? null
-                : EffectResolution.expandConditionalTargetingEffects(pendingEffects).stream()
-                .filter(IndependentlyTargetedGraveyardCardsEffect.class::isInstance)
-                .map(IndependentlyTargetedGraveyardCardsEffect.class::cast)
-                .findFirst().orElse(null);
-        if (independentTargetEffect != null
-                && gameData.graveyardTargetOperation.independentTargetGroupIndex >= 0) {
-            gameData.graveyardTargetOperation.independentTargetCardIds.addAll(cardIds);
-            gameData.graveyardTargetOperation.independentTargetGroupSizes.add(cardIds.size());
-            gameData.graveyardTargetOperation.independentTargetGroupIndex++;
-            gameData.interaction.clearAwaitingInput();
-            if (graveyardTargetingService.beginIndependentGraveyardSpellTargeting(
-                    gameData, player.getId(), independentTargetEffect,
-                    gameData.graveyardTargetOperation.kicked)) {
-                return;
-            }
-            cardIds = List.copyOf(gameData.graveyardTargetOperation.independentTargetCardIds);
-        }
-
         // As-enters graveyard exile, asked before the permanent enters: exile the chosen cards tracked with it, then
         // resume its entry so it enters with its counters and its ETB triggers see the exiled cards.
         if (gameData.graveyardTargetOperation.asEntersExile != null) {
@@ -907,258 +748,6 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        // Retrieve the pending info
-        Card pendingCard = gameData.graveyardTargetOperation.card;
-        UUID controllerId = gameData.graveyardTargetOperation.controllerId;
-        StackEntryType pendingEntryType = gameData.graveyardTargetOperation.entryType;
-        int pendingXValue = gameData.graveyardTargetOperation.spellXValueOverride != null
-                ? gameData.graveyardTargetOperation.spellXValueOverride
-                : gameData.graveyardTargetOperation.xValue;
-        gameData.graveyardTargetOperation.spellXValueOverride = null;
-        CardSubtype pendingChosenCreatureType = gameData.graveyardTargetOperation.chosenCreatureType;
-        UUID pendingTargetPlayerId = gameData.graveyardTargetOperation.targetPlayerId;
-        GameData.SpellCastReplay pendingHandCast = gameData.graveyardTargetOperation.stoppedCast;
-        BiConsumer<GameData, StackEntry> pendingHandCastCompletion =
-                gameData.graveyardTargetOperation.handCastCompletion;
-        boolean pendingGiftPromised = gameData.graveyardTargetOperation.giftPromised;
-        Card pendingPhysicalCard = gameData.graveyardTargetOperation.physicalCard;
-        boolean pendingAdventure = gameData.graveyardTargetOperation.castWithAdventure;
-        boolean pendingKicked = gameData.graveyardTargetOperation.kicked;
-        List<String> pendingRepeatedAdditionalCosts = gameData.graveyardTargetOperation.repeatedAdditionalCosts;
-        UUID pendingSpellCounterTargetId = gameData.graveyardTargetOperation.spellCounterTargetId;
-        List<UUID> pendingPermanentTargetIds = gameData.graveyardTargetOperation.permanentTargetIds;
-        Map<CardEffect, List<UUID>> pendingTargetCardIdsByEffect = new IdentityHashMap<>(
-                gameData.graveyardTargetOperation.spellGraveyardCardIdsByEffect);
-        List<Integer> pendingTargetCardGroupSizes = List.copyOf(
-                gameData.graveyardTargetOperation.independentTargetGroupSizes);
-
-        if (pendingCard != null
-                && pendingCard.getMultiTargetConstraint() == MultiTargetConstraint.DIFFERENT_NAMES) {
-            if (!CardNames.allDifferent(cardIds.stream()
-                    .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
-                    .filter(java.util.Objects::nonNull).map(CardNames::of).toList())) {
-                throw new IllegalStateException("Chosen cards must have different names");
-            }
-        }
-        if (pendingCard != null
-                && pendingCard.getMultiTargetConstraint() == MultiTargetConstraint.DIFFERENT_MANA_VALUES) {
-            Set<Integer> manaValues = new HashSet<>();
-            for (UUID cardId : cardIds) {
-                Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-                if (card != null && !manaValues.add(gameData.manaValueOf(card))) {
-                    throw new IllegalStateException("Chosen cards must have different mana values");
-                }
-            }
-        }
-
-        // Clear awaiting state
-        gameData.interaction.clearAwaitingInput();
-        gameData.graveyardTargetOperation.card = null;
-        gameData.graveyardTargetOperation.controllerId = null;
-        gameData.graveyardTargetOperation.effects = null;
-        gameData.graveyardTargetOperation.entryType = null;
-        gameData.graveyardTargetOperation.xValue = 0;
-        gameData.graveyardTargetOperation.chosenCreatureType = null;
-        gameData.graveyardTargetOperation.anyNumber = false;
-        gameData.graveyardTargetOperation.giftPromised = false;
-        gameData.graveyardTargetOperation.singleGraveyard = false;
-        gameData.graveyardTargetOperation.targetPlayerId = null;
-        gameData.graveyardTargetOperation.stoppedCast = null;
-        gameData.graveyardTargetOperation.handCastCompletion = null;
-        gameData.graveyardTargetOperation.physicalCard = null;
-        gameData.graveyardTargetOperation.castWithAdventure = false;
-        gameData.graveyardTargetOperation.kicked = false;
-        gameData.graveyardTargetOperation.repeatedAdditionalCosts = List.of();
-        gameData.graveyardTargetOperation.spellCounterTargetId = null;
-        gameData.graveyardTargetOperation.permanentTargetIds = null;
-        gameData.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects = List.of();
-        gameData.graveyardTargetOperation.activeSpellGraveyardChoiceEffect = null;
-        gameData.graveyardTargetOperation.spellGraveyardCardIdsByEffect.clear();
-        gameData.graveyardTargetOperation.independentTargetGroupIndex = -1;
-        gameData.graveyardTargetOperation.independentTargetCardIds.clear();
-        gameData.graveyardTargetOperation.independentTargetGroupSizes.clear();
-
-        // Spell casting — put spell on stack with targets. When a modal "both" mode also
-        // countered a spell (Soul Manipulation), the counter's spell-on-stack target rides in
-        // targetId alongside the graveyard return's targetCardIds. Otherwise targetId carries
-        // the target-player (e.g. Memory's Journey) or nothing.
-        UUID spellEntryTargetId = pendingSpellCounterTargetId != null
-                ? pendingSpellCounterTargetId : pendingTargetPlayerId;
-        // A counter target rides on the stack (Zone.STACK) so on-resolution fizzle checks look for
-        // it there rather than treating it as a missing permanent; the graveyard return reads its
-        // own targetCardIds independently.
-        Zone spellEntryTargetZone = pendingSpellCounterTargetId != null ? Zone.STACK : null;
-        StackEntry spellEntry = new StackEntry(
-                pendingEntryType, pendingCard, controllerId, pendingCard.getName(),
-                new ArrayList<>(pendingEffects), pendingXValue, spellEntryTargetId,
-                null, Map.of(), spellEntryTargetZone, new ArrayList<>(cardIds),
-                pendingPermanentTargetIds == null ? List.of() : new ArrayList<>(pendingPermanentTargetIds)
-        );
-        // A target player that is also one of the flat modal targets (Quandrix Command) must not
-        // shadow group 0 as a separately stored primary target.
-        if (pendingSpellCounterTargetId == null && pendingTargetPlayerId != null
-                && pendingPermanentTargetIds != null && pendingPermanentTargetIds.contains(pendingTargetPlayerId)) {
-            spellEntry.setPrimaryTargetStoredSeparately(false);
-        }
-        Map<CardEffect, List<UUID>> effectCardTargets = new java.util.IdentityHashMap<>(pendingTargetCardIdsByEffect);
-        List<ReturnTargetCardsFromGraveyardToHandEffect> returnsToHand = pendingEffects.stream()
-                .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
-                .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast).toList();
-        if (returnsToHand.size() == 1 && !effectCardTargets.containsKey(returnsToHand.getFirst())) {
-            effectCardTargets.put(returnsToHand.getFirst(), List.copyOf(cardIds));
-        }
-        spellEntry.setTargetCardIdsByEffect(effectCardTargets);
-        spellEntry.setTargetCardGroupSizes(pendingTargetCardGroupSizes);
-        spellEntry.setChosenSubtype(pendingChosenCreatureType);
-        spellEntry.setGiftPromised(pendingGiftPromised);
-        if (pendingPhysicalCard != null) {
-            spellEntry.setPhysicalCard(pendingPhysicalCard);
-        }
-        if (pendingAdventure) {
-            spellEntry.setCastWithInsetSpellOf(pendingPhysicalCard);
-        }
-        if (pendingKicked) {
-            spellEntry.setKicked(true);
-        }
-        spellEntry.setRepeatedAdditionalCosts(pendingRepeatedAdditionalCosts);
-        spellEntry.setSourceZone(Zone.HAND);
-        if (pendingHandCast != null) {
-            // A cast from hand stopped before paying anything to ask for these targets (CR 601.2c, 601.2h): it is
-            // made again with the targets of the spell they make, which goes on the stack once it is paid for.
-            spellCastingServiceProvider.getObject().completeHandCastWithGraveyardTargets(
-                    gameData, pendingHandCast, spellEntry);
-            return;
-        }
-        CastOfferRounds.cast(gameData, spellEntry);
-        gameData.stack.add(spellEntry);
-        log.info("Game {} - {} casts {} with {} graveyard targets", gameData.id, pendingCard.getName(),
-                pendingCard.getName(), cardIds.size());
-
-        if (pendingHandCastCompletion != null) {
-            pendingHandCastCompletion.accept(gameData, spellEntry);
-        } else {
-            // A hand cast offered by an effect (a miracle) stamped its spell itself; it only becomes cast.
-            spellCastingServiceProvider.getObject().spellFromHandBecomesCast(gameData, controllerId, pendingCard);
-        }
-        inputCompletionService.publishStateAfterInput(gameData);
-
-        inputCompletionService.finish(gameData);
-    }
-
-    private boolean hasActiveOneOfEachFilterEffect(GameData gameData) {
-        CardEffect activeEffect = gameData.graveyardTargetOperation.activeSpellGraveyardChoiceEffect;
-        List<CardEffect> effects = activeEffect != null
-                ? List.of(activeEffect) : gameData.graveyardTargetOperation.effects;
-        return effects != null && effects.stream()
-                .anyMatch(ReturnUpToOneOfEachFilterFromGraveyardToHandEffect.class::isInstance);
-    }
-
-    /**
-     * Whether the active return effect is a modal spell's mode chosen more than once (Planewide Celebration's
-     * "return target permanent card" chosen several times). Each chosen instance has its own target, so one
-     * card may fill several of them (CR 115.3) and naming it repeatedly is one selection.
-     */
-    private boolean hasActiveRepeatedModeReturnEffect(GameData gameData) {
-        CardEffect activeEffect = gameData.graveyardTargetOperation.activeSpellGraveyardChoiceEffect;
-        List<CardEffect> effects = activeEffect != null
-                ? List.of(activeEffect) : gameData.graveyardTargetOperation.effects;
-        return effects != null && effects.stream()
-                .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
-                .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
-                .anyMatch(effect -> effect.minTargets() == 1 && effect.maxTargets() > 1 && !effect.exactTargets()
-                        && !effect.xScaled() && effect.dynamicMaxTargets() == null);
-    }
-
-    private Set<CardType> requiredCardTypes(GameData gameData) {
-        CardEffect activeEffect = gameData.graveyardTargetOperation.activeSpellGraveyardChoiceEffect;
-        List<CardEffect> effects = activeEffect != null
-                ? List.of(activeEffect) : gameData.graveyardTargetOperation.effects;
-        if (effects == null) {
-            return Set.of();
-        }
-        return effects.stream()
-                .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
-                .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
-                .map(ReturnTargetCardsFromGraveyardToHandEffect::requiredCardTypes)
-                .filter(types -> !types.isEmpty())
-                .findFirst()
-                .orElse(Set.of());
-    }
-
-    /**
-     * Whether each required card type can be given a selected card of that type so that every
-     * selected card is the target for at least one type.
-     */
-    private boolean coversEveryRequiredCardType(GameData gameData, List<Card> selectedCards, List<CardType> requiredTypes,
-                                                Map<Card, Integer> usage, int typeIndex) {
-        if (typeIndex == requiredTypes.size()) {
-            return selectedCards.stream().allMatch(card -> usage.getOrDefault(card, 0) > 0);
-        }
-        CardType type = requiredTypes.get(typeIndex);
-        for (Card card : selectedCards) {
-            if (!gameQueryService.cardHasType(card, type, gameData,
-                    gameQueryService.findGraveyardOwnerById(gameData, card.getId()))) {
-                continue;
-            }
-            usage.merge(card, 1, Integer::sum);
-            boolean covered = coversEveryRequiredCardType(gameData, selectedCards, requiredTypes, usage, typeIndex + 1);
-            usage.merge(card, -1, Integer::sum);
-            if (covered) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private void validateGraveyardMultiTargetConstraint(GameData gameData, List<UUID> cardIds) {
-        Card sourceCard = gameData.graveyardTargetOperation.card;
-        if (sourceCard == null
-                || (sourceCard.getMultiTargetConstraint() != MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER
-                && sourceCard.getMultiTargetConstraint() != MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE)) {
-            return;
-        }
-
-        Set<UUID> graveyardOwners = new HashSet<>();
-        for (UUID cardId : cardIds) {
-            UUID graveyardOwner = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-            if (graveyardOwner != null && !graveyardOwners.add(graveyardOwner)) {
-                throw new IllegalStateException("May target at most one card per graveyard");
-            }
-        }
-    }
-
-    private boolean canAssignEachFilter(GameData gameData, List<UUID> cardIds,
-                                        ReturnUpToOneOfEachFilterFromGraveyardToHandEffect effect) {
-        List<Card> selectedCards = cardIds.stream()
-                .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
-                .toList();
-        if (selectedCards.stream().anyMatch(java.util.Objects::isNull)) {
-            return false;
-        }
-        boolean[] usedFilters = new boolean[effect.filters().size()];
-        UUID sourceCardId = gameData.graveyardTargetOperation.card == null
-                ? null
-                : gameData.graveyardTargetOperation.card.getId();
-        return canAssignEachFilter(gameData, selectedCards, effect.filters(), 0, usedFilters, sourceCardId);
-    }
-
-    private boolean canAssignEachFilter(GameData gameData, List<Card> selectedCards, List<CardPredicate> filters,
-                                        int cardIndex, boolean[] usedFilters, UUID sourceCardId) {
-        if (cardIndex == selectedCards.size()) {
-            return true;
-        }
-        Card selectedCard = selectedCards.get(cardIndex);
-        for (int filterIndex = 0; filterIndex < filters.size(); filterIndex++) {
-            if (!usedFilters[filterIndex]
-                    && predicateEvaluationService.matchesCardPredicate(
-                    selectedCard, filters.get(filterIndex), sourceCardId, gameData)) {
-                usedFilters[filterIndex] = true;
-                if (canAssignEachFilter(gameData, selectedCards, filters, cardIndex + 1, usedFilters, sourceCardId)) {
-                    return true;
-                }
-                usedFilters[filterIndex] = false;
-            }
-        }
-        return false;
+        throw new IllegalStateException("Nothing takes the cards chosen");
     }
 }

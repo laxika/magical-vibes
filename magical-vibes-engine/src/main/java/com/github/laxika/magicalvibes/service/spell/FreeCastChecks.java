@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
+import com.github.laxika.magicalvibes.model.SpellGraveyardTargets;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -62,6 +64,7 @@ public class FreeCastChecks {
     @Autowired @Lazy private CastingCostService castingCostService;
     @Autowired @Lazy private GameQueryService gameQueryService;
     @Autowired @Lazy private PredicateEvaluationService predicateEvaluationService;
+    @Autowired @Lazy private GraveyardTargetGroups graveyardTargetGroups;
     @Autowired @Lazy private ConditionEvaluationService conditionEvaluationService;
 
     /**
@@ -530,7 +533,8 @@ public class FreeCastChecks {
                     modal.choicesMax(), false, zone);
             return CastAnnouncer.selectsFace(card) ? legal.contains(0) : !legal.isEmpty();
         }
-        if (!spellCastingService.hasRequiredGraveyardTargets(gameData, playerId, card, spellEffects, 0, null)) {
+        if (graveyardTargetGroups.refusal(gameData,
+                SpellGraveyardTargets.of(card, playerId, spellEffects, 0, null)).isPresent()) {
             return false;
         }
         if (!needsCastTarget(card, spellEffects)) {

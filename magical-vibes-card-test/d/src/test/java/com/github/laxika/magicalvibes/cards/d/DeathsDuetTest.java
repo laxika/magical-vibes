@@ -60,7 +60,7 @@ class DeathsDuetTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("requires 2 matching cards in your graveyard");
+                .hasMessageContaining("Not enough matching cards in graveyard");
     }
 
     @Test

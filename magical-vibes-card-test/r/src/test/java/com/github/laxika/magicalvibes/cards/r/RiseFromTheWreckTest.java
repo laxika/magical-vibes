@@ -63,7 +63,7 @@ class RiseFromTheWreckTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(
                 player1, List.of(firstCreature.getId(), secondCreature.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("different target group");
+                .hasMessageContaining("Cannot choose more than one creature card");
     }
 
     @Test

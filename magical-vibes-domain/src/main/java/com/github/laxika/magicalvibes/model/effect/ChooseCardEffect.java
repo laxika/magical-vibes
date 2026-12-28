@@ -509,6 +509,11 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         return asking.where() == Asking.Where.SEARCH_WINDOW || asking.where() == Asking.Where.WHOLE_LIST;
     }
 
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return CardSubject.graveyardTargetsOf(cards);
+    }
+
     /** The player whose cards are chosen among, where that is a target. */
     @Override
     public TargetSpec targetSpec() {

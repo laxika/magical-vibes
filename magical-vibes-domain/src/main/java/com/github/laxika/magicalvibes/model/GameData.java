@@ -2190,15 +2190,15 @@ public class GameData {
      * the zone it is cast from when that is neither a hand nor the command zone ({@link #castSource}), such as the top of
      * a library, or {@code null}. {@code alternativeCostId} is the alternative cost the cast announced ({@link #announcedAlternativeCostId}), or
      * {@code null}. {@code grantedAdventure} is whether it announced the Adventure a static effect grants its card
-     * ({@link #announcedGrantedAdventure}). {@code graveyardTargets} are the graveyard targets it chose before paying
-     * anything ({@link #announcedHandCastGraveyardTargets}), or {@code null}. {@code lockedCosts} are the cost changes
+     * ({@link #announcedGrantedAdventure}). {@code graveyardTargets} are the cards it chose for each of its target
+     * groups in graveyards ({@link #announcedGraveyardTargets}), or {@code null}. {@code lockedCosts} are the cost changes
      * locked in before its caster could activate mana abilities ({@link #castCostDetermination}), or {@code null} when
      * it hasn't stopped for that.
      */
     public record SpellCastReplay(Player player, CastRequest request, UUID castCardId,
                                   UUID commandCastCardId,
                                   UUID foreignHandOwnerId, CastSource castSource, String alternativeCostId,
-                                  boolean grantedAdventure, ChosenGraveyardTargets graveyardTargets,
+                                  boolean grantedAdventure, java.util.List<java.util.List<UUID>> graveyardTargets,
                                   CastCostDetermination lockedCosts)
             implements DeathReplacementChoiceReplay {
 
@@ -2206,7 +2206,7 @@ public class GameData {
         public SpellCastReplay(Player player, CastRequest request, UUID castCardId,
                                UUID commandCastCardId, UUID foreignHandOwnerId, CastSource castSource,
                                String alternativeCostId, boolean grantedAdventure,
-                               ChosenGraveyardTargets graveyardTargets) {
+                               java.util.List<java.util.List<UUID>> graveyardTargets) {
             this(player, request, castCardId, commandCastCardId, foreignHandOwnerId,
                     castSource, alternativeCostId, grantedAdventure, graveyardTargets, null);
         }
@@ -2235,8 +2235,8 @@ public class GameData {
                     foreignHandOwnerId, castSource, id, grantedAdventure, graveyardTargets, lockedCosts);
         }
 
-        /** This replay, casting the spell with the graveyard targets {@code chosen}, chosen before it paid anything. */
-        public SpellCastReplay withGraveyardTargets(ChosenGraveyardTargets chosen) {
+        /** This replay, casting the spell with the cards {@code chosen} for each of its target groups in graveyards. */
+        public SpellCastReplay withGraveyardTargets(java.util.List<java.util.List<UUID>> chosen) {
             return new SpellCastReplay(player, request, castCardId, commandCastCardId,
                     foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, chosen, lockedCosts);
         }
@@ -2245,48 +2245,6 @@ public class GameData {
         public SpellCastReplay withLockedCosts(CastCostDetermination costs) {
             return new SpellCastReplay(player, request, castCardId, commandCastCardId,
                     foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, graveyardTargets, costs);
-        }
-    }
-
-    /**
-     * The targets a spell cast from hand chose through the server's graveyard target choice before any of its costs
-     * was paid (CR 601.2c, 601.2h), for the cast made again with them to put a spell with these targets on the stack
-     * instead of asking for them once more: its effects (a modal spell's chosen modes'), X, target player or countered
-     * spell ({@code targetId}, in {@code targetZone}), the graveyard cards, its other targets, and the graveyard cards
-     * each effect and each independent target group took. Immutable, so a simulation copy shares it.
-     */
-    public record ChosenGraveyardTargets(java.util.List<CardEffect> effects, int xValue, UUID targetId,
-                                         Zone targetZone, java.util.List<UUID> targetCardIds,
-                                         java.util.List<UUID> targetIds, boolean primaryTargetStoredSeparately,
-                                         Map<CardEffect, java.util.List<UUID>> targetCardIdsByEffect,
-                                         java.util.List<Integer> targetCardGroupSizes) {
-
-        public ChosenGraveyardTargets {
-            effects = Collections.unmodifiableList(new ArrayList<>(effects));
-            targetCardIds = Collections.unmodifiableList(new ArrayList<>(targetCardIds));
-            targetIds = Collections.unmodifiableList(new ArrayList<>(targetIds));
-            IdentityHashMap<CardEffect, java.util.List<UUID>> byEffect = new IdentityHashMap<>(targetCardIdsByEffect);
-            targetCardIdsByEffect = Collections.unmodifiableMap(byEffect);
-            targetCardGroupSizes = java.util.List.copyOf(targetCardGroupSizes);
-        }
-
-        /** The targets {@code spell}, put together by the graveyard target choice, has. */
-        public static ChosenGraveyardTargets of(StackEntry spell) {
-            return new ChosenGraveyardTargets(spell.getEffectsToResolve(), spell.getXValue(), spell.getTargetId(),
-                    spell.getTargetZone(), spell.getTargetCardIds(), spell.getTargetIds(),
-                    spell.isPrimaryTargetStoredSeparately(), spell.getTargetCardIdsByEffect(),
-                    spell.getTargetCardGroupSizes());
-        }
-
-        /** {@code controllerId}'s spell {@code card}, of {@code entryType}, with these targets and X {@code xValue}. */
-        public StackEntry spell(StackEntryType entryType, Card card, UUID controllerId, int xValue) {
-            StackEntry spell = new StackEntry(entryType, card, controllerId, card.getName(), new ArrayList<>(effects),
-                    xValue, targetId, null, Map.of(), targetZone, new ArrayList<>(targetCardIds),
-                    new ArrayList<>(targetIds));
-            spell.setPrimaryTargetStoredSeparately(primaryTargetStoredSeparately);
-            spell.setTargetCardIdsByEffect(targetCardIdsByEffect);
-            spell.setTargetCardGroupSizes(targetCardGroupSizes);
-            return spell;
         }
     }
 
@@ -7273,11 +7231,11 @@ public class GameData {
      */
     public boolean announcedGrantedAdventure;
     /**
-     * While set, the hand cast in progress was stopped before paying anything to ask for its graveyard targets, and is
-     * made again with them chosen (CR 601.2c): once its costs are paid it puts a spell with these targets on the stack
-     * instead of asking for them. Set only around that cast.
+     * While set, the cast in progress stopped before paying anything to ask for the cards in graveyards it targets, and is
+     * made again with these chosen for each of its target groups there (CR 601.2c). Immutable, and set only around that
+     * cast.
      */
-    public ChosenGraveyardTargets announcedHandCastGraveyardTargets;
+    public java.util.List<java.util.List<UUID>> announcedGraveyardTargets;
     /**
      * The cards a hand cast or land play by {@code playerId} takes its card from: a library during a cast from its top
      * ({@link #castSource}, the top card at index 0), the card cast during a cast from exile, from a graveyard, from
