@@ -60,6 +60,42 @@ function ConvertTo-NativeProcessArgument {
     return '"' + $escaped + '"'
 }
 
+# Waits for the fuzz process to exit, following its log and printing a line after
+# every 100 completed games. Gradle indents the test's own output, so the marker
+# may have leading spaces.
+function Wait-FuzzProcess {
+    param(
+        [System.Diagnostics.Process] $Process,
+        [string] $LogPath,
+        [int] $Rounds
+    )
+
+    $reader = $null
+    $pending = ""
+    try {
+        do {
+            # Checked before reading, so the last pass sees everything the process wrote.
+            $exited = $Process.WaitForExit(1000)
+            if (-not $reader) {
+                if (-not (Test-Path -LiteralPath $LogPath)) { continue }
+                $stream = New-Object System.IO.FileStream($LogPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+                $reader = New-Object System.IO.StreamReader($stream)
+            }
+
+            $pending += $reader.ReadToEnd()
+            $completeLength = $pending.LastIndexOf("`n") + 1
+            $completeLines = $pending.Substring(0, $completeLength)
+            $pending = $pending.Substring($completeLength)
+            foreach ($match in [regex]::Matches($completeLines, '(?m)^ *=== Game #(?<count>[0-9]+00) completed in ')) {
+                Write-Host "[$(Get-Date -Format 'HH:mm:ss')] $($match.Groups['count'].Value)/$Rounds games completed"
+            }
+        } while (-not $exited)
+    }
+    finally {
+        if ($reader) { $reader.Dispose() }
+    }
+}
+
 if (-not (Test-Path -LiteralPath $gradleWrapper)) {
     Write-Error "Gradle wrapper not found at $gradleWrapper."
     exit 1
@@ -137,14 +173,22 @@ if ($LASTEXITCODE -ne 0) {
 while ($true) {
 Write-Host "Running $Rounds Random AI fuzz games. Full output: $logPath"
 
-Push-Location $repositoryRoot
+# A log left by an earlier run would be reported as this run's progress.
+Remove-Item -LiteralPath $logPath -Force -ErrorAction SilentlyContinue
+
+$gradleProcess = New-Object System.Diagnostics.Process
 try {
     $gradleCommand = ".\gradlew.bat :magical-vibes-ai:test --tests `"$testClass`" -DrunCardFuzz=true -DfuzzGames=$Rounds -Dorg.gradle.jvmargs=`"-Xmx6g`" --info --rerun --console=plain > `"$logPath`" 2>&1"
-    & cmd /d /s /c $gradleCommand
-    $gradleExitCode = $LASTEXITCODE
+    $gradleProcess.StartInfo.FileName = "cmd.exe"
+    $gradleProcess.StartInfo.Arguments = "/d /s /c `"$gradleCommand`""
+    $gradleProcess.StartInfo.WorkingDirectory = $repositoryRoot
+    $gradleProcess.StartInfo.UseShellExecute = $false
+    [void] $gradleProcess.Start()
+    Wait-FuzzProcess -Process $gradleProcess -LogPath $logPath -Rounds $Rounds
+    $gradleExitCode = $gradleProcess.ExitCode
 }
 finally {
-    Pop-Location
+    $gradleProcess.Dispose()
 }
 
 if (-not (Test-Path -LiteralPath $logPath)) {
